@@ -33,6 +33,7 @@ beforeAll(async () => {
       email: `moderator-${randomUUID()}@greywiese.invalid`,
       password: randomUUID(),
       roles: ['moderator'],
+      locale: 'ru',
     },
   });
 }, 20_000);
@@ -72,6 +73,7 @@ describe('migrated PostgreSQL and Payload access control', () => {
           email: `denied-${randomUUID()}@greywiese.invalid`,
           password: randomUUID(),
           roles: ['admin'],
+          locale: 'ru',
         },
       }),
     ).rejects.toMatchObject({ status: 403 });

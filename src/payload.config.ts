@@ -10,29 +10,32 @@ import { buildConfig } from 'payload';
 import sharp from 'sharp';
 
 import { Media } from './collections/Media';
+import { Pages } from './collections/Pages';
 import { Users } from './collections/Users';
+import { defaultLocale, localeConfig, locales } from './i18n/config';
 import { env } from './lib/env';
-import publicRu from './messages/ru.json';
-import publicUk from './messages/uk.json';
 import { hasAdminRole } from './modules/identity/policies';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default buildConfig({
-  admin: { user: Users.slug, importMap: { baseDir: dirname } },
+  admin: {
+    user: Users.slug,
+    importMap: { baseDir: dirname },
+    components: {
+      afterNavLinks: ['/components/admin/AdminLanguagePreference#AdminLanguagePreference'],
+    },
+  },
   routes: { admin: '/admin' },
-  collections: [Users, Media],
+  collections: [Users, Media, Pages],
   secret: env.PAYLOAD_SECRET,
   serverURL: env.NEXT_PUBLIC_SITE_URL,
   csrf: [env.NEXT_PUBLIC_SITE_URL],
   cors: [env.NEXT_PUBLIC_SITE_URL],
   i18n: { supportedLanguages: { ru, uk }, fallbackLanguage: 'ru' },
   localization: {
-    locales: [
-      { code: 'ru', label: publicRu.site.russian },
-      { code: 'uk', label: publicUk.site.ukrainian },
-    ],
-    defaultLocale: 'ru',
+    locales: locales.map((locale) => ({ code: locale, label: localeConfig[locale].name })),
+    defaultLocale,
     fallback: true,
   },
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },

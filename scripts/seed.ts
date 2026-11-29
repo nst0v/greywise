@@ -26,7 +26,7 @@ try {
     await payload.create({
       collection: 'users',
       overrideAccess: true,
-      data: { ...credentials, roles: ['admin'] },
+      data: { ...credentials, roles: ['admin'], locale: 'ru' },
     });
     await mkdir('.local', { recursive: true, mode: 0o700 });
     await writeFile('.local/admin-credentials.json', `${JSON.stringify(credentials, null, 2)}\n`, {

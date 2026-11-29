@@ -1,7 +1,8 @@
 import { APIError, type CollectionConfig } from 'payload';
 
-import ru from '../../messages/admin/ru.json';
-import uk from '../../messages/admin/uk.json';
+import ru from '../../messages/ru/admin-lite.json';
+import uk from '../../messages/uk/admin-lite.json';
+import { localeConfig, locales } from '../i18n/config';
 import { env } from '../lib/env';
 import { adminOrSelf, adminsOnly, hasAdminRole, hasStaffRole } from '../modules/identity/policies';
 import { staffWriteSchema } from '../modules/identity/validation';
@@ -45,6 +46,22 @@ export const Users: CollectionConfig = {
     },
   ],
   fields: [
+    {
+      name: 'locale',
+      type: 'select',
+      required: true,
+      defaultValue: 'ru',
+      saveToJWT: true,
+      index: true,
+      label: { ru: ru.users.locale, uk: uk.users.locale },
+      options: locales.map((locale) => ({ value: locale, label: localeConfig[locale].name })),
+    },
+    {
+      name: 'currency',
+      type: 'select',
+      label: { ru: ru.users.currency, uk: uk.users.currency },
+      options: ['RUB', 'UAH'],
+    },
     {
       name: 'roles',
       type: 'select',
