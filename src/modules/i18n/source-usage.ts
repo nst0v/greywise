@@ -22,7 +22,7 @@ function propertyPath(node: ts.Node): string[] | undefined {
 
 export function collectMessageUsage(source: string, filename = 'source.ts'): Set<string> {
   const file = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true);
-  const translators = new Map<string, string>();
+  const translators = new Map<string, { namespace: string; scope: ts.Node }[]>();
   const dictionaries = new Map<string, string>();
   const used = new Set<string>();
   function dictionaryNamespace(node: ts.Node): string | undefined {
@@ -64,8 +64,26 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
             );
             if (property && ts.isPropertyAssignment(property))
               namespace = staticText(property.initializer);
+            const messages = first.properties.find(
+              (property) =>
+                (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
+                property.name.getText(file) === 'messages',
+            );
+            if (
+              messages &&
+              (ts.isPropertyAssignment(messages) || ts.isShorthandPropertyAssignment(messages))
+            ) {
+              const prefix = dictionaryNamespace(
+                ts.isPropertyAssignment(messages) ? messages.initializer : messages.name,
+              );
+              if (prefix) namespace = namespace ? `${prefix}.${namespace}` : prefix;
+            }
           }
-          translators.set(node.name.text, namespace ?? '');
+          let scope: ts.Node = node.parent;
+          while (!ts.isBlock(scope) && !ts.isSourceFile(scope)) scope = scope.parent;
+          const declarations = translators.get(node.name.text) ?? [];
+          declarations.push({ namespace: namespace ?? '', scope });
+          translators.set(node.name.text, declarations);
         }
       }
     }
@@ -76,7 +94,17 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
     if (ts.isCallExpression(node)) {
       const path = propertyPath(node.expression);
       const name = path?.[0];
-      const namespace = name ? translators.get(name) : undefined;
+      const declarations = name ? translators.get(name) : undefined;
+      let current: ts.Node | undefined = node;
+      let namespace: string | undefined;
+      while (current) {
+        const declared = declarations?.find((declaration) => declaration.scope === current);
+        if (declared) {
+          namespace = declared.namespace;
+          break;
+        }
+        current = current.parent;
+      }
       const key = staticText(node.arguments[0]);
       if (namespace !== undefined && key) used.add(namespace ? `${namespace}.${key}` : key);
     }

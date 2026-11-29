@@ -70,4 +70,20 @@ describe('message catalogs', () => {
       'Unused message key: auth.unused',
     ]);
   });
+
+  it('tracks dictionary aliases, raw admin translators and scoped translator names', () => {
+    const source = `import ru from '../../messages/ru/admin-lite.json';
+      import uk from '../../messages/uk/admin-lite.json';
+      const messages = locale === 'uk' ? uk : ru;
+      messages.errors.unavailable;
+      function admin() { const t = createTranslator({locale, messages}); t('localization.copySuccess'); }
+      function auth() { const t = getTranslations('auth'); t('email'); }
+      function home() { const t = getTranslations('home'); t('title'); }`;
+    const used = collectMessageUsage(source);
+    expect(used.has('admin-lite.errors.unavailable')).toBe(true);
+    expect(used.has('admin-lite.localization.copySuccess')).toBe(true);
+    expect(used.has('auth.email')).toBe(true);
+    expect(used.has('home.title')).toBe(true);
+    expect(used.has('home.email')).toBe(false);
+  });
 });

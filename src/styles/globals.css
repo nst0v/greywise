@@ -309,3 +309,7 @@ h1 {
   display: block;
   visibility: hidden;
 }
+
+.font-ui {
+  font-family: var(--font-ui);
+}
