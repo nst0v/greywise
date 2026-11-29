@@ -1,0 +1,124 @@
+name: greywiese
+
+services:
+  init-env:
+    image: node:22.23.5-alpine
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+    command: ['node', 'scripts/setup-env.mjs']
+    restart: 'no'
+
+  postgres:
+    image: postgres:16.11-alpine
+    environment:
+      POSTGRES_DB: greywiese
+      POSTGRES_USER: greywiese
+      POSTGRES_PASSWORD_FILE: /workspace/.local/postgres-password
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./:/workspace:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U greywiese -d greywiese']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      init-env:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.7-alpine
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--maxmemory',
+        '128mb',
+        '--maxmemory-policy',
+        'allkeys-lru',
+      ]
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      init-env:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  minio:
+    build:
+      context: .
+      dockerfile: docker/minio.Dockerfile
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER_FILE: /workspace/.local/s3-access-key
+      MINIO_ROOT_PASSWORD_FILE: /workspace/.local/s3-secret-key
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - minio-data:/data
+      - ./:/workspace:ro
+    healthcheck:
+      test: ['CMD', 'wget', '--quiet', '--spider', 'http://localhost:9000/minio/health/live']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      init-env:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  minio-init:
+    build:
+      context: .
+      dockerfile: docker/mc.Dockerfile
+    volumes:
+      - ./:/workspace:ro
+    entrypoint: ['/bin/sh', '-ec']
+    command:
+      - |
+        access_key="$$(cat /workspace/.local/s3-access-key)"
+        secret_key="$$(cat /workspace/.local/s3-secret-key)"
+        mc alias set local http://minio:9000 "$$access_key" "$$secret_key" >/dev/null
+        mc mb --ignore-existing local/media
+        mc mb --ignore-existing local/private
+        mc anonymous set none local/media
+        mc anonymous set none local/private
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: 'no'
+
+  mailpit:
+    image: axllent/mailpit:v1.27.10
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      init-env:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redis-data:
+  minio-data:
