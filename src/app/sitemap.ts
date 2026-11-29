@@ -5,6 +5,8 @@ import { publicRoutes } from '@/modules/seo/routes';
 
 import type { MetadataRoute } from 'next';
 
+export const dynamic = 'force-dynamic';
+
 export function generateSitemaps() {
   return locales.map((id) => ({ id }));
 }

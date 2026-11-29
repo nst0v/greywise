@@ -69,6 +69,18 @@ describe('localized discovery metadata', () => {
     for (const locale of ['ru', 'uk'])
       expect(body).toContain(`${env.NEXT_PUBLIC_SITE_URL}/sitemap/${locale}.xml`);
   });
+  it('keeps the requested URL when fallback content uses another language', () => {
+    const data: unknown = JSON.parse(
+      pageJsonLd({
+        locale: 'uk',
+        inLanguage: 'ru',
+        pathname: '/pages/song',
+        title: 'Песня',
+        description: '',
+      }),
+    );
+    expect(data).toMatchObject({ url: localizedUrl('uk', '/pages/song'), inLanguage: 'ru' });
+  });
   it('exposes locale robots and protects infrastructure from indexing', async () => {
     expect(robotsPolicy().rules).toMatchObject({ disallow: ['/admin', '/api', '/webhooks'] });
     expect(localizedRobots('uk')).toContain('Allow: /uk');

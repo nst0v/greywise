@@ -64,11 +64,13 @@ export async function localizedMetadata({
 
 export function pageJsonLd({
   locale,
+  inLanguage = locale,
   pathname,
   title,
   description,
 }: {
   locale: Locale;
+  inLanguage?: Locale;
   pathname: string;
   title: string;
   description: string;
@@ -80,6 +82,6 @@ export function pageJsonLd({
     url: localizedUrl(locale, pathname),
     name: title,
     description,
-    inLanguage: locale,
+    inLanguage,
   }).replace(/</gu, '\\u003c');
 }

@@ -6,10 +6,17 @@ import { z } from 'zod';
 
 import { localeConfig, locales, type Locale } from '@/i18n/config';
 import { ownLanguageLabels } from '@/i18n/messages';
-import { getPathname } from '@/i18n/navigation';
+import { env } from '@/lib/env';
 import { publicRoutes } from '@/modules/seo/routes';
 
-import type { APIRequestContext, BrowserContext, Page } from '@playwright/test';
+import type { APIRequestContext, APIResponse, BrowserContext, Page } from '@playwright/test';
+
+const originHeaders = { Origin: new URL(env.NEXT_PUBLIC_SITE_URL).origin };
+test.use({ extraHTTPHeaders: originHeaders });
+
+function expectedLocalePath(locale: Locale, pathname: string) {
+  return pathname === '/' ? `/${locale}` : `/${locale}${pathname}`;
+}
 
 function xmlLocations(xml: string) {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) =>
@@ -37,6 +44,30 @@ async function localeKeys(locale: Locale) {
   return keys.flat();
 }
 
+async function retryLimitedWrite(action: () => Promise<APIResponse>) {
+  const response = await action();
+  if (response.status() !== 429) return response;
+  const retryAfter = Number(response.headers()['retry-after']);
+  const seconds = Number.isFinite(retryAfter) ? Math.min(60, Math.max(1, retryAfter)) : 1;
+  await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  return action();
+}
+
+async function cleanupWrites(actions: (() => Promise<APIResponse>)[], completed: boolean) {
+  const results = await Promise.allSettled(actions.map((action) => retryLimitedWrite(action)));
+  const failures = results.flatMap((result) =>
+    result.status === 'rejected'
+      ? ['Cleanup request did not complete']
+      : result.value.ok()
+        ? []
+        : [`Cleanup returned ${result.value.status()}`],
+  );
+  if (completed) expect(failures).toEqual([]);
+  else
+    for (const description of failures)
+      test.info().annotations.push({ type: 'cleanup', description });
+}
+
 async function login(request: APIRequestContext) {
   const credentials = z
     .object({ email: z.email(), password: z.string().min(1) })
@@ -45,7 +76,9 @@ async function login(request: APIRequestContext) {
         await readFile(new URL('../../.local/admin-credentials.json', import.meta.url), 'utf8'),
       ),
     );
-  const response = await request.post('/api/users/login', { data: credentials });
+  const response = await retryLimitedWrite(() =>
+    request.post('/api/users/login', { data: credentials, headers: originHeaders }),
+  );
   expect(response.ok()).toBe(true);
   const result = z
     .object({ user: z.object({ id: z.number(), locale: z.enum(locales).nullish() }) })
@@ -82,7 +115,7 @@ async function switchTo(page: Page, locale: Locale) {
   const switcher = page
     .getByRole('contentinfo')
     .getByRole('link', { name: ownLanguageLabels[locale].label, exact: true });
-  await switcher.click();
+  await switcher.click({ timeout: 10_000 });
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
   await expect(page).toHaveURL(new RegExp(`/${locale}(?:/|\\?|#|$)`, 'u'));
 }
@@ -120,6 +153,30 @@ async function assertLocaleMetadata(page: Page, locale: Locale, url: string) {
   ).toBe(true);
 }
 
+test('root negotiates in one redirect and unsupported locale prefixes stay 404', async ({
+  request,
+}) => {
+  for (const { headers, locale } of [
+    { headers: { cookie: 'NEXT_LOCALE=uk', 'accept-language': 'ru' }, locale: 'uk' },
+    {
+      headers: { cookie: 'NEXT_LOCALE=invalid', 'accept-language': 'ru;q=1,uk-UA;q=0.1' },
+      locale: 'uk',
+    },
+    { headers: { cookie: '', 'accept-language': 'fr,en;q=0.8' }, locale: 'ru' },
+  ]) {
+    const response = await request.get('/', { headers, maxRedirects: 0 });
+    expect(response.status()).toBe(302);
+    const location = response.headers().location;
+    expect(location).toBeTruthy();
+    if (!location) throw new Error('Missing locale redirect');
+    expect(new URL(location).pathname).toBe(`/${locale}`);
+    expect((await request.get(location, { maxRedirects: 0 })).status()).toBe(200);
+  }
+  for (const pathname of ['/en', '/de/about']) {
+    expect((await request.get(pathname, { maxRedirects: 0 })).status()).toBe(404);
+  }
+});
+
 test('every sitemap URL has localized content, complete SEO and no raw message keys', async ({
   page,
   request,
@@ -144,7 +201,7 @@ test('every sitemap URL has localized content, complete SEO and no raw message k
     const urls = xmlLocations(await sitemapResponse.text());
     for (const pathname of publicRoutes) {
       expect(
-        urls.some((url) => new URL(url).pathname === getPathname({ locale, href: pathname })),
+        urls.some((url) => new URL(url).pathname === expectedLocalePath(locale, pathname)),
       ).toBe(true);
     }
     for (const url of urls) {
@@ -165,7 +222,7 @@ test('switches three equivalent pages while preserving query, fragment and scrol
 }) => {
   for (const pathname of ['/', '/about', '/privacy']) {
     await page.goto(
-      `${getPathname({ locale: 'ru', href: pathname })}?from=instagram&tag=music&tag=live#main-content`,
+      `${expectedLocalePath('ru', pathname)}?from=instagram&tag=music&tag=live#main-content`,
     );
     const link = page
       .getByRole('contentinfo')
@@ -174,7 +231,7 @@ test('switches three equivalent pages while preserving query, fragment and scrol
     const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
     await switchTo(page, 'uk');
     await expect(page).toHaveURL(
-      `${getPathname({ locale: 'uk', href: pathname })}?from=instagram&tag=music&tag=live#main-content`,
+      `${expectedLocalePath('uk', pathname)}?from=instagram&tag=music&tag=live#main-content`,
     );
     const targetMaximum = await page.evaluate(
       () => document.documentElement.scrollHeight - window.innerHeight,
@@ -210,15 +267,16 @@ test('the mobile menu exposes keyboard-operable language segments in its top row
 
 test('translated editorial slugs switch to the same document and reject unauthorized writes', async ({
   page,
-  request,
   browser,
   baseURL,
 }) => {
-  const anonymous = await browser.newContext({ baseURL });
+  test.setTimeout(120_000);
+  const request = page.context().request;
+  const anonymous = await browser.newContext({ baseURL, extraHTTPHeaders: originHeaders });
   try {
-    const denied = await anonymous.request.post('/api/pages', {
-      data: { title: 'Unauthorized fixture' },
-    });
+    const denied = await retryLimitedWrite(() =>
+      anonymous.request.post('/api/pages', { data: { title: 'Unauthorized fixture' } }),
+    );
     expect([401, 403]).toContain(denied.status());
   } finally {
     await anonymous.close();
@@ -226,25 +284,46 @@ test('translated editorial slugs switch to the same document and reject unauthor
   const suffix = randomUUID();
   const slugs = { ru: `istoriya-${suffix}`, uk: `istoriia-${suffix}` };
   const user = await login(request);
-  const created = await request.post('/api/pages?locale=ru', {
-    data: {
-      title: 'История одной песни',
-      slug: slugs.ru,
-      body: lexicalBody('Музыка помогает оставаться рядом.'),
-      status: 'published',
-    },
-  });
+  const created = await retryLimitedWrite(() =>
+    request.post('/api/pages?locale=ru', {
+      data: {
+        title: 'История одной песни',
+        slug: slugs.ru,
+        body: lexicalBody('Музыка помогает оставаться рядом.'),
+        status: 'published',
+      },
+    }),
+  );
   expect(created.ok()).toBe(true);
   const { doc } = z.object({ doc: z.object({ id: z.number() }) }).parse(await created.json());
+  let completed = false;
   try {
-    const translated = await request.patch(`/api/pages/${doc.id}?locale=uk`, {
-      data: {
-        title: 'Історія однієї пісні',
-        slug: slugs.uk,
-        body: lexicalBody('Музика допомагає залишатися поруч.'),
-      },
-    });
+    const fallbackPath = `/uk/pages/${slugs.ru}`;
+    const fallbackResponse = await page.goto(fallbackPath);
+    expect(fallbackResponse?.status()).toBe(200);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+    await expect(page.locator('article')).toHaveAttribute('lang', 'ru');
+    await expect(page.locator('[data-original-language="ru"]')).toBeVisible();
+    const fallbackCanonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+    expect(fallbackCanonical && new URL(fallbackCanonical).pathname).toBe(fallbackPath);
+    const fallbackJson = z
+      .object({ inLanguage: z.literal('ru'), url: z.string() })
+      .parse(JSON.parse(await page.locator('script[type="application/ld+json"]').innerText()));
+    expect(new URL(fallbackJson.url).pathname).toBe(fallbackPath);
+    const translated = await retryLimitedWrite(() =>
+      request.patch(`/api/pages/${doc.id}?locale=uk`, {
+        data: {
+          title: 'Історія однієї пісні',
+          slug: slugs.uk,
+          body: lexicalBody('Музика допомагає залишатися поруч.'),
+        },
+      }),
+    );
     expect(translated.ok()).toBe(true);
+    await page.goto(fallbackPath);
+    const aliasCanonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+    expect(aliasCanonical && new URL(aliasCanonical).pathname).toBe(`/uk/pages/${slugs.uk}`);
+    await expect(page.locator('[data-original-language]')).toHaveCount(0);
     await page.goto(`/ru/pages/${slugs.ru}?from=instagram#main-content`);
     await expect(
       page.getByRole('heading', { name: 'История одной песни', exact: true }),
@@ -266,20 +345,28 @@ test('translated editorial slugs switch to the same document and reject unauthor
     const source = await (await request.get(`/uk/pages/${slugs.uk}`)).text();
     expect(source).toContain(`/ru/pages/${slugs.ru}`);
     expect(source).toContain(`/uk/pages/${slugs.uk}`);
+    completed = true;
   } finally {
-    await request.delete(`/api/pages/${doc.id}`);
-    await request.patch(`/api/users/${user.id}`, { data: { locale: user.locale ?? 'ru' } });
+    await cleanupWrites(
+      [
+        () => request.delete(`/api/pages/${doc.id}`),
+        () => request.patch(`/api/users/${user.id}`, { data: { locale: user.locale ?? 'ru' } }),
+      ],
+      completed,
+    );
   }
 });
 
 test('stored account language survives a second device without a locale cookie and selects admin language', async ({
   page,
-  request,
   browser,
   baseURL,
 }) => {
+  test.setTimeout(120_000);
+  const request = page.context().request;
   const user = await login(request);
   let secondDevice: BrowserContext | undefined;
+  let completed = false;
   try {
     await page.goto('/ru/about');
     await switchTo(page, 'uk');
@@ -288,9 +375,8 @@ test('stored account language survives a second device without a locale cookie a
       z.object({ user: z.object({ locale: z.string() }) }).parse(await meResponse.json()).user
         .locale,
     ).toBe('uk');
-    secondDevice = await browser.newContext({ baseURL });
+    secondDevice = await browser.newContext({ baseURL, extraHTTPHeaders: originHeaders });
     await login(secondDevice.request);
-    // A fresh context has authentication only; root negotiation must read the database preference.
     expect((await secondDevice.cookies()).some((cookie) => cookie.name === 'NEXT_LOCALE')).toBe(
       false,
     );
@@ -298,14 +384,39 @@ test('stored account language survives a second device without a locale cookie a
     await otherPage.goto('/');
     await expect(otherPage).toHaveURL('/uk');
     await expect(otherPage.locator('html')).toHaveAttribute('lang', 'uk');
+    await secondDevice.addCookies([
+      { name: 'NEXT_LOCALE', value: 'ru', url: env.NEXT_PUBLIC_SITE_URL },
+    ]);
+    await otherPage.goto('/');
+    await expect(otherPage).toHaveURL('/uk');
     await page.goto('/admin');
     await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
     const adminCookie = (await page.context().cookies()).find(
       (cookie) => cookie.name === 'payload-lng',
     );
     expect(adminCookie?.value).toBe('uk');
+    const closedNavToggle = page
+      .locator('button.nav-toggler:not(.nav-toggler--is-open):visible')
+      .first();
+    if (await closedNavToggle.count()) await closedNavToggle.click({ timeout: 10_000 });
+    const russianAdminButton = page
+      .locator('.greywiese-admin-languages')
+      .getByRole('button', { name: localeConfig.ru.name, exact: true });
+    await russianAdminButton.click({ timeout: 10_000 });
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+    await expect
+      .poll(async () => {
+        const response = await request.get('/api/users/me');
+        return z.object({ user: z.object({ locale: z.string() }) }).parse(await response.json())
+          .user.locale;
+      })
+      .toBe('ru');
+    completed = true;
   } finally {
     await secondDevice?.close();
-    await request.patch(`/api/users/${user.id}`, { data: { locale: user.locale ?? 'ru' } });
+    await cleanupWrites(
+      [() => request.patch(`/api/users/${user.id}`, { data: { locale: user.locale ?? 'ru' } })],
+      completed,
+    );
   }
 });

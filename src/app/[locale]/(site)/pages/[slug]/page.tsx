@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps) {
   const { page, alternates } = content;
   return localizedMetadata({
     locale,
-    pathname: `/pages/${encodeURIComponent(slug)}`,
+    pathname: alternates[locale],
     title: page.seoTitle || page.title,
     description: page.seoDescription || undefined,
     alternates,
@@ -48,8 +48,9 @@ export default async function EditorialPage({ params }: PageProps) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: pageJsonLd({
-              locale: sourceLocale,
-              pathname: `/pages/${encodeURIComponent(slug)}`,
+              locale,
+              inLanguage: sourceLocale,
+              pathname: alternates[locale],
               title: page.title,
               description: page.seoDescription || '',
             }),

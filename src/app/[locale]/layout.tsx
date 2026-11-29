@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 
 import { Providers } from '@/components/providers';
+import { portalFonts } from '@/config/fonts';
 import { isLocale, locales } from '@/i18n/config';
 import { getClientMessages, type Catalog } from '@/i18n/messages';
 import { localizedMetadata } from '@/modules/seo/metadata';
@@ -32,7 +33,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   const messages = await getMessages();
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html className={portalFonts} lang={locale} suppressHydrationWarning>
       <body>
         <NextIntlClientProvider messages={getClientMessages(messages as Catalog)}>
           <Providers>{children}</Providers>

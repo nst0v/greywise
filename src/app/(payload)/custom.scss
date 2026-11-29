@@ -1,0 +1,28 @@
+@import '../../styles/tokens.css';
+
+body {
+  font-family: var(--font-ui);
+}
+
+.greywiese-admin-button {
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-family: var(--font-ui);
+  cursor: pointer;
+}
+
+.greywiese-admin-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.greywiese-admin-languages [aria-pressed='true'] {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}

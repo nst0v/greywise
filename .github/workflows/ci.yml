@@ -63,9 +63,13 @@ jobs:
           retention-days: 7
 
   playwright:
-    name: Built application, accessibility and dependency smoke tests
+    name: Browser journeys (${{ matrix.project }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [mobile-chromium, desktop-chromium]
     services:
       postgres:
         image: postgres:16.11-alpine
@@ -98,11 +102,11 @@ jobs:
       - run: pnpm db:fresh
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: |
             playwright-report/
             test-results/
