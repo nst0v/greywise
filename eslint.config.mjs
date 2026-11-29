@@ -79,6 +79,7 @@ export default tseslint.config(
               'defaultTheme',
               'hrefLang',
               'locale',
+              'variant',
               'data-.*',
               'aria-hidden',
               'aria-live',

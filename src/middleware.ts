@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 
+import { isLocale } from '@/i18n/config';
 import { routing } from '@/i18n/routing';
 
 const localize = createMiddleware(routing);
@@ -15,8 +16,12 @@ export function middleware(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-request-id', requestId);
-  const isInternal = /^\/(?:admin|api|_next)(?:\/|$)/.test(request.nextUrl.pathname);
-  const response = isInternal
+  requestHeaders.set('x-site-pathname', request.nextUrl.pathname);
+  const prefix = request.nextUrl.pathname.split('/')[1] ?? '';
+  // The root is negotiated in a Node route so authenticated preferences come from
+  // the current database document, rather than trusting a cookie or a stale JWT.
+  // Unsupported prefixes go directly to the application's 404 boundary.
+  const response = !isLocale(prefix)
     ? NextResponse.next({ request: { headers: requestHeaders } })
     : localize(new NextRequest(request, { headers: requestHeaders }));
 

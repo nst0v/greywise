@@ -4,54 +4,43 @@ import { describe, expect, it } from 'vitest';
 import { middleware } from './middleware';
 
 describe('request routing', () => {
-  it('routes the site root to Russian without browser language detection', () => {
+  it('leaves root negotiation to the authenticated Node route', () => {
     const response = middleware(
-      new NextRequest('http://localhost:3000', {
-        headers: { 'accept-language': 'uk' },
-      }),
+      new NextRequest('http://localhost:3000', { headers: { 'accept-language': 'uk' } }),
     );
-
-    expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toBe('http://localhost:3000/ru');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
   });
-
-  it.each(['/admin/login', '/api/health', '/api/users'])(
-    'leaves infrastructure URL %s unchanged',
+  it.each(['/admin/login', '/api/health', '/api/users', '/webhooks/provider', '/de', '/en/about'])(
+    'does not prepend a locale to %s',
     (path) => {
       const response = middleware(
         new NextRequest(`http://localhost:3000${path}`, {
           headers: { 'x-request-id': 'trace_123' },
         }),
       );
-
       expect(response.headers.get('location')).toBeNull();
       expect(response.headers.get('x-request-id')).toBe('trace_123');
       expect(response.headers.get('x-middleware-request-x-request-id')).toBe('trace_123');
+      expect(response.headers.get('x-middleware-request-x-site-pathname')).toBe(path);
     },
   );
-
-  it('preserves the chosen Ukrainian locale and forwards request ids', () => {
+  it('preserves Ukrainian and forwards the route for namespace loading', () => {
     const response = middleware(
-      new NextRequest('http://localhost:3000/uk', {
+      new NextRequest('http://localhost:3000/uk/about', {
         headers: { 'x-request-id': 'trace-uk' },
       }),
     );
-
     expect(response.headers.get('location')).toBeNull();
-    expect(response.headers.get('x-middleware-request-x-request-id')).toBe('trace-uk');
     expect(response.headers.get('x-middleware-request-x-next-intl-locale')).toBe('uk');
+    expect(response.headers.get('x-middleware-request-x-site-pathname')).toBe('/uk/about');
   });
-
-  it.each(['invalid request id', 'a'.repeat(100)])(
-    'replaces an unsafe incoming request id',
-    (requestId) => {
-      const response = middleware(
-        new NextRequest('http://localhost:3000/api/health', {
-          headers: { 'x-request-id': requestId },
-        }),
-      );
-
-      expect(response.headers.get('x-request-id')).toMatch(/^[a-f0-9-]{36}$/);
-    },
-  );
+  it.each(['invalid request id', 'a'.repeat(100)])('replaces unsafe request ids', (requestId) => {
+    const response = middleware(
+      new NextRequest('http://localhost:3000/api/health', {
+        headers: { 'x-request-id': requestId },
+      }),
+    );
+    expect(response.headers.get('x-request-id')).toMatch(/^[a-f0-9-]{36}$/);
+  });
 });
