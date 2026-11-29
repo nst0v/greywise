@@ -5,8 +5,8 @@ import { APIError } from 'payload';
 import { createRequestLogger, getRequestId } from '@/lib/logger';
 import { checkWriteRateLimit } from '@/lib/rate-limit';
 
-import ru from '../../../messages/admin/ru.json';
-import uk from '../../../messages/admin/uk.json';
+import ru from '../../../messages/ru/admin-lite.json';
+import uk from '../../../messages/uk/admin-lite.json';
 
 export async function protectServerAction<T>(
   headers: Headers,

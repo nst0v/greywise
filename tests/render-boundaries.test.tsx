@@ -5,8 +5,9 @@ import { describe, expect, it } from 'vitest';
 import ErrorPage from '@/app/[locale]/error';
 import GlobalError from '@/app/global-error';
 import GlobalNotFound from '@/app/global-not-found';
-import ru from '@/messages/ru.json';
-import uk from '@/messages/uk.json';
+
+import ru from '../messages/ru/common.json';
+import uk from '../messages/uk/common.json';
 
 const reset = () => undefined;
 

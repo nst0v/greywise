@@ -1,0 +1,88 @@
+import ruCommon from '../../messages/ru/common.json';
+
+import { localeConfig, locales } from './config';
+
+import type { Locale } from './config';
+import type admin from '../../messages/ru/admin-lite.json';
+import type auth from '../../messages/ru/auth.json';
+import type blog from '../../messages/ru/blog.json';
+import type courses from '../../messages/ru/courses.json';
+import type emails from '../../messages/ru/emails.json';
+import type errors from '../../messages/ru/errors.json';
+import type forum from '../../messages/ru/forum.json';
+import type music from '../../messages/ru/music.json';
+import type shop from '../../messages/ru/shop.json';
+import type vip from '../../messages/ru/vip.json';
+
+type NamespaceMessages = {
+  auth: typeof auth;
+  music: typeof music;
+  forum: typeof forum;
+  shop: typeof shop;
+  vip: typeof vip;
+  blog: typeof blog;
+  courses: typeof courses;
+  'admin-lite': typeof admin;
+  emails: typeof emails;
+  errors: typeof errors;
+};
+export type Namespace = keyof NamespaceMessages;
+export type Catalog = typeof ruCommon & NamespaceMessages;
+
+export const ownLanguageLabels = Object.fromEntries(
+  locales.map((locale) => [
+    locale,
+    {
+      label: localeConfig[locale].ariaLabel,
+      name: localeConfig[locale].name,
+      short: localeConfig[locale].short,
+    },
+  ]),
+) as Record<Locale, { label: string; name: string; short: string }>;
+
+export async function loadNamespace<N extends Namespace>(
+  locale: Locale,
+  namespace: N,
+): Promise<NamespaceMessages[N]> {
+  const imported: unknown = await import(`../../messages/${locale}/${namespace}.json`);
+  return (imported as { default: NamespaceMessages[N] }).default;
+}
+
+export async function getCatalog(
+  locale: Locale,
+  namespaces: readonly Namespace[] = [],
+): Promise<Catalog> {
+  const imported: unknown = await import(`../../messages/${locale}/common.json`);
+  const common = (imported as { default: typeof ruCommon }).default;
+  const sections = await Promise.all(
+    namespaces.map(async (namespace) => [namespace, await loadNamespace(locale, namespace)]),
+  );
+  return { ...common, ...Object.fromEntries(sections) } as Catalog;
+}
+
+export function routeNamespaces(pathname: string): Namespace[] {
+  const segment = pathname.split('/')[2];
+  const routeNamespace: Record<string, Namespace> = {
+    auth: 'auth',
+    music: 'music',
+    forum: 'forum',
+    shop: 'shop',
+    vip: 'vip',
+    blog: 'blog',
+    courses: 'courses',
+  };
+  const namespace = segment ? routeNamespace[segment] : undefined;
+  return namespace ? [namespace, 'errors'] : ['errors'];
+}
+
+export function getClientMessages(messages: Catalog) {
+  return {
+    site: messages.site,
+    navigation: messages.navigation,
+    localeSwitcher: messages.localeSwitcher,
+    cookies: messages.cookies,
+    error: messages.error,
+    loading: messages.loading,
+    errors: messages.errors,
+  };
+}

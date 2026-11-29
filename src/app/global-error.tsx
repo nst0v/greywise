@@ -3,8 +3,9 @@
 import { useSyncExternalStore } from 'react';
 
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
-import ru from '@/messages/ru.json';
-import uk from '@/messages/uk.json';
+
+import ru from '../../messages/ru/common.json';
+import uk from '../../messages/uk/common.json';
 import '@/styles/globals.css';
 
 const subscribe = () => () => undefined;

@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-import ru from '@/messages/ru.json' with { type: 'json' };
-import uk from '@/messages/uk.json' with { type: 'json' };
-
+import ru from '../../messages/ru/common.json' with { type: 'json' };
+import uk from '../../messages/uk/common.json' with { type: 'json' };
 import { expectAccessible } from '../helpers/axe';
 
 test('the default route opens the Russian shell without horizontal overflow', async ({ page }) => {

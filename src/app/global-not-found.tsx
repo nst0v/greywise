@@ -1,6 +1,7 @@
-import Link from 'next/link';
+import { defaultLocale } from '@/i18n/config';
+import { getPathname } from '@/i18n/navigation';
 
-import ru from '@/messages/ru.json';
+import ru from '../../messages/ru/common.json';
 import '@/styles/globals.css';
 
 export default function GlobalNotFound() {
@@ -10,9 +11,9 @@ export default function GlobalNotFound() {
         <main className="fallback-shell" id="main-content">
           <h1>{ru.notFound.title}</h1>
           <p>{ru.notFound.description}</p>
-          <Link className="button" href="/ru">
+          <a className="button" href={getPathname({ locale: defaultLocale, href: '/' })}>
             {ru.site.home}
-          </Link>
+          </a>
         </main>
       </body>
     </html>

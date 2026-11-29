@@ -1,0 +1,5 @@
+{
+  "notificationSubject": "Для тебя есть новая история",
+  "notificationBody": "{name}, загляни в наш дом. Для тебя есть новая история.",
+  "notificationAction": "Открыть портал"
+}

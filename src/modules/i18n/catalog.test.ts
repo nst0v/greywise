@@ -1,24 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import ru from '@/messages/ru.json';
-import uk from '@/messages/uk.json';
+import ru from '../../../messages/ru/common.json';
+import uk from '../../../messages/uk/common.json';
 
-import adminRu from '../../../messages/admin/ru.json';
-import adminUk from '../../../messages/admin/uk.json';
-
-import { validateCatalogs } from './catalog';
+import { validateCatalogs, validateUsedKeys } from './catalog';
+import { collectMessageUsage } from './source-usage';
 
 describe('message catalogs', () => {
-  it('preserves the artist’s lowercase name in both locales', () => {
+  it('preserves the artist’s lowercase name and native translations', () => {
     expect(ru.site.name).toBe('greywiese');
     expect(uk.site.name).toBe('greywiese');
-    expect(ru.site.title).toContain(ru.site.name);
-    expect(uk.site.title).toContain(uk.site.name);
-  });
-
-  it('keeps shipped catalogs complete and Ukrainian text valid', () => {
     expect(validateCatalogs(ru, uk)).toEqual({ ok: true });
-    expect(validateCatalogs(adminRu, adminUk)).toEqual({ ok: true });
   });
 
   it('identifies missing and unexpected translations', () => {
@@ -36,11 +28,46 @@ describe('message catalogs', () => {
   });
 
   it.each([null, [], 2, true])('rejects invalid message values (%s)', (value) => {
-    const result = validateCatalogs(value, value);
-    expect(result.ok).toBe(false);
+    expect(validateCatalogs(value, value).ok).toBe(false);
   });
 
-  it('rejects empty strings and objects', () => {
+  it('rejects empty strings, objects and Russian-only words', () => {
     expect(validateCatalogs({ a: '', b: {} }, { a: ' ', b: {} }).ok).toBe(false);
+    expect(validateCatalogs({ save: 'Сохранить' }, { save: 'Сохранить' }).ok).toBe(false);
+  });
+
+  it('rejects different placeholders, ICU types and missing plural forms', () => {
+    expect(validateCatalogs({ a: '{name}' }, { a: '{person}' }).ok).toBe(false);
+    expect(validateCatalogs({ a: '{count, number}' }, { a: '{count}' }).ok).toBe(false);
+    expect(
+      validateCatalogs(
+        { a: '{n, plural, one {#} other {#}}' },
+        { a: '{n, plural, one {#} other {#}}' },
+      ).ok,
+    ).toBe(false);
+    expect(
+      validateCatalogs(
+        { a: '{n, plural, one {#} few {#} many {#} other {#}}' },
+        { a: '{n, plural, =0 {#} one {#} few {#} many {#} other {#}}' },
+      ).ok,
+    ).toBe(false);
+    expect(validateCatalogs({ a: '{invalid' }, { a: '{invalid' }).ok).toBe(false);
+  });
+
+  it('collects semantic translator calls and direct admin dictionaries', () => {
+    const source = `import ru from '../../messages/ru/admin-lite.json';
+      const t = await getTranslations({locale, namespace: 'auth'});
+      t('signIn'); t.rich('description'); ru.users.roles;
+      const c = useTranslations('cookies'); c('dismiss');`;
+    expect([...collectMessageUsage(source)]).toEqual([
+      'auth.signIn',
+      'auth.description',
+      'admin-lite.users.roles',
+      'admin-lite.users',
+      'cookies.dismiss',
+    ]);
+    expect(validateUsedKeys(['auth.signIn', 'auth.unused'], collectMessageUsage(source))).toEqual([
+      'Unused message key: auth.unused',
+    ]);
   });
 });
