@@ -1,0 +1,85 @@
+import 'server-only';
+
+import { getTranslations } from 'next-intl/server';
+
+import { defaultLocale, localeConfig, locales, type Locale } from '@/i18n/config';
+import { getPathname } from '@/i18n/navigation';
+import { env } from '@/lib/env';
+
+import type { Metadata } from 'next';
+
+export type LocalePaths = Partial<Record<Locale, string>>;
+
+export function localizedUrl(locale: Locale, pathname: string) {
+  return new URL(getPathname({ locale, href: pathname }), env.NEXT_PUBLIC_SITE_URL).toString();
+}
+
+export function languageAlternates(pathname: string, alternates?: LocalePaths) {
+  const languages: Record<string, string> = {};
+  for (const locale of locales) {
+    const path = alternates ? alternates[locale] : pathname;
+    if (path) languages[localeConfig[locale].hreflang] = localizedUrl(locale, path);
+  }
+  const defaultPath = alternates?.[defaultLocale] ?? pathname;
+  languages['x-default'] = localizedUrl(defaultLocale, defaultPath);
+  return languages;
+}
+
+export async function localizedMetadata({
+  locale,
+  pathname,
+  title,
+  description,
+  alternates,
+}: {
+  locale: Locale;
+  pathname: string;
+  title?: string;
+  description?: string;
+  alternates?: LocalePaths;
+}): Promise<Metadata> {
+  const t = await getTranslations({ locale, namespace: 'site' });
+  const resolvedTitle = title ?? t('title');
+  const resolvedDescription = description ?? t('description');
+  const canonical = localizedUrl(locale, pathname);
+  return {
+    metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
+    title: resolvedTitle,
+    description: resolvedDescription,
+    alternates: { canonical, languages: languageAlternates(pathname, alternates) },
+    openGraph: {
+      type: 'website',
+      title: resolvedTitle,
+      description: resolvedDescription,
+      url: canonical,
+      locale: localeConfig[locale].og,
+      alternateLocale: locales
+        .filter((candidate) => candidate !== locale)
+        .map((candidate) => localeConfig[candidate].og),
+      siteName: t('name'),
+    },
+    robots: { index: true, follow: true },
+  };
+}
+
+export function pageJsonLd({
+  locale,
+  pathname,
+  title,
+  description,
+}: {
+  locale: Locale;
+  pathname: string;
+  title: string;
+  description: string;
+}) {
+  // Escaping '<' prevents editorial text from closing a script element.
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    url: localizedUrl(locale, pathname),
+    name: title,
+    description,
+    inLanguage: locale,
+  }).replace(/</gu, '\\u003c');
+}

@@ -7,4 +7,8 @@ export const routing = defineRouting({
   defaultLocale,
   localePrefix: 'always',
   localeDetection: false,
+  // Metadata resolves editorial sibling slugs. Automatic links assume identical paths.
+  alternateLinks: false,
+  // The validated server action owns our httpOnly preference cookie.
+  localeCookie: false,
 });

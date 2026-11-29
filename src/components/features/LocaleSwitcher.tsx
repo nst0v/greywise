@@ -52,8 +52,20 @@ export function LocaleSwitcher({ variant = 'pill' }: { variant?: 'pill' | 'text'
   }, [locale, pathname, t]);
 
   function switchLocale(event: MouseEvent<HTMLAnchorElement>, targetLocale: Locale) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
+    if (event.button > 1) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+      if (targetLocale !== locale && !pending) {
+        startTransition(async () => {
+          try {
+            const result = await setLocalePreference(targetLocale);
+            if (!result.ok) setAnnouncement(t('failed'));
+          } catch {
+            setAnnouncement(t('failed'));
+          }
+        });
+      }
       return;
+    }
     event.preventDefault();
     if (targetLocale === locale || pending) return;
 
@@ -105,6 +117,7 @@ export function LocaleSwitcher({ variant = 'pill' }: { variant?: 'pill' | 'text'
             key={targetLocale}
             lang={targetLocale}
             locale={targetLocale}
+            onAuxClick={(event) => switchLocale(event, targetLocale)}
             onClick={(event) => switchLocale(event, targetLocale)}
             scroll={false}
           >

@@ -105,10 +105,9 @@ async function assertLocaleMetadata(page: Page, locale: Locale, url: string) {
     localeConfig[locale].og,
   );
   for (const alternate of locales.filter((language) => language !== locale)) {
-    await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute(
-      'content',
-      localeConfig[alternate].og,
-    );
+    await expect(
+      page.locator(`meta[property="og:locale:alternate"][content="${localeConfig[alternate].og}"]`),
+    ).toHaveAttribute('content', localeConfig[alternate].og);
   }
   const structuredData = await page.locator('script[type="application/ld+json"]').allTextContents();
   expect(

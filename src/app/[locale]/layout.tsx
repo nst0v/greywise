@@ -1,9 +1,11 @@
 import { notFound } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 
 import { Providers } from '@/components/providers';
 import { isLocale, locales } from '@/i18n/config';
+import { getClientMessages, type Catalog } from '@/i18n/messages';
+import { localizedMetadata } from '@/modules/seo/metadata';
 
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
@@ -20,9 +22,7 @@ export async function generateMetadata({
 }: Omit<LayoutProps, 'children'>): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const t = await getTranslations({ locale, namespace: 'site' });
-
-  return { title: t('title'), description: t('description') };
+  return localizedMetadata({ locale, pathname: '/' });
 }
 
 export default async function LocaleLayout({ children, params }: LayoutProps) {
@@ -34,7 +34,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   return (
     <html lang={locale} suppressHydrationWarning>
       <body>
-        <NextIntlClientProvider messages={messages}>
+        <NextIntlClientProvider messages={getClientMessages(messages as Catalog)}>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
       </body>

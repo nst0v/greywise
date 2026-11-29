@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { isLocale } from '@/i18n/config';
+import { pageJsonLd } from '@/modules/seo/metadata';
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -15,6 +16,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <h1>{t('title')}</h1>
       <p className="intro">{t('description')}</p>
       <p className="status-label">{t('status')}</p>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: pageJsonLd({
+            locale,
+            pathname: '/',
+            title: t('title'),
+            description: t('description'),
+          }),
+        }}
+      />
     </main>
   );
 }
