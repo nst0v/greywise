@@ -1,0 +1,95 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { postgresAdapter } from '@payloadcms/db-postgres';
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer';
+import { s3Storage } from '@payloadcms/storage-s3';
+import { ru } from '@payloadcms/translations/languages/ru';
+import { uk } from '@payloadcms/translations/languages/uk';
+import { buildConfig } from 'payload';
+import sharp from 'sharp';
+
+import { Media } from './collections/Media';
+import { Users } from './collections/Users';
+import { env } from './lib/env';
+import publicRu from './messages/ru.json';
+import publicUk from './messages/uk.json';
+import { hasAdminRole } from './modules/identity/policies';
+
+const dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export default buildConfig({
+  admin: { user: Users.slug, importMap: { baseDir: dirname } },
+  routes: { admin: '/admin' },
+  collections: [Users, Media],
+  secret: env.PAYLOAD_SECRET,
+  serverURL: env.NEXT_PUBLIC_SITE_URL,
+  csrf: [env.NEXT_PUBLIC_SITE_URL],
+  cors: [env.NEXT_PUBLIC_SITE_URL],
+  i18n: { supportedLanguages: { ru, uk }, fallbackLanguage: 'ru' },
+  localization: {
+    locales: [
+      { code: 'ru', label: publicRu.site.russian },
+      { code: 'uk', label: publicUk.site.ukrainian },
+    ],
+    defaultLocale: 'ru',
+    fallback: true,
+  },
+  typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
+  db: postgresAdapter({
+    pool: {
+      connectionString: env.DATABASE_URI,
+      connectionTimeoutMillis: 2000,
+      statement_timeout: 10000,
+    },
+    migrationDir: path.resolve(dirname, 'migrations'),
+    push: false,
+  }),
+  sharp,
+  logger: {
+    options: {
+      level: 'info',
+      base: { service: 'greywiese-payload' },
+      redact: ['password', 'token', 'secret', 'authorization', 'cookie'],
+    },
+  },
+  email: nodemailerAdapter({
+    defaultFromAddress: env.SMTP_FROM_ADDRESS,
+    defaultFromName: env.SMTP_FROM_NAME,
+    skipVerify: true,
+    transportOptions: {
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      secure: env.SMTP_PORT === 465,
+      ...(env.SMTP_USER && env.SMTP_PASSWORD
+        ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } }
+        : {}),
+    },
+  }),
+  graphQL: { disable: true },
+  jobs: {
+    access: {
+      run: ({ req }) => hasAdminRole(req.user),
+      queue: ({ req }) => hasAdminRole(req.user),
+    },
+    autoRun: [{ cron: '* * * * *', limit: 25, queue: 'default' }],
+    tasks: [],
+  },
+  plugins: [
+    s3Storage({
+      bucket: env.S3_BUCKET_MEDIA,
+      acl: 'private',
+      collections: { media: true },
+      disableLocalStorage: true,
+      config: {
+        endpoint: env.S3_ENDPOINT,
+        region: env.S3_REGION,
+        forcePathStyle: true,
+        credentials: {
+          accessKeyId: env.S3_ACCESS_KEY_ID,
+          secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+        },
+      },
+    }),
+  ],
+});

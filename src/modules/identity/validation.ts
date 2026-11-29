@@ -1,0 +1,14 @@
+import { z } from 'zod';
+
+import { staffRoles } from './policies';
+
+export const staffWriteSchema = z
+  .object({
+    email: z.email().optional(),
+    roles: z.array(z.enum(staffRoles)).min(1).optional(),
+    password: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().min(12).optional(),
+    ),
+  })
+  .passthrough();

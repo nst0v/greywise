@@ -1,0 +1,41 @@
+import { randomBytes } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+
+import { getPayload } from 'payload';
+
+import { env } from '../src/lib/env';
+import config from '../src/payload.config';
+
+if (env.NODE_ENV === 'production') throw new Error('Development seed is disabled in production.');
+const database = new URL(env.DATABASE_URI);
+if (
+  !['localhost', '127.0.0.1', '[::1]'].includes(database.hostname) ||
+  database.pathname !== '/greywiese'
+) {
+  throw new Error('Development seed only runs against the local greywiese database.');
+}
+
+const payload = await getPayload({ config });
+try {
+  const { totalDocs } = await payload.count({ collection: 'users', overrideAccess: true });
+  if (totalDocs === 0) {
+    const credentials = {
+      email: 'admin@greywiese.invalid',
+      password: randomBytes(24).toString('base64url'),
+    };
+    await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      data: { ...credentials, roles: ['admin'] },
+    });
+    await mkdir('.local', { recursive: true, mode: 0o700 });
+    await writeFile('.local/admin-credentials.json', `${JSON.stringify(credentials, null, 2)}\n`, {
+      mode: 0o600,
+    });
+    console.info(
+      'Development admin created. Credentials: .local/admin-credentials.json (ignored by Git).',
+    );
+  }
+} finally {
+  await payload.destroy();
+}

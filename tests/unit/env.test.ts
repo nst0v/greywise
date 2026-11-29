@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+
+import { parseEnvironment } from '@/lib/env.schema';
+
+const valid = {
+  NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
+  DATABASE_URI: 'postgresql://user:password@127.0.0.1:5432/test',
+  REDIS_URL: 'redis://127.0.0.1:6379',
+  PAYLOAD_SECRET: 'a'.repeat(32),
+  S3_ENDPOINT: 'http://127.0.0.1:9000',
+  S3_REGION: 'us-east-1',
+  S3_BUCKET_MEDIA: 'media',
+  S3_BUCKET_PRIVATE: 'private',
+  S3_ACCESS_KEY_ID: 'test-access-key',
+  S3_SECRET_ACCESS_KEY: 'b'.repeat(32),
+  SMTP_HOST: '127.0.0.1',
+  SMTP_PORT: '1025',
+  SMTP_FROM_ADDRESS: 'portal@localhost.test',
+  SMTP_FROM_NAME: 'greywiese',
+  PAYMENTS_DEFAULT_PROVIDER: 'fake',
+};
+
+describe('environment configuration', () => {
+  it('parses local infrastructure and leaves optional integrations disabled', () => {
+    const result = parseEnvironment({ ...valid, TELEGRAM_BOT_TOKEN: '', SENTRY_DSN: '' });
+    expect(result.SMTP_PORT).toBe(1025);
+    expect(result.NODE_ENV).toBe('development');
+    expect(result.TELEGRAM_BOT_TOKEN).toBeUndefined();
+    expect(result.SENTRY_DSN).toBeUndefined();
+  });
+
+  it('names invalid fields without disclosing their configured values', () => {
+    const invalidSecret = 'do-not-print-this';
+    expect(() => parseEnvironment({ ...valid, PAYLOAD_SECRET: invalidSecret })).toThrow(
+      /PAYLOAD_SECRET/u,
+    );
+    try {
+      parseEnvironment({ ...valid, PAYLOAD_SECRET: invalidSecret });
+    } catch (error) {
+      expect(String(error)).not.toContain(invalidSecret);
+    }
+  });
+
+  it.each([
+    ['DATABASE_URI', 'https://example.test'],
+    ['REDIS_URL', 'https://example.test'],
+    ['S3_ENDPOINT', 'ftp://example.test'],
+    ['SMTP_PORT', '65536'],
+    ['SMTP_FROM_ADDRESS', 'invalid'],
+    ['PAYMENTS_DEFAULT_PROVIDER', 'yookassa'],
+    ['SENTRY_DSN', 'invalid'],
+    ['S3_BUCKET_PRIVATE', 'media'],
+  ])('rejects invalid %s', (key, value) => {
+    expect(() => parseEnvironment({ ...valid, [key]: value })).toThrow(key);
+  });
+
+  it('requires complete Telegram configuration and valid credentials', () => {
+    expect(() => parseEnvironment({ ...valid, TELEGRAM_BOT_TOKEN: 'token' })).toThrow(
+      /all Telegram/u,
+    );
+    expect(() =>
+      parseEnvironment({
+        ...valid,
+        TELEGRAM_BOT_TOKEN: 'invalid',
+        TELEGRAM_BOT_USERNAME: '@invalid',
+        TELEGRAM_WEBHOOK_SECRET: 'short',
+      }),
+    ).toThrow(/Telegram/u);
+    expect(
+      parseEnvironment({
+        ...valid,
+        TELEGRAM_BOT_TOKEN: `123456:${'a'.repeat(24)}`,
+        TELEGRAM_BOT_USERNAME: 'greywiese_test_bot',
+        TELEGRAM_WEBHOOK_SECRET: 's'.repeat(32),
+      }).TELEGRAM_BOT_USERNAME,
+    ).toBe('greywiese_test_bot');
+  });
+
+  it('rejects incomplete SMTP and payment credentials and live payment keys', () => {
+    expect(() => parseEnvironment({ ...valid, SMTP_USER: 'user' })).toThrow(/SMTP_USER/u);
+    expect(() => parseEnvironment({ ...valid, YOOKASSA_SHOP_ID: '123' })).toThrow(
+      /YOOKASSA_SHOP_ID/u,
+    );
+    expect(() =>
+      parseEnvironment({ ...valid, YOOKASSA_SHOP_ID: 'invalid', YOOKASSA_SECRET_KEY: 'live_key' }),
+    ).toThrow(/Only test keys/u);
+    expect(
+      parseEnvironment({ ...valid, YOOKASSA_SHOP_ID: '123', YOOKASSA_SECRET_KEY: 'test_key' })
+        .PAYMENTS_DEFAULT_PROVIDER,
+    ).toBe('fake');
+  });
+
+  it('requires HTTPS for production while permitting built-app localhost tests', () => {
+    expect(() =>
+      parseEnvironment({
+        ...valid,
+        NODE_ENV: 'production',
+        NEXT_PUBLIC_SITE_URL: 'http://example.test',
+      }),
+    ).toThrow(/HTTPS/u);
+    expect(parseEnvironment({ ...valid, NODE_ENV: 'production' }).NODE_ENV).toBe('production');
+    expect(
+      parseEnvironment({
+        ...valid,
+        NODE_ENV: 'production',
+        NEXT_PUBLIC_SITE_URL: 'https://example.test',
+      }).NEXT_PUBLIC_SITE_URL,
+    ).toBe('https://example.test');
+  });
+});
