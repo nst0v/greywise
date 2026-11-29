@@ -9,7 +9,7 @@ import './src/lib/env';
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  experimental: { globalNotFound: true },
+  experimental: { globalNotFound: true, preloadEntriesOnStart: false },
   images: { localPatterns: [{ pathname: '/api/media/file/**' }] },
   async headers() {
     return [

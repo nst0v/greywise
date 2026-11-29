@@ -22,7 +22,7 @@ describe('warnings fail production builds', () => {
   it('accepts a clean build including the explicit experimental option listing', () => {
     expect(
       hasBuildDiagnostic(
-        '▲ Next.js 15.4.11\n- Experiments (use with caution):\n  ✓ globalNotFound\n✓ Compiled successfully\nRoute (app)\n┌ ○ /ru',
+        '▲ Next.js 15.4.11\n- Experiments (use with caution):\n  ✓ globalNotFound\n     ⨯ preloadEntriesOnStart\n✓ Compiled successfully\nRoute (app)\n┌ ○ /ru',
       ),
     ).toBe(false);
   });

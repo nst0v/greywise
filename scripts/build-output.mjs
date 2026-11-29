@@ -2,7 +2,8 @@ import { stripVTControlCharacters } from 'node:util';
 
 /** @param {string} output */
 export function hasBuildDiagnostic(output) {
-  const plain = stripVTControlCharacters(output);
+  // Next uses a cross for explicitly disabled experimental options as well as errors.
+  const plain = stripVTControlCharacters(output).replace(/^\s*⨯\s+preloadEntriesOnStart\s*$/gm, '');
   return (
     /^\s*(?:⚠|(?:\([^)]*\)\s*)?(?:\[[^\]]*\]\s*)?(?:DeprecationWarning|ExperimentalWarning|Warning)\b)/im.test(
       plain,
