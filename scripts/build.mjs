@@ -1,7 +1,12 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { hasBuildDiagnostic } from './build-output.mjs';
+
+const generated = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/generate-i18n.ts'], {
+  stdio: 'inherit',
+});
+if (generated.status !== 0) process.exit(generated.status ?? 1);
 
 const next = fileURLToPath(new URL('../node_modules/next/dist/bin/next', import.meta.url));
 const build = spawn(process.execPath, [next, 'build'], { stdio: ['inherit', 'pipe', 'pipe'] });

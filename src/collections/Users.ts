@@ -1,8 +1,7 @@
 import { APIError, type CollectionConfig } from 'payload';
 
-import ru from '../../messages/ru/admin-lite.json';
-import uk from '../../messages/uk/admin-lite.json';
-import { localeConfig, locales } from '../i18n/config';
+import { adminLabels, getAdminMessages } from '../i18n/admin';
+import { currencies, defaultLocale, localeConfig, locales } from '../i18n/config';
 import { env } from '../lib/env';
 import { adminOrSelf, adminsOnly, hasAdminRole, hasStaffRole } from '../modules/identity/policies';
 import { staffWriteSchema } from '../modules/identity/validation';
@@ -12,16 +11,16 @@ export const Users: CollectionConfig = {
     beforeValidate: [
       ({ data, req }) => {
         const result = staffWriteSchema.safeParse(data ?? {});
-        if (!result.success)
-          throw new APIError(req.locale === 'uk' ? uk.users.invalid : ru.users.invalid, 400);
+        const messages = getAdminMessages(req.i18n.language);
+        if (!result.success) throw new APIError(messages.users.invalid, 400);
         return result.data;
       },
     ],
   },
   slug: 'users',
   labels: {
-    singular: { ru: ru.users.singular, uk: uk.users.singular },
-    plural: { ru: ru.users.plural, uk: uk.users.plural },
+    singular: adminLabels((messages) => messages.users.singular),
+    plural: adminLabels((messages) => messages.users.plural),
   },
   admin: { useAsTitle: 'email' },
   auth: {
@@ -50,22 +49,22 @@ export const Users: CollectionConfig = {
       name: 'locale',
       type: 'select',
       required: true,
-      defaultValue: 'ru',
+      defaultValue: defaultLocale,
       saveToJWT: true,
       index: true,
-      label: { ru: ru.users.locale, uk: uk.users.locale },
+      label: adminLabels((messages) => messages.users.locale),
       options: locales.map((locale) => ({ value: locale, label: localeConfig[locale].name })),
     },
     {
       name: 'currency',
       type: 'select',
-      label: { ru: ru.users.currency, uk: uk.users.currency },
-      options: ['RUB', 'UAH'],
+      label: adminLabels((messages) => messages.users.currency),
+      options: [...currencies],
     },
     {
       name: 'roles',
       type: 'select',
-      label: { ru: ru.users.roles, uk: uk.users.roles },
+      label: adminLabels((messages) => messages.users.roles),
       hasMany: true,
       required: true,
       defaultValue: ['moderator'],
@@ -76,9 +75,9 @@ export const Users: CollectionConfig = {
         update: ({ req }) => hasAdminRole(req.user),
       },
       options: [
-        { value: 'admin', label: { ru: ru.users.admin, uk: uk.users.admin } },
-        { value: 'artist', label: { ru: ru.users.artist, uk: uk.users.artist } },
-        { value: 'moderator', label: { ru: ru.users.moderator, uk: uk.users.moderator } },
+        { value: 'admin', label: adminLabels((messages) => messages.users.admin) },
+        { value: 'artist', label: adminLabels((messages) => messages.users.artist) },
+        { value: 'moderator', label: adminLabels((messages) => messages.users.moderator) },
       ],
     },
   ],

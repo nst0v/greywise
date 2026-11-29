@@ -1,15 +1,14 @@
 import { lexicalEditor } from '@payloadcms/richtext-lexical';
 import { APIError, type CollectionConfig, type TextFieldSingleValidation } from 'payload';
 
-import ru from '../../messages/ru/admin-lite.json';
-import uk from '../../messages/uk/admin-lite.json';
+import { adminLabels, getAdminMessages } from '../i18n/admin';
 import { localeCoverageField, updateLocaleCoverage } from '../modules/content/coverage';
 import { pageWriteSchema } from '../modules/content/validation';
 import { hasStaffRole, staffOnly } from '../modules/identity/policies';
 
 const validateLocalizedSlug: TextFieldSingleValidation = async (value, { id, req }) => {
-  if (!value || typeof value !== 'string')
-    return req.locale === 'uk' ? uk.pages.invalid : ru.pages.invalid;
+  const messages = getAdminMessages(req.i18n.language);
+  if (!value || typeof value !== 'string') return messages.pages.invalid;
   const existing = await req.payload.find({
     collection: 'pages',
     locale: req.locale,
@@ -21,17 +20,14 @@ const validateLocalizedSlug: TextFieldSingleValidation = async (value, { id, req
     limit: 1,
     where: { and: [{ slug: { equals: value } }, ...(id ? [{ id: { not_equals: id } }] : [])] },
   });
-  return (
-    existing.totalDocs === 0 ||
-    (req.locale === 'uk' ? uk.pages.duplicateSlug : ru.pages.duplicateSlug)
-  );
+  return existing.totalDocs === 0 || messages.pages.duplicateSlug;
 };
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
   labels: {
-    singular: { ru: ru.pages.singular, uk: uk.pages.singular },
-    plural: { ru: ru.pages.plural, uk: uk.pages.plural },
+    singular: adminLabels((messages) => messages.pages.singular),
+    plural: adminLabels((messages) => messages.pages.plural),
   },
   admin: {
     useAsTitle: 'title',
@@ -48,8 +44,8 @@ export const Pages: CollectionConfig = {
     beforeValidate: [
       ({ data, req }) => {
         const parsed = pageWriteSchema.safeParse(data ?? {});
-        if (!parsed.success)
-          throw new APIError(req.locale === 'uk' ? uk.pages.invalid : ru.pages.invalid, 400);
+        const messages = getAdminMessages(req.i18n.language);
+        if (!parsed.success) throw new APIError(messages.pages.invalid, 400);
         return parsed.data;
       },
     ],
@@ -61,7 +57,7 @@ export const Pages: CollectionConfig = {
       type: 'text',
       localized: true,
       required: true,
-      label: { ru: ru.pages.title, uk: uk.pages.title },
+      label: adminLabels((messages) => messages.pages.title),
     },
     {
       name: 'slug',
@@ -70,7 +66,7 @@ export const Pages: CollectionConfig = {
       required: true,
       unique: true,
       index: true,
-      label: { ru: ru.pages.slug, uk: uk.pages.slug },
+      label: adminLabels((messages) => messages.pages.slug),
       validate: validateLocalizedSlug,
     },
     {
@@ -79,19 +75,19 @@ export const Pages: CollectionConfig = {
       localized: true,
       required: true,
       editor: lexicalEditor(),
-      label: { ru: ru.pages.body, uk: uk.pages.body },
+      label: adminLabels((messages) => messages.pages.body),
     },
     {
       name: 'seoTitle',
       type: 'text',
       localized: true,
-      label: { ru: ru.pages.seoTitle, uk: uk.pages.seoTitle },
+      label: adminLabels((messages) => messages.pages.seoTitle),
     },
     {
       name: 'seoDescription',
       type: 'textarea',
       localized: true,
-      label: { ru: ru.pages.seoDescription, uk: uk.pages.seoDescription },
+      label: adminLabels((messages) => messages.pages.seoDescription),
     },
     {
       name: 'status',
@@ -99,15 +95,12 @@ export const Pages: CollectionConfig = {
       required: true,
       defaultValue: 'draft',
       index: true,
-      label: { ru: ru.pages.status, uk: uk.pages.status },
+      label: adminLabels((messages) => messages.pages.status),
       options: [
-        { value: 'draft', label: { ru: ru.pages.draft, uk: uk.pages.draft } },
-        { value: 'published', label: { ru: ru.pages.published, uk: uk.pages.published } },
+        { value: 'draft', label: adminLabels((messages) => messages.pages.draft) },
+        { value: 'published', label: adminLabels((messages) => messages.pages.published) },
       ],
     },
-    localeCoverageField({
-      ru: ru.localization.availableLocales,
-      uk: uk.localization.availableLocales,
-    }),
+    localeCoverageField(adminLabels((messages) => messages.localization.availableLocales)),
   ],
 };

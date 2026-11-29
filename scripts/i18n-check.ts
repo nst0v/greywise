@@ -4,6 +4,8 @@ import { locales } from '../src/i18n/config';
 import { flattenCatalog, validateCatalogs, validateUsedKeys } from '../src/modules/i18n/catalog';
 import { collectMessageUsage } from '../src/modules/i18n/source-usage';
 
+import { getRegistryFiles } from './i18n-registry-files';
+
 const root = new URL('../', import.meta.url);
 
 async function sourceUsage(directory: URL): Promise<Set<string>> {
@@ -16,7 +18,7 @@ async function sourceUsage(directory: URL): Promise<Set<string>> {
       for (const key of await sourceUsage(url)) used.add(key);
     } else if (
       /\.(?:ts|tsx)$/.test(entry.name) &&
-      !/\.test\.|\.d\.ts$|payload-types/.test(entry.name)
+      !/\.test\.|\.d\.ts$|payload-types|^generated-/.test(entry.name)
     ) {
       for (const key of collectMessageUsage(await readFile(url, 'utf8'), url.pathname))
         used.add(key);
@@ -27,6 +29,16 @@ async function sourceUsage(directory: URL): Promise<Set<string>> {
 
 const used = await sourceUsage(new URL('src/', root));
 const issues: string[] = [];
+for (const { path, source } of await getRegistryFiles()) {
+  let current = '';
+  try {
+    current = await readFile(path, 'utf8');
+  } catch {
+    /* Report missing generated files below. */
+  }
+  if (current !== source)
+    issues.push(`Stale locale registry: ${path.pathname}; run pnpm i18n:generate`);
+}
 const baseline = new URL('messages/ru/', root);
 const filenames = (await readdir(baseline)).filter((filename) => filename.endsWith('.json')).sort();
 for (const locale of locales) {

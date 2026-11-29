@@ -86,4 +86,18 @@ describe('message catalogs', () => {
     expect(used.has('home.title')).toBe(true);
     expect(used.has('home.email')).toBe(false);
   });
+
+  it('counts real generic catalog calls and label selectors without counting whole dictionaries', () => {
+    const source = `const messages = getAdminMessages(locale);
+      messages.errors.unavailable;
+      const t = createTranslator({locale, messages}); t('localization.copySuccess');
+      const label = adminLabels((copy) => copy.pages.title);
+      function fallback() { const common = getCommonMessages(locale); return common.notFound.title; }`;
+    const used = collectMessageUsage(source);
+    expect(used.has('admin-lite.errors.unavailable')).toBe(true);
+    expect(used.has('admin-lite.localization.copySuccess')).toBe(true);
+    expect(used.has('admin-lite.pages.title')).toBe(true);
+    expect(used.has('notFound.title')).toBe(true);
+    expect(used.has('admin-lite.pages.slug')).toBe(false);
+  });
 });

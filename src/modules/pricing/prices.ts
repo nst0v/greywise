@@ -1,16 +1,16 @@
 import { createFormatter } from 'next-intl';
 import { z } from 'zod';
 
-import { localeConfig, type Currency, type Locale } from '@/i18n/config';
+import { currencies, localeConfig, type Currency, type Locale } from '@/i18n/config';
 
 export const priceSchema = z.object({
-  currency: z.enum(['RUB', 'UAH']),
+  currency: z.enum(currencies),
   amount: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   interval: z.enum(['month', 'year']).optional(),
 });
 export const pricesSchema = z
   .array(priceSchema)
-  .min(2)
+  .min(currencies.length)
   .superRefine((prices, context) => {
     const identifiers = new Set<string>();
     for (const [index, price] of prices.entries()) {
@@ -21,7 +21,7 @@ export const pricesSchema = z
     }
     const intervals = new Set(prices.map((price) => price.interval));
     for (const interval of intervals) {
-      for (const currency of ['RUB', 'UAH']) {
+      for (const currency of currencies) {
         if (!prices.some((price) => price.currency === currency && price.interval === interval))
           context.addIssue({ code: 'custom', message: 'both_manual_currencies_required' });
       }

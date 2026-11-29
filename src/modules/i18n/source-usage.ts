@@ -35,16 +35,22 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
     if (
       ts.isCallExpression(node) &&
       ts.isIdentifier(node.expression) &&
-      node.expression.text === 'getCatalog'
+      ['getCatalog', 'getCommonMessages'].includes(node.expression.text)
     )
       return '';
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'getAdminMessages'
+    )
+      return 'admin-lite';
     return undefined;
   }
   function bindings(node: ts.Node) {
     if (ts.isImportDeclaration(node)) {
       const path = staticText(node.moduleSpecifier);
       const name = node.importClause?.name?.text;
-      const matched = path?.match(/messages\/(?:ru|uk)\/([^/]+)\.json$/);
+      const matched = path?.match(/messages\/[a-zA-Z][a-zA-Z0-9-]*\/([^/]+)\.json$/);
       if (name && matched?.[1]) dictionaries.set(name, matched[1] === 'common' ? '' : matched[1]);
     }
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
@@ -94,6 +100,21 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
     if (ts.isCallExpression(node)) {
       const path = propertyPath(node.expression);
       const name = path?.[0];
+      if (name === 'adminLabels') {
+        const selector = node.arguments[0];
+        if (selector && (ts.isArrowFunction(selector) || ts.isFunctionExpression(selector))) {
+          const parameter = selector.parameters[0]?.name;
+          if (parameter && ts.isIdentifier(parameter)) {
+            function labels(child: ts.Node) {
+              const selected = propertyPath(child);
+              if (selected && selected[0] === parameter?.getText(file) && selected.length > 1)
+                used.add(`admin-lite.${selected.slice(1).join('.')}`);
+              ts.forEachChild(child, labels);
+            }
+            labels(selector.body);
+          }
+        }
+      }
       const declarations = name ? translators.get(name) : undefined;
       let current: ts.Node | undefined = node;
       let namespace: string | undefined;

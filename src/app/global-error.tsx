@@ -2,10 +2,9 @@
 
 import { useSyncExternalStore } from 'react';
 
+import { getCommonMessages } from '@/i18n/common';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 
-import ru from '../../messages/ru/common.json';
-import uk from '../../messages/uk/common.json';
 import '@/styles/globals.css';
 
 const subscribe = () => () => undefined;
@@ -23,7 +22,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   const locale = useSyncExternalStore(subscribe, browserLocale, serverLocale);
-  const messages = locale === 'uk' ? uk : ru;
+  const messages = getCommonMessages(locale);
 
   return (
     <html lang={locale}>

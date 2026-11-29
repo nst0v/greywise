@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { postgresAdapter } from '@payloadcms/db-postgres';
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer';
 import { s3Storage } from '@payloadcms/storage-s3';
-import { ru } from '@payloadcms/translations/languages/ru';
-import { uk } from '@payloadcms/translations/languages/uk';
 import { buildConfig } from 'payload';
 import sharp from 'sharp';
 
@@ -13,6 +11,7 @@ import { Media } from './collections/Media';
 import { Pages } from './collections/Pages';
 import { Users } from './collections/Users';
 import { defaultLocale, localeConfig, locales } from './i18n/config';
+import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
 import { hasAdminRole } from './modules/identity/policies';
 
@@ -32,7 +31,7 @@ export default buildConfig({
   serverURL: env.NEXT_PUBLIC_SITE_URL,
   csrf: [env.NEXT_PUBLIC_SITE_URL],
   cors: [env.NEXT_PUBLIC_SITE_URL],
-  i18n: { supportedLanguages: { ru, uk }, fallbackLanguage: 'ru' },
+  i18n: { supportedLanguages: payloadLanguages, fallbackLanguage: defaultLocale },
   localization: {
     locales: locales.map((locale) => ({ code: locale, label: localeConfig[locale].name })),
     defaultLocale,

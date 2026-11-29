@@ -2,14 +2,14 @@ import 'server-only';
 
 import { z } from 'zod';
 
-import { locales } from '@/i18n/config';
+import { currencies, locales } from '@/i18n/config';
 import { getPayloadClient } from '@/lib/payload';
 
 import type { User } from '@/payload-types';
 
 export const preferenceSchema = z.object({
   locale: z.enum(locales),
-  currency: z.enum(['RUB', 'UAH']).optional(),
+  currency: z.enum(currencies).optional(),
 });
 
 export async function saveUserPreferences(user: User, input: z.infer<typeof preferenceSchema>) {

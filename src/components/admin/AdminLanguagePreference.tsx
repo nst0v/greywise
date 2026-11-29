@@ -4,11 +4,9 @@ import { useAuth, useTranslation } from '@payloadcms/ui';
 import { createTranslator } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
-import { isLocale, localeConfig, locales } from '@/i18n/config';
+import { getAdminMessages } from '@/i18n/admin';
+import { defaultLocale, isLocale, localeConfig, locales } from '@/i18n/config';
 import { setLocalePreference } from '@/modules/identity/locale-actions';
-
-import ru from '../../../messages/ru/admin-lite.json';
-import uk from '../../../messages/uk/admin-lite.json';
 
 import type { User } from '@/payload-types';
 
@@ -20,8 +18,9 @@ export function AdminLanguagePreference() {
   const previousLanguage = useRef(i18n.language);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<'rateLimit' | 'unavailable' | null>(null);
-  const locale = i18n.language === 'uk' ? 'uk' : 'ru';
-  const t = createTranslator({ locale, messages: locale === 'uk' ? uk : ru });
+  const locale = isLocale(i18n.language) ? i18n.language : defaultLocale;
+  const messages = getAdminMessages(locale);
+  const t = createTranslator({ locale, messages });
   useEffect(() => {
     if (!user || restoring.current) return;
     if (!initialized.current) {
@@ -66,9 +65,10 @@ export function AdminLanguagePreference() {
   }
 
   return (
-    <div className="nav-group">
+    <div className="nav-group greywiese-admin-languages">
       {locales.map((locale) => (
         <button
+          className="greywiese-admin-button"
           aria-pressed={locale === i18n.language}
           disabled={pending}
           key={locale}

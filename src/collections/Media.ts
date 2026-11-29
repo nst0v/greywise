@@ -1,7 +1,6 @@
 import { APIError, type CollectionConfig } from 'payload';
 
-import ru from '../../messages/ru/admin-lite.json';
-import uk from '../../messages/uk/admin-lite.json';
+import { adminLabels, getAdminMessages } from '../i18n/admin';
 import { localeConfig, locales } from '../i18n/config';
 import { localeCoverageField, updateLocaleCoverage } from '../modules/content/coverage';
 import { staffOnly } from '../modules/identity/policies';
@@ -11,8 +10,8 @@ import { isValidImageUpload, supportedImageTypes } from '../modules/uploads/vali
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: {
-    singular: { ru: ru.media.singular, uk: uk.media.singular },
-    plural: { ru: ru.media.plural, uk: uk.media.plural },
+    singular: adminLabels((messages) => messages.media.singular),
+    plural: adminLabels((messages) => messages.media.plural),
   },
   admin: {
     defaultColumns: ['filename', 'alt', 'availableLocales'],
@@ -24,22 +23,19 @@ export const Media: CollectionConfig = {
       name: 'language',
       type: 'select',
       index: true,
-      label: { ru: ru.media.language, uk: uk.media.language },
+      label: adminLabels((messages) => messages.media.language),
       options: [
         ...locales.map((locale) => ({ value: locale, label: localeConfig[locale].name })),
-        { value: 'other', label: { ru: ru.media.otherLanguage, uk: uk.media.otherLanguage } },
+        { value: 'other', label: adminLabels((messages) => messages.media.otherLanguage) },
       ],
     },
-    localeCoverageField({
-      ru: ru.localization.availableLocales,
-      uk: uk.localization.availableLocales,
-    }),
+    localeCoverageField(adminLabels((messages) => messages.localization.availableLocales)),
     {
       name: 'alt',
       type: 'text',
       localized: true,
       required: true,
-      label: { ru: ru.media.alt, uk: uk.media.alt },
+      label: adminLabels((messages) => messages.media.alt),
     },
   ],
   upload: {
@@ -55,19 +51,20 @@ export const Media: CollectionConfig = {
     beforeValidate: [
       ({ data, req }) => {
         const result = mediaMetadataSchema.safeParse(data ?? {});
-        if (!result.success)
-          throw new APIError(req.locale === 'uk' ? uk.media.invalid : ru.media.invalid, 400);
+        const messages = getAdminMessages(req.i18n.language);
+        if (!result.success) throw new APIError(messages.media.invalid, 400);
         return result.data;
       },
     ],
     beforeOperation: [
       ({ args, operation, req }) => {
+        const messages = getAdminMessages(req.i18n.language);
         if (
           (operation === 'create' || operation === 'update') &&
           req.file &&
           !isValidImageUpload(req.file)
         ) {
-          throw new APIError(req.locale === 'uk' ? uk.media.invalid : ru.media.invalid, 400);
+          throw new APIError(messages.media.invalid, 400);
         }
         return args;
       },

@@ -2,17 +2,16 @@ import 'server-only';
 
 import { APIError } from 'payload';
 
+import { getAdminMessages } from '@/i18n/admin';
 import { createRequestLogger, getRequestId } from '@/lib/logger';
 import { checkWriteRateLimit } from '@/lib/rate-limit';
-
-import ru from '../../../messages/ru/admin-lite.json';
-import uk from '../../../messages/uk/admin-lite.json';
 
 export async function protectServerAction<T>(
   headers: Headers,
   action: () => Promise<T>,
 ): Promise<T> {
-  const messages = /(?:^|;\s*)payload-lng=uk(?:;|$)/u.test(headers.get('cookie') ?? '') ? uk : ru;
+  const language = /(?:^|;\s*)payload-lng=([^;]*)(?:;|$)/u.exec(headers.get('cookie') ?? '')?.[1];
+  const messages = getAdminMessages(language);
   const log = createRequestLogger(getRequestId(headers));
   let limit;
   try {

@@ -28,6 +28,7 @@
     "generate:types": "payload generate:types",
     "generate:importmap": "payload generate:importmap",
     "i18n:check": "tsx scripts/i18n-check.ts",
+    "i18n:generate": "tsx scripts/generate-i18n.ts",
     "ci": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {

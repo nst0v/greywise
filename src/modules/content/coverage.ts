@@ -1,5 +1,6 @@
 import { isLocale, locales } from '@/i18n/config';
 
+import type { Locale } from '@/i18n/config';
 import type { CollectionBeforeChangeHook, Field } from 'payload';
 
 export const updateLocaleCoverage: CollectionBeforeChangeHook = ({ data, originalDoc, req }) => {
@@ -26,7 +27,7 @@ export const updateLocaleCoverage: CollectionBeforeChangeHook = ({ data, origina
   return { ...data, availableLocales: [...available] };
 };
 
-export function localeCoverageField(labels: { ru: string; uk: string }): Field {
+export function localeCoverageField(labels: Record<Locale, string>): Field {
   return {
     name: 'availableLocales',
     type: 'select',
