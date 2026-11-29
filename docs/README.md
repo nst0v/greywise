@@ -14,22 +14,22 @@ MinIO's official container registries no longer permit anonymous pulls of the pi
 
 ## Commands
 
-| Command                              | Purpose                                                                       |
-| ------------------------------------ | ----------------------------------------------------------------------------- |
-| `pnpm dev`                           | Wait for dependencies, apply committed migrations, start host Next dev server |
-| `pnpm build`                         | Build the production app; environment validation runs first                   |
-| `pnpm start`                         | Run the previously built production app on port 3000                          |
-| `pnpm lint`                          | ESLint with zero warnings and Prettier check                                  |
-| `pnpm typecheck`                     | TypeScript strict/noUncheckedIndexedAccess check                              |
-| `pnpm test`                          | Vitest and V8 coverage; all four module thresholds are 70%                    |
-| `pnpm test:e2e`                      | Playwright against `pnpm start`, mobile and desktop Chromium                  |
-| `pnpm db:migrate`                    | Apply committed Payload migrations                                            |
-| `pnpm db:fresh`                      | Reset local schema, migrate, run foundation seed                              |
-| `pnpm i18n:check`                    | Compare catalog keys and reject Russian-only letters in Ukrainian             |
-| `pnpm run ci`                        | Lint, localization, types, tests and build                                    |
-| `pnpm payload migrate:create <name>` | Generate a migration after a schema change                                    |
-| `pnpm generate:types`                | Regenerate Payload collection types                                           |
-| `pnpm generate:importmap`            | Regenerate Payload admin component imports                                    |
+| Command                              | Purpose                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------ |
+| `pnpm dev`                           | Wait for dependencies, apply committed migrations, start host Next dev server  |
+| `pnpm build`                         | Build the production app; environment validation runs first                    |
+| `pnpm start`                         | Run the previously built production app on port 3000                           |
+| `pnpm lint`                          | ESLint with zero warnings and Prettier check                                   |
+| `pnpm typecheck`                     | TypeScript strict/noUncheckedIndexedAccess check                               |
+| `pnpm test`                          | Vitest and V8 coverage; all four module thresholds are 70%                     |
+| `pnpm test:e2e`                      | Playwright against `pnpm start`, mobile and desktop Chromium                   |
+| `pnpm db:migrate`                    | Apply committed Payload migrations                                             |
+| `pnpm db:fresh`                      | Reset local schema, migrate, run foundation seed                               |
+| `pnpm i18n:check`                    | Check catalog usage, ICU parity, Ukrainian vocabulary and generated registries |
+| `pnpm run ci`                        | Lint, localization, types, tests and build                                     |
+| `pnpm payload migrate:create <name>` | Generate a migration after a schema change                                     |
+| `pnpm generate:types`                | Regenerate Payload collection types                                            |
+| `pnpm generate:importmap`            | Regenerate Payload admin component imports                                     |
 
 `pnpm test` includes real PostgreSQL integration checks against the migrated and seeded development database, so keep dependencies running after `pnpm db:fresh`. Pure module and tooling tests run in the same suite. For Playwright, first run `pnpm exec playwright install chromium` (or `--with-deps chromium` on a fresh Linux runner) and `pnpm build`. Stop `pnpm dev`; the suite owns the production server and requires healthy PostgreSQL, Redis, storage and applied migrations. Browser reports are in `playwright-report/`, failure traces in `test-results/`, and coverage in `coverage/`.
 
@@ -57,3 +57,5 @@ If a port is occupied, stop the other local project using it or update Compose a
 ## Continuous integration
 
 `.github/workflows/ci.yml` has two independent jobs. Both install with the pinned pnpm/Node versions and pnpm cache, use PostgreSQL 16 and Redis 7 services, create MinIO buckets and start Mailpit. The quality job runs `pnpm run ci`; the browser job builds and runs Playwright against `pnpm start`. Lint warnings, formatting drift, missing catalog keys, type errors, test failures, coverage below 70%, build failures and browser/accessibility failures fail their jobs. Reports are retained for seven days. CI's database password is an isolated test value; no deployment credentials are required.
+
+See [localization](localization.md) for catalogs, sibling slugs, stored preferences and adding a locale.
