@@ -43,5 +43,12 @@
     "copyMissing": "Спочатку збережи російський текст.",
     "missingLocale": "Немає перекладу: {locale}",
     "availableLocales": "Переклади"
+  },
+  "settings": {
+    "title": "Налаштування порталу",
+    "announcement": "Анонс у шапці",
+    "footerCredit": "Підпис унизу сторінки",
+    "telegramUrl": "Посилання на канал у Telegram",
+    "invalid": "Перевір довжину тексту й посилання у форматі https://t.me/назва_каналу."
   }
 }

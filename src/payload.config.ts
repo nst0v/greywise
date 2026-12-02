@@ -10,6 +10,7 @@ import sharp from 'sharp';
 import { Media } from './collections/Media';
 import { Pages } from './collections/Pages';
 import { Users } from './collections/Users';
+import { SiteSettings } from './globals/SiteSettings';
 import { defaultLocale, localeConfig, locales } from './i18n/config';
 import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
@@ -27,6 +28,7 @@ export default buildConfig({
   },
   routes: { admin: '/admin' },
   collections: [Users, Media, Pages],
+  globals: [SiteSettings],
   secret: env.PAYLOAD_SECRET,
   serverURL: env.NEXT_PUBLIC_SITE_URL,
   csrf: [env.NEXT_PUBLIC_SITE_URL],

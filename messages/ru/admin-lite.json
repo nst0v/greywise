@@ -43,5 +43,12 @@
     "copyMissing": "Сначала сохрани русский текст.",
     "missingLocale": "Нет перевода: {locale}",
     "availableLocales": "Переводы"
+  },
+  "settings": {
+    "title": "Настройки портала",
+    "announcement": "Анонс в шапке",
+    "footerCredit": "Подпись внизу страницы",
+    "telegramUrl": "Ссылка на канал в Telegram",
+    "invalid": "Проверь длину текста и ссылку вида https://t.me/имя_канала."
   }
 }
