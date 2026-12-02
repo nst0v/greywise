@@ -11,7 +11,13 @@ const imported: unknown = createRequire(import.meta.url)(
 );
 const createFont = (imported as { default: (data: Buffer) => { characterSet: number[] } }).default;
 
-const fonts = ['DejaVuSerif', 'DejaVuSerif-Bold', 'DejaVuSans', 'DejaVuSans-Bold'];
+const fonts = [
+  'Cormorant-Light',
+  'Cormorant-Medium',
+  'GolosText-Regular',
+  'GolosText-Medium',
+  'BadScript-Regular',
+];
 
 describe('self-hosted font coverage', () => {
   it.each(fonts)('%s includes every Russian and Ukrainian letter', async (font) => {

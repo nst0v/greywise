@@ -1,0 +1,136 @@
+{
+  "source": "greywiese-reference/styles-23a5d5388d5744e93230.css",
+  "sha256": "21fb3e3a7121ef33a0635d443605703e17491a366f4a617af2eb3035e500220b",
+  "values": [
+    {
+      "token": "--color-paper",
+      "value": "#e9e4dc",
+      "evidence": "--bg:#E9E4DC"
+    },
+    {
+      "token": "--color-paper-2",
+      "value": "#e1dcd4",
+      "evidence": ".aboutm{background:#E1DCD4"
+    },
+    {
+      "token": "--color-peach",
+      "value": "#e3d5c7",
+      "evidence": ".card.sand{--cbg:#E3D5C7"
+    },
+    {
+      "token": "--color-olive",
+      "value": "#4d4d24",
+      "evidence": "--tone:#4d4d24"
+    },
+    {
+      "token": "--color-olive-2",
+      "value": "#63632d",
+      "evidence": "--panel:#63632d"
+    },
+    {
+      "token": "--color-ink",
+      "value": "#1f1d18",
+      "evidence": "--ink:#1F1D18"
+    },
+    {
+      "token": "--color-cream",
+      "value": "#ede7d8",
+      "evidence": "--cream:#EDE7D8"
+    },
+    {
+      "token": "--color-accent",
+      "value": "#c4502e",
+      "evidence": "background:#C4502E"
+    },
+    {
+      "token": "--color-reference-accent",
+      "value": "#3a5617",
+      "evidence": "--accent:#3a5617"
+    },
+    {
+      "token": "--color-film",
+      "value": "#f4f0e9",
+      "evidence": "background:#F4F0E9"
+    },
+    {
+      "token": "--color-sprocket",
+      "value": "#dcd3c6",
+      "evidence": "background:#DCD3C6"
+    },
+    {
+      "token": "--color-placeholder",
+      "value": "#dfd9ce",
+      "evidence": ".card.light{--cbg:#DFD9CE"
+    },
+    {
+      "token": "--color-line",
+      "value": "rgba(31, 29, 24, 0.12)",
+      "evidence": "rgba(31,29,24,.12)"
+    },
+    {
+      "token": "--color-ghost",
+      "value": "rgba(31, 29, 24, 0.1)",
+      "evidence": "rgba(31,29,24,.1)"
+    },
+    {
+      "token": "--color-header",
+      "value": "rgba(237, 233, 225, 0.92)",
+      "evidence": "rgba(237,233,225,.92)"
+    },
+    {
+      "token": "--radius-card",
+      "value": "14px",
+      "evidence": ".card{display:flex;flex-direction:column;height:100%;padding:12px;border-radius:14px"
+    },
+    {
+      "token": "--radius-frame",
+      "value": "16px",
+      "evidence": ".chat{grid-area:chat;margin-top:22px;height:420px;border-radius:16px"
+    },
+    {
+      "token": "--radius-reel",
+      "value": "12px",
+      "evidence": ".reel .media{height:calc(256*var(--u));border-radius:12px"
+    },
+    {
+      "token": "--radius-pill",
+      "value": "999px",
+      "evidence": "border-radius:999px"
+    },
+    {
+      "token": "--touch-target",
+      "value": "2.75rem",
+      "evidence": "min-height:44px"
+    },
+    {
+      "token": "--duration-fast",
+      "value": "200ms",
+      "evidence": "transition:filter .2s,background .2s"
+    },
+    {
+      "token": "--duration-normal",
+      "value": "300ms",
+      "evidence": "transition:opacity .3s"
+    },
+    {
+      "token": "--duration-reveal",
+      "value": "500ms",
+      "evidence": "transition:box-shadow .5s"
+    },
+    {
+      "token": "--duration-slow",
+      "value": "2600ms",
+      "evidence": "animation:draw 2.6s"
+    },
+    {
+      "token": "--duration-film",
+      "value": "70000ms",
+      "evidence": "animation:vsy 70s linear infinite"
+    },
+    {
+      "token": "--ease-out",
+      "value": "cubic-bezier(0.6, 0, 0.2, 1)",
+      "evidence": "cubic-bezier(.6,0,.2,1)"
+    }
+  ]
+}

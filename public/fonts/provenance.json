@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/google/fonts",
+  "commit": "659809eda7ec80537c26fcc286990c183a71dab0",
+  "downloadedAt": "2026-12-03",
+  "sources": {
+    "badscript-OFL.txt": "0b742ad45c246502b6d56c62146011e37098978b8feb5970d7da313553dedd91",
+    "badscript-BadScript-Regular.ttf": "40ec737eee65ec4efbc24ae636fa31d7d84d1ccca83ab54cd555edb72cb3eaf0",
+    "golostext-OFL.txt": "ff532f9e8789f09a9fdffc3c0954eedfb0a48be77b2e2eb90f5f82e4f347f50c",
+    "golostext-GolosText[wght].ttf": "7beaf350d662e9304e61f0781d90ff340ed013c04b2e56607a160db444be2a4c",
+    "cormorant-OFL.txt": "60700d351cac4650c51f3f9db318d2a420f8b45052dba2715eb5fec41f0f6956",
+    "cormorant-Cormorant[wght].ttf": "8f12cb21f05b61649192eaff13eeeb1b5619bc524feeae672fb916974259a076"
+  },
+  "files": {
+    "Cormorant-Light.woff2": "6ac99924db914a47a4a177ee7b7ec44f495e5be53f6fcb752510cec2ba0c57a8",
+    "GolosText-Regular.woff2": "252f30809d97f5f96d62376337010ee7a05cc9c4a8216d3fba41f47e0cab8be9",
+    "GolosText-Medium.woff2": "3a40dc03c53bfab0332756fa66559c98dd3125fc6d14ed2e5f5baf5869d94892",
+    "BadScript-Regular.woff2": "f2436e6266743ab0ca10bcc5c961550180ab51b180f3fcdad2afd2d9aead1984",
+    "Cormorant-Medium.woff2": "b0d9dddf3f746c4d737390e2460040bea0c375680e651b80311fccfc2007cdfe"
+  }
+}
