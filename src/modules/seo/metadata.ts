@@ -68,9 +68,11 @@ export function pageJsonLd({
   pathname,
   title,
   description,
+  schema = 'WebPage',
 }: {
   locale: Locale;
   inLanguage?: Locale;
+  schema?: 'WebPage' | 'CollectionPage' | 'AboutPage' | 'ProfilePage';
   pathname: string;
   title: string;
   description: string;
@@ -78,7 +80,7 @@ export function pageJsonLd({
   // Escaping '<' prevents editorial text from closing a script element.
   return JSON.stringify({
     '@context': 'https://schema.org',
-    '@type': 'WebPage',
+    '@type': schema,
     url: localizedUrl(locale, pathname),
     name: title,
     description,

@@ -2,7 +2,10 @@ import { RichText } from '@payloadcms/richtext-lexical/react';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { Breadcrumbs } from '@/components/features/Breadcrumbs';
+import { ContentLinks } from '@/components/features/ContentLinks';
 import { LocaleAlternatesProvider } from '@/components/features/LocaleAlternatesProvider';
+import { WhatNext } from '@/components/features/WhatNext';
 import { isLocale, localeConfig } from '@/i18n/config';
 import { getPublicPage } from '@/modules/content/service';
 import { localizedMetadata, pageJsonLd } from '@/modules/seo/metadata';
@@ -35,6 +38,7 @@ export default async function EditorialPage({ params }: PageProps) {
   return (
     <LocaleAlternatesProvider alternates={alternates}>
       <main className="home-content" id="main-content">
+        <Breadcrumbs locale={locale} route="home" childTitle={page.title} />
         {sourceLocale !== locale && (
           <p className="eyebrow" data-original-language={sourceLocale}>
             {t('originalLanguage', { language: localeConfig[sourceLocale].name })}
@@ -44,6 +48,8 @@ export default async function EditorialPage({ params }: PageProps) {
           <h1>{page.title}</h1>
           <RichText data={page.body} />
         </article>
+        <ContentLinks locale={locale} />
+        <WhatNext current="home" locale={locale} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

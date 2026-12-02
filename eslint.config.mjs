@@ -13,6 +13,7 @@ export default tseslint.config(
   {
     ignores: [
       '.next/**',
+      'greywiese-reference/**',
       '.local/**',
       'node_modules/**',
       'coverage/**',
@@ -80,6 +81,8 @@ export default tseslint.config(
               'hrefLang',
               'locale',
               'variant',
+              'route',
+              'current',
               'data-.*',
               'aria-hidden',
               'aria-live',

@@ -1,6 +1,13 @@
 import { withPayload } from '@payloadcms/next/withPayload';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import {
+  legacyBlogHost,
+  legacyBlogLocale,
+  legacyBlogRedirects,
+  portalRedirects,
+} from './src/config/redirects';
+
 import type { NextConfig } from 'next';
 
 // Validate server configuration before starting Next or compiling routes.
@@ -11,6 +18,17 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: { globalNotFound: true, preloadEntriesOnStart: false },
   images: { localPatterns: [{ pathname: '/api/media/file/**' }] },
+  async redirects() {
+    return [
+      ...portalRedirects,
+      ...legacyBlogRedirects.map(({ source, destination }) => ({
+        source,
+        destination: `/${legacyBlogLocale}${destination}`,
+        has: [{ type: 'host' as const, value: legacyBlogHost }],
+        permanent: true,
+      })),
+    ];
+  },
   async headers() {
     return [
       {

@@ -3,11 +3,12 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 
 import { fontCoverage } from '@/config/font-coverage';
 import { isLocale, localeConfig } from '@/i18n/config';
+import { env } from '@/lib/env';
 import { localizedMetadata, pageJsonLd } from '@/modules/seo/metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  if (!isLocale(locale)) notFound();
+  if (!isLocale(locale) || env.NODE_ENV !== 'development') notFound();
   const t = await getTranslations({ locale, namespace: 'styleguide' });
   return localizedMetadata({
     locale,
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function StyleguidePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  if (!isLocale(locale)) notFound();
+  if (!isLocale(locale) || env.NODE_ENV !== 'development') notFound();
   setRequestLocale(locale);
   const t = await getTranslations('styleguide');
   const format = await getFormatter();

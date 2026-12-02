@@ -66,9 +66,11 @@ export function routeNamespaces(pathname: string): Namespace[] {
     auth: 'auth',
     music: 'music',
     forum: 'forum',
+    community: 'forum',
     shop: 'shop',
     vip: 'vip',
     blog: 'blog',
+    journal: 'blog',
     courses: 'courses',
   };
   const namespace = segment ? routeNamespace[segment] : undefined;
@@ -83,6 +85,7 @@ export function getClientMessages(messages: Catalog) {
     cookies: messages.cookies,
     error: messages.error,
     loading: messages.loading,
+    player: messages.player,
     errors: messages.errors,
   };
 }

@@ -1,16 +1,22 @@
+// These flags expose empty section shells; they do not enable product operations.
 export const features = {
-  shop: false,
-  forum: false,
-  fanUploads: false,
-  vip: false,
-  adsPage: false,
-  contests: false,
+  music: true,
+  watch: true,
+  fans: true,
+  events: true,
+  account: true,
+  shop: true,
+  forum: true,
+  fanUploads: true,
+  vip: true,
+  adsPage: true,
+  contests: true,
+  courses: true,
+  blog: true,
   giftSubscriptions: false,
   realtime: false,
-  courses: false,
-  blog: false,
   demoTour: false,
-} as const satisfies Record<string, boolean>;
+} satisfies Record<string, boolean>;
 
 export type Feature = keyof typeof features;
 

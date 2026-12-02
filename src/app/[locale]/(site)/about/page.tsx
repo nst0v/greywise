@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { Breadcrumbs } from '@/components/features/Breadcrumbs';
 import { isLocale } from '@/i18n/config';
 import { localizedMetadata, pageJsonLd } from '@/modules/seo/metadata';
 
@@ -29,11 +30,13 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
           __html: pageJsonLd({
             locale,
             pathname: '/about',
+            schema: 'AboutPage',
             title: t('title'),
             description: t('description'),
           }),
         }}
       />
+      <Breadcrumbs locale={locale} route="about" />
       <h1>{t('title')}</h1>
       <p className="intro">{t('description')}</p>
       <p>{t('body')}</p>
