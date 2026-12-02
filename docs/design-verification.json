@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-03",
+  "scope": "Independent bilingual fan portal visual language and component library",
+  "locales": ["ru", "uk"],
+  "layoutWidths": [360, 390, 768, 1280],
+  "screenshotWidths": [390, 1280],
+  "screenshotBaselines": 16,
+  "vitest": {
+    "passed": 353,
+    "files": 47,
+    "lineCoverage": 94.24
+  },
+  "designPlaywright": {
+    "passed": 34,
+    "failed": 0
+  },
+  "screenshotComparison": {
+    "passed": 4,
+    "failed": 0
+  },
+  "lighthouse": {
+    "version": "13.7.0",
+    "ruAccessibility": 100,
+    "ukAccessibility": 100,
+    "mode": "development"
+  },
+  "checks": {
+    "lint": "passed",
+    "typecheck": "passed",
+    "catalogs": "passed",
+    "tokensAndPalette": "passed",
+    "productionBuild": "passed",
+    "productionStyleguide404": "passed for /styleguide, /styleguide?locale=uk, /ru/styleguide and /uk/styleguide"
+  },
+  "limitations": [
+    "Camera tests use mock MediaStream; no hardware or manual screen-reader test.",
+    "Reference photography, code and proprietary fonts are not reused.",
+    "Sample purchases, uploads and support delivery create no backend operations.",
+    "Configured PostgreSQL 16/Redis 7 Docker CI targets were not executed locally."
+  ],
+  "productionPlaywright": {
+    "passed": 37,
+    "skipped": 1,
+    "failed": 0,
+    "skippedReason": "Desktop project intentionally skips the mobile-only menu case."
+  }
+}
