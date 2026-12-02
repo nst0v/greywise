@@ -35,6 +35,28 @@ describe('request routing', () => {
     expect(response.headers.get('x-middleware-request-x-next-intl-locale')).toBe('uk');
     expect(response.headers.get('x-middleware-request-x-site-pathname')).toBe('/uk/about');
   });
+  it.each([
+    ['uk', 'uk'],
+    ['ru', 'ru'],
+    ['invalid', 'ru'],
+    ['uk&locale=ru', 'ru'],
+    ['', 'ru'],
+  ])('forwards only a supported styleguide query locale: %s', (query, expectedLocale) => {
+    const response = middleware(
+      new NextRequest(`http://localhost:3000/styleguide?locale=${query}`, {
+        headers: { 'x-styleguide-locale': 'untrusted' },
+      }),
+    );
+    expect(response.headers.get('x-middleware-request-x-styleguide-locale')).toBe(expectedLocale);
+  });
+  it('does not trust the styleguide locale header on other routes', () => {
+    const response = middleware(
+      new NextRequest('http://localhost:3000/ru/about?locale=uk', {
+        headers: { 'x-styleguide-locale': 'uk' },
+      }),
+    );
+    expect(response.headers.get('x-middleware-request-x-styleguide-locale')).toBeNull();
+  });
   it.each(['invalid request id', 'a'.repeat(100)])('replaces unsafe request ids', (requestId) => {
     const response = middleware(
       new NextRequest('http://localhost:3000/api/health', {

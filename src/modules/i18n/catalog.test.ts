@@ -100,4 +100,48 @@ describe('message catalogs', () => {
     expect(used.has('notFound.title')).toBe(true);
     expect(used.has('admin-lite.pages.slug')).toBe(false);
   });
+
+  it('tracks explicitly typed translators across factory wrappers and component props', () => {
+    const source = `import type { NamespacedTranslator } from '@/i18n/messages';
+      type Copy = NamespacedTranslator<'design'>;
+      type SampleProps = { t: Copy; locale: string };
+      const t: Copy = await getDesignTranslator(locale); t('title');
+      function hero({t}: SampleProps & {course?: boolean}) { t('hero'); }
+      function controls(t: Copy) { t('input'); }
+      function film({t: translate}: {t: Copy}) { translate.rich('caption'); }
+      function unrelated(t: (key: string) => string) { t('notAMessage'); }`;
+    expect([...collectMessageUsage(source)]).toEqual([
+      'design.title',
+      'design.hero',
+      'design.input',
+      'design.caption',
+    ]);
+  });
+
+  it('resolves typed aliases by their lexical scope and ignores unrelated imports', () => {
+    const source = `import type { NamespacedTranslator as Translator } from '@/i18n/messages';
+      import type { NamespacedTranslator } from 'unrelated-package';
+      type Copy = Translator<'design'>;
+      function design(t: Copy) { t('title'); }
+      function auth() {
+        type Copy = Translator<'auth'>;
+        function form(t: Copy) { t('email'); }
+      }
+      function unrelated(t: NamespacedTranslator<'fake'>) { t('title'); }`;
+    expect([...collectMessageUsage(source)]).toEqual(['design.title', 'auth.email']);
+  });
+
+  it('does not count whole namespaces, dynamic keys or recursive/ambiguous type aliases', () => {
+    const source = `import type { NamespacedTranslator } from '@/i18n/messages';
+      type Recursive = Recursive;
+      type A = {t: NamespacedTranslator<'design'>};
+      type B = {t: NamespacedTranslator<'auth'>};
+      function recursive(t: Recursive) { t('absent'); }
+      function ambiguous({t}: A & B) { t('absent'); }
+      function known(t: NamespacedTranslator<'design'>) { t(dynamic); t('real'); }`;
+    expect([...collectMessageUsage(source)]).toEqual(['design.real']);
+    expect(validateUsedKeys(['design.real', 'design.unused'], collectMessageUsage(source))).toEqual(
+      ['Unused message key: design.unused'],
+    );
+  });
 });

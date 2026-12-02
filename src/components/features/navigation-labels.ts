@@ -1,7 +1,12 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
-export async function getNavigationLabels() {
-  const t = await getTranslations('navigation');
+import type { Locale } from '@/i18n/config';
+
+export async function getNavigationLabels(locale?: Locale) {
+  const t = await getTranslations({
+    locale: locale ?? (await getLocale()),
+    namespace: 'navigation',
+  });
   return {
     home: t('home'),
     music: t('music'),

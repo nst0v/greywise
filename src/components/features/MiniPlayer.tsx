@@ -1,33 +1,45 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useState, type ReactNode } from 'react';
+
+import { PlayCircleButton } from '@/components/ui/primitives';
 
 const PlayerContext = createContext<{
+  id: string;
   open: boolean;
   setOpen: (value: boolean) => void;
 } | null>(null);
 
 export function MiniPlayerProvider({ children }: { children: ReactNode }) {
-  const t = useTranslations('player');
+  const id = useId();
   const [open, setOpen] = useState(false);
 
   return (
-    <PlayerContext.Provider value={{ open, setOpen }}>
+    <PlayerContext.Provider value={{ id, open, setOpen }}>
       {children}
-      <aside
-        aria-label={t('title')}
-        className="mini-player"
-        data-mini-player
-        hidden={!open}
-        id="mini-player"
-      >
-        <p role="status">{t('empty')}</p>
-        <button className="text-button" onClick={() => setOpen(false)} type="button">
-          {t('close')}
-        </button>
-      </aside>
+      <MiniPlayer id={id} open={open} onClose={() => setOpen(false)} />
     </PlayerContext.Provider>
+  );
+}
+
+export function MiniPlayer({
+  id,
+  open,
+  onClose,
+}: {
+  id: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const t = useTranslations('player');
+  return (
+    <aside aria-label={t('title')} className="mini-player" data-mini-player hidden={!open} id={id}>
+      <p role="status">{t('empty')}</p>
+      <button className="text-button" onClick={onClose} type="button">
+        {t('close')}
+      </button>
+    </aside>
   );
 }
 
@@ -37,18 +49,12 @@ export function MiniPlayerButton() {
   if (!player) return null;
 
   return (
-    <button
-      aria-controls="mini-player"
+    <PlayCircleButton
+      aria-controls={player.id}
       aria-expanded={player.open}
       aria-label={t('open')}
-      className="play-circle"
+      label={t('enable')}
       onClick={() => player.setOpen(!player.open)}
-      type="button"
-    >
-      <svg aria-hidden="true" focusable="false" viewBox="0 0 32 32">
-        <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" />
-        <path d="m13 10 9 6-9 6Z" fill="currentColor" />
-      </svg>
-    </button>
+    />
   );
 }

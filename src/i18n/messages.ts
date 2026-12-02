@@ -7,14 +7,17 @@ import type admin from '../../messages/ru/admin-lite.json';
 import type auth from '../../messages/ru/auth.json';
 import type blog from '../../messages/ru/blog.json';
 import type courses from '../../messages/ru/courses.json';
+import type design from '../../messages/ru/design.json';
 import type emails from '../../messages/ru/emails.json';
 import type errors from '../../messages/ru/errors.json';
 import type forum from '../../messages/ru/forum.json';
 import type music from '../../messages/ru/music.json';
 import type shop from '../../messages/ru/shop.json';
 import type vip from '../../messages/ru/vip.json';
+import type { createTranslator } from 'next-intl';
 
 type NamespaceMessages = {
+  design: typeof design;
   auth: typeof auth;
   music: typeof music;
   forum: typeof forum;
@@ -28,6 +31,9 @@ type NamespaceMessages = {
 };
 export type Namespace = keyof NamespaceMessages;
 export type Catalog = typeof ruCommon & NamespaceMessages;
+export type NamespacedTranslator<N extends Namespace> = ReturnType<
+  typeof createTranslator<Catalog, N>
+>;
 
 export const ownLanguageLabels = Object.fromEntries(
   locales.map((locale) => [
@@ -61,6 +67,7 @@ export async function getCatalog(
 }
 
 export function routeNamespaces(pathname: string): Namespace[] {
+  if (pathname === '/styleguide' || pathname.endsWith('/styleguide')) return ['design', 'errors'];
   const segment = pathname.split('/')[2];
   const routeNamespace: Record<string, Namespace> = {
     auth: 'auth',

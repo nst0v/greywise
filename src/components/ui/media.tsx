@@ -1,0 +1,96 @@
+import Image from 'next/image';
+
+import { blurhashPlaceholder } from '@/modules/uploads/blur-placeholder';
+
+import { EmptyState } from './primitives';
+
+import type { CSSProperties } from 'react';
+
+export type ArtistImageProps = {
+  src?: string;
+  alt: string;
+  placeholderLabel: string;
+  aspect?: '9:16' | '4:5' | '1:1' | '16:9';
+  focalPoint?: { x: number; y: number };
+  blurDataURL?: string;
+  blurhash?: string;
+  priority?: boolean;
+  sizes?: string;
+  className?: string;
+};
+
+export function ArtistImage({
+  src,
+  alt,
+  placeholderLabel,
+  aspect = '4:5',
+  focalPoint,
+  blurDataURL,
+  blurhash,
+  priority = false,
+  sizes = '(min-width: 768px) 40vw, 90vw',
+  className = '',
+}: ArtistImageProps) {
+  const blur = blurDataURL ?? blurhashPlaceholder(blurhash);
+  const placeholder = blur ? 'blur' : 'empty';
+  const [width, height] = aspect.split(':');
+  const style = { '--image-aspect': `${width} / ${height}` } as CSSProperties;
+  const x = focalPoint ? Math.min(100, Math.max(0, focalPoint.x)) : 50;
+  const y = focalPoint ? Math.min(100, Math.max(0, focalPoint.y)) : 50;
+  return (
+    <div className={`artist-image ${className}`} style={style}>
+      {src ? (
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          priority={priority}
+          placeholder={placeholder}
+          blurDataURL={blur}
+          style={{ objectPosition: `${x}% ${y}%` }}
+        />
+      ) : (
+        <div className="artist-image__placeholder" role="img" aria-label={alt}>
+          <span className="artist-image__frame" aria-hidden="true" />
+          <span>{placeholderLabel}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type PlayerProps = { title: string; emptyLabel: string } & (
+  | { src?: string; kind?: 'audio'; transcript?: { href: string; label: string } }
+  | { src?: undefined; kind: 'video' }
+  | { src: string; kind: 'video'; captions: { src: string; language: string; label: string } }
+);
+
+export function Player(props: PlayerProps) {
+  return (
+    <section className="brand-player" aria-label={props.title}>
+      {props.src ? (
+        props.kind === 'video' ? (
+          <video controls preload="none" aria-label={props.title} src={props.src}>
+            <track
+              kind="captions"
+              src={props.captions.src}
+              srcLang={props.captions.language}
+              label={props.captions.label}
+              default
+            />
+          </video>
+        ) : (
+          <>
+            {/* Native audio does not render text tracks; speech sources supply a transcript link. */}
+            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+            <audio controls preload="none" aria-label={props.title} src={props.src} />
+            {props.transcript && <a href={props.transcript.href}>{props.transcript.label}</a>}
+          </>
+        )
+      ) : (
+        <EmptyState title={props.title} description={props.emptyLabel} />
+      )}
+    </section>
+  );
+}

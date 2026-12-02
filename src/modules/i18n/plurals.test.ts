@@ -20,8 +20,8 @@ describe.each(locales)('%s Slavic plurals', (locale) => {
   it.each(cases)('formats %s using %s', async (count, category) => {
     const rules = new Intl.PluralRules(locale);
     expect(rules.select(count)).toBe(category);
-    const messages = await getCatalog(locale);
-    const t = createTranslator({ locale, messages, namespace: 'styleguide' });
+    const messages = await getCatalog(locale, ['design']);
+    const t = createTranslator({ locale, messages, namespace: 'design' });
     const word =
       locale === 'ru'
         ? { one: 'встреча', few: 'встречи', many: 'встреч', other: 'встречи' }[category]

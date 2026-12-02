@@ -7,10 +7,20 @@ import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
 import { getSiteSettings } from '@/modules/settings/service';
 
-export async function SiteFooter() {
-  const locale = await getLocale();
-  const t = await getTranslations();
-  const [labels, settings] = await Promise.all([getNavigationLabels(), getSiteSettings(locale)]);
+import type { Locale } from '@/i18n/config';
+
+export async function SiteFooter({
+  locale: requestedLocale,
+  preview = false,
+}: { locale?: Locale; preview?: boolean } = {}) {
+  const locale = requestedLocale ?? (await getLocale());
+  const t = await getTranslations({ locale });
+  const [labels, settings] = await Promise.all([
+    getNavigationLabels(locale),
+    preview
+      ? Promise.resolve({ telegramUrl: undefined, footerCredit: undefined })
+      : getSiteSettings(locale),
+  ]);
 
   return (
     <footer className="site-footer">

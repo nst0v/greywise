@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 
-import { isLocale } from '@/i18n/config';
+import { defaultLocale, isLocale } from '@/i18n/config';
 import { routing } from '@/i18n/routing';
 
 const localize = createMiddleware(routing);
@@ -17,6 +17,15 @@ export function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-request-id', requestId);
   requestHeaders.set('x-site-pathname', request.nextUrl.pathname);
+  requestHeaders.delete('x-styleguide-locale');
+  if (request.nextUrl.pathname === '/styleguide') {
+    const requestedLocales = request.nextUrl.searchParams.getAll('locale');
+    const requestedLocale = requestedLocales.length === 1 ? requestedLocales[0] : undefined;
+    requestHeaders.set(
+      'x-styleguide-locale',
+      requestedLocale && isLocale(requestedLocale) ? requestedLocale : defaultLocale,
+    );
+  }
   const prefix = request.nextUrl.pathname.split('/')[1] ?? '';
   // The root is negotiated in a Node route so authenticated preferences come from
   // the current database document, rather than trusting a cookie or a stale JWT.

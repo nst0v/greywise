@@ -1,0 +1,82 @@
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Media tracks need keyboard scrolling in Safari. */
+import { ArtistImage } from '@/components/ui/media';
+
+import type { ReactNode } from 'react';
+
+export function FloatingReelCard({
+  title,
+  platform,
+  placeholder,
+  views,
+  likes,
+  href,
+  imageSrc,
+  action,
+}: {
+  title: string;
+  platform: string;
+  placeholder: string;
+  views?: string;
+  likes?: string;
+  href?: string;
+  imageSrc?: string;
+  action?: ReactNode;
+}) {
+  const content = (
+    <>
+      <ArtistImage src={imageSrc} alt={title} placeholderLabel={placeholder} aspect="9:16" />
+      <div className="reel-card__copy">
+        <span className="reel-platform">{platform}</span>
+        <h3>{title}</h3>
+        {(views || likes) && (
+          <p className="reel-metrics">
+            {views && <span>{views}</span>}
+            {likes && <span>{likes}</span>}
+          </p>
+        )}
+      </div>
+    </>
+  );
+  return (
+    <article className="reel-card">
+      {href ? <a href={href}>{content}</a> : content}
+      {action && <div className="reel-card__action">{action}</div>}
+    </article>
+  );
+}
+
+export function ReelsField({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <div aria-label={label} className="reels-field" role="group" tabIndex={0}>
+      {children}
+    </div>
+  );
+}
+
+export function FilmStrip({
+  items,
+  label,
+  orientation = 'horizontal',
+}: {
+  items: readonly { caption: string; placeholder: string; src?: string }[];
+  label: string;
+  orientation?: 'horizontal' | 'vertical';
+}) {
+  return (
+    <div aria-label={label} className={`film-strip film-strip--${orientation}`} role="group">
+      <div className="film-strip__track" tabIndex={0} role="group" aria-label={label}>
+        {items.map((item) => (
+          <figure key={item.caption}>
+            <ArtistImage
+              src={item.src}
+              alt={item.caption}
+              placeholderLabel={item.placeholder}
+              aspect="4:5"
+            />
+            <figcaption>{item.caption}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  );
+}

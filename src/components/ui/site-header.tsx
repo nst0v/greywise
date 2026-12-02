@@ -9,14 +9,20 @@ import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
 import { getSiteSettings } from '@/modules/settings/service';
 
-import { ThemeToggle } from './theme-toggle';
+import type { Locale } from '@/i18n/config';
 
-export async function SiteHeader() {
-  const locale = await getLocale();
+export async function SiteHeader({
+  locale: requestedLocale,
+  preview = false,
+}: { locale?: Locale; preview?: boolean } = {}) {
+  const locale = requestedLocale ?? (await getLocale());
   const pathname = (await headers()).get('x-site-pathname');
   const isCurrent = (href: string) => pathname === `/${locale}${href === '/' ? '' : href}`;
-  const t = await getTranslations();
-  const [labels, settings] = await Promise.all([getNavigationLabels(), getSiteSettings(locale)]);
+  const t = await getTranslations({ locale });
+  const [labels, settings] = await Promise.all([
+    getNavigationLabels(locale),
+    preview ? Promise.resolve({ announcement: undefined }) : getSiteSettings(locale),
+  ]);
   const tabs = navigationGroups.mobile.filter(isRouteEnabled).map((id) => ({
     href: routePath(id, locale),
     label: id === 'fans' ? t('navigation.club') : labels[id],
@@ -95,11 +101,8 @@ export async function SiteHeader() {
           ) : null}
           {musicEnabled ? <MiniPlayerButton /> : null}
         </div>
-        <MobileMenu items={items} tabs={tabs} />
       </header>
-      <div className="theme-control">
-        <ThemeToggle />
-      </div>
+      <MobileMenu items={items} tabs={tabs} />
     </>
   );
 }
