@@ -103,6 +103,9 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e --project=${{ matrix.project }}
+      - name: Design system screenshots and accessibility
+        if: matrix.project == 'desktop-chromium'
+        run: pnpm test:design
       - uses: actions/upload-artifact@v4
         if: always()
         with:
