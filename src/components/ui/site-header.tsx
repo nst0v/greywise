@@ -1,13 +1,33 @@
-import { getTranslations } from 'next-intl/server';
+import { headers } from 'next/headers';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { LocaleSwitcher } from '@/components/features/LocaleSwitcher';
+import { MiniPlayerButton } from '@/components/features/MiniPlayer';
 import { MobileMenu } from '@/components/features/MobileMenu';
+import { getNavigationLabels } from '@/components/features/navigation-labels';
+import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
+import { getSiteSettings } from '@/modules/settings/service';
 
 import { ThemeToggle } from './theme-toggle';
 
 export async function SiteHeader() {
+  const locale = await getLocale();
+  const pathname = (await headers()).get('x-site-pathname');
+  const isCurrent = (href: string) => pathname === `/${locale}${href === '/' ? '' : href}`;
   const t = await getTranslations();
+  const [labels, settings] = await Promise.all([getNavigationLabels(), getSiteSettings(locale)]);
+  const tabs = navigationGroups.mobile.filter(isRouteEnabled).map((id) => ({
+    href: routePath(id, locale),
+    label: id === 'fans' ? t('navigation.club') : labels[id],
+  }));
+  const items = navigationGroups.sheet.filter(isRouteEnabled).map((id) => ({
+    href: routePath(id, locale),
+    label: labels[id],
+  }));
+  const more = navigationGroups.more.filter(isRouteEnabled);
+  const accountEnabled = isRouteEnabled('account');
+  const musicEnabled = isRouteEnabled('music');
 
   return (
     <>
@@ -15,17 +35,67 @@ export async function SiteHeader() {
         {t('site.skipToContent')}
       </a>
       <header className="site-header">
-        <Link className="wordmark" href="/">
-          {t('site.name')}
-        </Link>
-        <nav aria-label={t('site.navigation')} className="desktop-navigation">
-          <Link href="/">{t('navigation.home')}</Link>
-          <Link href="/about">{t('navigation.about')}</Link>
-        </nav>
-        <div className="desktop-locale">
-          <LocaleSwitcher />
+        <div className="site-brand">
+          <Link
+            aria-current={isCurrent(routePath('home', locale)) ? 'page' : undefined}
+            className="wordmark"
+            href={routePath('home', locale)}
+          >
+            {t('site.name')}
+          </Link>
+          {settings.announcement ? (
+            <p className="site-announcement">{settings.announcement}</p>
+          ) : null}
         </div>
-        <MobileMenu />
+        <nav aria-label={t('site.navigation')} className="desktop-navigation">
+          {navigationGroups.desktop.filter(isRouteEnabled).map((id) => (
+            <Link
+              aria-current={isCurrent(routePath(id, locale)) ? 'page' : undefined}
+              href={routePath(id, locale)}
+              key={id}
+            >
+              {labels[id]}
+            </Link>
+          ))}
+          {more.length > 0 ? (
+            <details className="more-navigation">
+              <summary>{t('navigation.more')}</summary>
+              <div className="more-navigation__links">
+                {more.map((id) => (
+                  <Link
+                    aria-current={isCurrent(routePath(id, locale)) ? 'page' : undefined}
+                    href={routePath(id, locale)}
+                    key={id}
+                  >
+                    {labels[id]}
+                  </Link>
+                ))}
+              </div>
+            </details>
+          ) : null}
+        </nav>
+        <div className="header-actions">
+          <div className="desktop-locale">
+            <LocaleSwitcher />
+          </div>
+          <Link
+            aria-current={isCurrent(routePath('search', locale)) ? 'page' : undefined}
+            aria-label={labels.search}
+            href={routePath('search', locale)}
+          >
+            {labels.search}
+          </Link>
+          {accountEnabled ? (
+            <Link
+              aria-current={isCurrent(routePath('account', locale)) ? 'page' : undefined}
+              href={routePath('account', locale)}
+            >
+              {t('navigation.login')}
+            </Link>
+          ) : null}
+          {musicEnabled ? <MiniPlayerButton /> : null}
+        </div>
+        <MobileMenu items={items} tabs={tabs} />
       </header>
       <div className="theme-control">
         <ThemeToggle />

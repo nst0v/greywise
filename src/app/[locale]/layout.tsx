@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 
+import { MiniPlayerProvider } from '@/components/features/MiniPlayer';
 import { Providers } from '@/components/providers';
 import { portalFonts } from '@/config/fonts';
 import { isLocale, locales } from '@/i18n/config';
@@ -36,7 +37,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
     <html className={portalFonts} lang={locale} suppressHydrationWarning>
       <body>
         <NextIntlClientProvider messages={getClientMessages(messages as Catalog)}>
-          <Providers>{children}</Providers>
+          <Providers>
+            <MiniPlayerProvider>{children}</MiniPlayerProvider>
+          </Providers>
         </NextIntlClientProvider>
       </body>
     </html>
