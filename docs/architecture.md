@@ -4,25 +4,25 @@ This workspace has one application at its root. It uses the official Payload bla
 
 ## Module map
 
-| Path                                         | Responsibility                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------- |
-| `src/app/[locale]/(site)`                    | Public React Server Component routes and thin shells                            |
-| `src/app/[locale]/layout.tsx`                | Locale validation, document language and public providers                       |
-| `src/app/(payload)/admin`                    | Payload staff admin entry point and generated import map                        |
-| `src/app/(payload)/api`                      | Payload-owned REST/GraphQL integration                                          |
-| `src/app/api/health`                         | Thin read-only dependency health endpoint                                       |
-| `src/collections`                            | Staff authentication and media infrastructure; access, hooks, localized labels  |
-| `src/globals`                                | Reserved for future localized CMS singletons                                    |
-| `src/modules`                                | Plain TypeScript policies/services and typed results; no React                  |
-| `src/lib`                                    | Validated environment, Payload/Redis/S3 clients, health probes and JSON logging |
-| `src/config/features.ts`                     | Typed default-disabled flags and `isEnabled()`                                  |
-| `src/components/ui`                          | Shared accessible presentation primitives and loading shells                    |
-| `src/components/features`                    | Reserved for future domain UI                                                   |
-| `src/i18n`, `src/messages`, `messages/admin` | next-intl routing/request setup and Russian/Ukrainian catalogs                  |
-| `src/styles/tokens.css`                      | Minimal shared design tokens; expanded in Prompt 3                              |
-| `src/migrations`                             | Committed Payload PostgreSQL migrations                                         |
-| `scripts`                                    | Environment bootstrap, dev preflight, database reset and localization checks    |
-| `tests`                                      | Module/tooling tests, fixtures, axe helper and production-browser journeys      |
+| Path                           | Responsibility                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| `src/app/[locale]/(site)`      | Public React Server Component routes and thin shells                            |
+| `src/app/[locale]/layout.tsx`  | Locale validation, document language and public providers                       |
+| `src/app/(payload)/admin`      | Payload staff admin entry point and generated import map                        |
+| `src/app/(payload)/api`        | Payload-owned REST/GraphQL integration                                          |
+| `src/app/api/health`           | Thin read-only dependency health endpoint                                       |
+| `src/collections`              | Staff authentication and media infrastructure; access, hooks, localized labels  |
+| `src/globals`                  | Localized SiteSettings; artist/admin writes, public reads                       |
+| `src/modules`                  | Plain TypeScript policies/services and typed results; no React                  |
+| `src/lib`                      | Validated environment, Payload/Redis/S3 clients, health probes and JSON logging |
+| `src/config/features.ts`       | Section shell flags and `isEnabled()`                                           |
+| `src/components/ui`            | Shared accessible presentation primitives and loading shells                    |
+| `src/components/features`      | Navigation, locale controls, breadcrumbs and empty content/player shells        |
+| `src/i18n`, `messages/{ru,uk}` | next-intl routing/request setup and Russian/Ukrainian catalogs                  |
+| `src/styles/tokens.css`        | Minimal shared design tokens; expanded in Prompt 3                              |
+| `src/migrations`               | Committed Payload PostgreSQL migrations                                         |
+| `scripts`                      | Environment bootstrap, dev preflight, database reset and localization checks    |
+| `tests`                        | Module/tooling tests, fixtures, axe helper and production-browser journeys      |
 
 ## Boundaries
 
@@ -30,7 +30,7 @@ Routes and server actions parse with Zod, authorize and call a module. Expected 
 
 Only `src/lib/env.ts` reads environment variables. Infrastructure modules are marked `server-only`; client providers receive only public configuration. Request logs use pino JSON and bounded request ids. `/api/health` runs database, Redis and authenticated S3 bucket probes and returns no connection details. All money will use integer minor units and ISO currencies; persisted times are UTC.
 
-Product flags all start false. Menus must use the same flag accessor as server route guards; disabled routes return 404. This foundation has no product navigation or domain endpoints. No content, uploads, courses, commerce or community features are implemented.
+The 48 typed route slots in `src/config/routes.ts` power empty bilingual pages, navigation, sitemap and breadcrumbs. Section shell flags are enabled; disabling an ancestor hides its descendants everywhere and returns HTTP 404. The catchall layout validates before its loading boundary. Dynamic previews use explicit sibling URLs; unknown records return 404. Editorial Pages remain backed by Payload. Product operations for fan accounts, uploads, courses, commerce and community are not implemented. See `docs/ia.md` for the complete structure and planned permissions.
 
 ## State and side effects
 

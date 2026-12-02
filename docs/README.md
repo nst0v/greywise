@@ -41,7 +41,7 @@ The deliberately untranslated fixture at `tests/fixtures/hardcoded-jsx.tsx` is e
 2. Open `/ru` and `/uk`; document language must match the locale.
 3. Open `/admin` for staff authentication; use the local-only credentials from `.local/admin-credentials.json`. Public first-user registration is disabled.
 4. Open `/api/health`; expect HTTP 200 and `{"status":"ok","checks":{"db":"ok","redis":"ok","storage":"ok"}}` with an `x-request-id` response header.
-5. Open `/ru/no-such-route` and `/uk/forum`; expect a localized 404 shell because product features are disabled.
+5. Open `/ru/no-such-route` and `/uk/music/unknown`; expect a localized HTTP 404. Registered empty sections such as `/uk/shop` now resolve; setting their section flag to false hides their routes, menus and sitemap entries.
 6. Stop the dev server, run `pnpm run ci`, install Chromium, then run `pnpm test:e2e`.
 
 The unit suite renders error/global-error components without shipping fault-triggering public routes. E2E checks real localized pages, 404s, authentication, anonymous write denial, dependency health, private bucket ACLs and WCAG AA accessibility on mobile/desktop.
@@ -59,3 +59,5 @@ If a port is occupied, stop the other local project using it or update Compose a
 `.github/workflows/ci.yml` has two independent jobs. Both install with the pinned pnpm/Node versions and pnpm cache, use PostgreSQL 16 and Redis 7 services, create MinIO buckets and start Mailpit. The quality job runs `pnpm run ci`; the browser job builds and runs Playwright against `pnpm start`. Lint warnings, formatting drift, missing catalog keys, type errors, test failures, coverage below 70%, build failures and browser/accessibility failures fail their jobs. Reports are retained for seven days. CI's database password is an isolated test value; no deployment credentials are required.
 
 See [localization](localization.md) for catalogs, sibling slugs, stored preferences and adding a locale.
+
+See [the portal information architecture](ia.md) for all 48 bilingual route slots, navigation, content types and the boundaries between empty shells and future operations. Edit localized announcements, Telegram and footer credit at `/admin/globals/site-settings`; only artist/admin can write these public settings.

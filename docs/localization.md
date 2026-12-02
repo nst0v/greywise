@@ -4,7 +4,7 @@
 
 ## Catalogs and checks
 
-Catalogs live in `messages/{locale}/{namespace}.json`. Common interface messages are always available; domain namespaces load through `routeNamespaces`. `getClientMessages` limits the messages serialized into interactive components. Empty namespaces belong to features that remain disabled.
+Catalogs live in `messages/{locale}/{namespace}.json`. Common interface messages are always available; domain namespaces load through `routeNamespaces`. `getClientMessages` limits the messages serialized into interactive components. Empty namespaces belong to product operations that are not implemented yet; common messages supply the empty portal shells.
 
 `pnpm i18n:check` checks exact keys, unused source keys, ICU syntax/arguments/plural categories, Ukrainian characters and a short Russian-only stoplist. It also rejects stale generated registry files. All counted messages have `one`, `few`, `many` and `other`; decimal values are tested. Use next-intl translation interpolation and formatters for complete sentences, dates, relative times, numbers and manually entered prices.
 
@@ -22,7 +22,7 @@ The custom admin language controls save the same preference and invoke Payload's
 
 ## Delivery and verification
 
-Sitemap discovery starts at `/sitemap.xml`; `/sitemap/ru.xml` and `/sitemap/uk.xml` include published editorial pages and all static public routes. Canonical, hreflang and Open Graph metadata use next-intl paths. Robots are available globally and per locale.
+Sitemap discovery starts at `/sitemap.xml`; `/sitemap/ru.xml` and `/sitemap/uk.xml` include published editorial pages and all enabled registry routes and their explicit bilingual skeleton examples. Canonical, hreflang and Open Graph metadata use next-intl paths. Robots are available globally and per locale.
 
 Recipient email, Telegram and notification rendering accepts the recipient's stored language; it sends nothing itself. UGC retains its authored text and optional language, with the own-language filter off by default. Prices are integer minor units in explicitly entered currencies; no exchange conversion takes place.
 

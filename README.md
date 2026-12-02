@@ -1,6 +1,6 @@
 # greywiese Fan Portal
 
-A reproducible Next.js 15 / Payload 3 foundation. Public shells are available in Russian and Ukrainian; all product features start disabled.
+A reproducible Next.js 15 / Payload 3 foundation. Public shells are available in Russian and Ukrainian; the portal route registry exposes empty product sections. Product operations remain unimplemented. See [the information architecture](docs/ia.md) for all 48 bilingual route slots.
 
 From a checkout, with Docker Desktop (or Docker Engine + Compose v2), Git and [nvm](https://github.com/nvm-sh/nvm) installed, run these five commands:
 
