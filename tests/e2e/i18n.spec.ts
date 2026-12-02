@@ -4,10 +4,10 @@ import { readFile, readdir } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { z } from 'zod';
 
+import { publicRoutePaths, resolveRoute, routeAlternates, routes } from '@/config/routes';
 import { localeConfig, locales, type Locale } from '@/i18n/config';
 import { ownLanguageLabels } from '@/i18n/messages';
 import { env } from '@/lib/env';
-import { publicRoutes } from '@/modules/seo/routes';
 
 import type { APIRequestContext, APIResponse, BrowserContext, Page } from '@playwright/test';
 
@@ -127,7 +127,18 @@ async function assertLocaleMetadata(page: Page, locale: Locale, url: string) {
     const link = page.locator(
       `link[rel="alternate"][hreflang="${localeConfig[alternate].hreflang}"]`,
     );
-    await expect(link).toHaveAttribute('href', new RegExp(`/${alternate}(?:/|$)`, 'u'));
+    const pathname =
+      new URL(url).pathname.replace(new RegExp(`^/${locale}(?=/|$)`, 'u'), '') || '/';
+    const route = resolveRoute(pathname, locale);
+    const alternatePath = route ? routeAlternates(route)[alternate] : undefined;
+    if (alternatePath) {
+      await expect(link).toHaveAttribute(
+        'href',
+        new URL(expectedLocalePath(alternate, alternatePath), url).toString(),
+      );
+    } else {
+      await expect(link).toHaveAttribute('href', new RegExp(`/${alternate}(?:/|$)`, 'u'));
+    }
   }
   await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute(
     'href',
@@ -181,7 +192,7 @@ test('every sitemap URL has localized content, complete SEO and no raw message k
   page,
   request,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(240_000);
   const indexResponse = await request.get('/sitemap.xml');
   expect(indexResponse.status()).toBe(200);
   const index = await indexResponse.text();
@@ -199,7 +210,7 @@ test('every sitemap URL has localized content, complete SEO and no raw message k
     const sitemapResponse = await request.get(sitemapUrl);
     expect(sitemapResponse.status()).toBe(200);
     const urls = xmlLocations(await sitemapResponse.text());
-    for (const pathname of publicRoutes) {
+    for (const pathname of publicRoutePaths(locale)) {
       expect(
         urls.some((url) => new URL(url).pathname === expectedLocalePath(locale, pathname)),
       ).toBe(true);
@@ -208,6 +219,12 @@ test('every sitemap URL has localized content, complete SEO and no raw message k
       const response = await page.goto(url);
       expect(response?.status()).toBe(200);
       await assertLocaleMetadata(page, locale, url);
+      const pathname =
+        new URL(url).pathname.replace(new RegExp(`^/${locale}(?=/|$)`, 'u'), '') || '/';
+      const route = resolveRoute(pathname, locale);
+      if (route && routes[route].kind === 'list') {
+        await expect(page.locator('[data-what-next]')).toBeVisible();
+      }
       const text = await page.locator('body').innerText();
       for (const key of keys[locale]) expect(text).not.toContain(key);
       expect(
@@ -220,14 +237,15 @@ test('every sitemap URL has localized content, complete SEO and no raw message k
 test('switches three equivalent pages while preserving query, fragment and scroll', async ({
   page,
 }) => {
-  for (const pathname of ['/', '/about', '/privacy']) {
+  for (const pathname of ['/', '/about', '/legal/privacy']) {
     await page.goto(
       `${expectedLocalePath('ru', pathname)}?from=instagram&tag=music&tag=live#main-content`,
     );
     const link = page
       .getByRole('contentinfo')
       .getByRole('link', { name: ownLanguageLabels.uk.label, exact: true });
-    await link.scrollIntoViewIfNeeded();
+    // Resolve fixed-tab overlap before measuring the position the real click preserves.
+    await link.click({ trial: true });
     const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
     await switchTo(page, 'uk');
     await expect(page).toHaveURL(
@@ -252,7 +270,7 @@ test('the mobile menu exposes keyboard-operable language segments in its top row
 }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('mobile'), 'The desktop header has its own pill.');
   await page.goto('/ru/about?source=menu#main-content');
-  const menu = page.getByRole('banner').getByRole('button');
+  const menu = page.getByRole('button', { name: /Открыть меню|Відкрити меню/u, exact: true });
   await menu.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();

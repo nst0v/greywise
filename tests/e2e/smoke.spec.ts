@@ -38,13 +38,13 @@ test('the Ukrainian shell has its own document language and accessible content',
   await expectAccessible(page);
 });
 
-test('unknown and disabled feature routes return the localized not-found shell', async ({
+test('unknown routes and unpublished records return the localized not-found shell', async ({
   page,
 }) => {
   const cases = [
     { path: '/ru/no-such-route', locale: 'ru', messages: ru },
     { path: '/uk/forum', locale: 'uk', messages: uk },
-    { path: '/ru/shop', locale: 'ru', messages: ru },
+    { path: '/ru/shop/not-published', locale: 'ru', messages: ru },
   ] as const;
   for (const { path, locale, messages } of cases) {
     const response = await page.goto(path);

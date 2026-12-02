@@ -1,0 +1,151 @@
+import { expect, test } from '@playwright/test';
+
+import { navigationGroups, routeBreadcrumbs, routePath } from '@/config/routes';
+import { locales } from '@/i18n/config';
+import { ownLanguageLabels } from '@/i18n/messages';
+
+import ru from '../../messages/ru/common.json' with { type: 'json' };
+import uk from '../../messages/uk/common.json' with { type: 'json' };
+import { expectAccessible } from '../helpers/axe';
+
+const messages = { ru, uk };
+
+for (const locale of locales) {
+  const copy = messages[locale];
+
+  test(`${locale} navigation exposes the desktop links or the five mobile tabs`, async ({
+    page,
+  }, testInfo) => {
+    await page.goto(`/${locale}`);
+    const mobile = testInfo.project.name.startsWith('mobile');
+    const banner = page.getByRole('banner');
+    await expect(
+      banner.getByRole('link', { name: copy.navigation.search, exact: true }),
+    ).toHaveAttribute('href', `/${locale}/search`);
+    await expect(
+      banner.getByRole('link', { name: copy.navigation.login, exact: true }),
+    ).toHaveAttribute('href', `/${locale}/account`);
+
+    if (mobile) {
+      const tabs = page.getByRole('navigation', { name: copy.navigation.mobile, exact: true });
+      await expect(tabs.getByRole('link')).toHaveCount(4);
+      for (const id of navigationGroups.mobile) {
+        const label = id === 'fans' ? copy.navigation.club : copy.navigation[id];
+        await expect(tabs.getByRole('link', { name: label, exact: true })).toHaveAttribute(
+          'href',
+          `/${locale}${routePath(id, locale) === '/' ? '' : routePath(id, locale)}`,
+        );
+      }
+      const menu = tabs.getByRole('button', { name: copy.site.menu, exact: true });
+      await menu.focus();
+      await page.keyboard.press('Enter');
+      const sheet = page.getByRole('dialog', { name: copy.site.navigation, exact: true });
+      await expect(sheet).toBeVisible();
+      for (const id of navigationGroups.sheet) {
+        await expect(
+          sheet.getByRole('link', { name: copy.navigation[id], exact: true }),
+        ).toHaveAttribute('href', `/${locale}${routePath(id, locale)}`);
+      }
+      await expect(
+        sheet.getByRole('link', { name: ownLanguageLabels.uk.label, exact: true }),
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(sheet).not.toBeVisible();
+      await expect(menu).toBeFocused();
+    } else {
+      const navigation = banner.getByRole('navigation', {
+        name: copy.site.navigation,
+        exact: true,
+      });
+      for (const id of navigationGroups.desktop) {
+        await expect(
+          navigation.getByRole('link', { name: copy.navigation[id], exact: true }),
+        ).toBeVisible();
+      }
+      const more = navigation.locator('summary');
+      await more.focus();
+      await page.keyboard.press('Enter');
+      for (const id of navigationGroups.more) {
+        await expect(
+          navigation.getByRole('link', { name: copy.navigation[id], exact: true }),
+        ).toHaveAttribute('href', `/${locale}${routePath(id, locale)}`);
+      }
+    }
+    const footer = page.getByRole('contentinfo');
+    for (const id of navigationGroups.footer) {
+      await expect(
+        footer.getByRole('link', { name: copy.navigation[id], exact: true }),
+      ).toHaveAttribute('href', `/${locale}${routePath(id, locale)}`);
+    }
+    await expectAccessible(page);
+  });
+}
+
+test('the empty player stays open while navigating and closes from its control', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/ru/music');
+  await page.getByRole('button', { name: ru.player.open, exact: true }).click();
+  const player = page.locator('[data-mini-player]');
+  await expect(player).toBeVisible();
+  await expect(player.getByRole('status')).toHaveText(ru.player.empty);
+  const navigation = testInfo.project.name.startsWith('mobile')
+    ? page.getByRole('navigation', { name: ru.navigation.mobile, exact: true })
+    : page.getByRole('banner').getByRole('navigation', { name: ru.site.navigation, exact: true });
+  await navigation.getByRole('link', { name: ru.navigation.watch, exact: true }).click();
+  await expect(page).toHaveURL('/ru/watch');
+  await expect(player).toBeVisible();
+  await player.getByRole('button', { name: ru.player.close, exact: true }).click();
+  await expect(player).not.toBeVisible();
+});
+
+test('a localized track has ancestor breadcrumbs and switches to its sibling slug', async ({
+  page,
+}) => {
+  await page.goto('/ru/music/skoro/pesnya?from=instagram#main-content');
+  const breadcrumbs = page.getByRole('navigation', { name: ru.skeleton.breadcrumbs, exact: true });
+  const ids = routeBreadcrumbs('track');
+  for (const id of ids.slice(0, -1)) {
+    await expect(
+      breadcrumbs.getByRole('link', { name: ru.routes[id], exact: true }),
+    ).toHaveAttribute('href', `/ru${routePath(id, 'ru') === '/' ? '' : routePath(id, 'ru')}`);
+  }
+  await page
+    .getByRole('contentinfo')
+    .getByRole('link', { name: ownLanguageLabels.uk.label, exact: true })
+    .click();
+  await expect(page).toHaveURL('/uk/music/nezabarom/pisnia?from=instagram#main-content');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(uk.routes.track);
+  await expect(page.locator('link[rel="alternate"][hreflang="ru"]')).toHaveAttribute(
+    'href',
+    /\/ru\/music\/skoro\/pesnya$/u,
+  );
+});
+
+test('legacy privacy redirects directly to the new legal page and developer styleguide stays private', async ({
+  request,
+}) => {
+  for (const locale of locales) {
+    const response = await request.get(`/${locale}/privacy`, { maxRedirects: 0 });
+    expect([307, 308]).toContain(response.status());
+    expect(response.headers().location).toMatch(new RegExp(`/${locale}/legal/privacy$`, 'u'));
+    expect((await request.get(`/${locale}/styleguide`)).status()).toBe(404);
+  }
+  expect((await request.get('/styleguide')).status()).toBe(404);
+});
+
+test('short links and both legacy hosts preserve the query in one internal redirect', async ({
+  request,
+}) => {
+  const short = await request.get('/go/music?from=instagram', { maxRedirects: 0 });
+  expect(short.status()).toBe(307);
+  expect(new URL(short.headers().location ?? '').pathname).toBe('/ru/music');
+  expect(new URL(short.headers().location ?? '').search).toBe('?from=instagram');
+  expect((await request.post('/go/music', { maxRedirects: 0 })).status()).toBe(405);
+  expect((await request.get('/go/unknown', { maxRedirects: 0 })).status()).toBe(404);
+  for (const host of ['greywiese.blog', 'www.greywiese.blog']) {
+    const response = await request.get('/?from=instagram', { headers: { host }, maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers().location).toBe('/ru/courses?from=instagram');
+  }
+});
