@@ -1,4 +1,5 @@
 import { PlanCard, SectionShell } from '@/components/brand';
+import { getLevel } from '@/modules/entitlements';
 import { contentCopy } from '@/modules/public-content/copy';
 import { checkoutUrl } from '@/modules/public-content/editorial';
 import { contentViewer } from '@/modules/public-content/service';
@@ -11,6 +12,7 @@ import type { PublicContent } from '@/modules/public-content/types';
 export async function CoursePlans({ doc, locale }: { doc: PublicContent; locale: Locale }) {
   const copy = contentCopy(locale);
   const viewer = await contentViewer();
+  const paidLevel = await getLevel(viewer.req);
   const currency = viewer.user?.currency ?? 'EUR';
   const money = (amount: number) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount / 100);
@@ -28,7 +30,7 @@ export async function CoursePlans({ doc, locale }: { doc: PublicContent; locale:
           const price = tariff.prices.find((price) => price.currency === currency);
           const vip = price?.vipAmount;
           const canDiscount =
-            viewer.level >= doc.minLevelDiscount && viewer.level > 0 && vip !== undefined;
+            paidLevel >= doc.minLevelDiscount && paidLevel > 0 && vip !== undefined;
           const installment = tariff.installment?.prices.find(
             (price) => price.currency === currency,
           );
