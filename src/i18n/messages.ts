@@ -16,11 +16,13 @@ import type errors from '../../messages/ru/errors.json';
 import type forum from '../../messages/ru/forum.json';
 import type legal from '../../messages/ru/legal.json';
 import type music from '../../messages/ru/music.json';
+import type payments from '../../messages/ru/payments.json';
 import type shop from '../../messages/ru/shop.json';
 import type vip from '../../messages/ru/vip.json';
 import type { createTranslator } from 'next-intl';
 
 type NamespaceMessages = {
+  payments: typeof payments;
   content: typeof content;
   access: typeof access;
   discussion: typeof discussion;
@@ -82,11 +84,15 @@ export function routeNamespaces(pathname: string): Namespace[] {
   const segment = pathname.split('/')[2];
   const routeNamespace: Record<string, Namespace> = {
     auth: 'auth',
+    pricing: 'payments',
+    checkout: 'payments',
+    billing: 'payments',
     music: 'music',
     forum: 'forum',
     community: 'forum',
     shop: 'shop',
-    vip: 'vip',
+    vip: 'payments',
+    account: 'payments',
     blog: 'blog',
     journal: 'blog',
     courses: 'courses',

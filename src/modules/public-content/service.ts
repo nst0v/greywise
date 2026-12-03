@@ -180,6 +180,7 @@ export function toPublicContent(
     tariffs: contentTariffs(doc.tariffs),
     layout: unlocked ? editorialBlocks(doc.layout) : [],
     externalCheckoutUrl: publicHref(doc.externalCheckoutUrl),
+    nativeCheckoutEnabled: doc.nativeCheckoutEnabled === true,
     minLevelDiscount: number(doc.minLevelDiscount) ?? 0,
     durationLabel: text(doc.durationLabel) || undefined,
     faqs: rows(doc.faqItems).map((faq) => ({

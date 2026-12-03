@@ -31,6 +31,7 @@ export type ContentEpisode = {
   isFreePreview: boolean;
 };
 export type ContentTariff = {
+  id?: string;
   name: string;
   style: 'paper' | 'peach' | 'olive';
   features: { text: string; tooltip?: string; included: boolean }[];
@@ -84,6 +85,7 @@ export type PublicContent = {
   tariffs: ContentTariff[];
   layout: unknown[];
   externalCheckoutUrl?: string;
+  nativeCheckoutEnabled?: boolean;
   minLevelDiscount: number;
   durationLabel?: string;
   faqs: { question: string; answer: string }[];

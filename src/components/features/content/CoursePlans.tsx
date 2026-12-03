@@ -1,5 +1,4 @@
 import { PlanCard, SectionShell } from '@/components/brand';
-import { localeConfig } from '@/i18n/config';
 import { contentCopy } from '@/modules/public-content/copy';
 import { checkoutUrl } from '@/modules/public-content/editorial';
 import { contentViewer } from '@/modules/public-content/service';
@@ -12,7 +11,7 @@ import type { PublicContent } from '@/modules/public-content/types';
 export async function CoursePlans({ doc, locale }: { doc: PublicContent; locale: Locale }) {
   const copy = contentCopy(locale);
   const viewer = await contentViewer();
-  const currency = viewer.user?.currency ?? localeConfig[locale].currency;
+  const currency = viewer.user?.currency ?? 'EUR';
   const money = (amount: number) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount / 100);
   const available = doc.status === 'available';
@@ -35,8 +34,12 @@ export async function CoursePlans({ doc, locale }: { doc: PublicContent; locale:
           );
           const soldOut = !available || tariff.status === 'soldOut' || tariff.seatsLeft === 0;
           const href =
-            !soldOut && doc.externalCheckoutUrl && price
-              ? checkoutUrl(doc.externalCheckoutUrl, doc.slug, tariff.name, locale)
+            !soldOut && price
+              ? doc.nativeCheckoutEnabled && tariff.id
+                ? `/${locale}/checkout?kind=course&productId=${doc.id}&currency=${currency}&tariff=${encodeURIComponent(tariff.id)}`
+                : doc.externalCheckoutUrl
+                  ? checkoutUrl(doc.externalCheckoutUrl, doc.slug, tariff.name, locale)
+                  : undefined
               : undefined;
           return (
             <PlanCard
