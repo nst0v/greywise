@@ -167,7 +167,11 @@ export function FanWall({
           {feed.isLoading && <p role="status">{t('loading')}</p>}
           {feed.isError && (
             <div role="alert">
-              <p>{t('error')}</p>
+              <p>
+                {feed.error instanceof Error
+                  ? (fanErrors(t)[feed.error.message] ?? t('error'))
+                  : t('error')}
+              </p>
               <PillButton onClick={() => void feed.refetch()}>{t('retry')}</PillButton>
             </div>
           )}

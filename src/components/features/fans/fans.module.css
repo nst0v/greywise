@@ -192,3 +192,12 @@
   align-items: center;
   min-height: var(--touch-target);
 }
+
+.masonry .image {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.detail .image {
+  aspect-ratio: 1;
+  object-fit: contain;
+}

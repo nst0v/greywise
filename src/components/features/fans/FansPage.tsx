@@ -12,6 +12,7 @@ import { cityUpcomingEvents, listFanCities } from '@/modules/fan-creations/map';
 import { runFanRead } from '@/modules/fan-uploads/read';
 import { contentCopy } from '@/modules/public-content/copy';
 
+import { EventLocalTime } from '../content/ContentInteractions';
 import { RichText } from '../content/RichText';
 
 import { FanActions } from './FanActions';
@@ -35,9 +36,16 @@ export async function FansPage({
   const catalog = await getCatalog(locale, ['fans', 'fanCam']);
   const t = createTranslator({ locale, messages: catalog, namespace: 'fans' });
   const formatDate = (date: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-      new Date(date),
-    );
+    new Intl.DateTimeFormat(locale, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'UTC',
+      timeZoneName: 'short',
+    }).format(new Date(date));
+  const timezone = 'UTC';
   const fanCollection = 'fanUploads';
   const section = parts[0] ?? 'gallery';
   let content;
@@ -150,11 +158,31 @@ export async function FansPage({
               <dt>{t('submissions')}</dt>
               <dd>
                 {formatDate(contest.startsAt)} — {formatDate(contest.endsAt)}
+                <EventLocalTime
+                  startsAt={contest.startsAt}
+                  timezone={timezone}
+                  locale={locale}
+                  copy={contentCopy(locale)}
+                />
+                <EventLocalTime
+                  startsAt={contest.endsAt}
+                  timezone={timezone}
+                  locale={locale}
+                  copy={contentCopy(locale)}
+                />
               </dd>
               {contest.votingEndsAt && (
                 <>
                   <dt>{t('voting')}</dt>
-                  <dd>{formatDate(contest.votingEndsAt)}</dd>
+                  <dd>
+                    {formatDate(contest.votingEndsAt)}
+                    <EventLocalTime
+                      startsAt={contest.votingEndsAt}
+                      timezone={timezone}
+                      locale={locale}
+                      copy={contentCopy(locale)}
+                    />
+                  </dd>
                 </>
               )}
             </dl>
