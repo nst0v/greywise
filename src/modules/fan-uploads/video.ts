@@ -9,16 +9,55 @@ import { z } from 'zod';
 import { env } from '@/lib/env';
 
 const exec = promisify(execFile);
+const streamSchema = z.object({
+  index: z.number().int().nonnegative().optional(),
+  codec_type: z.string(),
+  width: z.number().optional(),
+  height: z.number().optional(),
+  avg_frame_rate: z.string().optional(),
+});
 const probeSchema = z.object({
   format: z.object({ duration: z.coerce.number().positive().max(60) }),
-  streams: z.array(
-    z.object({
-      codec_type: z.string(),
-      width: z.number().optional(),
-      height: z.number().optional(),
-    }),
-  ),
+  streams: z.array(streamSchema),
 });
+const maxProbePackets = 20_000;
+const packetProbeSchema = z.object({
+  packets: z
+    .array(
+      z.object({
+        codec_type: z.string(),
+        stream_index: z.number().int().nonnegative(),
+        pts_time: z.coerce.number().finite().min(-1).max(61),
+        duration_time: z.coerce.number().positive().max(61).optional(),
+      }),
+    )
+    .min(1)
+    .max(maxProbePackets),
+});
+export function durationFromVideoPackets(input: unknown, streams: z.infer<typeof streamSchema>[]) {
+  const { packets } = packetProbeSchema.parse(input);
+  const frameDurations = new Map(
+    streams.map((stream, index) => {
+      const [numerator, denominator] = (stream.avg_frame_rate ?? '').split('/').map(Number);
+      const rate = numerator && denominator ? numerator / denominator : 0;
+      return [stream.index ?? index, rate > 0 && rate <= 240 ? 1 / rate : undefined];
+    }),
+  );
+  let first = Infinity;
+  let last = -Infinity;
+  for (const packet of packets) {
+    if (packet.codec_type !== 'video' && packet.codec_type !== 'audio') continue;
+    const duration =
+      packet.duration_time ??
+      (packet.codec_type === 'video' ? frameDurations.get(packet.stream_index) : undefined);
+    if (duration === undefined) throw new Error('validation');
+    first = Math.min(first, packet.pts_time);
+    last = Math.max(last, packet.pts_time + duration);
+  }
+  if (!Number.isFinite(first) || !Number.isFinite(last) || last <= first)
+    throw new Error('validation');
+  return last - first;
+}
 export function validateVideoProbe(
   input: unknown,
   fanCam: boolean,
@@ -65,12 +104,40 @@ export async function processFanVideo(
       ],
       { timeout: 30_000, maxBuffer: 1024 * 1024 },
     );
-    const trim = validateVideoProbe(
-      JSON.parse(probe.stdout),
-      options.fanCam,
-      options.trimStart,
-      options.trimEnd,
-    );
+    const metadata = z
+      .object({
+        format: z.object({ duration: z.unknown().optional(), format_name: z.string().optional() }),
+        streams: z.array(streamSchema),
+      })
+      .parse(JSON.parse(probe.stdout));
+    if (metadata.format.duration == null || metadata.format.duration === 'N/A') {
+      if (!metadata.format.format_name?.split(',').includes('webm')) throw new Error('validation');
+      validateVideoProbe({ ...metadata, format: { duration: 1 } }, false);
+      // MediaRecorder omits WebM duration; scan to EOF or reject the packet ceiling.
+      const packets = await exec(
+        env.FFPROBE_PATH,
+        [
+          '-v',
+          'error',
+          '-protocol_whitelist',
+          'file,pipe',
+          '-show_packets',
+          '-show_entries',
+          'packet=codec_type,stream_index,pts_time,duration_time',
+          '-read_intervals',
+          `%+#${maxProbePackets + 1}`,
+          '-of',
+          'json',
+          input,
+        ],
+        { timeout: 30_000, maxBuffer: 4 * 1024 * 1024 },
+      );
+      metadata.format.duration = durationFromVideoPackets(
+        JSON.parse(packets.stdout),
+        metadata.streams,
+      );
+    }
+    const trim = validateVideoProbe(metadata, options.fanCam, options.trimStart, options.trimEnd);
     const filters = options.fanCam
       ? 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1'
       : 'scale=720:720:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,setsar=1';
