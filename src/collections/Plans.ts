@@ -1,5 +1,6 @@
 import { editorAccess } from '@/access';
 import { currencies } from '@/i18n/config';
+import { protectReferencedPlan } from '@/modules/identity/subscriptions';
 import { defineCollection } from '@/modules/schema/collection';
 import { readPlans } from '@/modules/schema/commerce-access';
 import { billingIntervals, commerceOptions } from '@/modules/schema/commerce-constants';
@@ -15,7 +16,7 @@ export const Plans = defineCollection({
   },
   admin: { useAsTitle: 'name', group: { ru: 'Подписки и платежи', uk: 'Підписки та платежі' } },
   access: { ...editorAccess, read: readPlans },
-  hooks: { beforeValidate: [validateCommerceWrite] },
+  hooks: { beforeValidate: [validateCommerceWrite], beforeDelete: [protectReferencedPlan] },
   fields: [
     f.text('code', ['Код', 'Код'], { required: true, unique: true }),
     f.text('name', ['Название', 'Назва'], { required: true, localized: true }),

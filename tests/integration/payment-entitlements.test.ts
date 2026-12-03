@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
+import { sql } from '@payloadcms/db-postgres';
 import { createLocalReq } from 'payload';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -55,6 +56,9 @@ beforeAll(async () => {
 afterAll(async () => {
   if (!payload) return;
   try {
+    await payload.db.drizzle.execute(
+      sql`DELETE FROM payload_jobs WHERE task_slug='account-anonymize' AND input->>'userId'=${String(user.id)}`,
+    );
     for (const ref of refs.reverse())
       await payload.delete({ ...ref, overrideAccess: true, depth: 0 });
   } finally {
@@ -172,5 +176,78 @@ describe('payment entitlement invariant on PostgreSQL', () => {
       data: { status: 'expired', graceEndsAt: null },
     });
     expect(await assertRoleMatchesLevel()).toBe(0);
+  });
+
+  it('updates the role when plan eligibility changes and when an account is blocked or restored', async () => {
+    const subscription = await payload.create({
+      collection: 'subscriptions',
+      overrideAccess: true,
+      data: {
+        user: user.id,
+        plan,
+        status: 'active',
+        provider: 'fake',
+        interval: 'month',
+        currency: 'EUR',
+        amount: 499,
+        currentPeriodStart: periodStart,
+        currentPeriodEnd: periodEnd,
+      },
+    });
+    refs.push({ collection: 'subscriptions', id: subscription.id });
+    expect(await assertRoleMatchesLevel()).toBe(2);
+    for (const data of [{ isActive: false }, { isActive: true }, { level: 0 }, { level: 2 }]) {
+      await payload.update({ collection: 'plans', id: plan, overrideAccess: true, data });
+      expect(await assertRoleMatchesLevel()).toBe(
+        'isActive' in data ? (data.isActive ? 2 : 0) : data.level,
+      );
+    }
+    for (const field of ['bannedAt', 'deletedAt', 'anonymizedAt'] as const) {
+      const blocked = await payload.update({
+        collection: 'users',
+        id: user.id,
+        overrideAccess: true,
+        context: { authInternal: true },
+        data: { [field]: new Date().toISOString() },
+      });
+      expect(blocked.roles).not.toContain('vip');
+      expect(await assertRoleMatchesLevel()).toBe(0);
+      const restored = await payload.update({
+        collection: 'users',
+        id: user.id,
+        overrideAccess: true,
+        context: { authInternal: true },
+        data: { [field]: null },
+      });
+      expect(restored.roles).toContain('vip');
+      expect(await assertRoleMatchesLevel()).toBe(2);
+    }
+  });
+
+  it('rejects deleting a plan referenced by a subscription or a gift with a localized conflict', async () => {
+    await expect(
+      payload.delete({ collection: 'plans', id: plan, overrideAccess: true }),
+    ).rejects.toMatchObject({ status: 409 });
+    const other = await payload.create({
+      collection: 'plans',
+      overrideAccess: true,
+      data: {
+        code: `gift-plan-${randomUUID()}`,
+        name: 'План для подарка',
+        level: 1,
+        prices: [{ currency: 'EUR', interval: 'month', amount: 199 }],
+      },
+    });
+    refs.push({ collection: 'plans', id: other.id });
+    const gift = await payload.create({
+      collection: 'giftSubscriptions',
+      overrideAccess: true,
+      data: { buyer: user.id, plan: other.id, months: 1, code: randomUUID() },
+    });
+    refs.push({ collection: 'giftSubscriptions', id: gift.id });
+    await expect(
+      payload.delete({ collection: 'plans', id: other.id, overrideAccess: true, locale: 'uk' }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await assertRoleMatchesLevel()).toBe(2);
   });
 });
