@@ -93,6 +93,7 @@ beforeAll(async () => {
         plan: plan.id,
         status: 'active',
         provider: 'fake',
+        interval: 'month',
         currency: 'RUB',
         amount: 10000,
         currentPeriodStart: new Date(Date.now() - 3_600_000).toISOString(),

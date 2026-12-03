@@ -23,6 +23,7 @@ export const CourseEnrollments = defineCollection({
   indexes: [{ fields: ['user', 'course'], unique: true }],
   fields: [
     f.rel('user', ['Участник', 'Учасник'], 'users', { required: true }),
+    f.rel('payment', ['Оплата', 'Оплата'], 'payments'),
     f.rel('course', ['Курс', 'Курс'], 'courses', { required: true }),
     f.select('source', ['Источник доступа', 'Джерело доступу'], enrollmentSources, {
       required: true,

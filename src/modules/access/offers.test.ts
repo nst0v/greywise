@@ -46,9 +46,9 @@ describe('VIP offer matching', () => {
       }),
     );
   });
-  it('uses the locale currency for guests', async () => {
+  it('uses EUR for guests', async () => {
     mocks.auth.mockResolvedValue({ user: null });
     mocks.find.mockResolvedValue({ docs: plans, hasNextPage: false });
-    expect(await getVipOffer('ru', 1)).toEqual({ currency: 'RUB', amount: 50000 });
+    expect(await getVipOffer('ru', 1)).toEqual({ currency: 'EUR', amount: undefined });
   });
 });

@@ -223,6 +223,11 @@ export interface Config {
   jobs: {
     tasks: {
       expireSubscriptions: TaskExpireSubscriptions;
+      'payment-webhook': TaskPaymentWebhook;
+      'payments-maintenance': TaskPaymentsMaintenance;
+      'payment-renewal': TaskPaymentRenewal;
+      'payment-refund': TaskPaymentRefund;
+      'payment-message': TaskPaymentMessage;
       'account-anonymize': TaskAccountAnonymize;
       'account-export': TaskAccountExport;
       'account-export-cleanup': TaskAccountExportCleanup;
@@ -299,7 +304,7 @@ export interface User {
   deletedAt?: string | null;
   anonymizedAt?: string | null;
   locale: 'ru' | 'uk';
-  currency?: ('RUB' | 'UAH' | 'EUR') | null;
+  currency?: ('EUR' | 'RUB' | 'UAH') | null;
   roles: ('fan' | 'vip' | 'moderator' | 'artist' | 'admin')[];
   updatedAt: string;
   createdAt: string;
@@ -1204,7 +1209,7 @@ export interface Course {
           | null;
         prices?:
           | {
-              currency: 'RUB' | 'UAH' | 'EUR';
+              currency: 'EUR' | 'RUB' | 'UAH';
               amount: number;
               vipAmount?: number | null;
               id?: string | null;
@@ -1214,7 +1219,7 @@ export interface Course {
           months?: number | null;
           prices?:
             | {
-                currency: 'RUB' | 'UAH' | 'EUR';
+                currency: 'EUR' | 'RUB' | 'UAH';
                 amount: number;
                 id?: string | null;
               }[]
@@ -1586,7 +1591,7 @@ export interface Plan {
   sort?: number | null;
   isActive?: boolean | null;
   prices: {
-    currency: 'RUB' | 'UAH' | 'EUR';
+    currency: 'EUR' | 'RUB' | 'UAH';
     interval: 'month' | 'year';
     amount: number;
     id?: string | null;
@@ -1627,31 +1632,11 @@ export interface CourseWaitlist {
 export interface CourseEnrollment {
   id: number;
   user: number | User;
+  payment?: (number | null) | Payment;
   course: number | Course;
   source: 'external' | 'native' | 'manual';
   grantedAt: string;
   expiresAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "subscriptions".
- */
-export interface Subscription {
-  id: number;
-  user: number | User;
-  plan: number | Plan;
-  status: 'pending' | 'active' | 'pastDue' | 'canceled' | 'expired';
-  provider: 'fake' | 'yookassa' | 'stripe';
-  providerSubscriptionId?: string | null;
-  currentPeriodStart?: string | null;
-  currentPeriodEnd?: string | null;
-  cancelAtPeriodEnd?: boolean | null;
-  canceledAt?: string | null;
-  graceEndsAt?: string | null;
-  currency: 'RUB' | 'UAH' | 'EUR';
-  amount: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -1665,12 +1650,15 @@ export interface Payment {
   subscription?: (number | null) | Subscription;
   order?: (number | null) | Order;
   course?: (number | null) | Course;
-  provider: 'fake' | 'yookassa' | 'stripe';
+  intentKey?: string | null;
+  checkoutUrl?: string | null;
+  expiresAt?: string | null;
+  provider: 'fake' | 'yookassa' | 'stripe' | 'genericUa';
   providerPaymentId?: string | null;
   idempotencyKey: string;
   status: 'pending' | 'succeeded' | 'failed' | 'canceled' | 'refunded';
   amount: number;
-  currency: 'RUB' | 'UAH' | 'EUR';
+  currency: 'EUR' | 'RUB' | 'UAH';
   payload?:
     | {
         [k: string]: unknown;
@@ -1686,6 +1674,35 @@ export interface Payment {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscriptions".
+ */
+export interface Subscription {
+  id: number;
+  user: number | User;
+  plan: number | Plan;
+  status: 'pending' | 'active' | 'pastDue' | 'canceled' | 'expired';
+  provider: 'fake' | 'yookassa' | 'stripe' | 'genericUa';
+  interval: 'month' | 'year';
+  nextPlan?: (number | null) | Plan;
+  nextInterval?: ('month' | 'year') | null;
+  paymentMethodId?: string | null;
+  pauseUntil?: string | null;
+  renewalQueuedFor?: string | null;
+  remindedFor?: string | null;
+  dunningDay?: number | null;
+  providerSubscriptionId?: string | null;
+  currentPeriodStart?: string | null;
+  currentPeriodEnd?: string | null;
+  cancelAtPeriodEnd?: boolean | null;
+  canceledAt?: string | null;
+  graceEndsAt?: string | null;
+  currency: 'EUR' | 'RUB' | 'UAH';
+  amount: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
  */
 export interface Order {
@@ -1693,7 +1710,7 @@ export interface Order {
   user: number | User;
   number: string;
   status: 'pending' | 'paid' | 'packing' | 'shipped' | 'completed' | 'canceled' | 'refunded';
-  currency: 'RUB' | 'UAH' | 'EUR';
+  currency: 'EUR' | 'RUB' | 'UAH';
   subtotal: number;
   discount: number;
   shippingCost: number;
@@ -1728,7 +1745,7 @@ export interface PromoCode {
   code: string;
   type: 'percent' | 'amount';
   value: number;
-  currency?: ('RUB' | 'UAH' | 'EUR') | null;
+  currency?: ('EUR' | 'RUB' | 'UAH') | null;
   maxUses?: number | null;
   usedCount?: number | null;
   startsAt?: string | null;
@@ -1744,6 +1761,9 @@ export interface PromoCode {
 export interface GiftSubscription {
   id: number;
   code: string;
+  payment?: (number | null) | Payment;
+  subscription?: (number | null) | Subscription;
+  revoked?: boolean | null;
   plan: number | Plan;
   months: number;
   buyer: number | User;
@@ -1758,7 +1778,7 @@ export interface GiftSubscription {
  */
 export interface WebhookEvent {
   id: number;
-  provider: 'fake' | 'yookassa' | 'stripe';
+  provider: 'fake' | 'yookassa' | 'stripe' | 'genericUa';
   eventId: string;
   payload:
     | {
@@ -1769,6 +1789,17 @@ export interface WebhookEvent {
     | number
     | boolean
     | null;
+  normalizedEvent?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  lastError?: string | null;
+  processedAt?: string | null;
   status: 'pending' | 'processing' | 'processed' | 'failed';
   attempts?: number | null;
   updatedAt: string;
@@ -1820,7 +1851,7 @@ export interface Product {
   isPreorder?: boolean | null;
   vipEarlyAccessMinutes?: number | null;
   prices: {
-    currency: 'RUB' | 'UAH' | 'EUR';
+    currency: 'EUR' | 'RUB' | 'UAH';
     amount: number;
     vipAmount?: number | null;
     id?: string | null;
@@ -1853,7 +1884,7 @@ export interface Cart {
   id: number;
   user?: (number | null) | User;
   token: string;
-  currency: 'RUB' | 'UAH' | 'EUR';
+  currency: 'EUR' | 'RUB' | 'UAH';
   items?:
     | {
         product: number | Product;
@@ -2372,6 +2403,11 @@ export interface PayloadJob {
         taskSlug:
           | 'inline'
           | 'expireSubscriptions'
+          | 'payment-webhook'
+          | 'payments-maintenance'
+          | 'payment-renewal'
+          | 'payment-refund'
+          | 'payment-message'
           | 'account-anonymize'
           | 'account-export'
           | 'account-export-cleanup'
@@ -2412,6 +2448,11 @@ export interface PayloadJob {
     | (
         | 'inline'
         | 'expireSubscriptions'
+        | 'payment-webhook'
+        | 'payments-maintenance'
+        | 'payment-renewal'
+        | 'payment-refund'
+        | 'payment-message'
         | 'account-anonymize'
         | 'account-export'
         | 'account-export-cleanup'
@@ -3724,6 +3765,7 @@ export interface CourseWaitlistSelect<T extends boolean = true> {
  */
 export interface CourseEnrollmentsSelect<T extends boolean = true> {
   user?: T;
+  payment?: T;
   course?: T;
   source?: T;
   grantedAt?: T;
@@ -3768,6 +3810,14 @@ export interface SubscriptionsSelect<T extends boolean = true> {
   plan?: T;
   status?: T;
   provider?: T;
+  interval?: T;
+  nextPlan?: T;
+  nextInterval?: T;
+  paymentMethodId?: T;
+  pauseUntil?: T;
+  renewalQueuedFor?: T;
+  remindedFor?: T;
+  dunningDay?: T;
   providerSubscriptionId?: T;
   currentPeriodStart?: T;
   currentPeriodEnd?: T;
@@ -3788,6 +3838,9 @@ export interface PaymentsSelect<T extends boolean = true> {
   subscription?: T;
   order?: T;
   course?: T;
+  intentKey?: T;
+  checkoutUrl?: T;
+  expiresAt?: T;
   provider?: T;
   providerPaymentId?: T;
   idempotencyKey?: T;
@@ -3822,6 +3875,9 @@ export interface PromoCodesSelect<T extends boolean = true> {
  */
 export interface GiftSubscriptionsSelect<T extends boolean = true> {
   code?: T;
+  payment?: T;
+  subscription?: T;
+  revoked?: T;
   plan?: T;
   months?: T;
   buyer?: T;
@@ -3838,6 +3894,9 @@ export interface WebhookEventsSelect<T extends boolean = true> {
   provider?: T;
   eventId?: T;
   payload?: T;
+  normalizedEvent?: T;
+  lastError?: T;
+  processedAt?: T;
   status?: T;
   attempts?: T;
   updatedAt?: T;
@@ -4578,6 +4637,55 @@ export interface CollectionsWidget {
  */
 export interface TaskExpireSubscriptions {
   input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskPayment-webhook".
+ */
+export interface TaskPaymentWebhook {
+  input: {
+    eventId: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskPayments-maintenance".
+ */
+export interface TaskPaymentsMaintenance {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskPayment-renewal".
+ */
+export interface TaskPaymentRenewal {
+  input: {
+    subscriptionId: number;
+    periodEnd: string;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskPayment-refund".
+ */
+export interface TaskPaymentRefund {
+  input: {
+    paymentId: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskPayment-message".
+ */
+export interface TaskPaymentMessage {
+  input: {
+    notificationId: number;
+  };
   output?: unknown;
 }
 /**

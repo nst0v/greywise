@@ -16,10 +16,8 @@ import { env } from './lib/env';
 import { accountTasks, registerAccountListeners } from './modules/account/jobs';
 import { installSessionGuard } from './modules/auth/strategy';
 import { hasAdminRole } from './modules/identity/policies';
-import {
-  expireSubscriptionsTask,
-  registerSubscriptionListener,
-} from './modules/identity/subscriptions';
+import { registerSubscriptionListener } from './modules/identity/subscriptions';
+import { paymentTasks } from './modules/payments/jobs';
 import { registerDomainListeners } from './modules/schema/listeners';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -89,7 +87,7 @@ export default buildConfig({
       queue: ({ req }) => hasAdminRole(req.user),
     },
     autoRun: [{ cron: '* * * * *', limit: 25, queue: 'default' }],
-    tasks: [expireSubscriptionsTask, ...accountTasks],
+    tasks: [...paymentTasks, ...accountTasks],
   },
   plugins: [
     s3Storage({

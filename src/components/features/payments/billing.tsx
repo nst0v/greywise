@@ -119,7 +119,7 @@ function SubscriptionControls({
       ) : null}
       {subscription.status === 'pastDue' ? (
         <PillButton
-          href={`/${locale}/checkout?kind=subscription&productId=${planId}&currency=${subscription.currency}&interval=${subscription.interval}`}
+          href={`/${locale}/checkout?kind=subscription&productId=${nextPlanId ?? planId}&currency=${subscription.currency}&interval=${subscription.nextInterval ?? subscription.interval}`}
         >
           {t('retryPayment')}
         </PillButton>

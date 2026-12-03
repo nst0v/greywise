@@ -92,6 +92,7 @@ export async function createProtectedMediaFixtures(payload: Payload) {
           plan: plan.id,
           status: 'active',
           provider: 'fake',
+          interval: 'month',
           providerSubscriptionId: runId,
           currentPeriodStart: new Date(Date.now() - 60_000).toISOString(),
           currentPeriodEnd: new Date(Date.now() + 3_600_000).toISOString(),

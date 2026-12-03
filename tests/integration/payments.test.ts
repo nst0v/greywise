@@ -346,7 +346,7 @@ describe('payments engine on PostgreSQL with signed FakeProvider webhooks', () =
       overrideAccess: true,
       depth: 0,
       limit: 5,
-      where: { eventId: { equals: eventId } },
+      where: { eventId: { equals: `simulate_${checkout.paymentId}_succeeded_${eventId}` } },
     });
     expect(events.docs).toHaveLength(1);
     expect(events.docs[0]).toMatchObject({ status: 'processed', attempts: 1 });

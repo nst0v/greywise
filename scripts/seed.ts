@@ -5,6 +5,7 @@ import { getPayload } from 'payload';
 
 import { env } from '../src/lib/env';
 import { seedLegalDocuments } from '../src/modules/content/seed-legal';
+import { seedPaymentPlans } from '../src/modules/payments/seed';
 import config from '../src/payload.config';
 import { userFactory } from '../src/testing/factories/identity';
 
@@ -46,6 +47,7 @@ try {
     );
   }
   await seedLegalDocuments(payload);
+  await seedPaymentPlans(payload);
 } finally {
   await payload.destroy();
 }

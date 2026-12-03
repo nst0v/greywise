@@ -5,7 +5,7 @@ export const localeConfig = {
     short: 'RU',
     og: 'ru_RU',
     hreflang: 'ru',
-    currency: 'RUB',
+    currency: 'EUR',
   },
   uk: {
     name: 'Українська',
@@ -13,14 +13,14 @@ export const localeConfig = {
     short: 'UA',
     og: 'uk_UA',
     hreflang: 'uk',
-    currency: 'UAH',
+    currency: 'EUR',
   },
 } as const;
 
 export type Locale = keyof typeof localeConfig;
 export type Currency = 'RUB' | 'UAH' | 'EUR';
 export const locales = Object.keys(localeConfig) as [Locale, ...Locale[]];
-export const currencies = ['RUB', 'UAH', 'EUR'] as const;
+export const currencies = ['EUR', 'RUB', 'UAH'] as const;
 export const defaultLocale: Locale = 'ru';
 
 export function isLocale(value: string): value is Locale {

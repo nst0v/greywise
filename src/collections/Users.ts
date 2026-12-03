@@ -227,6 +227,7 @@ export const Users: CollectionConfig = defineCollection({
     {
       name: 'currency',
       type: 'select',
+      defaultValue: 'EUR',
       label: adminLabels((messages) => messages.users.currency),
       options: currencies.map((value) => ({ value, label: { ru: value, uk: value } })),
     },

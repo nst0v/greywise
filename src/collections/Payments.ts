@@ -24,6 +24,9 @@ export const Payments = defineCollection({
     f.rel('subscription', ['Подписка', 'Підписка'], 'subscriptions'),
     f.rel('order', ['Заказ', 'Замовлення'], 'orders'),
     f.rel('course', ['Курс', 'Курс'], 'courses'),
+    f.text('intentKey', ['Покупка', 'Купівля']),
+    f.text('checkoutUrl', ['Ссылка на оплату', 'Посилання на оплату']),
+    f.date('expiresAt', ['Оплатить до', 'Сплатити до']),
     f.select('provider', ['Провайдер', 'Провайдер'], paymentProviders, {
       required: true,
       defaultValue: 'fake',

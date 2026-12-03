@@ -8,6 +8,8 @@ import * as migration_20261203_154451_avatar_ownership from './20261203_154451_a
 import * as migration_20261203_154500_auth_setup from './20261203_154500_auth_setup';
 import * as migration_20261203_163038_public_content from './20261203_163038_public_content';
 import * as migration_20261203_163900_editorial_autosave from './20261203_163900_editorial_autosave';
+import * as migration_20261203_182915_payments_engine from './20261203_182915_payments_engine';
+import * as migration_20261203_184627_payment_reconciliation from './20261203_184627_payment_reconciliation';
 
 export const migrations = [
   {
@@ -59,5 +61,15 @@ export const migrations = [
     up: migration_20261203_163900_editorial_autosave.up,
     down: migration_20261203_163900_editorial_autosave.down,
     name: '20261203_163900_editorial_autosave',
+  },
+  {
+    up: migration_20261203_182915_payments_engine.up,
+    down: migration_20261203_182915_payments_engine.down,
+    name: '20261203_182915_payments_engine',
+  },
+  {
+    up: migration_20261203_184627_payment_reconciliation.up,
+    down: migration_20261203_184627_payment_reconciliation.down,
+    name: '20261203_184627_payment_reconciliation',
   },
 ];

@@ -1,4 +1,4 @@
-// These flags expose empty section shells; they do not enable product operations.
+// Disabled sections return 404 and are omitted from navigation.
 export const features = {
   music: true,
   watch: true,

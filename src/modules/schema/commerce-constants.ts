@@ -1,4 +1,4 @@
-export const paymentProviders = ['fake', 'yookassa', 'stripe'] as const;
+export const paymentProviders = ['fake', 'yookassa', 'stripe', 'genericUa'] as const;
 export const billingIntervals = ['month', 'year'] as const;
 export const subscriptionStatuses = [
   'pending',
@@ -26,6 +26,7 @@ const labels: Record<string, readonly [string, string]> = {
   fake: ['Тестовый провайдер', 'Тестовий провайдер'],
   yookassa: ['ЮKassa', 'ЮKassa'],
   stripe: ['Stripe', 'Stripe'],
+  genericUa: ['Украинский провайдер', 'Український провайдер'],
   month: ['Месяц', 'Місяць'],
   year: ['Год', 'Рік'],
   pending: ['Ожидает', 'Очікує'],

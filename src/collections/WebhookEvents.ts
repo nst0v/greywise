@@ -15,6 +15,7 @@ export const WebhookEvents = defineCollection({
     plural: { ru: 'События провайдеров', uk: 'Події провайдерів' },
   },
   admin: { useAsTitle: 'eventId', group: { ru: 'Подписки и платежи', uk: 'Підписки та платежі' } },
+  endpoints: [],
   access: adminAccess,
   indexes: [{ fields: ['provider', 'eventId'], unique: true }],
   hooks: { beforeValidate: [validateCommerceWrite] },
@@ -25,6 +26,9 @@ export const WebhookEvents = defineCollection({
     }),
     f.text('eventId', ['Идентификатор события', 'Ідентифікатор події'], { required: true }),
     f.json('payload', ['Данные события', 'Дані події'], { required: true }),
+    f.json('normalizedEvent', ['Проверенное событие', 'Перевірена подія']),
+    f.textarea('lastError', ['Ошибка обработки', 'Помилка обробки']),
+    f.date('processedAt', ['Обработано в', 'Оброблено о']),
     f.select('status', ['Статус', 'Статус'], webhookStatuses, {
       required: true,
       defaultValue: 'pending',

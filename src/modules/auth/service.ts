@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto';
 
 import { sql } from '@payloadcms/db-postgres';
 
-import { localeConfig } from '@/i18n/config';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getReadyRedis } from '@/lib/redis';
@@ -53,7 +52,7 @@ export async function runAuthAction(action: AuthAction, input: unknown, headers:
           password: data.password,
           emailLoginEnabled: true,
           locale: data.locale,
-          currency: localeConfig[data.locale].currency,
+          currency: 'EUR',
           roles: ['fan'],
           timezone: 'UTC',
         },

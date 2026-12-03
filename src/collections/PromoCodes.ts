@@ -12,6 +12,7 @@ export const PromoCodes = defineCollection({
     plural: { ru: 'Промокоды', uk: 'Промокоди' },
   },
   admin: { useAsTitle: 'code', group: { ru: 'Подписки и платежи', uk: 'Підписки та платежі' } },
+  endpoints: [],
   access: adminAccess,
   hooks: { beforeValidate: [validateCommerceWrite] },
   fields: [

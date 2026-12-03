@@ -32,6 +32,24 @@ export const Subscriptions = defineCollection({
       defaultValue: 'fake',
       options: commerceOptions(paymentProviders),
     }),
+    f.select('interval', ['Период', 'Період'], ['month', 'year'], {
+      required: true,
+      defaultValue: 'month',
+      options: commerceOptions(['month', 'year']),
+    }),
+    f.rel('nextPlan', ['Следующий план', 'Наступний план'], 'plans'),
+    f.select('nextInterval', ['Следующий период', 'Наступний період'], ['month', 'year'], {
+      options: commerceOptions(['month', 'year']),
+    }),
+    f.text('paymentMethodId', ['Сохранённый способ оплаты', 'Збережений спосіб оплати'], {
+      access: { read: () => false },
+    }),
+    f.date('pauseUntil', ['Пауза до', 'Пауза до']),
+    f.date('renewalQueuedFor', ['Продление поставлено в очередь', 'Продовження в черзі']),
+    f.date('remindedFor', ['Напоминание за период', 'Нагадування за період']),
+    f.number('dunningDay', ['Последнее напоминание об оплате', 'Останнє нагадування про оплату'], {
+      min: 0,
+    }),
     f.text('providerSubscriptionId', ['Подписка у провайдера', 'Підписка у провайдера']),
     f.date('currentPeriodStart', ['Начало периода', 'Початок періоду']),
     f.date('currentPeriodEnd', ['Конец периода', 'Кінець періоду']),

@@ -33,7 +33,8 @@
     "design:check": "tsx scripts/design-check.ts",
     "test:design": "playwright test --config playwright.design.config.ts",
     "db:seed:demo": "tsx scripts/seed-demo.ts",
-    "test:auth": "vitest run src/modules/auth src/modules/account src/modules/identity/roles.test.ts src/modules/feed src/modules/security/request-body.test.ts tests/integration/auth-account.test.ts tests/integration/auth-provider.test.ts"
+    "test:auth": "vitest run src/modules/auth src/modules/account src/modules/identity/roles.test.ts src/modules/feed src/modules/security/request-body.test.ts tests/integration/auth-account.test.ts tests/integration/auth-provider.test.ts",
+    "test:payments": "vitest run src/modules/payments src/modules/entitlements tests/integration/payments tests/integration/payment-entitlements tests/unit/env.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1000.0",

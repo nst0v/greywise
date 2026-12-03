@@ -93,14 +93,14 @@ export async function processPaymentEvent(payload: Payload, eventId: number) {
     depth: 0,
   });
   if (initial.status === 'processed') return;
-  const event = normalizedPaymentEventSchema.parse(initial.normalizedEvent);
-  const initialPayment = await payload.findByID({
-    collection: 'payments',
-    id: event.paymentId,
-    overrideAccess: true,
-    depth: 0,
-  });
   try {
+    const event = normalizedPaymentEventSchema.parse(initial.normalizedEvent);
+    const initialPayment = await payload.findByID({
+      collection: 'payments',
+      id: event.paymentId,
+      overrideAccess: true,
+      depth: 0,
+    });
     await paymentTransaction(payload, relationId(initialPayment.user), async (req, db) => {
       await db.execute(sql`SELECT id FROM webhook_events WHERE id=${eventId} FOR UPDATE`);
       const record = await payload.findByID({

@@ -5,6 +5,7 @@ import { displayPrice, pricesSchema } from './prices';
 const prices = [
   { currency: 'RUB', amount: 120000 },
   { currency: 'UAH', amount: 59000 },
+  { currency: 'EUR', amount: 1299 },
 ] as const;
 
 describe('manual prices', () => {
@@ -29,9 +30,9 @@ describe('manual prices', () => {
     ).toBe(true);
   });
 
-  it('uses the locale default, then profile preference without conversion', () => {
-    expect(displayPrice({ prices, locale: 'ru' })).toMatchObject({ ok: true, price: prices[0] });
-    expect(displayPrice({ prices, locale: 'uk' })).toMatchObject({ ok: true, price: prices[1] });
+  it('uses EUR first, then an explicit profile preference without conversion', () => {
+    expect(displayPrice({ prices, locale: 'ru' })).toMatchObject({ ok: true, price: prices[2] });
+    expect(displayPrice({ prices, locale: 'uk' })).toMatchObject({ ok: true, price: prices[2] });
     expect(displayPrice({ prices, locale: 'uk', preferredCurrency: 'RUB' })).toMatchObject({
       ok: true,
       price: prices[0],
