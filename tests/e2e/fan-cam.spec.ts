@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import ru from '../../messages/ru/fanCam.json' with { type: 'json' };
 import fans from '../../messages/ru/fans.json' with { type: 'json' };
 import uk from '../../messages/uk/fanCam.json' with { type: 'json' };
+import { expectAccessible } from '../helpers/axe';
 
 test.use({
   launchOptions: {
@@ -15,7 +16,9 @@ for (const [locale, copy] of [
   ['ru', ru],
   ['uk', uk],
 ] as const) {
-  test(`${locale} Fan Cam explains denied permission and offers a local file`, async ({ page }) => {
+  test(`${locale} Fan Cam explains denied permission and offers a local file`, async ({
+    page,
+  }, testInfo) => {
     await page.addInitScript(() => {
       navigator.mediaDevices.getUserMedia = () =>
         Promise.reject(new DOMException('Denied', 'NotAllowedError'));
@@ -31,6 +34,11 @@ for (const [locale, copy] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    await expectAccessible(page);
+    await page.screenshot({
+      path: `.local/fan-cam-${locale}-${testInfo.project.name}.png`,
+      fullPage: true,
+    });
   });
 }
 

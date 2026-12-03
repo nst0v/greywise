@@ -34,6 +34,8 @@ if (
 const payload = await getPayloadClient();
 try {
   if (action === 'create') {
+    execFileSync(env.FFMPEG_PATH, ['-version'], { timeout: 10000, stdio: 'pipe' });
+    execFileSync(env.FFPROBE_PATH, ['-version'], { timeout: 10000, stdio: 'pipe' });
     await seedForumCategories(payload);
     const users: z.infer<typeof fixtureSchema>['users'] = [];
     const index = randomInt(100_000_000, 900_000_000);

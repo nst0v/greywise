@@ -116,6 +116,10 @@ export function FanCam({
   }, [phase]);
 
   async function openCamera(nextFacing = facing) {
+    if (!consent) {
+      setPhase('idle');
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setFailure('unsupported');
       setPhase('error');
