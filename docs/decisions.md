@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12-03 — Complete portal data model
+
+- Register all 60 requested collections with bilingual admin labels, explicit access, indexed scalar/relationship fields and shared Zod write validation. Preserve the existing `site-settings` slug and the Pages compatibility fields/routes; no dependencies are added.
+- Keep unused REST collection endpoints disabled. Users/auth, public Media and the existing Pages editorial journey retain their endpoints and write protection. New fan mutations, payments, outbound delivery and private signed delivery remain subsequent domain behavior.
+- Fans and VIP identities read only their own private records. Resolve paid entitlements from current active subscriptions to active plans; role names alone never grant access. Course episode bodies require enrollment unless marked as a free preview. Private files use the private bucket and have no direct public file endpoint. Gated gallery photos must reference private media.
+- Use Payload drafts, versions and scheduled-publishing jobs for editorial content. Also enforce publication timestamps in public access. Business `status` selects use distinct PostgreSQL enum names because Payload otherwise collides with its own `_status` publication field.
+- Keep Pages' legacy status, localized slug/body/SEO and locale coverage compatible. The additive migration backfills publication status, page keys, nicknames and permanent member numbers without replacing existing documents. Version history starts with this change.
+- Generate the schema migration with Payload; add a separate SQL migration for search, partial queue indexes, descending thread indexes and safe integer constraints. Fix generated down statements that remove foreign keys already removed by cascading deletion, including the earlier localization migration. Rollback removes the new domain tables; incompatible fan/VIP roles or EUR preferences are not silently cast into the old staff-only schema.
+- Use Russian text search for Russian forum content and `simple` plus `pg_trgm`/`unaccent` for Ukrainian. Reply language belongs to its thread, so replies have both dictionary indexes. Nullable XP subjects use `UNIQUE NULLS NOT DISTINCT`, supported in PostgreSQL 16.
+- Store RUB, UAH and EUR in integer minor units. Existing manual-price policy still requires RUB/UAH and accepts additional explicit EUR prices. No currency conversion or live payment integration is added.
+- Counters reject direct Local API edits even with access overrides. Typed collection events invoke transaction-bound SQL listeners for reactions, attendance, forum counts and XP. Editor updates lock and preserve live counter values so stale Payload draft versions cannot overwrite them. Member numbers come from a permanent PostgreSQL sequence and are immutable after creation.
+- Payload configuration and hooks also run in its ordinary Node CLI. Shared configuration, validation, event and SQL modules therefore remain Node-compatible rather than importing React's throwing `server-only` marker; they are imported exclusively by server configuration/modules. Existing React server entry modules retain their guards.
+- Factories use generated PNG/WAV fixtures and reserved `.invalid` identities. `db:fresh` seeds only the local administrator; opt-in `db:seed:demo` writes bilingual graphs and refuses production/remote databases. `pnpm test --filter schema` runs the requested files; unfiltered `pnpm test` retains full coverage checks.
+
 ## 2026-11-29 — Foundation
 
 - Use the [official `payloadcms/payload` v3.94.2 blank template](https://github.com/payloadcms/payload/tree/v3.94.2/templates/blank) as the source scaffold; retain its App Router integration while removing demo UI. Pin every Payload package to the same release and use a supported, patched Next 15 release.
