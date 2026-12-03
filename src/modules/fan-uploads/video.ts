@@ -140,7 +140,7 @@ export async function processFanVideo(
     const trim = validateVideoProbe(metadata, options.fanCam, options.trimStart, options.trimEnd);
     const filters = options.fanCam
       ? 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1'
-      : 'scale=720:720:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,setsar=1';
+      : 'scale=1280:720:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,setsar=1';
     await exec(
       env.FFMPEG_PATH,
       [
@@ -219,7 +219,7 @@ export async function decodeHeic(data: Buffer) {
     const output = path.join(directory, 'output.png');
     await writeFile(input, data, { mode: 0o600 });
     await exec(env.HEIF_CONVERT_PATH, [input, output], { timeout: 30_000, maxBuffer: 1024 * 1024 });
-    return readFile(output);
+    return await readFile(output);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

@@ -20,11 +20,12 @@ try {
 }
 describe.skipIf(!nativeTools)('native fan video worker', () => {
   it.each([
-    { fanCam: true, width: 720, height: 1280 },
-    { fanCam: false, width: 404, height: 720 },
+    { fanCam: true, width: 720, height: 1280, source: '90x160' },
+    { fanCam: false, width: 404, height: 720, source: '90x160' },
+    { fanCam: false, width: 1280, height: 720, source: '160x90' },
   ])(
     'encodes even MP4 frames, trims and strips location metadata (Fan Cam $fanCam)',
-    async ({ fanCam, width, height }) => {
+    async ({ fanCam, width, height, source }) => {
       const directory = await mkdtemp(path.join(os.tmpdir(), 'greywiese-video-test-'));
       try {
         const input = path.join(directory, 'input.mp4');
@@ -35,7 +36,7 @@ describe.skipIf(!nativeTools)('native fan video worker', () => {
           '-f',
           'lavfi',
           '-i',
-          'testsrc=size=90x160:rate=10',
+          `testsrc=size=${source}:rate=10`,
           '-t',
           '2',
           '-c:v',
