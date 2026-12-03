@@ -348,6 +348,32 @@ export async function buildAccountExport(payload: Payload, input: unknown) {
           };
         }
       }
+      for (const upload of snapshot.records.fanUploads ?? []) {
+        const parsed = z
+          .object({
+            id: z.number().int().positive(),
+            kind: z.enum(['image', 'video']),
+            processingStatus: z.literal('ready'),
+            deletedAt: z.string().nullish(),
+            originalKey: z.string(),
+          })
+          .safeParse(upload);
+        if (
+          !parsed.success ||
+          parsed.data.deletedAt ||
+          !parsed.data.originalKey.startsWith(`fans/processed/${parsed.data.id}/`)
+        )
+          continue;
+        const object = await getStorage().send(
+          new GetObjectCommand({ Bucket: env.S3_BUCKET_PRIVATE, Key: parsed.data.originalKey }),
+          { requestTimeout: 120_000 },
+        );
+        if (!object.Body) throw new Error('Fan media body unavailable');
+        yield {
+          name: `fan-uploads/${parsed.data.id}.${parsed.data.kind === 'image' ? 'webp' : 'mp4'}`,
+          data: object.Body as AsyncIterable<Uint8Array>,
+        };
+      }
     }
     const size = await writeZip(file, entries());
     await getStorage().send(

@@ -1,6 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -23,6 +28,7 @@ import type { CollectionSlug, Payload } from 'payload';
 
 let payload: Payload;
 const refs: { collection: CollectionSlug; id: number }[] = [];
+const privateObjects: string[] = [];
 const password = randomBytes(32).toString('base64url');
 async function createFan() {
   const suffix = randomUUID().replaceAll('-', '').slice(0, 12);
@@ -55,6 +61,8 @@ afterAll(async () => {
     for (const ref of refs.reverse())
       await payload.delete({ ...ref, overrideAccess: true, depth: 0 }).catch(() => undefined);
   } finally {
+    for (const key of privateObjects)
+      await getStorage().send(new DeleteObjectCommand({ Bucket: env.S3_BUCKET_PRIVATE, Key: key }));
     await payload.destroy();
   }
 }, 60_000);
@@ -373,6 +381,59 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
       data: { avatar: media.id },
       depth: 0,
     });
+    const fanOriginal = await sharp({
+      create: { width: 64, height: 96, channels: 3, background: '#557755' },
+    })
+      .webp()
+      .toBuffer();
+    const fanUploads = [];
+    for (const state of ['ready', 'deleted', 'queued'] as const) {
+      const upload = await payload.create({
+        collection: 'fanUploads',
+        overrideAccess: true,
+        depth: 0,
+        data: {
+          author: user.id,
+          kind: 'image',
+          source: 'upload',
+          caption: 'Тестова робота',
+          language: 'uk',
+          status: 'pending',
+          processingStatus: state === 'queued' ? 'queued' : 'ready',
+          originalKey: `fans/quarantine/${randomUUID()}`,
+          ...(state === 'deleted' ? { deletedAt: new Date().toISOString() } : {}),
+        },
+      });
+      refs.push({ collection: 'fanUploads', id: upload.id });
+      const key =
+        state === 'queued'
+          ? `fans/quarantine/${user.id}/${upload.id}`
+          : `fans/processed/${upload.id}/${randomUUID()}/original.webp`;
+      const bytes =
+        state === 'queued'
+          ? await sharp(fanOriginal)
+              .withExifMerge({ IFD0: { Make: 'synthetic-raw-exif-camera' } })
+              .jpeg()
+              .toBuffer()
+          : fanOriginal;
+      await getStorage().send(
+        new PutObjectCommand({
+          Bucket: env.S3_BUCKET_PRIVATE,
+          Key: key,
+          Body: bytes,
+          ContentType: state === 'queued' ? 'image/jpeg' : 'image/webp',
+        }),
+      );
+      privateObjects.push(key);
+      await payload.update({
+        collection: 'fanUploads',
+        id: upload.id,
+        overrideAccess: true,
+        depth: 0,
+        data: { originalKey: key },
+      });
+      fanUploads.push({ id: upload.id, state });
+    }
     await buildAccountExport(payload, { userId: user.id });
     const listed = await getStorage().send(
       new ListObjectsV2Command({ Bucket: env.S3_BUCKET_PRIVATE, Prefix: `exports/${user.id}/` }),
@@ -388,6 +449,12 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
     expect(data.includes(Buffer.from(user.email))).toBe(true);
     expect(data.includes(Buffer.from('"hash"'))).toBe(false);
     expect(data.includes(Buffer.from(`media/${media.id}.webp`))).toBe(true);
+    for (const upload of fanUploads)
+      expect(data.includes(Buffer.from(`fan-uploads/${upload.id}.webp`))).toBe(
+        upload.state === 'ready',
+      );
+    expect(data.includes(fanOriginal)).toBe(true);
+    expect(data.includes(Buffer.from('synthetic-raw-exif-camera'))).toBe(false);
     const cleanup = await payload.find({
       collection: 'payload-jobs',
       overrideAccess: true,
