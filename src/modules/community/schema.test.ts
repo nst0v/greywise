@@ -137,22 +137,25 @@ describe('schema community access matrix and factories', () => {
     expect(JSON.stringify(paidAdult)).not.toContain('isAdult');
   });
 
-  it('applies category gates and soft-deletion to threads and nested replies', async () => {
-    expect(await readThreads({ req: request(null) })).toMatchObject({
+  it('applies category and linked-content gates while retaining deletion placeholders', async () => {
+    const threads = await readThreads({ req: request(null) });
+    expect(threads).toMatchObject({
       and: expect.arrayContaining([
-        { deletedAt: { exists: false } },
+        { linkedPublished: { not_equals: false } },
         { 'category.isVipOnly': { equals: false } },
         { 'category.isAdult': { equals: false } },
       ]),
     });
-    expect(await readForumPosts({ req: request('fan') })).toMatchObject({
+    const posts = await readForumPosts({ req: request('fan') });
+    expect(posts).toMatchObject({
       and: expect.arrayContaining([
         { status: { equals: 'visible' } },
-        { deletedAt: { exists: false } },
-        { 'thread.deletedAt': { exists: false } },
+        { 'thread.linkedPublished': { not_equals: false } },
         { 'thread.category.isVipOnly': { equals: false } },
       ]),
     });
+    expect(JSON.stringify(threads)).not.toContain('deletedAt');
+    expect(JSON.stringify(posts)).not.toContain('deletedAt');
   });
 });
 

@@ -10,6 +10,8 @@ import * as migration_20261203_163038_public_content from './20261203_163038_pub
 import * as migration_20261203_163900_editorial_autosave from './20261203_163900_editorial_autosave';
 import * as migration_20261203_182915_payments_engine from './20261203_182915_payments_engine';
 import * as migration_20261203_184627_payment_reconciliation from './20261203_184627_payment_reconciliation';
+import * as migration_20261203_191955_forum from './20261203_191955_forum';
+import * as migration_20261203_191956_forum_data from './20261203_191956_forum_data';
 
 export const migrations = [
   {
@@ -71,5 +73,15 @@ export const migrations = [
     up: migration_20261203_184627_payment_reconciliation.up,
     down: migration_20261203_184627_payment_reconciliation.down,
     name: '20261203_184627_payment_reconciliation',
+  },
+  {
+    up: migration_20261203_191955_forum.up,
+    down: migration_20261203_191955_forum.down,
+    name: '20261203_191955_forum',
+  },
+  {
+    up: migration_20261203_191956_forum_data.up,
+    down: migration_20261203_191956_forum_data.down,
+    name: '20261203_191956_forum_data',
   },
 ];

@@ -15,6 +15,8 @@ import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
 import { accountTasks, registerAccountListeners } from './modules/account/jobs';
 import { installSessionGuard } from './modules/auth/strategy';
+import { registerForumListeners } from './modules/forum/events';
+import { forumTasks } from './modules/forum/jobs';
 import { hasAdminRole } from './modules/identity/policies';
 import { registerSubscriptionListener } from './modules/identity/subscriptions';
 import { paymentTasks } from './modules/payments/jobs';
@@ -25,6 +27,7 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 export default buildConfig({
   onInit: (payload) => {
     registerDomainListeners();
+    registerForumListeners();
     registerSubscriptionListener();
     registerAccountListeners();
     installSessionGuard(payload);
@@ -87,7 +90,7 @@ export default buildConfig({
       queue: ({ req }) => hasAdminRole(req.user),
     },
     autoRun: [{ cron: '* * * * *', limit: 25, queue: 'default' }],
-    tasks: [...paymentTasks, ...accountTasks],
+    tasks: [...paymentTasks, ...accountTasks, ...forumTasks],
   },
   plugins: [
     s3Storage({

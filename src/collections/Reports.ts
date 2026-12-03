@@ -1,4 +1,4 @@
-import { staffAccess } from '@/access';
+import { isOwner, isStaff, staffAccess } from '@/access';
 import { protectedCommunityField, readSafetyRecord } from '@/modules/community/access';
 import { defineCollection } from '@/modules/schema/collection';
 import {
@@ -14,7 +14,13 @@ export const Reports = defineCollection({
   slug: 'reports',
   labels: { singular: { ru: 'Жалоба', uk: 'Скарга' }, plural: { ru: 'Жалобы', uk: 'Скарги' } },
   admin: { group: { ru: 'Безопасность', uk: 'Безпека' } },
-  access: { ...staffAccess, read: readSafetyRecord('reporter') },
+  access: {
+    ...staffAccess,
+    read: readSafetyRecord('reporter'),
+    create: ({ req, data }) =>
+      isStaff(req.user) ||
+      (req.context.forumMutation === true && isOwner(req.user, data?.reporter)),
+  },
 
   fields: [
     f.rel('reporter', ['Кто сообщил', 'Хто повідомив'], 'users', { required: true }),

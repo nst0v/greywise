@@ -60,7 +60,10 @@ export const Users: CollectionConfig = defineCollection({
     admin: ({ req }) => hasStaffRole(req.user),
     create: adminsOnly,
     read: adminOrSelf,
-    update: adminOrSelf,
+    update: (args) =>
+      args.req.context.forumModeration === true && hasStaffRole(args.req.user)
+        ? true
+        : adminOrSelf(args),
     delete: adminsOnly,
     unlock: adminsOnly,
   },
@@ -187,7 +190,13 @@ export const Users: CollectionConfig = defineCollection({
     f.date('shadowBannedAt', ['Скрытая блокировка', 'Приховане блокування'], {
       access: protectedField,
     }),
-    f.date('mutedUntil', ['Без сообщений до', 'Без повідомлень до'], { access: protectedField }),
+    f.date('mutedUntil', ['Без сообщений до', 'Без повідомлень до'], {
+      access: {
+        ...protectedField,
+        update: ({ req }) =>
+          isAdmin(req.user) || (req.context.forumModeration === true && hasStaffRole(req.user)),
+      },
+    }),
     f.group(
       'privacy',
       ['Приватность', 'Приватність'],

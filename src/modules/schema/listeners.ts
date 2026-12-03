@@ -37,6 +37,13 @@ export function registerDomainListeners(): void {
         if (doc && !doc.deletedAt && id)
           await changeCounter(event.req, 'forumCategories', id, 'threadsCount', delta);
       }
+      const oldCategory = relationId(before?.category);
+      const newCategory = relationId(after?.category);
+      const replies = typeof event.doc.repliesCount === 'number' ? event.doc.repliesCount : 0;
+      if (before && after && oldCategory && newCategory && oldCategory !== newCategory && replies) {
+        await changeCounter(event.req, 'forumCategories', oldCategory, 'postsCount', -replies);
+        await changeCounter(event.req, 'forumCategories', newCategory, 'postsCount', replies);
+      }
     }
     if (event.collection === 'posts_forum') {
       for (const [doc, delta] of [

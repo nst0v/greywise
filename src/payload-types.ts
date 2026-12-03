@@ -231,6 +231,8 @@ export interface Config {
       'account-anonymize': TaskAccountAnonymize;
       'account-export': TaskAccountExport;
       'account-export-cleanup': TaskAccountExportCleanup;
+      'forum-hot-scores': TaskForumHotScores;
+      'forum-notification': TaskForumNotification;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -471,6 +473,7 @@ export interface AuthAuditLog {
  */
 export interface PrivateMedia {
   id: number;
+  owner?: (number | null) | User;
   alt: string;
   blurhash?: string | null;
   _objectKey?: string | null;
@@ -616,6 +619,13 @@ export interface Thread {
     };
     [k: string]: unknown;
   };
+  markdown?: string | null;
+  images?: (number | PrivateMedia)[] | null;
+  editedAt?: string | null;
+  minLevel?: number | null;
+  isVipOnly?: boolean | null;
+  isAdult?: boolean | null;
+  linkedPublished?: boolean | null;
   language: 'ru' | 'uk' | 'other';
   isPinned?: boolean | null;
   isLocked?: boolean | null;
@@ -654,11 +664,13 @@ export interface ForumCategory {
   slug: string;
   title: string;
   description?: string | null;
+  icon?: ('news' | 'music' | 'clips' | 'concerts' | 'art' | 'chat' | 'vip') | null;
   isVipOnly?: boolean | null;
   isAdult?: boolean | null;
   sort?: number | null;
   threadsCount?: number | null;
   postsCount?: number | null;
+  lastPostAt?: string | null;
   publishedAt?: string | null;
   minLevel?: number | null;
   singleLanguage?: boolean | null;
@@ -1977,6 +1989,10 @@ export interface PostsForum {
     };
     [k: string]: unknown;
   };
+  markdown?: string | null;
+  images?: (number | PrivateMedia)[] | null;
+  quote?: string | null;
+  quotedPost?: (number | null) | PostsForum;
   status: 'visible' | 'pending' | 'hidden';
   reactionsCount?: number | null;
   editedAt?: string | null;
@@ -1990,7 +2006,9 @@ export interface PostsForum {
  */
 export interface PostRevision {
   id: number;
-  post: number | PostsForum;
+  post?: (number | null) | PostsForum;
+  thread?: (number | null) | Thread;
+  markdown?: string | null;
   body: {
     root: {
       type: string;
@@ -2268,6 +2286,7 @@ export interface Notification {
     | null;
   readAt?: string | null;
   groupKey?: string | null;
+  dedupeKey?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2411,6 +2430,8 @@ export interface PayloadJob {
           | 'account-anonymize'
           | 'account-export'
           | 'account-export-cleanup'
+          | 'forum-hot-scores'
+          | 'forum-notification'
           | 'schedulePublish';
         taskID: string;
         input?:
@@ -2456,6 +2477,8 @@ export interface PayloadJob {
         | 'account-anonymize'
         | 'account-export'
         | 'account-export-cleanup'
+        | 'forum-hot-scores'
+        | 'forum-notification'
         | 'schedulePublish'
       )
     | null;
@@ -2940,6 +2963,7 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "privateMedia_select".
  */
 export interface PrivateMediaSelect<T extends boolean = true> {
+  owner?: T;
   alt?: T;
   blurhash?: T;
   _objectKey?: T;
@@ -4069,11 +4093,13 @@ export interface ForumCategoriesSelect<T extends boolean = true> {
   slug?: T;
   title?: T;
   description?: T;
+  icon?: T;
   isVipOnly?: T;
   isAdult?: T;
   sort?: T;
   threadsCount?: T;
   postsCount?: T;
+  lastPostAt?: T;
   publishedAt?: T;
   minLevel?: T;
   singleLanguage?: T;
@@ -4090,6 +4116,13 @@ export interface ThreadsSelect<T extends boolean = true> {
   author?: T;
   title?: T;
   body?: T;
+  markdown?: T;
+  images?: T;
+  editedAt?: T;
+  minLevel?: T;
+  isVipOnly?: T;
+  isAdult?: T;
+  linkedPublished?: T;
   language?: T;
   isPinned?: T;
   isLocked?: T;
@@ -4115,6 +4148,10 @@ export interface PostsForumSelect<T extends boolean = true> {
   parent?: T;
   depth?: T;
   body?: T;
+  markdown?: T;
+  images?: T;
+  quote?: T;
+  quotedPost?: T;
   status?: T;
   reactionsCount?: T;
   editedAt?: T;
@@ -4128,6 +4165,8 @@ export interface PostsForumSelect<T extends boolean = true> {
  */
 export interface PostRevisionsSelect<T extends boolean = true> {
   post?: T;
+  thread?: T;
+  markdown?: T;
   body?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4372,6 +4411,7 @@ export interface NotificationsSelect<T extends boolean = true> {
   payload?: T;
   readAt?: T;
   groupKey?: T;
+  dedupeKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4716,6 +4756,25 @@ export interface TaskAccountExport {
 export interface TaskAccountExportCleanup {
   input: {
     key: string;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskForum-hot-scores".
+ */
+export interface TaskForumHotScores {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskForum-notification".
+ */
+export interface TaskForumNotification {
+  input: {
+    collection: string;
+    recordId: number;
   };
   output?: unknown;
 }

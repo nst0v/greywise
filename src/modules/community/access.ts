@@ -1,4 +1,5 @@
 import { getEntitlementLevel, isAdmin, isOwner, isStaff } from '@/access';
+import { isEnabled } from '@/config/features';
 
 import type { Access, PayloadRequest, Where } from 'payload';
 
@@ -30,20 +31,61 @@ async function categoryConstraints(req: PayloadRequest, prefix: string): Promise
 export const readForumCategories: Access = async ({ req }) =>
   isStaff(req.user) || { and: await categoryConstraints(req, '') };
 
-export const readThreads: Access = async ({ req }) =>
-  isStaff(req.user) || {
-    and: [{ deletedAt: { exists: false } }, ...(await categoryConstraints(req, 'category.'))],
-  };
+async function threadConstraints(req: PayloadRequest, prefix: string): Promise<Where[]> {
+  const level = await getEntitlementLevel(req);
+  return [
+    { [`${prefix}linkedPublished`]: { not_equals: false } },
+    {
+      or: [
+        { [`${prefix}minLevel`]: { exists: false } },
+        { [`${prefix}minLevel`]: { less_than_equal: level } },
+      ],
+    },
+    ...(level < 1 ? [{ [`${prefix}isVipOnly`]: { not_equals: true } }] : []),
+    ...(!adultConfirmed(req) ? [{ [`${prefix}isAdult`]: { not_equals: true } }] : []),
+    ...(await categoryConstraints(req, `${prefix}category.`)),
+  ];
+}
+function disabledSourceConstraints(prefix: string): Where[] {
+  return [
+    ...Object.entries({
+      videos: 'watch',
+      tracks: 'music',
+      events: 'events',
+      posts: 'blog',
+      news: 'blog',
+    } as const).flatMap(([collection, feature]) =>
+      isEnabled(feature)
+        ? []
+        : [
+            {
+              or: [
+                { [`${prefix}linkedCollection`]: { exists: false } },
+                { [`${prefix}linkedCollection`]: { not_equals: collection } },
+              ],
+            },
+          ],
+    ),
+  ];
+}
 
-export const readForumPosts: Access = async ({ req }) =>
-  isStaff(req.user) || {
-    and: [
-      { status: { equals: 'visible' } },
-      { deletedAt: { exists: false } },
-      { 'thread.deletedAt': { exists: false } },
-      ...(await categoryConstraints(req, 'thread.category.')),
-    ],
-  };
+export const readThreads: Access = async ({ req }) => {
+  const and = [
+    ...disabledSourceConstraints(''),
+    ...(isStaff(req.user) ? [] : await threadConstraints(req, '')),
+  ];
+  return and.length ? { and } : true;
+};
+
+export const readForumPosts: Access = async ({ req }) => {
+  const and = [
+    ...disabledSourceConstraints('thread.'),
+    ...(isStaff(req.user)
+      ? []
+      : [{ status: { equals: 'visible' } }, ...(await threadConstraints(req, 'thread.'))]),
+  ];
+  return and.length ? { and } : true;
+};
 
 export const readFanUploads: Access = ({ req }) =>
   isStaff(req.user) || { status: { equals: 'approved' } };
@@ -74,8 +116,11 @@ export const readAnnouncements: Access = async ({ req }) => {
 
 export const protectedCommunityField = {
   create: ({ req }: { req: PayloadRequest }) =>
-    isStaff(req.user) || req.context?.contentDiscussion === true,
-  update: ({ req }: { req: PayloadRequest }) => isStaff(req.user),
+    isStaff(req.user) ||
+    req.context?.contentDiscussion === true ||
+    req.context?.forumMutation === true,
+  update: ({ req }: { req: PayloadRequest }) =>
+    isStaff(req.user) || req.context?.forumMutation === true,
 };
 export const adminCommunityField = {
   read: ({ req }: { req: PayloadRequest }) => isAdmin(req.user),

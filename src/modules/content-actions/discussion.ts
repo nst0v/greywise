@@ -1,46 +1,25 @@
 import 'server-only';
 
-import { sql } from '@payloadcms/db-postgres';
 import { createLocalReq } from 'payload';
 
 import { isEnabled } from '@/config/features';
 import { getPayloadClient } from '@/lib/payload';
 import { AuthError } from '@/modules/auth/errors';
+import { forumSourceCollections, syncContentThread } from '@/modules/forum/content-threads';
 
 import type { Locale } from '@/i18n/config';
-import type { Thread } from '@/payload-types';
-import type { PostgresAdapter } from '@payloadcms/db-postgres';
+import type { ForumSource } from '@/modules/forum/content-threads';
 import type { Payload, PayloadRequest } from 'payload';
 
-const sourceCollections = ['videos', 'events', 'posts', 'news'] as const;
-const sourceFeatures = { videos: 'watch', events: 'events', posts: 'blog', news: 'blog' } as const;
-const categories = {
-  videos: { slug: 'clips', ru: 'Клипы', uk: 'Кліпи' },
-  events: { slug: 'events', ru: 'Встречи', uk: 'Зустрічі' },
-  posts: { slug: 'journal', ru: 'Журнал', uk: 'Журнал' },
-  news: { slug: 'news', ru: 'Новости команды', uk: 'Новини команди' },
+const sourceFeatures = {
+  videos: 'watch',
+  tracks: 'music',
+  events: 'events',
+  posts: 'blog',
+  news: 'blog',
 } as const;
-export const plainBody = (text: string): Thread['body'] => ({
-  root: {
-    type: 'root',
-    version: 1,
-    direction: null,
-    format: '',
-    indent: 0,
-    children: [
-      {
-        type: 'paragraph',
-        version: 1,
-        direction: null,
-        format: '',
-        indent: 0,
-        children: [
-          { type: 'text', version: 1, text, detail: 0, format: 0, mode: 'normal', style: '' },
-        ],
-      },
-    ],
-  },
-});
+export { plainBody } from '@/modules/forum/content-threads';
+
 export async function authorizeThread(
   payload: Payload,
   req: PayloadRequest,
@@ -55,106 +34,43 @@ export async function authorizeThread(
     overrideAccess: false,
     depth: 0,
   });
-  const collection = sourceCollections.find((candidate) => candidate === thread.linkedCollection);
-  if (!collection || !thread.linkedId || !isEnabled(sourceFeatures[collection]))
-    throw new AuthError('forbidden', 404);
-  const source = await payload.findByID({
-    collection,
-    id: thread.linkedId,
-    req,
-    locale,
-    overrideAccess: false,
-    depth: 0,
-  });
-  if (source._status !== 'published') throw new AuthError('forbidden', 404);
-  return thread;
-}
-export async function ensureDiscussion(
-  payload: Payload,
-  req: PayloadRequest,
-  collection: (typeof sourceCollections)[number],
-  source: { id: number; title?: string },
-  locale: Locale,
-) {
-  if (!isEnabled('forum') || !req.user) throw new AuthError('forbidden', 404);
-  const tx = await req.transactionID;
-  const session = tx ? payload.db.sessions?.[String(tx)] : undefined;
-  if (!session) throw new AuthError('unavailable', 503);
-  const db = session.db as Pick<PostgresAdapter['drizzle'], 'execute'>;
-  await db.execute(
-    sql`SELECT id FROM ${sql.identifier(collection)} WHERE id=${source.id} FOR UPDATE`,
+  const collection = forumSourceCollections.find(
+    (candidate) => candidate === thread.linkedCollection,
   );
-  const existing = await payload.find({
-    collection: 'threads',
-    req,
-    overrideAccess: false,
-    depth: 0,
-    limit: 1,
-    where: {
-      and: [{ linkedCollection: { equals: collection } }, { linkedId: { equals: source.id } }],
-    },
-  });
-  let thread = existing.docs[0];
-  if (!thread) {
-    const config = categories[collection];
-    await db.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`discussion:${config.slug}`}))`);
-    const found = await payload.find({
-      collection: 'forumCategories',
+  if (collection && thread.linkedId) {
+    if (!isEnabled(sourceFeatures[collection])) throw new AuthError('forbidden', 404);
+    const source = await payload.findByID({
+      collection,
+      id: thread.linkedId,
       req,
       locale,
       overrideAccess: false,
       depth: 0,
-      limit: 1,
-      where: { slug: { equals: config.slug } },
     });
-    let category = found.docs[0];
-    if (!category) {
-      category = await payload.create({
-        collection: 'forumCategories',
-        req: { ...req, locale: 'ru' },
-        locale: 'ru',
-        overrideAccess: true,
+    if (source._status !== 'published') throw new AuthError('forbidden', 404);
+    if (collection === 'tracks' && 'album' in source && source.album) {
+      await payload.findByID({
+        collection: 'albums',
+        id: typeof source.album === 'number' ? source.album : source.album.id,
+        req,
+        overrideAccess: false,
         depth: 0,
-        data: {
-          title: config.ru,
-          slug: config.slug,
-          _status: 'draft',
-          isHidden: collection === 'news',
-        },
-      });
-      await payload.update({
-        collection: 'forumCategories',
-        id: category.id,
-        req: { ...req, locale: 'uk' },
-        locale: 'uk',
-        overrideAccess: true,
-        data: { title: config.uk, slug: config.slug, _status: 'draft' },
-      });
-      category = await payload.update({
-        collection: 'forumCategories',
-        id: category.id,
-        req: { ...req, locale: 'ru' },
-        locale: 'ru',
-        overrideAccess: true,
-        data: { _status: 'published' },
       });
     }
-    thread = await payload.create({
-      collection: 'threads',
-      req,
-      overrideAccess: false,
-      depth: 0,
-      data: {
-        category: category.id,
-        author: req.user.id,
-        title: source.title ?? config[locale],
-        body: plainBody(source.title ?? config[locale]),
-        language: locale,
-        linkedCollection: collection,
-        linkedId: source.id,
-      },
-    });
   }
+  return thread;
+}
+
+export async function ensureDiscussion(
+  payload: Payload,
+  req: PayloadRequest,
+  collection: ForumSource,
+  source: { id: number; title?: string },
+  locale: Locale,
+) {
+  if (!isEnabled('forum') || !req.user) throw new AuthError('forbidden', 404);
+  const thread = await syncContentThread(payload, req, collection, source.id);
+  if (!thread) throw new AuthError('forbidden', 404);
   return `/${locale}/community/t/${thread.id}-discussion`;
 }
 export async function getDiscussion(id: number, locale: Locale, headers: Headers, page = 1) {

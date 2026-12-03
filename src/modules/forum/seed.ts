@@ -1,0 +1,95 @@
+import type { Payload, PayloadRequest } from 'payload';
+
+export const forumCategories = [
+  {
+    slug: 'news',
+    icon: 'news',
+    ru: ['Новости', 'Что нового у greywiese — и что хочется обсудить.'],
+    uk: ['Новини', 'Нові події та ваші перші враження.'],
+  },
+  {
+    slug: 'music',
+    icon: 'music',
+    ru: ['Музыка', 'Песни, которые остаются с нами.'],
+    uk: ['Музика', 'Треки, до яких повертаємося.'],
+  },
+  {
+    slug: 'clips',
+    icon: 'clips',
+    ru: ['Клипы', 'Смотрим и замечаем детали вместе.'],
+    uk: ['Кліпи', 'Ділимося кадрами, що зачепили.'],
+  },
+  {
+    slug: 'concerts',
+    icon: 'concerts',
+    ru: ['Концерты', 'Ищем компанию, вспоминаем встречи.'],
+    uk: ['Концерти', 'Домовляємося про зустріч і бережемо спогади.'],
+  },
+  {
+    slug: 'fan-art',
+    icon: 'art',
+    ru: ['Фан-арт', 'Ваши рисунки, каверы и маленькие открытия.'],
+    uk: ['Фанарт', 'Місце для ваших робіт і натхнення.'],
+  },
+  {
+    slug: 'off-topic',
+    icon: 'chat',
+    ru: ['Не только о музыке', 'Поговорим о том, как проходит день.'],
+    uk: ['Про своє', 'Тут можна розповісти, що у вас на думці.'],
+  },
+  {
+    slug: 'vip-lounge',
+    icon: 'vip',
+    ru: ['VIP Lounge', 'Тихий разговор в нашем закрытом кругу.'],
+    uk: ['VIP Lounge', 'Розмови для тих, хто ще ближче.'],
+  },
+] as const;
+
+export async function seedForumCategories(payload: Payload, req?: PayloadRequest) {
+  for (const [sort, category] of forumCategories.entries()) {
+    const existing = await payload.find({
+      collection: 'forumCategories',
+      req,
+      locale: 'ru',
+      overrideAccess: true,
+      depth: 0,
+      limit: 1,
+      where: { slug: { equals: category.slug } },
+    });
+    if (existing.totalDocs) continue;
+    const created = await payload.create({
+      collection: 'forumCategories',
+      req,
+      overrideAccess: true,
+      locale: 'ru',
+      depth: 0,
+      data: {
+        title: category.ru[0],
+        description: category.ru[1],
+        slug: category.slug,
+        icon: category.icon,
+        sort,
+        isVipOnly: category.slug === 'vip-lounge',
+        _status: 'draft',
+      },
+    });
+    await payload.update({
+      collection: 'forumCategories',
+      req,
+      id: created.id,
+      overrideAccess: true,
+      locale: 'uk',
+      depth: 0,
+      data: { title: category.uk[0], description: category.uk[1], slug: category.slug },
+    });
+    await payload.update({
+      collection: 'forumCategories',
+      req,
+      id: created.id,
+      overrideAccess: true,
+      locale: 'ru',
+      depth: 0,
+      data: { _status: 'published' },
+    });
+  }
+}

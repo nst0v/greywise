@@ -1,6 +1,7 @@
 import { isStaff, staffAccess } from '@/access';
 import { protectedCommunityField, readThreads } from '@/modules/community/access';
 import { validateCommunityWrite } from '@/modules/community/validation';
+import { protectLinkedThread } from '@/modules/forum/content-threads';
 import { defineCollection } from '@/modules/schema/collection';
 import {
   communityOptions,
@@ -17,9 +18,13 @@ export const Threads = defineCollection({
     ...staffAccess,
     read: readThreads,
     create: ({ req }) =>
-      isStaff(req.user) || (Boolean(req.user) && req.context?.contentDiscussion === true),
+      isStaff(req.user) ||
+      (Boolean(req.user) &&
+        (req.context?.contentDiscussion === true || req.context?.forumMutation === true)),
+    update: ({ req }) =>
+      isStaff(req.user) || (Boolean(req.user) && req.context?.forumMutation === true),
   },
-  hooks: { beforeValidate: [validateCommunityWrite] },
+  hooks: { beforeValidate: [validateCommunityWrite], beforeChange: [protectLinkedThread] },
   indexes: [
     { fields: ['category', 'isPinned', 'lastPostAt'] },
     { fields: ['linkedCollection', 'linkedId'], unique: true },
@@ -29,6 +34,22 @@ export const Threads = defineCollection({
     f.rel('author', ['Автор', 'Автор'], 'users', { required: true }),
     f.text('title', ['Заголовок', 'Заголовок'], { required: true, maxLength: 200 }),
     f.rich('body', ['Текст', 'Текст'], { required: true }),
+    f.textarea('markdown', ['Исходный текст', 'Початковий текст'], { maxLength: 5000 }),
+    f.rel('images', ['Фотографии', 'Світлини'], 'privateMedia', { hasMany: true, maxRows: 4 }),
+    f.date('editedAt', ['Изменена', 'Змінена']),
+    f.number('minLevel', ['Уровень доступа', 'Рівень доступу'], {
+      min: 0,
+      defaultValue: 0,
+      access: protectedCommunityField,
+    }),
+    f.checkbox('isVipOnly', ['Только VIP', 'Лише VIP'], { access: protectedCommunityField }),
+    f.checkbox('isAdult', ['Для совершеннолетних', 'Для повнолітніх'], {
+      access: protectedCommunityField,
+    }),
+    f.checkbox('linkedPublished', ['Материал опубликован', 'Матеріал опубліковано'], {
+      defaultValue: true,
+      access: protectedCommunityField,
+    }),
     f.select('language', ['Язык', 'Мова'], communityLanguages, {
       options: communityOptions(communityLanguages),
       required: true,

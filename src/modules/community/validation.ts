@@ -30,7 +30,7 @@ export const validateCommunityWrite: CollectionBeforeValidateHook = async ({
     if (
       !previousCategory.success ||
       !nextCategory.success ||
-      previousCategory.data !== nextCategory.data
+      (previousCategory.data !== nextCategory.data && req.context.forumModeration !== true)
     )
       invalid(req);
   }
@@ -75,13 +75,15 @@ export const validateCommunityWrite: CollectionBeforeValidateHook = async ({
   let normalizedDepth: number | undefined;
   if (collection.slug === 'posts_forum') {
     const parentId = relation.safeParse(values.parent);
-    if (originalDoc) {
+    if (operation === 'update' && originalDoc) {
       const oldParent = relation.safeParse(originalDoc.parent);
       const oldThread = relation.safeParse(originalDoc.thread);
       const nextThread = relation.safeParse(values.thread);
       if (
-        (oldParent.success ? oldParent.data : null) !== (parentId.success ? parentId.data : null) ||
-        (oldThread.success && nextThread.success && oldThread.data !== nextThread.data)
+        req.context.forumModeration !== true &&
+        ((oldParent.success ? oldParent.data : null) !==
+          (parentId.success ? parentId.data : null) ||
+          (oldThread.success && nextThread.success && oldThread.data !== nextThread.data))
       )
         invalid(req);
     }
@@ -101,7 +103,7 @@ export const validateCommunityWrite: CollectionBeforeValidateHook = async ({
         !threadId.success ||
         !parentThread.success ||
         threadId.data !== parentThread.data ||
-        parent.depth >= 20
+        parent.depth >= 3
       )
         invalid(req);
       if (values.depth !== undefined && values.depth !== parent.depth + 1) invalid(req);

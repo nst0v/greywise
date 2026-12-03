@@ -16,7 +16,11 @@ export const PostsForum = defineCollection({
     ...staffAccess,
     read: readForumPosts,
     create: ({ req }) =>
-      isStaff(req.user) || (Boolean(req.user) && req.context?.contentDiscussion === true),
+      isStaff(req.user) ||
+      (Boolean(req.user) &&
+        (req.context?.contentDiscussion === true || req.context?.forumMutation === true)),
+    update: ({ req }) =>
+      isStaff(req.user) || (Boolean(req.user) && req.context?.forumMutation === true),
   },
 
   hooks: { beforeValidate: [validateCommunityWrite] },
@@ -27,10 +31,14 @@ export const PostsForum = defineCollection({
     f.number('depth', ['Глубина ответа', 'Глибина відповіді'], {
       required: true,
       min: 0,
-      max: 20,
+      max: 3,
       defaultValue: 0,
     }),
     f.rich('body', ['Текст', 'Текст'], { required: true }),
+    f.textarea('markdown', ['Исходный текст', 'Початковий текст'], { maxLength: 5000 }),
+    f.rel('images', ['Фотографии', 'Світлини'], 'privateMedia', { hasMany: true, maxRows: 4 }),
+    f.textarea('quote', ['Цитата', 'Цитата'], { maxLength: 5000 }),
+    f.rel('quotedPost', ['Цитируемый ответ', 'Цитована відповідь'], 'posts_forum'),
     f.select('status', ['Видимость', 'Видимість'], forumPostStatuses, {
       options: communityOptions(forumPostStatuses),
       required: true,

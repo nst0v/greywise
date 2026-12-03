@@ -21,5 +21,9 @@ export const Notifications = defineCollection({
     { name: 'payload', type: 'json', label: { ru: 'Данные', uk: 'Дані' } },
     f.date('readAt', ['Прочитано', 'Прочитано']),
     f.text('groupKey', ['Группа', 'Група']),
+    f.text('dedupeKey', ['Ключ события', 'Ключ події'], {
+      unique: true,
+      admin: { readOnly: true },
+    }),
   ],
 });

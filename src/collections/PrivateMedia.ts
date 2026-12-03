@@ -1,6 +1,6 @@
 import { APIError } from 'payload';
 
-import { editorAccess } from '@/access';
+import { editorAccess, isEditor, isOwner } from '@/access';
 import { getAdminMessages } from '@/i18n/admin';
 import { defineCollection } from '@/modules/schema/collection';
 import { f } from '@/modules/schema/fields';
@@ -14,13 +14,28 @@ export const PrivateMedia = defineCollection({
     plural: { ru: 'Закрытые файлы', uk: 'Закриті файли' },
   },
   admin: { group: { ru: 'Медиа', uk: 'Медіа' }, useAsTitle: 'filename' },
-  access: editorAccess,
+  access: {
+    ...editorAccess,
+    create: ({ req }) =>
+      isEditor(req.user) || (Boolean(req.user) && req.context.forumMutation === true),
+    read: ({ req }) =>
+      isEditor(req.user) ||
+      (req.user && req.context.forumMutation === true ? { owner: { equals: req.user.id } } : false),
+  },
   upload: {
     mimeTypes: [...privateMimeTypes],
     disableLocalStorage: true,
     staticDir: 'private-media',
   },
   fields: [
+    f.rel('owner', ['Владелец', 'Власник'], 'users', {
+      access: {
+        create: ({ req, data }) =>
+          isEditor(req.user) ||
+          (req.context.forumMutation === true && isOwner(req.user, data?.owner)),
+        update: () => false,
+      },
+    }),
     f.text('alt', ['Описание', 'Опис'], { localized: true, required: true }),
     f.text('blurhash', ['Размытое превью', 'Розмите прев’ю']),
   ],
