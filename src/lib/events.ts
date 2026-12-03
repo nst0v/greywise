@@ -1,3 +1,4 @@
+import type { BadgeEventType } from '@/modules/badges/schemas';
 import type { SubscriptionTransitionName } from '@/modules/payments/state';
 import type {
   CollectionAfterChangeHook,
@@ -7,7 +8,12 @@ import type {
 } from 'payload';
 
 export type DomainEvent = {
-  type: 'record.changed' | 'record.deleted' | 'media.listened' | SubscriptionTransitionName;
+  type:
+    | 'record.changed'
+    | 'record.deleted'
+    | 'media.listened'
+    | SubscriptionTransitionName
+    | BadgeEventType;
   collection: CollectionSlug;
   id: number | string;
   operation: 'create' | 'update' | 'delete';

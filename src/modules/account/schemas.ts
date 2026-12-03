@@ -10,6 +10,7 @@ const privacySchema = z
     showBadges: z.boolean(),
     showUploads: z.boolean(),
     showCity: z.boolean(),
+    leaderboardOptOut: z.boolean().optional(),
   })
   .strict();
 const preferencesSchema = z.object({ email: z.boolean(), telegram: z.boolean() }).strict();
@@ -36,6 +37,7 @@ export const profileSchema = z
     currency: z.enum(currencies).optional(),
     nickname: nicknameSchema.optional(),
     bio: z.string().trim().max(280).optional(),
+    city: z.string().trim().max(100).optional(),
     timezone: timezoneSchema.optional(),
     privacy: privacySchema.optional(),
     interests: z.array(z.enum(interests)).max(interests.length).optional(),

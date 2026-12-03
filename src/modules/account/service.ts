@@ -222,7 +222,13 @@ export async function updateProfile(headers: Headers, input: unknown) {
         req,
         depth: 0,
         limit: 3,
-        where: { and: [{ user: { equals: user.id } }, { id: { in: pinnedBadges } }] },
+        where: {
+          and: [
+            { user: { equals: user.id } },
+            { id: { in: pinnedBadges } },
+            { revokedAt: { exists: false } },
+          ],
+        },
       });
       if (owned.totalDocs !== pinnedBadges.length) throw new AccountError('invalid_input');
     }

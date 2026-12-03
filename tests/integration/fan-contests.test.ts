@@ -131,6 +131,23 @@ afterAll(async () => {
       overrideAccess: true,
       where: { user: { in: users.map((user) => user.id) } },
     });
+  for (const collection of ['badgeEvents', 'xpEvents'] as const)
+    await payload.delete({
+      collection,
+      overrideAccess: true,
+      where: { user: { in: users.map((user) => user.id) } },
+    });
+  const trackedAwards = created
+    .filter((record) => record.collection === 'userBadges')
+    .map((record) => record.id);
+  await payload.delete({
+    collection: 'userBadges',
+    overrideAccess: true,
+    where: {
+      user: { in: users.map((user) => user.id) },
+      ...(trackedAwards.length ? { id: { not_in: trackedAwards } } : {}),
+    },
+  });
   await payload.delete({
     collection: 'threads',
     overrideAccess: true,

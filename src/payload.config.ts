@@ -15,6 +15,8 @@ import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
 import { accountTasks, registerAccountListeners } from './modules/account/jobs';
 import { installSessionGuard } from './modules/auth/strategy';
+import { registerBadgeListeners } from './modules/badges/events';
+import { badgeTasks } from './modules/badges/jobs';
 import { fanContestTasks, registerFanContestListeners } from './modules/fan-creations/contest-jobs';
 import { registerFanUploadListeners } from './modules/fan-uploads/events';
 import { fanUploadTasks } from './modules/fan-uploads/jobs';
@@ -30,6 +32,7 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 export default buildConfig({
   onInit: (payload) => {
     registerDomainListeners();
+    registerBadgeListeners();
     registerForumListeners();
     registerFanContestListeners();
     registerFanUploadListeners();
@@ -63,6 +66,7 @@ export default buildConfig({
       connectionString: env.DATABASE_URI,
       connectionTimeoutMillis: 2000,
       statement_timeout: 10000,
+      options: '-c timezone=UTC',
     },
     migrationDir: path.resolve(dirname, 'migrations'),
     push: false,
@@ -96,7 +100,14 @@ export default buildConfig({
       queue: ({ req }) => hasAdminRole(req.user),
     },
     autoRun: [{ cron: '* * * * *', limit: 25, queue: 'default' }],
-    tasks: [...paymentTasks, ...accountTasks, ...forumTasks, ...fanUploadTasks, ...fanContestTasks],
+    tasks: [
+      ...paymentTasks,
+      ...accountTasks,
+      ...forumTasks,
+      ...fanUploadTasks,
+      ...fanContestTasks,
+      ...badgeTasks,
+    ],
   },
   plugins: [
     s3Storage({

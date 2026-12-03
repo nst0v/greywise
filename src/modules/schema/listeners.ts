@@ -72,7 +72,7 @@ export function registerDomainListeners(): void {
         [after, 1],
       ] as const) {
         const id = relationId(doc?.user);
-        if (id && typeof doc?.amount === 'number')
+        if (id && typeof doc?.amount === 'number' && !doc.revokedAt)
           await changeCounter(event.req, 'users', id, 'xp', doc.amount * delta);
       }
     }

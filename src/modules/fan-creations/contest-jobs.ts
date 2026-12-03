@@ -317,6 +317,20 @@ export async function awardFanOfMonth(payload: Payload, recordId: number) {
         depth: 0,
       });
       if (!user.deletedAt && !user.bannedAt && !user.anonymizedAt) {
+        const { processBadgeEvent } = await import('@/modules/badges/engine');
+        await processBadgeEvent(
+          payload,
+          {
+            key: `${user.id}:FanOfMonth:fanOfMonth:${record.id}`,
+            type: 'FanOfMonth',
+            userId: user.id,
+            subjectCollection: 'fanOfMonth',
+            subjectId: String(record.id),
+            occurredAt: `${record.month}-01T00:00:00.000Z`,
+            data: { sourceId: String(record.id) },
+          },
+          req,
+        );
         const code = `fan-of-month-${record.month}`;
         const badges = await payload.find({
           collection: 'badges',

@@ -1,0 +1,64 @@
+.panel,
+.form,
+.panel label {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.panel {
+  padding: var(--space-4);
+  margin-block: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+.form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: end;
+}
+.panel input,
+.panel select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  font: inherit;
+}
+.panel summary {
+  cursor: pointer;
+  min-height: var(--touch-target);
+}
+.scroll {
+  max-width: 100%;
+  overflow: auto;
+}
+.scroll table {
+  width: 100%;
+  text-align: start;
+  border-collapse: collapse;
+}
+.scroll th,
+.scroll td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+.criteriaPanel {
+  min-width: 0;
+  padding: var(--space-3);
+}
+.criteria {
+  display: grid;
+  gap: var(--space-3);
+}
+.criteria label {
+  display: grid;
+  gap: var(--space-1);
+}
+.criteria input,
+.criteria select,
+.criteria button {
+  min-height: var(--touch-target);
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}

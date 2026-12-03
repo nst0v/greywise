@@ -17,6 +17,11 @@ import * as migration_20261203_202106_fan_upload_deletion from './20261203_20210
 import * as migration_20261203_202427_fan_jobs from './20261203_202427_fan_jobs';
 import * as migration_20261203_202659_fan_month_job from './20261203_202659_fan_month_job';
 import * as migration_20261203_205440_fractional_fan_video_duration from './20261203_205440_fractional_fan_video_duration';
+import * as migration_20261203_221239_rewards_fan_hub from './20261203_221239_rewards_fan_hub';
+import * as migration_20261203_221240_rewards_catalog from './20261203_221240_rewards_catalog';
+import * as migration_20261203_223551_xp_event_subject_keys from './20261203_223551_xp_event_subject_keys';
+import * as migration_20261204_000001_reward_purchase_sequence from './20261204_000001_reward_purchase_sequence';
+import * as migration_20261204_000002_ticket_claim_unique from './20261204_000002_ticket_claim_unique';
 
 export const migrations = [
   {
@@ -113,5 +118,30 @@ export const migrations = [
     up: migration_20261203_205440_fractional_fan_video_duration.up,
     down: migration_20261203_205440_fractional_fan_video_duration.down,
     name: '20261203_205440_fractional_fan_video_duration',
+  },
+  {
+    up: migration_20261203_221239_rewards_fan_hub.up,
+    down: migration_20261203_221239_rewards_fan_hub.down,
+    name: '20261203_221239_rewards_fan_hub',
+  },
+  {
+    up: migration_20261203_221240_rewards_catalog.up,
+    down: migration_20261203_221240_rewards_catalog.down,
+    name: '20261203_221240_rewards_catalog',
+  },
+  {
+    up: migration_20261203_223551_xp_event_subject_keys.up,
+    down: migration_20261203_223551_xp_event_subject_keys.down,
+    name: '20261203_223551_xp_event_subject_keys',
+  },
+  {
+    up: migration_20261204_000001_reward_purchase_sequence.up,
+    down: migration_20261204_000001_reward_purchase_sequence.down,
+    name: '20261204_000001_reward_purchase_sequence',
+  },
+  {
+    up: migration_20261204_000002_ticket_claim_unique.up,
+    down: migration_20261204_000002_ticket_claim_unique.down,
+    name: '20261204_000002_ticket_claim_unique',
   },
 ];

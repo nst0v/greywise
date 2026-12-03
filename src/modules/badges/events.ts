@@ -1,0 +1,107 @@
+import { onDomainEvent } from '@/lib/events';
+
+import { badgeEventTypeSchema } from './schemas';
+import { rewardCollections, shouldRevokeSource } from './source-policy';
+
+let registered = false;
+export function registerBadgeListeners() {
+  if (registered) return;
+  registered = true;
+  onDomainEvent(async (event) => {
+    if (event.req.context.badgesInternal === true) return;
+    if (event.type === 'media.listened' && event.req.user) {
+      await event.req.payload.jobs.queue({
+        task: 'badge-listen',
+        input: {
+          userId: event.req.user.id,
+          trackId: Number(event.id),
+          occurredAt: new Date().toISOString(),
+        },
+        req: event.req,
+        overrideAccess: true,
+      });
+      return;
+    }
+    if (
+      badgeEventTypeSchema.safeParse(event.type).success &&
+      event.type !== 'SubscriptionActivated'
+    ) {
+      await event.req.payload.jobs.queue({
+        task: 'badge-event',
+        input: {
+          event: {
+            ...event.doc,
+            type: event.type,
+            subjectCollection: event.collection,
+            subjectId: event.doc.subjectId ?? String(event.id),
+          },
+        },
+        req: event.req,
+        overrideAccess: true,
+      });
+      return;
+    }
+    if (!['record.changed', 'record.deleted', 'SubscriptionActivated'].includes(event.type)) return;
+    const collection = rewardCollections.find((candidate) => candidate === event.collection);
+    if (!collection || collection === 'tracks') return;
+    if (collection === 'fanOfMonth' && event.previousDoc) {
+      const previousUser = relationId(event.previousDoc.user);
+      if (previousUser && previousUser !== relationId(event.doc.user))
+        await event.req.payload.jobs.queue({
+          task: 'badge-event',
+          input: {
+            event: {
+              key: `${previousUser}:FanOfMonth:fanOfMonth:${event.id}`,
+              type: 'FanOfMonth',
+              userId: previousUser,
+              subjectCollection: collection,
+              subjectId: String(event.id),
+              occurredAt: `${String(event.previousDoc.month)}-01T00:00:00.000Z`,
+              revokedAt: new Date().toISOString(),
+              operation: 'revoke',
+              data: { sourceId: String(event.id) },
+            },
+          },
+          req: event.req,
+          overrideAccess: true,
+        });
+    }
+    if (
+      collection === 'users' &&
+      event.operation === 'update' &&
+      event.doc.avatar === event.previousDoc?.avatar &&
+      JSON.stringify(event.doc.interests) === JSON.stringify(event.previousDoc?.interests)
+    )
+      return;
+    await event.req.payload.jobs.queue({
+      task: 'badge-source',
+      input: {
+        collection,
+        recordId: Number(event.id),
+        revoke:
+          event.operation === 'delete' ||
+          Boolean(
+            event.previousDoc &&
+            !shouldRevokeSource(collection, event.previousDoc, false) &&
+            shouldRevokeSource(collection, event.doc, false),
+          ),
+        ownerId:
+          typeof event.doc.author === 'number'
+            ? event.doc.author
+            : typeof event.doc.user === 'number'
+              ? event.doc.user
+              : collection === 'users'
+                ? Number(event.id)
+                : undefined,
+        occurredAt: new Date().toISOString(),
+      },
+      req: event.req,
+      overrideAccess: true,
+    });
+  });
+}
+
+function relationId(value: unknown): number | undefined {
+  const id: unknown = value && typeof value === 'object' ? Reflect.get(value, 'id') : value;
+  return typeof id === 'number' ? id : undefined;
+}

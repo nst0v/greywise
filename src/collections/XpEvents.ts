@@ -15,8 +15,10 @@ export const XpEvents = defineCollection({
   },
   admin: { group: { ru: 'Значки и опыт', uk: 'Відзнаки й досвід' } },
   access: { ...ownerAccess('user'), update: () => false, delete: () => false },
-  indexes: [{ fields: ['user', 'type', 'subjectCollection', 'subjectId'], unique: true }],
   fields: [
+    f.text('eventKey', ['Ключ события', 'Ключ події'], { unique: true }),
+    f.date('occurredAt', ['Время события', 'Час події']),
+    f.date('revokedAt', ['Отозвано', 'Відкликано']),
     f.rel('user', ['Пользователь', 'Користувач'], 'users', { required: true }),
     f.select('type', ['Причина', 'Причина'], xpEventTypes, {
       options: communityOptions(xpEventTypes),

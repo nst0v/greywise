@@ -161,6 +161,7 @@ export async function syncContentThread(
       depth: 0,
       limit: 1,
       sort: 'id',
+      select: { nickname: true },
       where: {
         roles: { in: ['artist', 'admin'] },
         bannedAt: { exists: false },

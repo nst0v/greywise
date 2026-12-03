@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    badgeEvents: BadgeEvent;
     socialAccounts: SocialAccount;
     authAuditLogs: AuthAuditLog;
     media: Media;
@@ -138,6 +139,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    badgeEvents: BadgeEventsSelect<false> | BadgeEventsSelect<true>;
     socialAccounts: SocialAccountsSelect<false> | SocialAccountsSelect<true>;
     authAuditLogs: AuthAuditLogsSelect<false> | AuthAuditLogsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -240,6 +242,10 @@ export interface Config {
       'fan-upload-notify': TaskFanUploadNotify;
       'fan-month-award': TaskFanMonthAward;
       'fan-contest-notification': TaskFanContestNotification;
+      'badge-source': TaskBadgeSource;
+      'badge-event': TaskBadgeEvent;
+      'badge-listen': TaskBadgeListen;
+      'badge-refresh': TaskBadgeRefresh;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -306,6 +312,7 @@ export interface User {
     showBadges?: boolean | null;
     showUploads?: boolean | null;
     showCity?: boolean | null;
+    leaderboardOptOut?: boolean | null;
   };
   city?: string | null;
   countryCode?: string | null;
@@ -414,6 +421,9 @@ export interface UserBadge {
   awardedAt: string;
   awardedBy?: (number | null) | User;
   pinnedPosition?: number | null;
+  revokedAt?: string | null;
+  notifiedAt?: string | null;
+  sourceKey?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -439,6 +449,31 @@ export interface Badge {
     | null;
   isSecret?: boolean | null;
   isActive?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "badgeEvents".
+ */
+export interface BadgeEvent {
+  id: number;
+  user: number | User;
+  key: string;
+  type: string;
+  subjectCollection: string;
+  subjectId: string;
+  occurredAt: string;
+  revokedAt?: string | null;
+  data?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1684,6 +1719,7 @@ export interface CourseEnrollment {
   source: 'external' | 'native' | 'manual';
   grantedAt: string;
   expiresAt?: string | null;
+  completedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2177,8 +2213,25 @@ export interface FanOfMonth {
  */
 export interface XpEvent {
   id: number;
+  eventKey?: string | null;
+  occurredAt?: string | null;
+  revokedAt?: string | null;
   user: number | User;
-  type: 'registration' | 'reaction' | 'forumPost' | 'fanUpload' | 'attendance' | 'manual';
+  type:
+    | 'registration'
+    | 'reaction'
+    | 'forumPost'
+    | 'fanUpload'
+    | 'attendance'
+    | 'manual'
+    | 'post'
+    | 'reply'
+    | 'reactionReceived'
+    | 'uploadApproved'
+    | 'contestEntry'
+    | 'contestWin'
+    | 'dailyVisit'
+    | 'vipPurchase';
   amount: number;
   subjectCollection?:
     | (
@@ -2490,6 +2543,10 @@ export interface PayloadJob {
           | 'fan-upload-notify'
           | 'fan-month-award'
           | 'fan-contest-notification'
+          | 'badge-source'
+          | 'badge-event'
+          | 'badge-listen'
+          | 'badge-refresh'
           | 'schedulePublish';
         taskID: string;
         input?:
@@ -2542,6 +2599,10 @@ export interface PayloadJob {
         | 'fan-upload-notify'
         | 'fan-month-award'
         | 'fan-contest-notification'
+        | 'badge-source'
+        | 'badge-event'
+        | 'badge-listen'
+        | 'badge-refresh'
         | 'schedulePublish'
       )
     | null;
@@ -2570,6 +2631,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'badgeEvents';
+        value: number | BadgeEvent;
       } | null)
     | ({
         relationTo: 'socialAccounts';
@@ -2897,6 +2962,7 @@ export interface UsersSelect<T extends boolean = true> {
         showBadges?: T;
         showUploads?: T;
         showCity?: T;
+        leaderboardOptOut?: T;
       };
   city?: T;
   countryCode?: T;
@@ -2925,6 +2991,22 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "badgeEvents_select".
+ */
+export interface BadgeEventsSelect<T extends boolean = true> {
+  user?: T;
+  key?: T;
+  type?: T;
+  subjectCollection?: T;
+  subjectId?: T;
+  occurredAt?: T;
+  revokedAt?: T;
+  data?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3861,6 +3943,7 @@ export interface CourseEnrollmentsSelect<T extends boolean = true> {
   source?: T;
   grantedAt?: T;
   expiresAt?: T;
+  completedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4417,6 +4500,9 @@ export interface UserBadgesSelect<T extends boolean = true> {
   awardedAt?: T;
   awardedBy?: T;
   pinnedPosition?: T;
+  revokedAt?: T;
+  notifiedAt?: T;
+  sourceKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4425,6 +4511,9 @@ export interface UserBadgesSelect<T extends boolean = true> {
  * via the `definition` "xpEvents_select".
  */
 export interface XpEventsSelect<T extends boolean = true> {
+  eventKey?: T;
+  occurredAt?: T;
+  revokedAt?: T;
   user?: T;
   type?: T;
   amount?: T;
@@ -4935,6 +5024,58 @@ export interface TaskFanContestNotification {
     contestId: number;
     stage: string;
   };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskBadge-source".
+ */
+export interface TaskBadgeSource {
+  input: {
+    collection: string;
+    recordId: number;
+    ownerId?: number | null;
+    revoke: boolean;
+    occurredAt: string;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskBadge-event".
+ */
+export interface TaskBadgeEvent {
+  input: {
+    event:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskBadge-listen".
+ */
+export interface TaskBadgeListen {
+  input: {
+    userId: number;
+    trackId: number;
+    occurredAt: string;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskBadge-refresh".
+ */
+export interface TaskBadgeRefresh {
+  input?: unknown;
   output?: unknown;
 }
 /**

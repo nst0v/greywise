@@ -205,6 +205,9 @@ export const Users: CollectionConfig = defineCollection({
         f.checkbox('showBadges', ['Показывать значки', 'Показувати відзнаки']),
         f.checkbox('showUploads', ['Показывать работы', 'Показувати роботи']),
         f.checkbox('showCity', ['Показывать город', 'Показувати місто']),
+        f.checkbox('leaderboardOptOut', ['Скрыть из рейтинга', 'Приховати з рейтингу'], {
+          defaultValue: false,
+        }),
       ],
     ),
     f.text('city', ['Город', 'Місто'], { maxLength: 100 }),

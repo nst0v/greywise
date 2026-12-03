@@ -36,5 +36,6 @@ export const CourseEnrollments = defineCollection({
     }),
     f.date('grantedAt', ['Начало доступа', 'Початок доступу'], { required: true }),
     f.date('expiresAt', ['Доступ до', 'Доступ до']),
+    f.date('completedAt', ['Курс завершён', 'Курс завершено']),
   ],
 });

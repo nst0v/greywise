@@ -4,6 +4,7 @@ import { syncContentThread } from '../modules/forum/content-threads';
 import { seedForumCategories } from '../modules/forum/seed';
 
 export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
+  req.context.badgesInternal = true;
   // Later collections are not in the lock table yet during a fresh migration chain.
   const locking = payload.collections.forumCategories.config.lockDocuments;
   payload.collections.forumCategories.config.lockDocuments = false;

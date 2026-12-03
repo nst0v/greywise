@@ -1,0 +1,682 @@
+{
+  "now": "2026-12-08T12:00:00.000Z",
+  "badges": [
+    {
+      "code": "early",
+      "criteria": {
+        "type": "firstN",
+        "source": "registration",
+        "count": 100
+      }
+    },
+    {
+      "code": "week",
+      "criteria": {
+        "type": "streak",
+        "event": "DailyVisit",
+        "days": 7
+      }
+    },
+    {
+      "code": "posts",
+      "criteria": {
+        "type": "counter",
+        "event": "PostCreated",
+        "threshold": 3
+      }
+    },
+    {
+      "code": "fan",
+      "criteria": {
+        "type": "counter",
+        "event": "XpEarned",
+        "threshold": 100
+      }
+    }
+  ],
+  "events": [
+    {
+      "key": "1:Registered:posts_forum:1",
+      "userId": 1,
+      "type": "Registered",
+      "subjectCollection": "posts_forum",
+      "subjectId": "1",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "data": {
+        "registrationRank": 42
+      }
+    },
+    {
+      "key": "1:DailyVisit:posts_forum:day1",
+      "userId": 1,
+      "type": "DailyVisit",
+      "subjectCollection": "posts_forum",
+      "subjectId": "day1",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:DailyVisit:posts_forum:day2",
+      "userId": 1,
+      "type": "DailyVisit",
+      "subjectCollection": "posts_forum",
+      "subjectId": "day2",
+      "occurredAt": "2026-12-02T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:DailyVisit:posts_forum:day3",
+      "userId": 1,
+      "type": "DailyVisit",
+      "subjectCollection": "posts_forum",
+      "subjectId": "day3",
+      "occurredAt": "2026-12-03T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:DailyVisit:posts_forum:day4",
+      "userId": 1,
+      "type": "DailyVisit",
+      "subjectCollection": "posts_forum",
+      "subjectId": "day4",
+      "occurredAt": "2026-12-04T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:DailyVisit:posts_forum:day5",
+      "userId": 1,
+      "type": "DailyVisit",
+      "subjectCollection": "posts_forum",
+      "subjectId": "day5",
+      "occurredAt": "2026-12-05T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:DailyVisit:posts_forum:day6",
+      "userId": 1,
+      "type": "DailyVisit",
+      "subjectCollection": "posts_forum",
+      "subjectId": "day6",
+      "occurredAt": "2026-12-06T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:DailyVisit:posts_forum:day7",
+      "userId": 1,
+      "type": "DailyVisit",
+      "subjectCollection": "posts_forum",
+      "subjectId": "day7",
+      "occurredAt": "2026-12-07T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:1",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "1",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:2",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "2",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:3",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "3",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:4",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "4",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:5",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "5",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:6",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "6",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:7",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "7",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:8",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "8",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:9",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "9",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:10",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "10",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:11",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "11",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:12",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "12",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:13",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "13",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:14",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "14",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:15",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "15",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:16",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "16",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:17",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "17",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:18",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "18",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:19",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "19",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:20",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "20",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:21",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "21",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:22",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "22",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:23",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "23",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:24",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "24",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:25",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "25",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 2
+    },
+    {
+      "key": "1:PostCreated:posts_forum:1",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "1",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:2",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "2",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:3",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "3",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:4",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "4",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:5",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "5",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:6",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "6",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:7",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "7",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:8",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "8",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:9",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "9",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:10",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "10",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:11",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "11",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:12",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "12",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:13",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "13",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:14",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "14",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:15",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "15",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:16",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "16",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:17",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "17",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:18",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "18",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:19",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "19",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:20",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "20",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:21",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "21",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:22",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "22",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:23",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "23",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:24",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "24",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:25",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "25",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:26",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "26",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:27",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "27",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:28",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "28",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:29",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "29",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:30",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "30",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant"
+    },
+    {
+      "key": "1:PostCreated:posts_forum:1",
+      "userId": 1,
+      "type": "PostCreated",
+      "subjectCollection": "posts_forum",
+      "subjectId": "1",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "revoke",
+      "revokedAt": "2026-12-08T12:00:00.000Z"
+    },
+    {
+      "key": "1:ReactionReceived:posts_forum:self",
+      "userId": 1,
+      "type": "ReactionReceived",
+      "subjectCollection": "posts_forum",
+      "subjectId": "self",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "actorId": 1
+    },
+    {
+      "key": "2:Registered:posts_forum:1",
+      "userId": 2,
+      "type": "Registered",
+      "subjectCollection": "posts_forum",
+      "subjectId": "1",
+      "occurredAt": "2026-12-01T12:00:00.000Z",
+      "operation": "grant",
+      "data": {
+        "registrationRank": 101
+      }
+    }
+  ],
+  "expected": [
+    {
+      "userId": 1,
+      "xp": 157,
+      "badges": ["early", "fan", "posts", "week"],
+      "eventCount": 63,
+      "revokedCount": 1
+    },
+    {
+      "userId": 2,
+      "xp": 0,
+      "badges": [],
+      "eventCount": 1,
+      "revokedCount": 0
+    }
+  ]
+}
