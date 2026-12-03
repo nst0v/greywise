@@ -11,3 +11,5 @@ export const portalRedirects = locales.map((locale) => ({
 
 export const legacyBlogHost = '(www\\.)?greywiese\\.blog';
 export const legacyBlogLocale = defaultLocale;
+export const isLegacyBlogHost = (host: string) =>
+  new RegExp(`^${legacyBlogHost}(?::\\d+)?$`, 'u').test(host);
