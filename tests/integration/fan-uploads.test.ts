@@ -35,7 +35,7 @@ function actor(i: number) {
 }
 beforeAll(async () => {
   payload = await getPayloadClient();
-  for (const [i, role] of (['fan', 'moderator', 'fan'] as const).entries()) {
+  for (const [i, role] of (['fan', 'moderator', 'fan', 'fan'] as const).entries()) {
     const user = await payload.create({
       collection: 'users',
       overrideAccess: true,
@@ -135,6 +135,12 @@ describe('fan upload real pipeline', () => {
     sessions.push(sessionId);
     const first = initiated.parts[0];
     if (!first) throw new Error('Missing part');
+    expect(new URL(first.url).searchParams.get('X-Amz-SignedHeaders')).toContain('content-length');
+    const oversized = await fetch(first.url, {
+      method: 'PUT',
+      body: new Uint8Array(Buffer.concat([photo, Buffer.from('x')])),
+    });
+    expect(oversized.status).toBe(403);
     const responsePart = await fetch(first.url, { method: 'PUT', body: new Uint8Array(photo) });
     expect(responsePart.status).toBe(200);
     const etag = responsePart.headers.get('etag');
@@ -463,5 +469,46 @@ describe('fan upload real pipeline', () => {
         })
       ).status,
     ).toBe('pending');
+  });
+  it('auto-approves a trusted text author with three approved creations and no violations', async () => {
+    const author = users[3];
+    if (!author) throw new Error('Missing author');
+    for (let i = 0; i < 3; i++) {
+      const upload = await payload.create({
+        collection: 'fanUploads',
+        overrideAccess: true,
+        depth: 0,
+        data: {
+          author: author.id,
+          kind: 'text',
+          source: 'upload',
+          textBody: `Safe seed ${stamp} ${i}`,
+          language: 'uk',
+          status: 'approved',
+          processingStatus: 'ready',
+        },
+      });
+      ids.push(upload.id);
+    }
+    const upload = await submitFanUpload(
+      {
+        kind: 'text',
+        textBody: `Our clean song ${stamp}`,
+        language: 'uk',
+        rightsConfirmed: true,
+        isAdult: false,
+      },
+      actor(3),
+    );
+    ids.push(upload.id);
+    await processFanUpload(payload, upload.id, 0);
+    expect(
+      await payload.findByID({
+        collection: 'fanUploads',
+        id: upload.id,
+        overrideAccess: true,
+        depth: 0,
+      }),
+    ).toMatchObject({ status: 'approved', processingStatus: 'ready' });
   });
 });

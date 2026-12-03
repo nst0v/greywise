@@ -72,7 +72,10 @@ describe('fan media processing', () => {
       isAdult: false,
     };
     expect(submitSchema.safeParse(base).success).toBe(true);
+    expect(submitSchema.safeParse({ ...base, cityOptIn: true, city: 'kyiv' }).success).toBe(true);
     for (const extra of [
+      { cityOptIn: true },
+      { cityOptIn: true, city: 'Private street address' },
       { rightsConfirmed: false },
       { isAdult: true },
       { caption: 'x'.repeat(301) },

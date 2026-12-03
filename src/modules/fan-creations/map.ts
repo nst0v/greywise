@@ -18,7 +18,7 @@ export async function listFanCities(locale: Locale, _headers = new Headers()) {
   const result = await payload.db.drizzle.execute(sql`
     SELECT u.city, count(DISTINCT u.author_id)::int AS "fansCount", count(*)::int AS "uploadsCount"
     FROM fan_uploads u JOIN users a ON a.id=u.author_id
-    WHERE u.deleted_at IS NULL AND u.status='approved' AND u.city_opt_in=true AND coalesce(u.is_adult,false)=false
+    WHERE u.city IS NOT NULL AND u.deleted_at IS NULL AND u.status='approved' AND u.city_opt_in=true AND coalesce(u.is_adult,false)=false
       AND a.banned_at IS NULL AND a.deleted_at IS NULL AND a.anonymized_at IS NULL
     GROUP BY u.city HAVING count(DISTINCT u.author_id)>=3 ORDER BY count(DISTINCT u.author_id) DESC LIMIT 100
   `);

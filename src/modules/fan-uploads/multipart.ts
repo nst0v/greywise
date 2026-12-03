@@ -67,6 +67,7 @@ async function signPart(session: UploadSession, partNumber: number) {
       Key: session.key,
       UploadId: session.uploadId,
       PartNumber: partNumber,
+      ContentLength: Math.min(partSize, session.bytes - (partNumber - 1) * partSize),
     }),
     { expiresIn: 900 },
   );

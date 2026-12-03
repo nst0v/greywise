@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { findFanCity } from '@/modules/fan-creations/cities';
+
 export const partSize = 5 * 1024 * 1024;
 export const fanMimeTypes = [
   'image/jpeg',
@@ -87,6 +89,8 @@ export const submitSchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    if (value.cityOptIn && !findFanCity(value.city ?? ''))
+      ctx.addIssue({ code: 'custom', message: 'validation', path: ['city'] });
     if ((value.kind === 'image' || value.kind === 'video') && !value.sessionId)
       ctx.addIssue({ code: 'custom', message: 'validation' });
     if (value.kind === 'text' && !value.textBody)

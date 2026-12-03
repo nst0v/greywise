@@ -47,6 +47,7 @@ export function UploadSheet({
   const form = useRef<HTMLFormElement>(null);
   const [sent, setSent] = useState(false);
   const [summary, setSummary] = useState('');
+  const [cityOptIn, setCityOptIn] = useState(false);
   useEffect(() => () => controller.current?.abort(), []);
   const submit = useMutation({
     mutationFn: async () => {
@@ -216,7 +217,7 @@ export function UploadSheet({
                 </label>
                 <label>
                   {t('city')}
-                  <select name="city">
+                  <select name="city" required={step === 2 && cityOptIn}>
                     <option value="">{t('all')}</option>
                     {fanCities.map((city) => (
                       <option key={city.id} value={city.id}>
@@ -226,7 +227,12 @@ export function UploadSheet({
                   </select>
                 </label>
                 <label className={styles.check}>
-                  <input name="cityOptIn" type="checkbox" />
+                  <input
+                    name="cityOptIn"
+                    type="checkbox"
+                    checked={cityOptIn}
+                    onChange={(event) => setCityOptIn(event.target.checked)}
+                  />
                   {t('cityOptIn')}
                 </label>
                 <small>{t('cityNotice')}</small>
