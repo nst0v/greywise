@@ -1,0 +1,91 @@
+import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
+import { createTranslator, NextIntlClientProvider } from 'next-intl';
+import { setRequestLocale } from 'next-intl/server';
+
+import { isEnabled } from '@/config/features';
+import { isLocale } from '@/i18n/config';
+import { loadNamespace } from '@/i18n/messages';
+import { readThread } from '@/modules/forum/detail';
+import { forumViewer, listThreads, readCategories } from '@/modules/forum/queries';
+import { forumContext } from '@/modules/forum/read';
+import { recordForumView } from '@/modules/forum/views';
+
+import styles from './forum.module.css';
+import { ForumList } from './list';
+import { ForumSearch } from './search';
+import { ForumThreadView } from './thread';
+
+import type { ReactNode } from 'react';
+
+export type ForumPageProps = {
+  params: Promise<{ locale: string; category?: string; slug?: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+async function publicRead<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error && typeof error === 'object' && 'status' in error && error.status === 404) notFound();
+    throw error;
+  }
+}
+
+export async function ForumPage({
+  params,
+  searchParams,
+  mode = 'list',
+}: ForumPageProps & { mode?: 'list' | 'thread' | 'search' }) {
+  const { locale, category, slug } = await params;
+  if (!isLocale(locale) || !isEnabled('forum')) notFound();
+  setRequestLocale(locale);
+  const forum = await loadNamespace(locale, 'forum');
+  const t = createTranslator({ locale, messages: { forum }, namespace: 'forum' });
+  const query = await searchParams;
+  const realtime = isEnabled('realtime');
+  let content: ReactNode;
+  if (mode === 'search')
+    content = (
+      <>
+        <header className={styles.header}>
+          <h1>{t('search')}</h1>
+        </header>
+        <ForumSearch locale={locale} initial={typeof query?.q === 'string' ? query.q : ''} />
+      </>
+    );
+  else {
+    const { payload, req } = await forumContext(new Headers(await headers()));
+    if (mode === 'thread') {
+      const id = slug ? Number(slug.match(/^(\d+)(?:-|$)/u)?.[1]) : 0;
+      if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) notFound();
+      const initial = await publicRead(() =>
+        readThread(payload, req, { id, locale, sort: 'oldest' }),
+      );
+      await recordForumView(payload, req, id);
+      content = <ForumThreadView id={id} locale={locale} realtime={realtime} initial={initial} />;
+    } else {
+      const [categories, initialThreads] = await publicRead(() =>
+        Promise.all([
+          readCategories(payload, req, locale),
+          listThreads(payload, req, { locale, category, filter: 'new' }),
+        ]),
+      );
+      content = (
+        <ForumList
+          locale={locale}
+          category={category}
+          initialCategories={{ categories, viewer: forumViewer(req) }}
+          initialThreads={initialThreads}
+        />
+      );
+    }
+  }
+  return (
+    <NextIntlClientProvider messages={{ forum }}>
+      <main className={styles.page} id="main-content">
+        {content}
+      </main>
+    </NextIntlClientProvider>
+  );
+}

@@ -1,11 +1,15 @@
 import { headers } from 'next/headers';
+import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { ForumSearch } from '@/components/features/forum/search';
 import { LocaleSwitcher } from '@/components/features/LocaleSwitcher';
 import { MiniPlayerButton } from '@/components/features/MiniPlayer';
 import { MobileMenu } from '@/components/features/MobileMenu';
 import { getNavigationLabels } from '@/components/features/navigation-labels';
+import { isEnabled } from '@/config/features';
 import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
+import { loadNamespace } from '@/i18n/messages';
 import { Link } from '@/i18n/navigation';
 import { getSiteSettings } from '@/modules/settings/service';
 
@@ -19,9 +23,10 @@ export async function SiteHeader({
   const pathname = (await headers()).get('x-site-pathname');
   const isCurrent = (href: string) => pathname === `/${locale}${href === '/' ? '' : href}`;
   const t = await getTranslations({ locale });
-  const [labels, settings] = await Promise.all([
+  const [labels, settings, forum] = await Promise.all([
     getNavigationLabels(locale),
     preview ? Promise.resolve({ announcement: undefined }) : getSiteSettings(locale),
+    isEnabled('forum') ? loadNamespace(locale, 'forum') : Promise.resolve(null),
   ]);
   const tabs = navigationGroups.mobile.filter(isRouteEnabled).map((id) => ({
     href: routePath(id, locale),
@@ -84,13 +89,11 @@ export async function SiteHeader({
           <div className="desktop-locale">
             <LocaleSwitcher />
           </div>
-          <Link
-            aria-current={isCurrent(routePath('search', locale)) ? 'page' : undefined}
-            aria-label={labels.search}
-            href={routePath('search', locale)}
-          >
-            {labels.search}
-          </Link>
+          {forum ? (
+            <NextIntlClientProvider locale={locale} messages={{ forum }}>
+              <ForumSearch locale={locale} quick label={labels.search} />
+            </NextIntlClientProvider>
+          ) : null}
           {accountEnabled ? (
             <Link
               aria-current={isCurrent(routePath('account', locale)) ? 'page' : undefined}

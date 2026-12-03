@@ -19,9 +19,14 @@ for (const locale of locales) {
     await page.goto(`/${locale}`);
     const mobile = testInfo.project.name.startsWith('mobile');
     const banner = page.getByRole('banner');
-    await expect(
-      banner.getByRole('link', { name: copy.navigation.search, exact: true }),
-    ).toHaveAttribute('href', `/${locale}/search`);
+    const search = banner.locator('summary').filter({ hasText: copy.navigation.search });
+    await search.focus();
+    await page.keyboard.press('Enter');
+    await expect(banner.getByRole('searchbox')).toBeVisible();
+    await expect(banner.locator('form')).toHaveAttribute('action', `/${locale}/search`);
+    await search.focus();
+    await page.keyboard.press('Enter');
+    await expect(banner.getByRole('searchbox')).not.toBeVisible();
     await expect(
       banner.getByRole('link', { name: copy.navigation.login, exact: true }),
     ).toHaveAttribute('href', `/${locale}/account`);
