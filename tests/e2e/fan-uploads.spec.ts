@@ -166,6 +166,9 @@ test('new fan resumes an image, uploads video, receives moderation and another f
       .getByRole('article')
       .filter({ has: page.getByRole('heading', { name: firstCaption, exact: true }) });
     await expect(ownImage.getByText(copy.pending, { exact: true })).toBeVisible();
+    await page.goto(`/ru/fans/videos/${imageId}`);
+    await expect(page.getByRole('heading', { name: firstCaption, exact: true })).toBeVisible();
+    await expect(page.getByText(copy.pending, { exact: true })).toBeVisible();
     expect((await anonymous.request.get(`/api/fans/detail?id=${imageId}`)).ok()).toBe(false);
     fixtureCommand('process');
     const pending = await item(page.context(), imageId);
@@ -194,6 +197,10 @@ test('new fan resumes an image, uploads video, receives moderation and another f
     expect(stream.headers()['content-type']).toBe('video/mp4');
     fixtureCommand('voting');
     const voterPage = await voter.newPage();
+    await voterPage.goto(`/ru/fans/contests/${fixture.marker}`);
+    await expect(
+      voterPage.getByRole('heading', { name: `Кадр нашей песни ${fixture.marker}`, exact: true }),
+    ).toBeVisible();
     expect((await item(voter, imageId)).caption).toBe(firstCaption);
     await voterPage.goto(`/ru/fans/videos/${imageId}`);
     await expect(voterPage.getByRole('heading', { name: firstCaption, exact: true })).toBeVisible();

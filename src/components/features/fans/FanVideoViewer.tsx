@@ -121,7 +121,9 @@ export function FanVideoViewer<T extends FanVideoItem>({
           </div>
           <div className={styles.copy}>
             <p>{item.caption}</p>
-            <div className={styles.actions}>{renderActions(item)}</div>
+            <div key={item.id} className={styles.actions}>
+              {renderActions(item)}
+            </div>
             <p className={styles.position} aria-live="polite">
               {t('viewer.position', { current: index + 1, total: items.length })}
             </p>

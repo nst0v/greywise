@@ -243,17 +243,28 @@ try {
         where: { id: { equals: fixture.contestId } },
         overrideAccess: true,
       });
+      await payload.delete({
+        collection: 'moderationActions',
+        overrideAccess: true,
+        where: { or: [{ moderator: { in: userIds } }, { targetUser: { in: userIds } }] },
+      });
       for (const collection of ['notifications', 'authAuditLogs', 'notificationPrefs'] as const)
         await payload.delete({
           collection,
           overrideAccess: true,
           where: { user: { in: userIds } },
         });
-      await payload.delete({
-        collection: 'users',
-        overrideAccess: true,
-        where: { id: { in: userIds } },
-      });
+      for (const id of userIds) {
+        const existing = await payload.find({
+          collection: 'users',
+          where: { id: { equals: id } },
+          limit: 1,
+          overrideAccess: true,
+          depth: 0,
+        });
+        if (existing.totalDocs)
+          await payload.delete({ collection: 'users', id, overrideAccess: true });
+      }
       await rm(path.dirname(fixture.image), { recursive: true, force: true });
     }
   }
