@@ -74,6 +74,57 @@ describe('payment message delivery', () => {
     expect(queue).toHaveBeenCalledTimes(1);
   });
 
+  it('uses the paused renewal date in reminder copy, grouping and delivery', async () => {
+    const paused = {
+      ...subscription,
+      status: 'active',
+      pauseUntil: '2026-03-01T00:00:00.000Z',
+    } as Subscription;
+    const rendered = await renderPaymentMessage(
+      { locale: 'ru', timezone: 'UTC' },
+      paused,
+      'reminder',
+    );
+    expect(rendered.body).toContain('марта');
+    const notification = {
+      id: 21,
+      user: 8,
+      payload: { kind: 'reminder', subscriptionId: 4, periodEnd: paused.pauseUntil },
+    };
+    const create = vi.fn().mockResolvedValue(notification);
+    const sendEmail = vi.fn();
+    const payload = {
+      find: vi.fn().mockResolvedValue({ totalDocs: 0, docs: [] }),
+      create,
+      jobs: { queue: vi.fn() },
+      findByID: vi.fn(async ({ collection }: { collection: string }) =>
+        collection === 'notifications'
+          ? notification
+          : collection === 'users'
+            ? { locale: 'ru', timezone: 'UTC', email: 'fan@example.invalid', _verified: true }
+            : paused,
+      ),
+      update: vi.fn(async ({ data }: { data: { payload: typeof notification.payload } }) => {
+        notification.payload = data.payload;
+        return notification;
+      }),
+      sendEmail,
+    } as unknown as Payload;
+    fixture.req = { payload } as unknown as PayloadRequest;
+    await queuePaymentMessage(fixture.req, paused, 'reminder');
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          groupKey: 'payment:4:2026-03-01T00:00:00.000Z:reminder',
+          payload: expect.objectContaining({ periodEnd: paused.pauseUntil }),
+        }),
+      }),
+    );
+    await deliverPaymentMessage(payload, 21);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(notification.payload).toMatchObject({ email: 'sent' });
+  });
+
   it('does not repeat a sent email when Telegram retries after failure', async () => {
     const notification = {
       id: 20,

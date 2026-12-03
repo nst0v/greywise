@@ -30,7 +30,10 @@ const delivery = z.object({
 
 export async function renderPaymentMessage(
   user: Pick<User, 'locale' | 'timezone'>,
-  subscription: Pick<Subscription, 'amount' | 'currency' | 'currentPeriodEnd' | 'graceEndsAt'>,
+  subscription: Pick<
+    Subscription,
+    'amount' | 'currency' | 'currentPeriodEnd' | 'graceEndsAt' | 'pauseUntil'
+  >,
   kind: PaymentMessageKind,
 ) {
   const locale: Locale = user.locale;
@@ -39,7 +42,10 @@ export async function renderPaymentMessage(
     messages: { emails: locale === 'uk' ? uk : ru },
     namespace: 'emails',
   });
-  const deadline = kind === 'reminder' ? subscription.currentPeriodEnd : subscription.graceEndsAt;
+  const deadline =
+    kind === 'reminder'
+      ? (subscription.pauseUntil ?? subscription.currentPeriodEnd)
+      : subscription.graceEndsAt;
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: 'long',
     timeStyle: 'short',
@@ -80,7 +86,10 @@ export async function queuePaymentMessage(
   subscription: Subscription,
   kind: PaymentMessageKind,
 ): Promise<void> {
-  const periodEnd = subscription.currentPeriodEnd;
+  const periodEnd =
+    kind === 'reminder'
+      ? (subscription.pauseUntil ?? subscription.currentPeriodEnd)
+      : subscription.currentPeriodEnd;
   if (!periodEnd) return;
   const groupKey = `payment:${subscription.id}:${periodEnd}:${kind}`;
   const previous = await req.payload.find({
@@ -162,7 +171,9 @@ export async function deliverPaymentMessage(
         },
       });
       const obsolete =
-        subscription.currentPeriodEnd !== message.periodEnd ||
+        (message.kind === 'reminder'
+          ? (subscription.pauseUntil ?? subscription.currentPeriodEnd)
+          : subscription.currentPeriodEnd) !== message.periodEnd ||
         (message.kind === 'reminder'
           ? subscription.status !== 'active' || subscription.cancelAtPeriodEnd
           : !['pastDue', ...(message.kind === 'dunning3' ? ['expired'] : [])].includes(
