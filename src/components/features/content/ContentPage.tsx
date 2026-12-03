@@ -16,6 +16,7 @@ import {
   Annotation,
   ViewfinderCTA,
 } from '@/components/brand';
+import { ContentDiscussion } from '@/components/features/forum/ContentDiscussion';
 import { PlayTracksButton } from '@/components/features/player/PlayTracksButton';
 import { ArtistImage } from '@/components/ui/media';
 import { getFavoriteIds, hasHeartReaction, isGoing } from '@/modules/content-actions/state';
@@ -504,6 +505,9 @@ export async function ContentRoutePage({
           <VipLock state={lockedState(doc.gate)} locale={locale} minLevel={doc.minLevel} />
         ) : null}
         {content}
+        {unlocked ? (
+          <ContentDiscussion collection={doc.collection} id={doc.id} locale={locale} />
+        ) : null}
       </article>
     </main>
   );

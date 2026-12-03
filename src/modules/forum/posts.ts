@@ -172,6 +172,7 @@ export async function editPost(
   const { payload, req } = context;
   const target = await loadOwnedTarget(context, data);
   if (!canEditForumPost(context.user, target.doc)) throw new AuthError('forbidden', 403);
+  if (data.images) await assertForumImages(context, data.images);
   const thread =
     target.collection === 'threads'
       ? target.doc
@@ -204,6 +205,7 @@ export async function editPost(
       body: forumLexicalBody(data.body),
       markdown: data.body,
       editedAt: new Date().toISOString(),
+      ...(data.images ? { images: data.images } : {}),
     },
   });
   return { ok: true, id: target.doc.id };

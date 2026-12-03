@@ -7,8 +7,9 @@ import { isEnabled } from '@/config/features';
 import { getPayloadClient } from '@/lib/payload';
 import { AuthError } from '@/modules/auth/errors';
 import { requireUser } from '@/modules/auth/guards';
+import { runForumAction } from '@/modules/forum/mutations';
 
-import { ensureDiscussion, authorizeThread, plainBody } from './discussion';
+import { ensureDiscussion, authorizeThread } from './discussion';
 import { contentActionSchemas } from './schema';
 
 import type { Locale } from '@/i18n/config';
@@ -69,6 +70,15 @@ export async function runContentAction<A extends Action>(
   if (!parsed.success) throw new AuthError('validation', 400);
   if (action === 'waitlist')
     return joinWaitlist(parsed.data as z.infer<typeof contentActionSchemas.waitlist>, headers);
+  if (action === 'comment') {
+    const data = parsed.data as z.infer<typeof contentActionSchemas.comment>;
+    await runForumAction(
+      'reply',
+      { thread: data.id, body: data.body, locale: data.locale },
+      headers,
+    );
+    return { ok: true };
+  }
   const { payload, user } = await requireUser(headers);
   const tx = await payload.db.beginTransaction();
   if (tx === null) throw new AuthError('unavailable', 503);
@@ -97,23 +107,6 @@ export async function runContentAction<A extends Action>(
         ok: true,
         url: await ensureDiscussion(payload, req, details.collection, target, details.locale),
       };
-    } else if (action === 'comment') {
-      const details = data as z.infer<typeof contentActionSchemas.comment>;
-      if ('isLocked' in target && target.isLocked) throw new AuthError('forbidden', 403);
-      await payload.create({
-        collection: 'posts_forum',
-        req,
-        overrideAccess: false,
-        depth: 0,
-        data: {
-          thread: data.id,
-          author: user.id,
-          body: plainBody(details.body),
-          status: 'visible',
-          depth: 0,
-        },
-      });
-      result = { ok: true };
     } else if (action === 'attendance') {
       if ('status' in target && (target.status === 'canceled' || target.status === 'completed'))
         throw new AuthError('validation', 400);
