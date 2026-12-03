@@ -1,7 +1,8 @@
 import NextLink from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { createTranslator } from 'next-intl';
 
 import { isEnabled } from '@/config/features';
+import { loadNamespace } from '@/i18n/messages';
 import { forumBodyText } from '@/modules/forum/markdown';
 import { contentViewer } from '@/modules/public-content/service';
 
@@ -31,7 +32,7 @@ export async function ContentDiscussion({
   });
   const thread = result.docs[0];
   if (!thread) return null;
-  const [replies, t] = await Promise.all([
+  const [replies, forum] = await Promise.all([
     payload.find({
       collection: 'posts_forum',
       req,
@@ -48,8 +49,9 @@ export async function ContentDiscussion({
       },
       select: { body: true, markdown: true },
     }),
-    getTranslations({ locale, namespace: 'forum' }),
+    loadNamespace(locale, 'forum'),
   ]);
+  const t = createTranslator({ locale, messages: { forum }, namespace: 'forum' });
   return (
     <section className="content-related" aria-label={t('title')}>
       <h2>{t('title')}</h2>
