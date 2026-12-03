@@ -47,7 +47,12 @@ export function fieldsWriteSchema(fields: Field[]): z.ZodType<Record<string, unk
           .min(-Number.MAX_SAFE_INTEGER);
         if (field.min !== undefined) numeric = numeric.min(field.min);
         if (field.max !== undefined) numeric = numeric.max(field.max);
-        if (!['lat', 'lng', 'hotScore', 'x', 'y'].includes(field.name)) numeric = numeric.int();
+        if (
+          !['lat', 'lng', 'hotScore', 'x', 'y', 'durationSec', 'trimStart', 'trimEnd'].includes(
+            field.name,
+          )
+        )
+          numeric = numeric.int();
         rule = field.hasMany ? z.array(numeric) : numeric;
         break;
       }

@@ -49,6 +49,33 @@ describe('schema shared boundaries', () => {
     ])
       expect(schema.safeParse(data).success).toBe(false);
   });
+  it('preserves fractional video times while money and counters remain integers', () => {
+    const schema = fieldsWriteSchema([
+      ...['durationSec', 'trimStart', 'trimEnd'].map((name) =>
+        f.number(name, ['Время', 'Час'], { min: 0, max: 60 }),
+      ),
+      f.number('amount', ['Цена', 'Ціна'], { min: 0 }),
+      f.counter('likesCount', ['Нравится', 'Вподобання']),
+    ]);
+    expect(
+      schema.safeParse({
+        durationSec: 1.533333,
+        trimStart: 0.3,
+        trimEnd: 1.4,
+        amount: 150,
+        likesCount: 2,
+      }).success,
+    ).toBe(true);
+    for (const invalid of [
+      { durationSec: NaN },
+      { durationSec: Infinity },
+      { durationSec: -0.1 },
+      { trimEnd: 60.1 },
+      { amount: 1.5 },
+      { likesCount: 0.5 },
+    ])
+      expect(schema.safeParse(invalid).success).toBe(false);
+  });
   it('protects counters even when callers deliberately bypass collection access', () => {
     const hook = protectCounters([f.counter('playCount', ['Прослушивания', 'Прослуховування'])]);
     const input = {
