@@ -23,7 +23,12 @@ for (const [locale, copy] of [
       navigator.mediaDevices.getUserMedia = () =>
         Promise.reject(new DOMException('Denied', 'NotAllowedError'));
     });
-    await page.goto(`/${locale}/fans/cam`);
+    const response = await page.goto(`/${locale}/fans/cam`);
+    const policy = response?.headers()['permissions-policy'] ?? '';
+    expect(policy).toContain('microphone=(self)');
+    expect(policy).toContain('camera=(self)');
+    expect(policy).toContain('geolocation=()');
+    expect(policy).not.toContain('microphone=()');
     await expect(page.getByRole('heading', { name: copy.title, exact: true })).toBeVisible();
     await expect(page.locator('video')).toHaveCount(0);
     await expect(page.getByRole('button', { name: copy.open, exact: true })).toBeDisabled();
