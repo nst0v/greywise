@@ -50,6 +50,23 @@ function SubscriptionControls({
   const cancel = () => action('cancel');
   const renewSuccess = () => action('simulate-renewal', { status: 'succeeded' });
   const renewFailure = () => action('simulate-renewal', { status: 'failed' });
+  const currentLevel = plans.find((candidate) => candidate.id === planId)?.level ?? 0;
+  const cheaperPlan = [...plans]
+    .sort((a, b) => b.level - a.level)
+    .find(
+      (candidate) =>
+        candidate.level < currentLevel &&
+        candidate.prices.some(
+          (price) =>
+            price.currency === subscription.currency &&
+            price.interval === subscription.interval &&
+            price.amount < subscription.amount,
+        ),
+    );
+  const chooseCheaper = () => {
+    if (cheaperPlan)
+      action('change-plan', { planId: cheaperPlan.id, interval: subscription.interval });
+  };
   const nextPlanId =
     typeof subscription.nextPlan === 'number' ? subscription.nextPlan : subscription.nextPlan?.id;
   const nextPlan = plans.find((candidate) => candidate.id === nextPlanId);
@@ -166,6 +183,15 @@ function SubscriptionControls({
                 <PillButton variant="outline" disabled={mutation.isPending} onClick={pause}>
                   {t('pause')}
                 </PillButton>
+                {cheaperPlan ? (
+                  <PillButton
+                    variant="outline"
+                    disabled={mutation.isPending}
+                    onClick={chooseCheaper}
+                  >
+                    {t('cheaperPlan', { plan: cheaperPlan.name })}
+                  </PillButton>
+                ) : null}
                 <PillButton variant="outline" disabled={mutation.isPending} onClick={cancel}>
                   {t('confirmCancel')}
                 </PillButton>
