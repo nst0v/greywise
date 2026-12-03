@@ -16,6 +16,7 @@ import * as migration_20261203_202022_fan_creations from './20261203_202022_fan_
 import * as migration_20261203_202106_fan_upload_deletion from './20261203_202106_fan_upload_deletion';
 import * as migration_20261203_202427_fan_jobs from './20261203_202427_fan_jobs';
 import * as migration_20261203_202659_fan_month_job from './20261203_202659_fan_month_job';
+import * as migration_20261203_205440_fractional_fan_video_duration from './20261203_205440_fractional_fan_video_duration';
 
 export const migrations = [
   {
@@ -107,5 +108,10 @@ export const migrations = [
     up: migration_20261203_202659_fan_month_job.up,
     down: migration_20261203_202659_fan_month_job.down,
     name: '20261203_202659_fan_month_job',
+  },
+  {
+    up: migration_20261203_205440_fractional_fan_video_duration.up,
+    down: migration_20261203_205440_fractional_fan_video_duration.down,
+    name: '20261203_205440_fractional_fan_video_duration',
   },
 ];
