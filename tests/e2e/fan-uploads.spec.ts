@@ -101,11 +101,8 @@ test.beforeAll(async () => {
   fixture = fixtureSchema.parse(JSON.parse(await readFile(fixtureFile, 'utf8')));
 });
 test.afterAll(async () => {
-  try {
-    if (fixture) fixtureCommand('delete');
-  } finally {
-    await rm(fixtureFile, { force: true });
-  }
+  if (fixture) fixtureCommand('delete');
+  await rm(fixtureFile, { force: true });
 });
 test.setTimeout(180000);
 test.use({
