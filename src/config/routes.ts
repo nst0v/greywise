@@ -164,7 +164,7 @@ export const routes = {
   terms: { pattern: '/legal/terms', kind: 'detail' },
   cookies: { pattern: '/legal/cookies', kind: 'detail' },
   copyright: { pattern: '/legal/copyright', kind: 'detail' },
-  search: { pattern: '/search', kind: 'utility' },
+  search: { pattern: '/search', kind: 'utility', feature: 'forum' },
 } as const satisfies Record<string, RouteDefinition>;
 
 export type RouteId = keyof typeof routes;
