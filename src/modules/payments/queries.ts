@@ -218,5 +218,6 @@ export async function getMyCourses(locale: Locale, headers: Headers, page: numbe
       ],
     },
     sort: '-grantedAt',
+    populate: { courses: { title: true, slug: true } },
   });
 }
