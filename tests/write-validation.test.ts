@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { staffWriteSchema } from '../src/modules/identity/validation';
+import { userWriteSchema } from '../src/modules/identity/model';
 import { mediaMetadataSchema } from '../src/modules/uploads/metadata';
 
-describe('staff write validation', () => {
-  it('accepts staff roles and ignores a blank unchanged password', () => {
+describe('identity write validation', () => {
+  it('accepts portal roles and ignores a blank unchanged password', () => {
     expect(
-      staffWriteSchema.safeParse({
+      userWriteSchema.safeParse({
         email: 'staff@example.invalid',
-        roles: ['artist'],
+        roles: ['fan', 'artist'],
         password: '',
       }).success,
     ).toBe(true);
   });
-  it.each([{ email: 'bad' }, { roles: [] }, { roles: ['fan'] }, { password: 'short' }])(
+  it.each([{ email: 'bad' }, { roles: [] }, { roles: ['owner'] }, { password: 'short' }])(
     'rejects invalid account changes',
     (data) => {
-      expect(staffWriteSchema.safeParse(data).success).toBe(false);
+      expect(userWriteSchema.safeParse(data).success).toBe(false);
     },
   );
 });

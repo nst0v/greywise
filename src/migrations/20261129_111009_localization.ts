@@ -79,11 +79,11 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   DROP TABLE "pages_available_locales" CASCADE;
   DROP TABLE "pages" CASCADE;
   DROP TABLE "pages_locales" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_pages_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_pages_fk";
   
-  DROP INDEX "users_locale_idx";
-  DROP INDEX "media_language_idx";
-  DROP INDEX "payload_locked_documents_rels_pages_id_idx";
+  DROP INDEX IF EXISTS "users_locale_idx";
+  DROP INDEX IF EXISTS "media_language_idx";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_pages_id_idx";
   ALTER TABLE "users" DROP COLUMN "locale";
   ALTER TABLE "users" DROP COLUMN "currency";
   ALTER TABLE "media" DROP COLUMN "language";

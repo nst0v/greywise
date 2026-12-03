@@ -10,7 +10,7 @@ export const priceSchema = z.object({
 });
 export const pricesSchema = z
   .array(priceSchema)
-  .min(currencies.length)
+  .min(2)
   .superRefine((prices, context) => {
     const identifiers = new Set<string>();
     for (const [index, price] of prices.entries()) {
@@ -21,7 +21,7 @@ export const pricesSchema = z
     }
     const intervals = new Set(prices.map((price) => price.interval));
     for (const interval of intervals) {
-      for (const currency of currencies) {
+      for (const currency of ['RUB', 'UAH'] as const) {
         if (!prices.some((price) => price.currency === currency && price.interval === interval))
           context.addIssue({ code: 'custom', message: 'both_manual_currencies_required' });
       }

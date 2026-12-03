@@ -68,9 +68,67 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    socialAccounts: SocialAccount;
     media: Media;
+    privateMedia: PrivateMedia;
+    albums: Album;
+    tracks: Track;
+    videos: Video;
+    galleryAlbums: GalleryAlbum;
+    galleryItems: GalleryItem;
+    events: Event;
+    eventAttendance: EventAttendance;
+    ticketCodes: TicketCode;
+    posts: Post;
+    postCategories: PostCategory;
+    news: News;
     pages: Page;
+    faqs: Faq;
+    redirects: Redirect;
+    reels: Reel;
+    courses: Course;
+    courseWaitlist: CourseWaitlist;
+    courseEnrollments: CourseEnrollment;
+    plans: Plan;
+    subscriptions: Subscription;
+    payments: Payment;
+    promoCodes: PromoCode;
+    giftSubscriptions: GiftSubscription;
+    webhookEvents: WebhookEvent;
+    productCategories: ProductCategory;
+    products: Product;
+    carts: Cart;
+    orders: Order;
+    stockReservations: StockReservation;
+    adRequests: AdRequest;
+    pageViews: PageView;
+    shortLinks: ShortLink;
+    forumCategories: ForumCategory;
+    threads: Thread;
+    posts_forum: PostsForum;
+    postRevisions: PostRevision;
+    reactions: Reaction;
+    threadSubscriptions: ThreadSubscription;
+    mentions: Mention;
+    favorites: Favorite;
+    fanUploads: FanUpload;
+    contests: Contest;
+    contestVotes: ContestVote;
+    fanOfMonth: FanOfMonth;
+    badges: Badge;
+    userBadges: UserBadge;
+    xpEvents: XpEvent;
+    reports: Report;
+    moderationActions: ModerationAction;
+    appeals: Appeal;
+    wordFilters: WordFilter;
+    notificationPrefs: NotificationPref;
+    notifications: Notification;
+    notificationDeliveries: NotificationDelivery;
+    telegramLinks: TelegramLink;
+    announcements: Announcement;
     'payload-kv': PayloadKv;
+    'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -78,9 +136,67 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    socialAccounts: SocialAccountsSelect<false> | SocialAccountsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    privateMedia: PrivateMediaSelect<false> | PrivateMediaSelect<true>;
+    albums: AlbumsSelect<false> | AlbumsSelect<true>;
+    tracks: TracksSelect<false> | TracksSelect<true>;
+    videos: VideosSelect<false> | VideosSelect<true>;
+    galleryAlbums: GalleryAlbumsSelect<false> | GalleryAlbumsSelect<true>;
+    galleryItems: GalleryItemsSelect<false> | GalleryItemsSelect<true>;
+    events: EventsSelect<false> | EventsSelect<true>;
+    eventAttendance: EventAttendanceSelect<false> | EventAttendanceSelect<true>;
+    ticketCodes: TicketCodesSelect<false> | TicketCodesSelect<true>;
+    posts: PostsSelect<false> | PostsSelect<true>;
+    postCategories: PostCategoriesSelect<false> | PostCategoriesSelect<true>;
+    news: NewsSelect<false> | NewsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    faqs: FaqsSelect<false> | FaqsSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    reels: ReelsSelect<false> | ReelsSelect<true>;
+    courses: CoursesSelect<false> | CoursesSelect<true>;
+    courseWaitlist: CourseWaitlistSelect<false> | CourseWaitlistSelect<true>;
+    courseEnrollments: CourseEnrollmentsSelect<false> | CourseEnrollmentsSelect<true>;
+    plans: PlansSelect<false> | PlansSelect<true>;
+    subscriptions: SubscriptionsSelect<false> | SubscriptionsSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    promoCodes: PromoCodesSelect<false> | PromoCodesSelect<true>;
+    giftSubscriptions: GiftSubscriptionsSelect<false> | GiftSubscriptionsSelect<true>;
+    webhookEvents: WebhookEventsSelect<false> | WebhookEventsSelect<true>;
+    productCategories: ProductCategoriesSelect<false> | ProductCategoriesSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
+    carts: CartsSelect<false> | CartsSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    stockReservations: StockReservationsSelect<false> | StockReservationsSelect<true>;
+    adRequests: AdRequestsSelect<false> | AdRequestsSelect<true>;
+    pageViews: PageViewsSelect<false> | PageViewsSelect<true>;
+    shortLinks: ShortLinksSelect<false> | ShortLinksSelect<true>;
+    forumCategories: ForumCategoriesSelect<false> | ForumCategoriesSelect<true>;
+    threads: ThreadsSelect<false> | ThreadsSelect<true>;
+    posts_forum: PostsForumSelect<false> | PostsForumSelect<true>;
+    postRevisions: PostRevisionsSelect<false> | PostRevisionsSelect<true>;
+    reactions: ReactionsSelect<false> | ReactionsSelect<true>;
+    threadSubscriptions: ThreadSubscriptionsSelect<false> | ThreadSubscriptionsSelect<true>;
+    mentions: MentionsSelect<false> | MentionsSelect<true>;
+    favorites: FavoritesSelect<false> | FavoritesSelect<true>;
+    fanUploads: FanUploadsSelect<false> | FanUploadsSelect<true>;
+    contests: ContestsSelect<false> | ContestsSelect<true>;
+    contestVotes: ContestVotesSelect<false> | ContestVotesSelect<true>;
+    fanOfMonth: FanOfMonthSelect<false> | FanOfMonthSelect<true>;
+    badges: BadgesSelect<false> | BadgesSelect<true>;
+    userBadges: UserBadgesSelect<false> | UserBadgesSelect<true>;
+    xpEvents: XpEventsSelect<false> | XpEventsSelect<true>;
+    reports: ReportsSelect<false> | ReportsSelect<true>;
+    moderationActions: ModerationActionsSelect<false> | ModerationActionsSelect<true>;
+    appeals: AppealsSelect<false> | AppealsSelect<true>;
+    wordFilters: WordFiltersSelect<false> | WordFiltersSelect<true>;
+    notificationPrefs: NotificationPrefsSelect<false> | NotificationPrefsSelect<true>;
+    notifications: NotificationsSelect<false> | NotificationsSelect<true>;
+    notificationDeliveries: NotificationDeliveriesSelect<false> | NotificationDeliveriesSelect<true>;
+    telegramLinks: TelegramLinksSelect<false> | TelegramLinksSelect<true>;
+    announcements: AnnouncementsSelect<false> | AnnouncementsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -101,7 +217,13 @@ export interface Config {
   };
   user: User;
   jobs: {
-    tasks: unknown;
+    tasks: {
+      schedulePublish: TaskSchedulePublish;
+      inline: {
+        input: unknown;
+        output: unknown;
+      };
+    };
     workflows: unknown;
   };
 }
@@ -129,9 +251,39 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  nickname: string;
+  name?: string | null;
+  telegramId?: string | null;
+  telegramUsername?: string | null;
+  avatar?: (number | null) | Media;
+  bio?: string | null;
+  birthYear?: number | null;
+  timezone: string;
+  xp?: number | null;
+  level?: number | null;
+  consentPdAt?: string | null;
+  consentRulesAt?: string | null;
+  adultConfirmedAt?: string | null;
+  consentPdVersion?: string | null;
+  consentRulesVersion?: string | null;
+  lastSeenAt?: string | null;
+  bannedAt?: string | null;
+  bannedReason?: string | null;
+  shadowBannedAt?: string | null;
+  mutedUntil?: string | null;
+  privacy?: {
+    publicProfile?: boolean | null;
+    showBadges?: boolean | null;
+    showUploads?: boolean | null;
+    showCity?: boolean | null;
+  };
+  city?: string | null;
+  countryCode?: string | null;
+  memberNumber?: number | null;
+  deletedAt?: string | null;
   locale: 'ru' | 'uk';
-  currency?: ('RUB' | 'UAH') | null;
-  roles: ('admin' | 'artist' | 'moderator')[];
+  currency?: ('RUB' | 'UAH' | 'EUR') | null;
+  roles: ('fan' | 'vip' | 'moderator' | 'artist' | 'admin')[];
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -158,6 +310,7 @@ export interface User {
  */
 export interface Media {
   id: number;
+  blurhash?: string | null;
   language?: ('ru' | 'uk' | 'other') | null;
   availableLocales?: ('ru' | 'uk')[] | null;
   alt: string;
@@ -174,6 +327,22 @@ export interface Media {
   focalX?: number | null;
   focalY?: number | null;
   sizes?: {
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
     thumbnail?: {
       url?: string | null;
       width?: number | null;
@@ -186,10 +355,522 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "socialAccounts".
+ */
+export interface SocialAccount {
+  id: number;
+  user: number | User;
+  provider: 'telegram' | 'google' | 'vk';
+  providerId: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "privateMedia".
+ */
+export interface PrivateMedia {
+  id: number;
+  alt: string;
+  blurhash?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "albums".
+ */
+export interface Album {
+  id: number;
+  title: string;
+  slug: string;
+  description?: string | null;
+  type: 'album' | 'single' | 'ep' | 'live';
+  releaseDate?: string | null;
+  cover?: (number | null) | Media;
+  links?:
+    | {
+        platform: 'spotify' | 'appleMusic' | 'youtubeMusic' | 'vk' | 'yandexMusic' | 'other';
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  isPublished?: boolean | null;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tracks".
+ */
+export interface Track {
+  id: number;
+  album: number | Album;
+  title: string;
+  slug: string;
+  lyrics?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  duration?: number | null;
+  audio?: (number | null) | PrivateMedia;
+  minLevel?: number | null;
+  isExplicit?: boolean | null;
+  playCount?: number | null;
+  position?: number | null;
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos".
+ */
+export interface Video {
+  id: number;
+  title: string;
+  slug: string;
+  description?: string | null;
+  provider: 'youtube' | 'vk' | 'file';
+  externalId?: string | null;
+  file?: (number | null) | PrivateMedia;
+  poster?: (number | null) | Media;
+  minLevel?: number | null;
+  chapters?:
+    | {
+        startsAt: number;
+        title: string;
+        id?: string | null;
+      }[]
+    | null;
+  thread?: (number | null) | Thread;
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "threads".
+ */
+export interface Thread {
+  id: number;
+  category: number | ForumCategory;
+  author: number | User;
+  title: string;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  language: 'ru' | 'uk' | 'other';
+  isPinned?: boolean | null;
+  isLocked?: boolean | null;
+  isOfficial?: boolean | null;
+  linkedCollection?:
+    ('threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products') | null;
+  linkedId?: number | null;
+  repliesCount?: number | null;
+  reactionsCount?: number | null;
+  viewsCount?: number | null;
+  hotScore?: number | null;
+  lastPostAt?: string | null;
+  deletedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forumCategories".
+ */
+export interface ForumCategory {
+  id: number;
+  slug: string;
+  title: string;
+  description?: string | null;
+  isVipOnly?: boolean | null;
+  isAdult?: boolean | null;
+  sort?: number | null;
+  threadsCount?: number | null;
+  postsCount?: number | null;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "galleryAlbums".
+ */
+export interface GalleryAlbum {
+  id: number;
+  title: string;
+  slug: string;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "galleryItems".
+ */
+export interface GalleryItem {
+  id: number;
+  album: number | GalleryAlbum;
+  photo:
+    | {
+        relationTo: 'media';
+        value: number | Media;
+      }
+    | {
+        relationTo: 'privateMedia';
+        value: number | PrivateMedia;
+      };
+  caption?: string | null;
+  minLevel?: number | null;
+  blurhash?: string | null;
+  takenAt?: string | null;
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events".
+ */
+export interface Event {
+  id: number;
+  title: string;
+  slug: string;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  city: string;
+  venue: string;
+  countryCode?: string | null;
+  startsAt: string;
+  timezone: string;
+  ticketUrl?: string | null;
+  status: 'scheduled' | 'postponed' | 'canceled' | 'completed';
+  lat?: number | null;
+  lng?: number | null;
+  goingCount?: number | null;
+  thread?: (number | null) | Thread;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "eventAttendance".
+ */
+export interface EventAttendance {
+  id: number;
+  event: number | Event;
+  user: number | User;
+  type: 'going' | 'attended';
+  verifiedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticketCodes".
+ */
+export interface TicketCode {
+  id: number;
+  event: number | Event;
+  codeHash: string;
+  claimedBy?: (number | null) | User;
+  claimedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: number;
+  title: string;
+  slug: string;
+  subtitle?: string | null;
+  excerpt?: string | null;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  cover?: (number | null) | Media;
+  category?: (number | null) | PostCategory;
+  tags?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  author: number | User;
+  minLevel?: number | null;
+  readingTime?: number | null;
+  pinned?: boolean | null;
+  legacyUrl?: string | null;
+  legacyId?: string | null;
+  thread?: (number | null) | Thread;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+    image?: (number | null) | Media;
+  };
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "postCategories".
+ */
+export interface PostCategory {
+  id: number;
+  title: string;
+  slug: string;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news".
+ */
+export interface News {
+  id: number;
+  title: string;
+  slug: string;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  pinned?: boolean | null;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
 export interface Page {
   id: number;
+  key?: string | null;
+  layout?:
+    | (
+        | {
+            title: string;
+            text?: string | null;
+            image?: (number | null) | Media;
+            buttonLabel?: string | null;
+            buttonPath?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'hero';
+          }
+        | {
+            reels?: (number | Reel)[] | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'reelsField';
+          }
+        | {
+            title?: string | null;
+            text: string;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'manifesto';
+          }
+        | {
+            title?: string | null;
+            items?:
+              | {
+                  text: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'audienceChecklist';
+          }
+        | {
+            items?:
+              | {
+                  value: string;
+                  label: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'statsRow';
+          }
+        | {
+            images?: (number | Media)[] | null;
+            caption?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'filmStrip';
+          }
+        | {
+            course: number | Course;
+            title?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'episodeCarousel';
+          }
+        | {
+            title?: string | null;
+            items?:
+              | {
+                  text: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'columnList';
+          }
+        | {
+            course?: (number | null) | Course;
+            plans?: (number | Plan)[] | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'plans';
+          }
+        | {
+            title?: string | null;
+            items?: (number | Faq)[] | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'chatFAQ';
+          }
+        | {
+            title?: string | null;
+            buttonLabel?: string | null;
+            buttonPath?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'viewfinderCTA';
+          }
+        | {
+            body: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'richText';
+          }
+        | {
+            video: number | Video;
+            caption?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'videoEmbed';
+          }
+        | {
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'divider';
+          }
+      )[]
+    | null;
   title: string;
   slug: string;
   body: {
@@ -211,8 +892,1153 @@ export interface Page {
   seoDescription?: string | null;
   status: 'draft' | 'published';
   availableLocales?: ('ru' | 'uk')[] | null;
+  publishedAt?: string | null;
+  minLevel?: number | null;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reels".
+ */
+export interface Reel {
+  id: number;
+  platform: 'instagram' | 'tiktok' | 'youtube' | 'vk';
+  kind: 'reel' | 'story' | 'clip';
+  title: string;
+  poster?: (number | null) | Media;
+  video?: (number | null) | PrivateMedia;
+  url?: string | null;
+  views?: number | null;
+  likes?: number | null;
+  linkedItem?:
+    | ({
+        relationTo: 'posts';
+        value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'tracks';
+        value: number | Track;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'courses';
+        value: number | Course;
+      } | null)
+    | ({
+        relationTo: 'fanUploads';
+        value: number | FanUpload;
+      } | null);
+  sort?: number | null;
+  isFeatured?: boolean | null;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses".
+ */
+export interface Course {
+  id: number;
+  title: string;
+  slug: string;
+  promise?: string | null;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  cover?: (number | null) | Media;
+  level?: number | null;
+  durationLabel?: string | null;
+  status: 'available' | 'soldOut' | 'comingSoon';
+  episodes?:
+    | {
+        number: number;
+        title: string;
+        releaseDate?: string | null;
+        cover?: (number | null) | Media;
+        summary?: string | null;
+        body?: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        } | null;
+        isFreePreview?: boolean | null;
+        lessons?:
+          | {
+              title: string;
+              duration?: number | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  stats?:
+    | {
+        value: string;
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  audienceChecklist?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  outcomes?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  instructor?: {
+    user?: (number | null) | User;
+    name?: string | null;
+    bio?: string | null;
+  };
+  testimonials?:
+    | {
+        name: string;
+        text: string;
+        photo?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  faqItems?: (number | Faq)[] | null;
+  tariffs?:
+    | {
+        name: string;
+        photo?: (number | null) | Media;
+        style: 'paper' | 'peach' | 'olive';
+        features?:
+          | {
+              text: string;
+              tooltip?: string | null;
+              included?: boolean | null;
+              id?: string | null;
+            }[]
+          | null;
+        prices?:
+          | {
+              currency: 'RUB' | 'UAH' | 'EUR';
+              amount: number;
+              vipAmount?: number | null;
+              id?: string | null;
+            }[]
+          | null;
+        installment?: {
+          months?: number | null;
+          prices?:
+            | {
+                currency: 'RUB' | 'UAH' | 'EUR';
+                amount: number;
+                id?: string | null;
+              }[]
+            | null;
+        };
+        seatsTotal?: number | null;
+        seatsLeft?: number | null;
+        status: 'available' | 'soldOut';
+        accessAfterSeasonMonths?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  schedule?: {
+    startDate?: string | null;
+    endDate?: string | null;
+    label?: string | null;
+  };
+  reels?: (number | Reel)[] | null;
+  annotations?:
+    | {
+        text: string;
+        x?: number | null;
+        y?: number | null;
+        anchor?: ('topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight' | 'center') | null;
+        id?: string | null;
+      }[]
+    | null;
+  externalCheckoutUrl?: string | null;
+  nativeCheckoutEnabled?: boolean | null;
+  minLevelDiscount?: number | null;
+  order?: number | null;
+  layout?:
+    | (
+        | {
+            title: string;
+            text?: string | null;
+            image?: (number | null) | Media;
+            buttonLabel?: string | null;
+            buttonPath?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'hero';
+          }
+        | {
+            reels?: (number | Reel)[] | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'reelsField';
+          }
+        | {
+            title?: string | null;
+            text: string;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'manifesto';
+          }
+        | {
+            title?: string | null;
+            items?:
+              | {
+                  text: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'audienceChecklist';
+          }
+        | {
+            items?:
+              | {
+                  value: string;
+                  label: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'statsRow';
+          }
+        | {
+            images?: (number | Media)[] | null;
+            caption?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'filmStrip';
+          }
+        | {
+            course: number | Course;
+            title?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'episodeCarousel';
+          }
+        | {
+            title?: string | null;
+            items?:
+              | {
+                  text: string;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'columnList';
+          }
+        | {
+            course?: (number | null) | Course;
+            plans?: (number | Plan)[] | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'plans';
+          }
+        | {
+            title?: string | null;
+            items?: (number | Faq)[] | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'chatFAQ';
+          }
+        | {
+            title?: string | null;
+            buttonLabel?: string | null;
+            buttonPath?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'viewfinderCTA';
+          }
+        | {
+            body: {
+              root: {
+                type: string;
+                children: {
+                  type: any;
+                  version: number;
+                  [k: string]: unknown;
+                }[];
+                direction: ('ltr' | 'rtl') | null;
+                format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                indent: number;
+                version: number;
+              };
+              [k: string]: unknown;
+            };
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'richText';
+          }
+        | {
+            video: number | Video;
+            caption?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'videoEmbed';
+          }
+        | {
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'divider';
+          }
+      )[]
+    | null;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faqs".
+ */
+export interface Faq {
+  id: number;
+  question: string;
+  answer: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  group: string;
+  sort?: number | null;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "plans".
+ */
+export interface Plan {
+  id: number;
+  code: string;
+  name: string;
+  tagline?: string | null;
+  perks?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  level: number;
+  sort?: number | null;
+  isActive?: boolean | null;
+  prices: {
+    currency: 'RUB' | 'UAH' | 'EUR';
+    interval: 'month' | 'year';
+    amount: number;
+    id?: string | null;
+  }[];
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fanUploads".
+ */
+export interface FanUpload {
+  id: number;
+  author: number | User;
+  kind: 'image' | 'video' | 'text';
+  source: 'upload' | 'fanCam';
+  media?: (number | null) | Media;
+  poster?: (number | null) | Media;
+  durationSec?: number | null;
+  caption?: string | null;
+  tags?: string[] | null;
+  language: 'ru' | 'uk' | 'other';
+  city?: string | null;
+  countryCode?: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  rejectedReason?: string | null;
+  likesCount?: number | null;
+  viewsCount?: number | null;
+  contest?: (number | null) | Contest;
+  linkedEvent?: (number | null) | Event;
+  linkedTrack?: (number | null) | Track;
+  perceptualHash?: string | null;
+  approvedAt?: string | null;
+  isFanVideoOfTheWeek?: boolean | null;
+  artistReply?: (number | null) | Video;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contests".
+ */
+export interface Contest {
+  id: number;
+  slug: string;
+  title: string;
+  rules: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  prize?: string | null;
+  startsAt: string;
+  endsAt: string;
+  votingEndsAt?: string | null;
+  status: 'upcoming' | 'active' | 'voting' | 'finished' | 'canceled';
+  winnerUpload?: (number | null) | FanUpload;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  fromPath: string;
+  toPath: string;
+  locale: 'ru' | 'uk';
+  status: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courseWaitlist".
+ */
+export interface CourseWaitlist {
+  id: number;
+  course: number | Course;
+  email: string;
+  userId?: (number | null) | User;
+  locale: 'ru' | 'uk';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courseEnrollments".
+ */
+export interface CourseEnrollment {
+  id: number;
+  user: number | User;
+  course: number | Course;
+  source: 'external' | 'native' | 'manual';
+  grantedAt: string;
+  expiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscriptions".
+ */
+export interface Subscription {
+  id: number;
+  user: number | User;
+  plan: number | Plan;
+  status: 'pending' | 'active' | 'pastDue' | 'canceled' | 'expired';
+  provider: 'fake' | 'yookassa' | 'stripe';
+  providerSubscriptionId?: string | null;
+  currentPeriodStart?: string | null;
+  currentPeriodEnd?: string | null;
+  cancelAtPeriodEnd?: boolean | null;
+  canceledAt?: string | null;
+  graceEndsAt?: string | null;
+  currency: 'RUB' | 'UAH' | 'EUR';
+  amount: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  user: number | User;
+  subscription?: (number | null) | Subscription;
+  order?: (number | null) | Order;
+  course?: (number | null) | Course;
+  provider: 'fake' | 'yookassa' | 'stripe';
+  providerPaymentId?: string | null;
+  idempotencyKey: string;
+  status: 'pending' | 'succeeded' | 'failed' | 'canceled' | 'refunded';
+  amount: number;
+  currency: 'RUB' | 'UAH' | 'EUR';
+  payload?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  paidAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  user: number | User;
+  number: string;
+  status: 'pending' | 'paid' | 'packing' | 'shipped' | 'completed' | 'canceled' | 'refunded';
+  currency: 'RUB' | 'UAH' | 'EUR';
+  subtotal: number;
+  discount: number;
+  shippingCost: number;
+  total: number;
+  shippingMethod: 'pickup' | 'post' | 'courier';
+  address?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  comment?: string | null;
+  items: {
+    sku: string;
+    titleSnapshot: string;
+    price: number;
+    qty: number;
+    id?: string | null;
+  }[];
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promoCodes".
+ */
+export interface PromoCode {
+  id: number;
+  code: string;
+  type: 'percent' | 'amount';
+  value: number;
+  currency?: ('RUB' | 'UAH' | 'EUR') | null;
+  maxUses?: number | null;
+  usedCount?: number | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  plan?: (number | null) | Plan;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "giftSubscriptions".
+ */
+export interface GiftSubscription {
+  id: number;
+  code: string;
+  plan: number | Plan;
+  months: number;
+  buyer: number | User;
+  redeemedBy?: (number | null) | User;
+  redeemedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "webhookEvents".
+ */
+export interface WebhookEvent {
+  id: number;
+  provider: 'fake' | 'yookassa' | 'stripe';
+  eventId: string;
+  payload:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  status: 'pending' | 'processing' | 'processed' | 'failed';
+  attempts?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productCategories".
+ */
+export interface ProductCategory {
+  id: number;
+  title: string;
+  slug: string;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: number;
+  category: number | ProductCategory;
+  title: string;
+  slug: string;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  images?: (number | Media)[] | null;
+  isActive?: boolean | null;
+  isDrop?: boolean | null;
+  dropAt?: string | null;
+  isPreorder?: boolean | null;
+  vipEarlyAccessMinutes?: number | null;
+  prices: {
+    currency: 'RUB' | 'UAH' | 'EUR';
+    amount: number;
+    vipAmount?: number | null;
+    id?: string | null;
+  }[];
+  variants: {
+    sku: string;
+    options?:
+      | {
+          name: string;
+          value: string;
+          id?: string | null;
+        }[]
+      | null;
+    stock: number;
+    reserved: number;
+    id?: string | null;
+  }[];
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "carts".
+ */
+export interface Cart {
+  id: number;
+  user?: (number | null) | User;
+  token: string;
+  currency: 'RUB' | 'UAH' | 'EUR';
+  items?:
+    | {
+        product: number | Product;
+        sku: string;
+        qty: number;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stockReservations".
+ */
+export interface StockReservation {
+  id: number;
+  sku: string;
+  cart: number | Cart;
+  qty: number;
+  expiresAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "adRequests".
+ */
+export interface AdRequest {
+  id: number;
+  company: string;
+  contactName: string;
+  email: string;
+  message: string;
+  status: 'new' | 'reviewing' | 'accepted' | 'declined' | 'closed';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pageViews".
+ */
+export interface PageView {
+  id: number;
+  date: string;
+  path: string;
+  locale: 'ru' | 'uk';
+  referrerHost?: string | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
+  count?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shortLinks".
+ */
+export interface ShortLink {
+  id: number;
+  slug: string;
+  targetPath: string;
+  clicks?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_forum".
+ */
+export interface PostsForum {
+  id: number;
+  thread: number | Thread;
+  author: number | User;
+  parent?: (number | null) | PostsForum;
+  depth: number;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  status: 'visible' | 'pending' | 'hidden';
+  reactionsCount?: number | null;
+  editedAt?: string | null;
+  deletedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "postRevisions".
+ */
+export interface PostRevision {
+  id: number;
+  post: number | PostsForum;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reactions".
+ */
+export interface Reaction {
+  id: number;
+  user: number | User;
+  targetCollection: 'threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products';
+  targetId: number;
+  type: 'fire' | 'heart' | 'tears' | 'laugh' | 'clap';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "threadSubscriptions".
+ */
+export interface ThreadSubscription {
+  id: number;
+  thread: number | Thread;
+  user: number | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mentions".
+ */
+export interface Mention {
+  id: number;
+  post: number | PostsForum;
+  mentionedUser: number | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "favorites".
+ */
+export interface Favorite {
+  id: number;
+  user: number | User;
+  targetCollection: 'threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products';
+  targetId: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contestVotes".
+ */
+export interface ContestVote {
+  id: number;
+  contest: number | Contest;
+  upload: number | FanUpload;
+  user: number | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fanOfMonth".
+ */
+export interface FanOfMonth {
+  id: number;
+  month: string;
+  user: number | User;
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "badges".
+ */
+export interface Badge {
+  id: number;
+  code: string;
+  title: string;
+  description?: string | null;
+  icon?: (number | null) | Media;
+  rarity: 'common' | 'rare' | 'epic' | 'legendary';
+  criteria?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  isSecret?: boolean | null;
+  isActive?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "userBadges".
+ */
+export interface UserBadge {
+  id: number;
+  badge: number | Badge;
+  user: number | User;
+  awardedAt: string;
+  awardedBy?: (number | null) | User;
+  pinnedPosition?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "xpEvents".
+ */
+export interface XpEvent {
+  id: number;
+  user: number | User;
+  type: 'registration' | 'reaction' | 'forumPost' | 'fanUpload' | 'attendance' | 'manual';
+  amount: number;
+  subjectCollection?:
+    ('threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products') | null;
+  subjectId?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reports".
+ */
+export interface Report {
+  id: number;
+  reporter: number | User;
+  targetCollection: 'threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products';
+  targetId: number;
+  reason: 'spam' | 'harassment' | 'hate' | 'sexual' | 'copyright' | 'other';
+  details?: string | null;
+  status: 'pending' | 'reviewing' | 'resolved' | 'dismissed';
+  handledBy?: (number | null) | User;
+  handledAt?: string | null;
+  priority?: ('low' | 'normal' | 'high' | 'urgent') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "moderationActions".
+ */
+export interface ModerationAction {
+  id: number;
+  moderator: number | User;
+  targetUser?: (number | null) | User;
+  targetCollection?:
+    ('threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products') | null;
+  targetId?: number | null;
+  action: 'warn' | 'mute' | 'ban' | 'shadowBan' | 'hide' | 'restore' | 'unban';
+  reason: string;
+  durationMinutes?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "appeals".
+ */
+export interface Appeal {
+  id: number;
+  user: number | User;
+  action: number | ModerationAction;
+  message: string;
+  status: 'pending' | 'approved' | 'rejected';
+  decidedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wordFilters".
+ */
+export interface WordFilter {
+  id: number;
+  locale: 'ru' | 'uk' | 'any';
+  pattern: string;
+  kind: 'word' | 'phrase' | 'regex';
+  severity: 'review' | 'block';
+  category: 'spam' | 'harassment' | 'hate' | 'sexual' | 'copyright' | 'other';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notificationPrefs".
+ */
+export interface NotificationPref {
+  id: number;
+  user: number | User;
+  channel: 'inApp' | 'email' | 'telegram';
+  type:
+    | 'reply'
+    | 'mention'
+    | 'reaction'
+    | 'release'
+    | 'event'
+    | 'course'
+    | 'subscription'
+    | 'order'
+    | 'badge'
+    | 'moderation'
+    | 'announcement';
+  enabled: boolean;
+  quietFrom?: string | null;
+  quietTo?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications".
+ */
+export interface Notification {
+  id: number;
+  user: number | User;
+  type:
+    | 'reply'
+    | 'mention'
+    | 'reaction'
+    | 'release'
+    | 'event'
+    | 'course'
+    | 'subscription'
+    | 'order'
+    | 'badge'
+    | 'moderation'
+    | 'announcement';
+  payload?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  readAt?: string | null;
+  groupKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notificationDeliveries".
+ */
+export interface NotificationDelivery {
+  id: number;
+  notification: number | Notification;
+  channel: 'inApp' | 'email' | 'telegram';
+  status: 'pending' | 'sent' | 'failed' | 'skipped';
+  error?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegramLinks".
+ */
+export interface TelegramLink {
+  id: number;
+  user: number | User;
+  chatId: string;
+  linkedAt?: string | null;
+  tokenHash?: string | null;
+  tokenExpiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcements".
+ */
+export interface Announcement {
+  id: number;
+  title: string;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  startsAt: string;
+  endsAt?: string | null;
+  audience: 'all' | 'fans' | 'vip' | 'staff';
+  channels: ('inApp' | 'email' | 'telegram')[];
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -233,6 +2059,98 @@ export interface PayloadKv {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs".
+ */
+export interface PayloadJob {
+  id: number;
+  /**
+   * Input data provided to the job
+   */
+  input?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  taskStatus?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  completedAt?: string | null;
+  totalTried?: number | null;
+  /**
+   * If hasError is true this job will not be retried
+   */
+  hasError?: boolean | null;
+  /**
+   * If hasError is true, this is the error that caused it
+   */
+  error?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Task execution log
+   */
+  log?:
+    | {
+        executedAt: string;
+        completedAt: string;
+        taskSlug: 'inline' | 'schedulePublish';
+        taskID: string;
+        input?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        output?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        state: 'failed' | 'succeeded';
+        error?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  taskSlug?: ('inline' | 'schedulePublish') | null;
+  queue?: string | null;
+  waitUntil?: string | null;
+  processing?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
@@ -243,12 +2161,240 @@ export interface PayloadLockedDocument {
         value: number | User;
       } | null)
     | ({
+        relationTo: 'socialAccounts';
+        value: number | SocialAccount;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'privateMedia';
+        value: number | PrivateMedia;
+      } | null)
+    | ({
+        relationTo: 'albums';
+        value: number | Album;
+      } | null)
+    | ({
+        relationTo: 'tracks';
+        value: number | Track;
+      } | null)
+    | ({
+        relationTo: 'videos';
+        value: number | Video;
+      } | null)
+    | ({
+        relationTo: 'galleryAlbums';
+        value: number | GalleryAlbum;
+      } | null)
+    | ({
+        relationTo: 'galleryItems';
+        value: number | GalleryItem;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'eventAttendance';
+        value: number | EventAttendance;
+      } | null)
+    | ({
+        relationTo: 'ticketCodes';
+        value: number | TicketCode;
+      } | null)
+    | ({
+        relationTo: 'posts';
+        value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'postCategories';
+        value: number | PostCategory;
+      } | null)
+    | ({
+        relationTo: 'news';
+        value: number | News;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'faqs';
+        value: number | Faq;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'reels';
+        value: number | Reel;
+      } | null)
+    | ({
+        relationTo: 'courses';
+        value: number | Course;
+      } | null)
+    | ({
+        relationTo: 'courseWaitlist';
+        value: number | CourseWaitlist;
+      } | null)
+    | ({
+        relationTo: 'courseEnrollments';
+        value: number | CourseEnrollment;
+      } | null)
+    | ({
+        relationTo: 'plans';
+        value: number | Plan;
+      } | null)
+    | ({
+        relationTo: 'subscriptions';
+        value: number | Subscription;
+      } | null)
+    | ({
+        relationTo: 'payments';
+        value: number | Payment;
+      } | null)
+    | ({
+        relationTo: 'promoCodes';
+        value: number | PromoCode;
+      } | null)
+    | ({
+        relationTo: 'giftSubscriptions';
+        value: number | GiftSubscription;
+      } | null)
+    | ({
+        relationTo: 'webhookEvents';
+        value: number | WebhookEvent;
+      } | null)
+    | ({
+        relationTo: 'productCategories';
+        value: number | ProductCategory;
+      } | null)
+    | ({
+        relationTo: 'products';
+        value: number | Product;
+      } | null)
+    | ({
+        relationTo: 'carts';
+        value: number | Cart;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'stockReservations';
+        value: number | StockReservation;
+      } | null)
+    | ({
+        relationTo: 'adRequests';
+        value: number | AdRequest;
+      } | null)
+    | ({
+        relationTo: 'pageViews';
+        value: number | PageView;
+      } | null)
+    | ({
+        relationTo: 'shortLinks';
+        value: number | ShortLink;
+      } | null)
+    | ({
+        relationTo: 'forumCategories';
+        value: number | ForumCategory;
+      } | null)
+    | ({
+        relationTo: 'threads';
+        value: number | Thread;
+      } | null)
+    | ({
+        relationTo: 'posts_forum';
+        value: number | PostsForum;
+      } | null)
+    | ({
+        relationTo: 'postRevisions';
+        value: number | PostRevision;
+      } | null)
+    | ({
+        relationTo: 'reactions';
+        value: number | Reaction;
+      } | null)
+    | ({
+        relationTo: 'threadSubscriptions';
+        value: number | ThreadSubscription;
+      } | null)
+    | ({
+        relationTo: 'mentions';
+        value: number | Mention;
+      } | null)
+    | ({
+        relationTo: 'favorites';
+        value: number | Favorite;
+      } | null)
+    | ({
+        relationTo: 'fanUploads';
+        value: number | FanUpload;
+      } | null)
+    | ({
+        relationTo: 'contests';
+        value: number | Contest;
+      } | null)
+    | ({
+        relationTo: 'contestVotes';
+        value: number | ContestVote;
+      } | null)
+    | ({
+        relationTo: 'fanOfMonth';
+        value: number | FanOfMonth;
+      } | null)
+    | ({
+        relationTo: 'badges';
+        value: number | Badge;
+      } | null)
+    | ({
+        relationTo: 'userBadges';
+        value: number | UserBadge;
+      } | null)
+    | ({
+        relationTo: 'xpEvents';
+        value: number | XpEvent;
+      } | null)
+    | ({
+        relationTo: 'reports';
+        value: number | Report;
+      } | null)
+    | ({
+        relationTo: 'moderationActions';
+        value: number | ModerationAction;
+      } | null)
+    | ({
+        relationTo: 'appeals';
+        value: number | Appeal;
+      } | null)
+    | ({
+        relationTo: 'wordFilters';
+        value: number | WordFilter;
+      } | null)
+    | ({
+        relationTo: 'notificationPrefs';
+        value: number | NotificationPref;
+      } | null)
+    | ({
+        relationTo: 'notifications';
+        value: number | Notification;
+      } | null)
+    | ({
+        relationTo: 'notificationDeliveries';
+        value: number | NotificationDelivery;
+      } | null)
+    | ({
+        relationTo: 'telegramLinks';
+        value: number | TelegramLink;
+      } | null)
+    | ({
+        relationTo: 'announcements';
+        value: number | Announcement;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -297,6 +2443,38 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  nickname?: T;
+  name?: T;
+  telegramId?: T;
+  telegramUsername?: T;
+  avatar?: T;
+  bio?: T;
+  birthYear?: T;
+  timezone?: T;
+  xp?: T;
+  level?: T;
+  consentPdAt?: T;
+  consentRulesAt?: T;
+  adultConfirmedAt?: T;
+  consentPdVersion?: T;
+  consentRulesVersion?: T;
+  lastSeenAt?: T;
+  bannedAt?: T;
+  bannedReason?: T;
+  shadowBannedAt?: T;
+  mutedUntil?: T;
+  privacy?:
+    | T
+    | {
+        publicProfile?: T;
+        showBadges?: T;
+        showUploads?: T;
+        showCity?: T;
+      };
+  city?: T;
+  countryCode?: T;
+  memberNumber?: T;
+  deletedAt?: T;
   locale?: T;
   currency?: T;
   roles?: T;
@@ -320,9 +2498,21 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "socialAccounts_select".
+ */
+export interface SocialAccountsSelect<T extends boolean = true> {
+  user?: T;
+  provider?: T;
+  providerId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  blurhash?: T;
   language?: T;
   availableLocales?: T;
   alt?: T;
@@ -341,6 +2531,26 @@ export interface MediaSelect<T extends boolean = true> {
   sizes?:
     | T
     | {
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        hero?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
         thumbnail?:
           | T
           | {
@@ -355,9 +2565,375 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "privateMedia_select".
+ */
+export interface PrivateMediaSelect<T extends boolean = true> {
+  alt?: T;
+  blurhash?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "albums_select".
+ */
+export interface AlbumsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  type?: T;
+  releaseDate?: T;
+  cover?: T;
+  links?:
+    | T
+    | {
+        platform?: T;
+        url?: T;
+        id?: T;
+      };
+  isPublished?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tracks_select".
+ */
+export interface TracksSelect<T extends boolean = true> {
+  album?: T;
+  title?: T;
+  slug?: T;
+  lyrics?: T;
+  duration?: T;
+  audio?: T;
+  minLevel?: T;
+  isExplicit?: T;
+  playCount?: T;
+  position?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos_select".
+ */
+export interface VideosSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  provider?: T;
+  externalId?: T;
+  file?: T;
+  poster?: T;
+  minLevel?: T;
+  chapters?:
+    | T
+    | {
+        startsAt?: T;
+        title?: T;
+        id?: T;
+      };
+  thread?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "galleryAlbums_select".
+ */
+export interface GalleryAlbumsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "galleryItems_select".
+ */
+export interface GalleryItemsSelect<T extends boolean = true> {
+  album?: T;
+  photo?: T;
+  caption?: T;
+  minLevel?: T;
+  blurhash?: T;
+  takenAt?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events_select".
+ */
+export interface EventsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  city?: T;
+  venue?: T;
+  countryCode?: T;
+  startsAt?: T;
+  timezone?: T;
+  ticketUrl?: T;
+  status?: T;
+  lat?: T;
+  lng?: T;
+  goingCount?: T;
+  thread?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "eventAttendance_select".
+ */
+export interface EventAttendanceSelect<T extends boolean = true> {
+  event?: T;
+  user?: T;
+  type?: T;
+  verifiedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ticketCodes_select".
+ */
+export interface TicketCodesSelect<T extends boolean = true> {
+  event?: T;
+  codeHash?: T;
+  claimedBy?: T;
+  claimedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_select".
+ */
+export interface PostsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  subtitle?: T;
+  excerpt?: T;
+  body?: T;
+  cover?: T;
+  category?: T;
+  tags?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  author?: T;
+  minLevel?: T;
+  readingTime?: T;
+  pinned?: T;
+  legacyUrl?: T;
+  legacyId?: T;
+  thread?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "postCategories_select".
+ */
+export interface PostCategoriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news_select".
+ */
+export interface NewsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  body?: T;
+  pinned?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
+  key?: T;
+  layout?:
+    | T
+    | {
+        hero?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              image?: T;
+              buttonLabel?: T;
+              buttonPath?: T;
+              id?: T;
+              blockName?: T;
+            };
+        reelsField?:
+          | T
+          | {
+              reels?: T;
+              id?: T;
+              blockName?: T;
+            };
+        manifesto?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        audienceChecklist?:
+          | T
+          | {
+              title?: T;
+              items?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        statsRow?:
+          | T
+          | {
+              items?:
+                | T
+                | {
+                    value?: T;
+                    label?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        filmStrip?:
+          | T
+          | {
+              images?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        episodeCarousel?:
+          | T
+          | {
+              course?: T;
+              title?: T;
+              id?: T;
+              blockName?: T;
+            };
+        columnList?:
+          | T
+          | {
+              title?: T;
+              items?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        plans?:
+          | T
+          | {
+              course?: T;
+              plans?: T;
+              id?: T;
+              blockName?: T;
+            };
+        chatFAQ?:
+          | T
+          | {
+              title?: T;
+              items?: T;
+              id?: T;
+              blockName?: T;
+            };
+        viewfinderCTA?:
+          | T
+          | {
+              title?: T;
+              buttonLabel?: T;
+              buttonPath?: T;
+              id?: T;
+              blockName?: T;
+            };
+        richText?:
+          | T
+          | {
+              body?: T;
+              id?: T;
+              blockName?: T;
+            };
+        videoEmbed?:
+          | T
+          | {
+              video?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        divider?:
+          | T
+          | {
+              id?: T;
+              blockName?: T;
+            };
+      };
   title?: T;
   slug?: T;
   body?: T;
@@ -365,8 +2941,972 @@ export interface PagesSelect<T extends boolean = true> {
   seoDescription?: T;
   status?: T;
   availableLocales?: T;
+  publishedAt?: T;
+  minLevel?: T;
   updatedAt?: T;
   createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faqs_select".
+ */
+export interface FaqsSelect<T extends boolean = true> {
+  question?: T;
+  answer?: T;
+  group?: T;
+  sort?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects_select".
+ */
+export interface RedirectsSelect<T extends boolean = true> {
+  fromPath?: T;
+  toPath?: T;
+  locale?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reels_select".
+ */
+export interface ReelsSelect<T extends boolean = true> {
+  platform?: T;
+  kind?: T;
+  title?: T;
+  poster?: T;
+  video?: T;
+  url?: T;
+  views?: T;
+  likes?: T;
+  linkedItem?: T;
+  sort?: T;
+  isFeatured?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses_select".
+ */
+export interface CoursesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  promise?: T;
+  description?: T;
+  cover?: T;
+  level?: T;
+  durationLabel?: T;
+  status?: T;
+  episodes?:
+    | T
+    | {
+        number?: T;
+        title?: T;
+        releaseDate?: T;
+        cover?: T;
+        summary?: T;
+        body?: T;
+        isFreePreview?: T;
+        lessons?:
+          | T
+          | {
+              title?: T;
+              duration?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  stats?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        id?: T;
+      };
+  audienceChecklist?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  outcomes?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  instructor?:
+    | T
+    | {
+        user?: T;
+        name?: T;
+        bio?: T;
+      };
+  testimonials?:
+    | T
+    | {
+        name?: T;
+        text?: T;
+        photo?: T;
+        id?: T;
+      };
+  faqItems?: T;
+  tariffs?:
+    | T
+    | {
+        name?: T;
+        photo?: T;
+        style?: T;
+        features?:
+          | T
+          | {
+              text?: T;
+              tooltip?: T;
+              included?: T;
+              id?: T;
+            };
+        prices?:
+          | T
+          | {
+              currency?: T;
+              amount?: T;
+              vipAmount?: T;
+              id?: T;
+            };
+        installment?:
+          | T
+          | {
+              months?: T;
+              prices?:
+                | T
+                | {
+                    currency?: T;
+                    amount?: T;
+                    id?: T;
+                  };
+            };
+        seatsTotal?: T;
+        seatsLeft?: T;
+        status?: T;
+        accessAfterSeasonMonths?: T;
+        id?: T;
+      };
+  schedule?:
+    | T
+    | {
+        startDate?: T;
+        endDate?: T;
+        label?: T;
+      };
+  reels?: T;
+  annotations?:
+    | T
+    | {
+        text?: T;
+        x?: T;
+        y?: T;
+        anchor?: T;
+        id?: T;
+      };
+  externalCheckoutUrl?: T;
+  nativeCheckoutEnabled?: T;
+  minLevelDiscount?: T;
+  order?: T;
+  layout?:
+    | T
+    | {
+        hero?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              image?: T;
+              buttonLabel?: T;
+              buttonPath?: T;
+              id?: T;
+              blockName?: T;
+            };
+        reelsField?:
+          | T
+          | {
+              reels?: T;
+              id?: T;
+              blockName?: T;
+            };
+        manifesto?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        audienceChecklist?:
+          | T
+          | {
+              title?: T;
+              items?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        statsRow?:
+          | T
+          | {
+              items?:
+                | T
+                | {
+                    value?: T;
+                    label?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        filmStrip?:
+          | T
+          | {
+              images?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        episodeCarousel?:
+          | T
+          | {
+              course?: T;
+              title?: T;
+              id?: T;
+              blockName?: T;
+            };
+        columnList?:
+          | T
+          | {
+              title?: T;
+              items?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        plans?:
+          | T
+          | {
+              course?: T;
+              plans?: T;
+              id?: T;
+              blockName?: T;
+            };
+        chatFAQ?:
+          | T
+          | {
+              title?: T;
+              items?: T;
+              id?: T;
+              blockName?: T;
+            };
+        viewfinderCTA?:
+          | T
+          | {
+              title?: T;
+              buttonLabel?: T;
+              buttonPath?: T;
+              id?: T;
+              blockName?: T;
+            };
+        richText?:
+          | T
+          | {
+              body?: T;
+              id?: T;
+              blockName?: T;
+            };
+        videoEmbed?:
+          | T
+          | {
+              video?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        divider?:
+          | T
+          | {
+              id?: T;
+              blockName?: T;
+            };
+      };
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courseWaitlist_select".
+ */
+export interface CourseWaitlistSelect<T extends boolean = true> {
+  course?: T;
+  email?: T;
+  userId?: T;
+  locale?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courseEnrollments_select".
+ */
+export interface CourseEnrollmentsSelect<T extends boolean = true> {
+  user?: T;
+  course?: T;
+  source?: T;
+  grantedAt?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "plans_select".
+ */
+export interface PlansSelect<T extends boolean = true> {
+  code?: T;
+  name?: T;
+  tagline?: T;
+  perks?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  level?: T;
+  sort?: T;
+  isActive?: T;
+  prices?:
+    | T
+    | {
+        currency?: T;
+        interval?: T;
+        amount?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscriptions_select".
+ */
+export interface SubscriptionsSelect<T extends boolean = true> {
+  user?: T;
+  plan?: T;
+  status?: T;
+  provider?: T;
+  providerSubscriptionId?: T;
+  currentPeriodStart?: T;
+  currentPeriodEnd?: T;
+  cancelAtPeriodEnd?: T;
+  canceledAt?: T;
+  graceEndsAt?: T;
+  currency?: T;
+  amount?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  user?: T;
+  subscription?: T;
+  order?: T;
+  course?: T;
+  provider?: T;
+  providerPaymentId?: T;
+  idempotencyKey?: T;
+  status?: T;
+  amount?: T;
+  currency?: T;
+  payload?: T;
+  paidAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promoCodes_select".
+ */
+export interface PromoCodesSelect<T extends boolean = true> {
+  code?: T;
+  type?: T;
+  value?: T;
+  currency?: T;
+  maxUses?: T;
+  usedCount?: T;
+  startsAt?: T;
+  endsAt?: T;
+  plan?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "giftSubscriptions_select".
+ */
+export interface GiftSubscriptionsSelect<T extends boolean = true> {
+  code?: T;
+  plan?: T;
+  months?: T;
+  buyer?: T;
+  redeemedBy?: T;
+  redeemedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "webhookEvents_select".
+ */
+export interface WebhookEventsSelect<T extends boolean = true> {
+  provider?: T;
+  eventId?: T;
+  payload?: T;
+  status?: T;
+  attempts?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productCategories_select".
+ */
+export interface ProductCategoriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products_select".
+ */
+export interface ProductsSelect<T extends boolean = true> {
+  category?: T;
+  title?: T;
+  slug?: T;
+  description?: T;
+  images?: T;
+  isActive?: T;
+  isDrop?: T;
+  dropAt?: T;
+  isPreorder?: T;
+  vipEarlyAccessMinutes?: T;
+  prices?:
+    | T
+    | {
+        currency?: T;
+        amount?: T;
+        vipAmount?: T;
+        id?: T;
+      };
+  variants?:
+    | T
+    | {
+        sku?: T;
+        options?:
+          | T
+          | {
+              name?: T;
+              value?: T;
+              id?: T;
+            };
+        stock?: T;
+        reserved?: T;
+        id?: T;
+      };
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "carts_select".
+ */
+export interface CartsSelect<T extends boolean = true> {
+  user?: T;
+  token?: T;
+  currency?: T;
+  items?:
+    | T
+    | {
+        product?: T;
+        sku?: T;
+        qty?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  user?: T;
+  number?: T;
+  status?: T;
+  currency?: T;
+  subtotal?: T;
+  discount?: T;
+  shippingCost?: T;
+  total?: T;
+  shippingMethod?: T;
+  address?: T;
+  comment?: T;
+  items?:
+    | T
+    | {
+        sku?: T;
+        titleSnapshot?: T;
+        price?: T;
+        qty?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stockReservations_select".
+ */
+export interface StockReservationsSelect<T extends boolean = true> {
+  sku?: T;
+  cart?: T;
+  qty?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "adRequests_select".
+ */
+export interface AdRequestsSelect<T extends boolean = true> {
+  company?: T;
+  contactName?: T;
+  email?: T;
+  message?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pageViews_select".
+ */
+export interface PageViewsSelect<T extends boolean = true> {
+  date?: T;
+  path?: T;
+  locale?: T;
+  referrerHost?: T;
+  utmSource?: T;
+  utmMedium?: T;
+  utmCampaign?: T;
+  count?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shortLinks_select".
+ */
+export interface ShortLinksSelect<T extends boolean = true> {
+  slug?: T;
+  targetPath?: T;
+  clicks?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forumCategories_select".
+ */
+export interface ForumCategoriesSelect<T extends boolean = true> {
+  slug?: T;
+  title?: T;
+  description?: T;
+  isVipOnly?: T;
+  isAdult?: T;
+  sort?: T;
+  threadsCount?: T;
+  postsCount?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "threads_select".
+ */
+export interface ThreadsSelect<T extends boolean = true> {
+  category?: T;
+  author?: T;
+  title?: T;
+  body?: T;
+  language?: T;
+  isPinned?: T;
+  isLocked?: T;
+  isOfficial?: T;
+  linkedCollection?: T;
+  linkedId?: T;
+  repliesCount?: T;
+  reactionsCount?: T;
+  viewsCount?: T;
+  hotScore?: T;
+  lastPostAt?: T;
+  deletedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_forum_select".
+ */
+export interface PostsForumSelect<T extends boolean = true> {
+  thread?: T;
+  author?: T;
+  parent?: T;
+  depth?: T;
+  body?: T;
+  status?: T;
+  reactionsCount?: T;
+  editedAt?: T;
+  deletedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "postRevisions_select".
+ */
+export interface PostRevisionsSelect<T extends boolean = true> {
+  post?: T;
+  body?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reactions_select".
+ */
+export interface ReactionsSelect<T extends boolean = true> {
+  user?: T;
+  targetCollection?: T;
+  targetId?: T;
+  type?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "threadSubscriptions_select".
+ */
+export interface ThreadSubscriptionsSelect<T extends boolean = true> {
+  thread?: T;
+  user?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mentions_select".
+ */
+export interface MentionsSelect<T extends boolean = true> {
+  post?: T;
+  mentionedUser?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "favorites_select".
+ */
+export interface FavoritesSelect<T extends boolean = true> {
+  user?: T;
+  targetCollection?: T;
+  targetId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fanUploads_select".
+ */
+export interface FanUploadsSelect<T extends boolean = true> {
+  author?: T;
+  kind?: T;
+  source?: T;
+  media?: T;
+  poster?: T;
+  durationSec?: T;
+  caption?: T;
+  tags?: T;
+  language?: T;
+  city?: T;
+  countryCode?: T;
+  status?: T;
+  rejectedReason?: T;
+  likesCount?: T;
+  viewsCount?: T;
+  contest?: T;
+  linkedEvent?: T;
+  linkedTrack?: T;
+  perceptualHash?: T;
+  approvedAt?: T;
+  isFanVideoOfTheWeek?: T;
+  artistReply?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contests_select".
+ */
+export interface ContestsSelect<T extends boolean = true> {
+  slug?: T;
+  title?: T;
+  rules?: T;
+  prize?: T;
+  startsAt?: T;
+  endsAt?: T;
+  votingEndsAt?: T;
+  status?: T;
+  winnerUpload?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contestVotes_select".
+ */
+export interface ContestVotesSelect<T extends boolean = true> {
+  contest?: T;
+  upload?: T;
+  user?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fanOfMonth_select".
+ */
+export interface FanOfMonthSelect<T extends boolean = true> {
+  month?: T;
+  user?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "badges_select".
+ */
+export interface BadgesSelect<T extends boolean = true> {
+  code?: T;
+  title?: T;
+  description?: T;
+  icon?: T;
+  rarity?: T;
+  criteria?: T;
+  isSecret?: T;
+  isActive?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "userBadges_select".
+ */
+export interface UserBadgesSelect<T extends boolean = true> {
+  badge?: T;
+  user?: T;
+  awardedAt?: T;
+  awardedBy?: T;
+  pinnedPosition?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "xpEvents_select".
+ */
+export interface XpEventsSelect<T extends boolean = true> {
+  user?: T;
+  type?: T;
+  amount?: T;
+  subjectCollection?: T;
+  subjectId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reports_select".
+ */
+export interface ReportsSelect<T extends boolean = true> {
+  reporter?: T;
+  targetCollection?: T;
+  targetId?: T;
+  reason?: T;
+  details?: T;
+  status?: T;
+  handledBy?: T;
+  handledAt?: T;
+  priority?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "moderationActions_select".
+ */
+export interface ModerationActionsSelect<T extends boolean = true> {
+  moderator?: T;
+  targetUser?: T;
+  targetCollection?: T;
+  targetId?: T;
+  action?: T;
+  reason?: T;
+  durationMinutes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "appeals_select".
+ */
+export interface AppealsSelect<T extends boolean = true> {
+  user?: T;
+  action?: T;
+  message?: T;
+  status?: T;
+  decidedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "wordFilters_select".
+ */
+export interface WordFiltersSelect<T extends boolean = true> {
+  locale?: T;
+  pattern?: T;
+  kind?: T;
+  severity?: T;
+  category?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notificationPrefs_select".
+ */
+export interface NotificationPrefsSelect<T extends boolean = true> {
+  user?: T;
+  channel?: T;
+  type?: T;
+  enabled?: T;
+  quietFrom?: T;
+  quietTo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications_select".
+ */
+export interface NotificationsSelect<T extends boolean = true> {
+  user?: T;
+  type?: T;
+  payload?: T;
+  readAt?: T;
+  groupKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notificationDeliveries_select".
+ */
+export interface NotificationDeliveriesSelect<T extends boolean = true> {
+  notification?: T;
+  channel?: T;
+  status?: T;
+  error?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegramLinks_select".
+ */
+export interface TelegramLinksSelect<T extends boolean = true> {
+  user?: T;
+  chatId?: T;
+  linkedAt?: T;
+  tokenHash?: T;
+  tokenExpiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "announcements_select".
+ */
+export interface AnnouncementsSelect<T extends boolean = true> {
+  title?: T;
+  body?: T;
+  startsAt?: T;
+  endsAt?: T;
+  audience?: T;
+  channels?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -375,6 +3915,37 @@ export interface PagesSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs_select".
+ */
+export interface PayloadJobsSelect<T extends boolean = true> {
+  input?: T;
+  taskStatus?: T;
+  completedAt?: T;
+  totalTried?: T;
+  hasError?: T;
+  error?: T;
+  log?:
+    | T
+    | {
+        executedAt?: T;
+        completedAt?: T;
+        taskSlug?: T;
+        taskID?: T;
+        input?: T;
+        output?: T;
+        state?: T;
+        error?: T;
+        id?: T;
+      };
+  taskSlug?: T;
+  queue?: T;
+  waitUntil?: T;
+  processing?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -414,6 +3985,53 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface SiteSetting {
   id: number;
+  siteTitle?: string | null;
+  siteDescription?: string | null;
+  socialLinks?:
+    | {
+        label: string;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  contactEmails?:
+    | {
+        label?: string | null;
+        email: string;
+        id?: string | null;
+      }[]
+    | null;
+  mediaKitNumbers?:
+    | {
+        value: number;
+        label: string;
+        measuredAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  featureOverrides?:
+    | {
+        feature:
+          | 'music'
+          | 'watch'
+          | 'fans'
+          | 'events'
+          | 'account'
+          | 'shop'
+          | 'forum'
+          | 'fanUploads'
+          | 'vip'
+          | 'adsPage'
+          | 'contests'
+          | 'courses'
+          | 'blog'
+          | 'giftSubscriptions'
+          | 'realtime'
+          | 'demoTour';
+        enabled?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   announcement?: string | null;
   footerCredit?: string | null;
   telegramUrl?: string | null;
@@ -425,6 +4043,37 @@ export interface SiteSetting {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
+  siteTitle?: T;
+  siteDescription?: T;
+  socialLinks?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  contactEmails?:
+    | T
+    | {
+        label?: T;
+        email?: T;
+        id?: T;
+      };
+  mediaKitNumbers?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        measuredAt?: T;
+        id?: T;
+      };
+  featureOverrides?:
+    | T
+    | {
+        feature?: T;
+        enabled?: T;
+        id?: T;
+      };
   announcement?: T;
   footerCredit?: T;
   telegramUrl?: T;
@@ -441,6 +4090,95 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSchedulePublish".
+ */
+export interface TaskSchedulePublish {
+  input: {
+    type?: ('publish' | 'unpublish') | null;
+    locale?: string | null;
+    doc?:
+      | ({
+          relationTo: 'albums';
+          value: number | Album;
+        } | null)
+      | ({
+          relationTo: 'tracks';
+          value: number | Track;
+        } | null)
+      | ({
+          relationTo: 'videos';
+          value: number | Video;
+        } | null)
+      | ({
+          relationTo: 'galleryAlbums';
+          value: number | GalleryAlbum;
+        } | null)
+      | ({
+          relationTo: 'galleryItems';
+          value: number | GalleryItem;
+        } | null)
+      | ({
+          relationTo: 'events';
+          value: number | Event;
+        } | null)
+      | ({
+          relationTo: 'posts';
+          value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'postCategories';
+          value: number | PostCategory;
+        } | null)
+      | ({
+          relationTo: 'news';
+          value: number | News;
+        } | null)
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'faqs';
+          value: number | Faq;
+        } | null)
+      | ({
+          relationTo: 'reels';
+          value: number | Reel;
+        } | null)
+      | ({
+          relationTo: 'courses';
+          value: number | Course;
+        } | null)
+      | ({
+          relationTo: 'productCategories';
+          value: number | ProductCategory;
+        } | null)
+      | ({
+          relationTo: 'products';
+          value: number | Product;
+        } | null)
+      | ({
+          relationTo: 'forumCategories';
+          value: number | ForumCategory;
+        } | null)
+      | ({
+          relationTo: 'contests';
+          value: number | Contest;
+        } | null)
+      | ({
+          relationTo: 'announcements';
+          value: number | Announcement;
+        } | null);
+    global?: string | null;
+    user?: {
+      relationTo: 'users';
+      value: number | User;
+    } | null;
+  };
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -33,7 +33,13 @@ export function localeCoverageField(labels: Record<Locale, string>): Field {
     type: 'select',
     hasMany: true,
     index: true,
-    options: [...locales],
+    options: locales.map((value) => ({
+      value,
+      label:
+        value === 'ru'
+          ? { ru: 'Русский', uk: 'Російська' }
+          : { ru: 'Украинский', uk: 'Українська' },
+    })),
     label: labels,
     admin: {
       readOnly: true,

@@ -7,18 +7,21 @@ import { s3Storage } from '@payloadcms/storage-s3';
 import { buildConfig } from 'payload';
 import sharp from 'sharp';
 
-import { Media } from './collections/Media';
-import { Pages } from './collections/Pages';
+import { portalCollections } from './collections';
 import { Users } from './collections/Users';
 import { SiteSettings } from './globals/SiteSettings';
 import { defaultLocale, localeConfig, locales } from './i18n/config';
 import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
 import { hasAdminRole } from './modules/identity/policies';
+import { registerDomainListeners } from './modules/schema/listeners';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default buildConfig({
+  onInit: () => {
+    registerDomainListeners();
+  },
   admin: {
     user: Users.slug,
     importMap: { baseDir: dirname },
@@ -27,7 +30,7 @@ export default buildConfig({
     },
   },
   routes: { admin: '/admin' },
-  collections: [Users, Media, Pages],
+  collections: portalCollections,
   globals: [SiteSettings],
   secret: env.PAYLOAD_SECRET,
   serverURL: env.NEXT_PUBLIC_SITE_URL,
@@ -84,6 +87,21 @@ export default buildConfig({
       bucket: env.S3_BUCKET_MEDIA,
       acl: 'private',
       collections: { media: true },
+      disableLocalStorage: true,
+      config: {
+        endpoint: env.S3_ENDPOINT,
+        region: env.S3_REGION,
+        forcePathStyle: true,
+        credentials: {
+          accessKeyId: env.S3_ACCESS_KEY_ID,
+          secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+        },
+      },
+    }),
+    s3Storage({
+      bucket: env.S3_BUCKET_PRIVATE,
+      acl: 'private',
+      collections: { privateMedia: true },
       disableLocalStorage: true,
       config: {
         endpoint: env.S3_ENDPOINT,

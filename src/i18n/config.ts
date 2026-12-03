@@ -18,12 +18,9 @@ export const localeConfig = {
 } as const;
 
 export type Locale = keyof typeof localeConfig;
-export type Currency = (typeof localeConfig)[Locale]['currency'];
+export type Currency = 'RUB' | 'UAH' | 'EUR';
 export const locales = Object.keys(localeConfig) as [Locale, ...Locale[]];
-export const currencies = [...new Set(locales.map((locale) => localeConfig[locale].currency))] as [
-  Currency,
-  ...Currency[],
-];
+export const currencies = ['RUB', 'UAH', 'EUR'] as const;
 export const defaultLocale: Locale = 'ru';
 
 export function isLocale(value: string): value is Locale {

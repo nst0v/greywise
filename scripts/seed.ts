@@ -5,6 +5,7 @@ import { getPayload } from 'payload';
 
 import { env } from '../src/lib/env';
 import config from '../src/payload.config';
+import { userFactory } from '../src/testing/factories/identity';
 
 if (env.NODE_ENV === 'production') throw new Error('Development seed is disabled in production.');
 const database = new URL(env.DATABASE_URI);
@@ -26,7 +27,7 @@ try {
     await payload.create({
       collection: 'users',
       overrideAccess: true,
-      data: { ...credentials, roles: ['admin'], locale: 'ru' },
+      data: { ...userFactory('ru', 0, 'admin'), ...credentials, nickname: 'admin' },
     });
     await mkdir('.local', { recursive: true, mode: 0o700 });
     await writeFile('.local/admin-credentials.json', `${JSON.stringify(credentials, null, 2)}\n`, {

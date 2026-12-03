@@ -53,6 +53,8 @@ beforeAll(async () => {
       email: `locale-${suffix}@greywiese.invalid`,
       password: randomUUID(),
       roles: ['moderator'],
+      nickname: `fan_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
+      timezone: 'UTC',
       locale: 'ru',
     },
   });

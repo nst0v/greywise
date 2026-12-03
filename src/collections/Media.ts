@@ -1,31 +1,45 @@
-import { APIError, type CollectionConfig } from 'payload';
+import { APIError } from 'payload';
+
+import { defineCollection } from '@/modules/schema/collection';
+import { f } from '@/modules/schema/fields';
+import { prepareBlurhash } from '@/modules/uploads/blurhash';
+import { isValidPrivateUpload } from '@/modules/uploads/private';
 
 import { adminLabels, getAdminMessages } from '../i18n/admin';
-import { localeConfig, locales } from '../i18n/config';
+import { locales } from '../i18n/config';
 import { localeCoverageField, updateLocaleCoverage } from '../modules/content/coverage';
 import { staffOnly } from '../modules/identity/policies';
 import { mediaMetadataSchema } from '../modules/uploads/metadata';
 import { isValidImageUpload, supportedImageTypes } from '../modules/uploads/validation';
 
-export const Media: CollectionConfig = {
+export const Media = defineCollection({
   slug: 'media',
+  endpoints: [],
   labels: {
     singular: adminLabels((messages) => messages.media.singular),
     plural: adminLabels((messages) => messages.media.plural),
   },
   admin: {
+    group: { ru: 'Медиа', uk: 'Медіа' },
     defaultColumns: ['filename', 'alt', 'availableLocales'],
     components: { edit: { beforeDocumentControls: ['/components/admin/CopyRuToUk#CopyRuToUk'] } },
   },
   access: { read: () => true, create: staffOnly, update: staffOnly, delete: staffOnly },
   fields: [
+    f.text('blurhash', ['Размытое превью', 'Розмите прев’ю'], { admin: { readOnly: true } }),
     {
       name: 'language',
       type: 'select',
       index: true,
       label: adminLabels((messages) => messages.media.language),
       options: [
-        ...locales.map((locale) => ({ value: locale, label: localeConfig[locale].name })),
+        ...locales.map((locale) => ({
+          value: locale,
+          label:
+            locale === 'ru'
+              ? { ru: 'Русский', uk: 'Російська' }
+              : { ru: 'Украинский', uk: 'Українська' },
+        })),
         { value: 'other', label: adminLabels((messages) => messages.media.otherLanguage) },
       ],
     },
@@ -39,15 +53,17 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
-    mimeTypes: [...supportedImageTypes],
+    mimeTypes: [...supportedImageTypes, 'video/mp4', 'video/webm'],
     crop: false,
-    focalPoint: false,
+    focalPoint: true,
     imageSizes: [
+      { name: 'card', width: 960, height: 1200, fit: 'inside', withoutEnlargement: true },
+      { name: 'hero', width: 1920, height: 1920, fit: 'inside', withoutEnlargement: true },
       { name: 'thumbnail', width: 480, height: 480, fit: 'inside', withoutEnlargement: true },
     ],
   },
   hooks: {
-    beforeChange: [updateLocaleCoverage],
+    beforeChange: [updateLocaleCoverage, prepareBlurhash],
     beforeValidate: [
       ({ data, req }) => {
         const result = mediaMetadataSchema.safeParse(data ?? {});
@@ -60,9 +76,13 @@ export const Media: CollectionConfig = {
       ({ args, operation, req }) => {
         const messages = getAdminMessages(req.i18n.language);
         if (
-          (operation === 'create' || operation === 'update') &&
+          ['create', 'update', 'updateByID'].includes(operation) &&
           req.file &&
-          !isValidImageUpload(req.file)
+          !(
+            isValidImageUpload(req.file) ||
+            (['video/mp4', 'video/webm'].includes(req.file.mimetype) &&
+              isValidPrivateUpload(req.file))
+          )
         ) {
           throw new APIError(messages.media.invalid, 400);
         }
@@ -70,4 +90,4 @@ export const Media: CollectionConfig = {
       },
     ],
   },
-};
+});

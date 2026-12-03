@@ -1,0 +1,50 @@
+import { staffAccess } from '@/access';
+import { protectedCommunityField, readThreads } from '@/modules/community/access';
+import { validateCommunityWrite } from '@/modules/community/validation';
+import { defineCollection } from '@/modules/schema/collection';
+import {
+  communityOptions,
+  communityLanguages,
+  communityTargets,
+} from '@/modules/schema/community-constants';
+import { f } from '@/modules/schema/fields';
+
+export const Threads = defineCollection({
+  slug: 'threads',
+  labels: { singular: { ru: 'Тема', uk: 'Тема' }, plural: { ru: 'Темы', uk: 'Теми' } },
+  admin: { group: { ru: 'Сообщество', uk: 'Спільнота' } },
+  access: { ...staffAccess, read: readThreads },
+  hooks: { beforeValidate: [validateCommunityWrite] },
+  indexes: [{ fields: ['category', 'isPinned', 'lastPostAt'] }],
+  fields: [
+    f.rel('category', ['Раздел', 'Розділ'], 'forumCategories', { required: true }),
+    f.rel('author', ['Автор', 'Автор'], 'users', { required: true }),
+    f.text('title', ['Заголовок', 'Заголовок'], { required: true, maxLength: 200 }),
+    f.rich('body', ['Текст', 'Текст'], { required: true }),
+    f.select('language', ['Язык', 'Мова'], communityLanguages, {
+      options: communityOptions(communityLanguages),
+      required: true,
+      defaultValue: 'ru',
+    }),
+    f.checkbox('isPinned', ['Закреплена', 'Закріплена'], { access: protectedCommunityField }),
+    f.checkbox('isLocked', ['Ответы закрыты', 'Відповіді закриті'], {
+      access: protectedCommunityField,
+    }),
+    f.checkbox('isOfficial', ['От команды', 'Від команди'], { access: protectedCommunityField }),
+    f.select('linkedCollection', ['Связанный раздел', 'Пов’язаний розділ'], communityTargets, {
+      options: communityOptions(communityTargets),
+    }),
+    f.number('linkedId', ['Связанная запись', 'Пов’язаний запис'], { min: 1 }),
+    f.counter('repliesCount', ['Ответы', 'Відповіді']),
+    f.counter('reactionsCount', ['Реакции', 'Реакції']),
+    f.counter('viewsCount', ['Просмотры', 'Перегляди']),
+    f.number('hotScore', ['Популярность', 'Популярність'], {
+      defaultValue: 0,
+      access: protectedCommunityField,
+    }),
+    f.date('lastPostAt', ['Последний ответ', 'Остання відповідь'], {
+      access: protectedCommunityField,
+    }),
+    f.date('deletedAt', ['Удалена', 'Видалена'], { access: protectedCommunityField }),
+  ],
+});

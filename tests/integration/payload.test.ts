@@ -33,6 +33,8 @@ beforeAll(async () => {
       email: `moderator-${randomUUID()}@greywiese.invalid`,
       password: randomUUID(),
       roles: ['moderator'],
+      nickname: `fan_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
+      timezone: 'UTC',
       locale: 'ru',
     },
   });
@@ -73,6 +75,8 @@ describe('migrated PostgreSQL and Payload access control', () => {
           email: `denied-${randomUUID()}@greywiese.invalid`,
           password: randomUUID(),
           roles: ['admin'],
+          nickname: `fan_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
+          timezone: 'UTC',
           locale: 'ru',
         },
       }),

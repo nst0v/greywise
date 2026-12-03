@@ -1,0 +1,32 @@
+import { staffAccess } from '@/access';
+import { protectedCommunityField, readSafetyRecord } from '@/modules/community/access';
+import { defineCollection } from '@/modules/schema/collection';
+import { communityOptions, appealStatuses } from '@/modules/schema/community-constants';
+import { f } from '@/modules/schema/fields';
+
+export const Appeals = defineCollection({
+  slug: 'appeals',
+  labels: {
+    singular: { ru: 'Обращение', uk: 'Звернення' },
+    plural: { ru: 'Обращения', uk: 'Звернення' },
+  },
+  admin: { group: { ru: 'Безопасность', uk: 'Безпека' } },
+  access: { ...staffAccess, read: readSafetyRecord('user') },
+
+  fields: [
+    f.rel('user', ['Пользователь', 'Користувач'], 'users', { required: true }),
+    f.rel('action', ['Действие модерации', 'Модераторська дія'], 'moderationActions', {
+      required: true,
+    }),
+    f.textarea('message', ['Сообщение', 'Повідомлення'], { required: true, maxLength: 4000 }),
+    f.select('status', ['Решение', 'Рішення'], appealStatuses, {
+      options: communityOptions(appealStatuses),
+      required: true,
+      defaultValue: 'pending',
+      access: protectedCommunityField,
+    }),
+    f.rel('decidedBy', ['Кто принял решение', 'Хто ухвалив рішення'], 'users', {
+      access: protectedCommunityField,
+    }),
+  ],
+});

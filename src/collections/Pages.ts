@@ -1,10 +1,17 @@
 import { lexicalEditor } from '@payloadcms/richtext-lexical';
-import { APIError, type CollectionConfig, type TextFieldSingleValidation } from 'payload';
+import { APIError, type TextFieldSingleValidation } from 'payload';
+
+import { contentAccess } from '@/access';
+import { validateContentWrite } from '@/modules/content/model-validation';
+import { portalBlocks } from '@/modules/schema/blocks';
+import { defineCollection } from '@/modules/schema/collection';
+import { f } from '@/modules/schema/fields';
 
 import { adminLabels, getAdminMessages } from '../i18n/admin';
 import { localeCoverageField, updateLocaleCoverage } from '../modules/content/coverage';
+import { preparePagePublication, syncPagePublication } from '../modules/content/publication';
 import { pageWriteSchema } from '../modules/content/validation';
-import { hasStaffRole, staffOnly } from '../modules/identity/policies';
+import { staffOnly } from '../modules/identity/policies';
 
 const validateLocalizedSlug: TextFieldSingleValidation = async (value, { id, req }) => {
   const messages = getAdminMessages(req.i18n.language);
@@ -23,25 +30,32 @@ const validateLocalizedSlug: TextFieldSingleValidation = async (value, { id, req
   return existing.totalDocs === 0 || messages.pages.duplicateSlug;
 };
 
-export const Pages: CollectionConfig = {
+export const Pages = defineCollection({
+  content: true,
   slug: 'pages',
+  endpoints: [],
   labels: {
     singular: adminLabels((messages) => messages.pages.singular),
     plural: adminLabels((messages) => messages.pages.plural),
   },
   admin: {
+    group: { ru: 'Журнал', uk: 'Журнал' },
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'status', 'availableLocales'],
     components: { edit: { beforeDocumentControls: ['/components/admin/CopyRuToUk#CopyRuToUk'] } },
   },
   access: {
-    read: ({ req }) => hasStaffRole(req.user) || { status: { equals: 'published' } },
+    read: contentAccess.read,
+    readVersions: staffOnly,
     create: staffOnly,
     update: staffOnly,
     delete: staffOnly,
   },
   hooks: {
+    beforeOperation: [preparePagePublication],
     beforeValidate: [
+      validateContentWrite,
+      syncPagePublication,
       ({ data, req }) => {
         const parsed = pageWriteSchema.safeParse(data ?? {});
         const messages = getAdminMessages(req.i18n.language);
@@ -52,6 +66,17 @@ export const Pages: CollectionConfig = {
     beforeChange: [updateLocaleCoverage],
   },
   fields: [
+    f.text('key', ['Ключ страницы', 'Ключ сторінки'], {
+      unique: true,
+      defaultValue: () => crypto.randomUUID(),
+    }),
+    {
+      name: 'layout',
+      type: 'blocks',
+      label: { ru: 'Блоки страницы', uk: 'Блоки сторінки' },
+      localized: true,
+      blocks: portalBlocks,
+    },
     {
       name: 'title',
       type: 'text',
@@ -103,4 +128,4 @@ export const Pages: CollectionConfig = {
     },
     localeCoverageField(adminLabels((messages) => messages.localization.availableLocales)),
   ],
-};
+});

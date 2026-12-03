@@ -1,6 +1,8 @@
 import * as migration_20261129_104530_foundation from './20261129_104530_foundation';
 import * as migration_20261129_111009_localization from './20261129_111009_localization';
 import * as migration_20261202_223536_site_settings from './20261202_223536_site_settings';
+import * as migration_20261203_001029_complete_portal_model from './20261203_001029_complete_portal_model';
+import * as migration_20261203_001030_portal_indexes from './20261203_001030_portal_indexes';
 
 export const migrations = [
   {
@@ -17,5 +19,15 @@ export const migrations = [
     up: migration_20261202_223536_site_settings.up,
     down: migration_20261202_223536_site_settings.down,
     name: '20261202_223536_site_settings',
+  },
+  {
+    up: migration_20261203_001029_complete_portal_model.up,
+    down: migration_20261203_001029_complete_portal_model.down,
+    name: '20261203_001029_complete_portal_model',
+  },
+  {
+    up: migration_20261203_001030_portal_indexes.up,
+    down: migration_20261203_001030_portal_indexes.down,
+    name: '20261203_001030_portal_indexes',
   },
 ];

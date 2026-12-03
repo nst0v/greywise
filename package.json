@@ -19,7 +19,7 @@
     "lint": "eslint . --max-warnings 0 && prettier --check . && pnpm i18n:check",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --coverage",
+    "test": "node scripts/test.mjs",
     "test:e2e": "playwright test",
     "db:migrate": "payload migrate",
     "db:fresh": "tsx scripts/db-fresh.ts",
@@ -31,7 +31,8 @@
     "i18n:generate": "tsx scripts/generate-i18n.ts",
     "ci": "pnpm lint && pnpm design:check && pnpm typecheck && pnpm test && pnpm build",
     "design:check": "tsx scripts/design-check.ts",
-    "test:design": "playwright test --config playwright.design.config.ts"
+    "test:design": "playwright test --config playwright.design.config.ts",
+    "db:seed:demo": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1000.0",

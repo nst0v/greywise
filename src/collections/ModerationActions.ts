@@ -1,0 +1,33 @@
+import { staffAccess } from '@/access';
+import { defineCollection } from '@/modules/schema/collection';
+import {
+  communityOptions,
+  communityTargets,
+  moderationActionTypes,
+} from '@/modules/schema/community-constants';
+import { f } from '@/modules/schema/fields';
+
+export const ModerationActions = defineCollection({
+  slug: 'moderationActions',
+  labels: {
+    singular: { ru: 'Действие модерации', uk: 'Модераторська дія' },
+    plural: { ru: 'Действия модерации', uk: 'Модераторські дії' },
+  },
+  admin: { group: { ru: 'Безопасность', uk: 'Безпека' } },
+  access: { ...staffAccess, update: () => false, delete: () => false },
+
+  fields: [
+    f.rel('moderator', ['Модератор', 'Модератор'], 'users', { required: true }),
+    f.rel('targetUser', ['Пользователь', 'Користувач'], 'users'),
+    f.select('targetCollection', ['Раздел', 'Розділ'], communityTargets, {
+      options: communityOptions(communityTargets),
+    }),
+    f.number('targetId', ['Запись', 'Запис'], { min: 1 }),
+    f.select('action', ['Действие', 'Дія'], moderationActionTypes, {
+      options: communityOptions(moderationActionTypes),
+      required: true,
+    }),
+    f.textarea('reason', ['Причина', 'Причина'], { required: true, maxLength: 2000 }),
+    f.number('durationMinutes', ['Срок в минутах', 'Термін у хвилинах'], { min: 1 }),
+  ],
+});

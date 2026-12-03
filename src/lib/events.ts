@@ -1,0 +1,56 @@
+import type {
+  CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
+  CollectionSlug,
+  PayloadRequest,
+} from 'payload';
+
+export type DomainEvent = {
+  type: 'record.changed' | 'record.deleted';
+  collection: CollectionSlug;
+  id: number | string;
+  operation: 'create' | 'update' | 'delete';
+  doc: Record<string, unknown>;
+  previousDoc?: Record<string, unknown>;
+  req: PayloadRequest;
+};
+type Listener = (event: DomainEvent) => void | Promise<void>;
+const listeners = new Set<Listener>();
+export function onDomainEvent(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+export async function emitDomainEvent(event: DomainEvent): Promise<void> {
+  for (const listener of listeners) await listener(event);
+}
+export const emitChange: CollectionAfterChangeHook = async ({
+  collection,
+  doc,
+  previousDoc,
+  operation,
+  req,
+}) => {
+  await emitDomainEvent({
+    type: 'record.changed',
+    collection: collection.slug,
+    id: doc.id,
+    operation,
+    doc,
+    previousDoc,
+    req,
+  });
+  return doc;
+};
+export const emitDelete: CollectionAfterDeleteHook = async ({ collection, doc, req }) => {
+  await emitDomainEvent({
+    type: 'record.deleted',
+    collection: collection.slug,
+    id: doc.id,
+    operation: 'delete',
+    doc,
+    req,
+  });
+  return doc;
+};
