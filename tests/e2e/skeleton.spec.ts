@@ -134,6 +134,36 @@ test('legacy privacy redirects directly to the new legal page and developer styl
   expect((await request.get('/styleguide')).status()).toBe(404);
 });
 
+test('accounts require login and example nicknames are not public fan records', async ({
+  page,
+  request,
+}) => {
+  for (const locale of locales) {
+    await page.goto(`/${locale}/account`);
+    await expect(page).toHaveURL(`/${locale}/auth/login`);
+    expect((await request.get(`/${locale}/fans/preview-fan`)).status()).toBe(404);
+  }
+});
+
+test('fan section routes stay reachable alongside public nickname profiles', async ({
+  request,
+}) => {
+  for (const locale of locales) {
+    for (const section of [
+      'videos',
+      'gallery',
+      'contests',
+      'map',
+      'badges',
+      'cam',
+      'leaderboard',
+      'of-the-month',
+    ]) {
+      expect((await request.get(`/${locale}/fans/${section}`)).status()).toBe(200);
+    }
+  }
+});
+
 test('short links and both legacy hosts preserve the query in one internal redirect', async ({
   request,
 }) => {

@@ -44,6 +44,10 @@ const nextConfig: NextConfig = {
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
         ],
       },
+      ...['/:locale(ru|uk)/auth/:path*', '/:locale(ru|uk)/account'].map((source) => ({
+        source,
+        headers: [{ key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' }],
+      })),
     ];
   },
 };

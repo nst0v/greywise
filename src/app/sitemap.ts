@@ -1,4 +1,4 @@
-import { isRouteEnabled, routeAlternates, routeIds, routePath } from '@/config/routes';
+import { isRouteIndexable, routeAlternates, routeIds, routePath } from '@/config/routes';
 import { isLocale, locales } from '@/i18n/config';
 import { listPublicPages } from '@/modules/content/service';
 import { languageAlternates, localizedUrl } from '@/modules/seo/metadata';
@@ -13,7 +13,7 @@ export function generateSitemaps() {
 
 export default async function sitemap({ id }: { id: string }): Promise<MetadataRoute.Sitemap> {
   if (!isLocale(id)) return [];
-  const staticPages = routeIds.filter(isRouteEnabled).map((route) => ({
+  const staticPages = routeIds.filter(isRouteIndexable).map((route) => ({
     url: localizedUrl(id, routePath(route, id)),
     alternates: { languages: languageAlternates(routePath(route, id), routeAlternates(route)) },
   }));

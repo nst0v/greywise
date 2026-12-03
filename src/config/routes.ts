@@ -9,6 +9,7 @@ type RouteDefinition = {
   feature?: Feature;
   kind: 'list' | 'detail' | 'utility';
   schema?: 'CollectionPage' | 'WebPage' | 'AboutPage' | 'ProfilePage';
+  indexable?: boolean;
 };
 
 // Dynamic slots have explicit, empty preview URLs, never invented published records.
@@ -61,6 +62,7 @@ export const routes = {
   badges: { pattern: '/fans/badges', parent: 'fans', kind: 'list' },
   fanOfMonth: { pattern: '/fans/of-the-month', parent: 'fans', kind: 'detail' },
   fanProfile: {
+    indexable: false,
     pattern: '/fans/[nickname]',
     sample: { ru: '/fans/preview-fan', uk: '/fans/preview-fan' },
     parent: 'fans',
@@ -153,7 +155,7 @@ export const routes = {
     kind: 'utility',
   },
   vip: { pattern: '/vip', feature: 'vip', kind: 'list' },
-  account: { pattern: '/account', feature: 'account', kind: 'utility' },
+  account: { pattern: '/account', feature: 'account', kind: 'utility', indexable: false },
   about: { pattern: '/about', kind: 'detail', schema: 'AboutPage' },
   press: { pattern: '/press', feature: 'adsPage', kind: 'utility' },
   faq: { pattern: '/faq', kind: 'detail' },
@@ -229,5 +231,9 @@ export function routeSchema(id: RouteId) {
 }
 
 export function publicRoutePaths(locale: Locale): string[] {
-  return routeIds.filter(isRouteEnabled).map((id) => routePath(id, locale));
+  return routeIds.filter(isRouteIndexable).map((id) => routePath(id, locale));
+}
+
+export function isRouteIndexable(id: RouteId): boolean {
+  return isRouteEnabled(id) && definitions[id].indexable !== false;
 }

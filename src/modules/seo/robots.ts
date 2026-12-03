@@ -11,7 +11,14 @@ export function robotsPolicy(locale?: Locale): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: locale ? getPathname({ locale, href: '/' }) : '/',
-      disallow: ['/admin', '/api', '/webhooks'],
+      disallow: [
+        '/admin',
+        '/api',
+        '/webhooks',
+        ...locales.flatMap((locale) =>
+          ['auth', 'account', 'onboarding'].map((path) => `/${locale}/${path}`),
+        ),
+      ],
     },
     sitemap: locale
       ? new URL(`/sitemap/${locale}.xml`, env.NEXT_PUBLIC_SITE_URL).toString()
@@ -30,6 +37,9 @@ export function localizedRobots(locale: Locale): string {
     'Disallow: /admin',
     'Disallow: /api',
     'Disallow: /webhooks',
+    ...locales.flatMap((language) =>
+      ['auth', 'account', 'onboarding'].map((path) => `Disallow: /${language}/${path}`),
+    ),
     `Sitemap: ${String(policy.sitemap)}`,
     '',
   ].join('\n');

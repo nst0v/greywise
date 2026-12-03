@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
@@ -5,6 +6,7 @@ import { WhatNext } from '@/components/features/WhatNext';
 import { PortalHome } from '@/components/templates/portal-home';
 import { routePath } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
+import { getPreferredHomeRoutes } from '@/modules/feed/viewer';
 import { localizedMetadata, pageJsonLd } from '@/modules/seo/metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -18,10 +20,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations();
+  const preferredRoutes = await getPreferredHomeRoutes(await headers());
 
   return (
     <main id="main-content">
-      <PortalHome locale={locale} />
+      <PortalHome locale={locale} preferredRoutes={preferredRoutes} />
       <div className="section-shell surface-ink">
         <div className="section-shell__inner">
           <WhatNext current="home" locale={locale} />

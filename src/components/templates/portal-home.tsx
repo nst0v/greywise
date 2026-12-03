@@ -7,9 +7,18 @@ import { isRouteEnabled, routeIds, routeParent, routePath } from '@/config/route
 import { getCommonMessages } from '@/i18n/common';
 import { Link } from '@/i18n/navigation';
 
+import type { RouteId } from '@/config/routes';
 import type { Locale } from '@/i18n/config';
 
-export function PortalHome({ locale, headingLevel = 1 }: { locale: Locale; headingLevel?: 1 | 2 }) {
+export function PortalHome({
+  locale,
+  headingLevel = 1,
+  preferredRoutes = [],
+}: {
+  locale: Locale;
+  headingLevel?: 1 | 2;
+  preferredRoutes?: RouteId[];
+}) {
   const messages = getCommonMessages(locale);
   const musicEnabled = isRouteEnabled('music');
   const fansEnabled = isRouteEnabled('fans');
@@ -67,6 +76,20 @@ export function PortalHome({ locale, headingLevel = 1 }: { locale: Locale; headi
           <HairlineCurve />
         </div>
       </section>
+
+      {preferredRoutes.length > 0 && (
+        <SectionShell surface="paper" title={messages.portalHome.forYouTitle}>
+          <nav aria-label={messages.portalHome.forYouTitle}>
+            <ul className="portal-home-index">
+              {preferredRoutes.map((id) => (
+                <li key={id}>
+                  <Link href={routePath(id, locale)}>{messages.routes[id]}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </SectionShell>
+      )}
 
       {watchEnabled && (
         <SectionShell

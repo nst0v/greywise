@@ -67,6 +67,15 @@ export default tseslint.config(
           'jsx-attributes': {
             exclude: [
               'className',
+              'name',
+              'autoComplete',
+              'inputMode',
+              'autoCapitalize',
+              'accept',
+              'value',
+              'mode',
+              'document',
+              'style',
               'id',
               'href',
               'src',

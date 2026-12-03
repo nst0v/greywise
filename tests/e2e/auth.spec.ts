@@ -1,0 +1,213 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+
+import { expect, test } from '@playwright/test';
+import Redis from 'ioredis';
+import sharp from 'sharp';
+import { z } from 'zod';
+
+import { env } from '@/lib/env';
+
+import ru from '../../messages/ru/auth.json' with { type: 'json' };
+import uk from '../../messages/uk/auth.json' with { type: 'json' };
+import { expectAccessible } from '../helpers/axe';
+
+import type { APIRequestContext } from '@playwright/test';
+
+const origin = { Origin: new URL(env.NEXT_PUBLIC_SITE_URL).origin };
+test.use({ extraHTTPHeaders: origin });
+
+async function waitForCredentialWindow() {
+  const redis = new Redis(env.REDIS_URL);
+  try {
+    let cursor = '0';
+    let remaining = 0;
+    do {
+      const [next, keys] = await redis.scan(cursor, 'MATCH', 'auth:ip:*', 'COUNT', 100);
+      cursor = next;
+      for (const key of keys) remaining = Math.max(remaining, await redis.pttl(key));
+    } while (cursor !== '0');
+    if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining + 100));
+  } finally {
+    redis.disconnect();
+  }
+}
+
+async function emailLink(request: APIRequestContext, email: string, pathname: string) {
+  let link: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const inbox = await request.get('http://127.0.0.1:8025/api/v1/messages', {
+          headers: { Origin: 'http://127.0.0.1:8025' },
+        });
+        const messages = z
+          .object({
+            messages: z.array(
+              z.object({ ID: z.string(), To: z.array(z.object({ Address: z.string() })) }),
+            ),
+          })
+          .parse(await inbox.json());
+        for (const message of messages.messages.filter((entry) =>
+          entry.To.some((recipient) => recipient.Address === email),
+        )) {
+          const response = await request.get(`http://127.0.0.1:8025/api/v1/message/${message.ID}`, {
+            headers: { Origin: 'http://127.0.0.1:8025' },
+          });
+          const body = z.object({ HTML: z.string() }).parse(await response.json());
+          const hrefs = [...body.HTML.matchAll(/href="([^"]+)"/gu)].map((match) =>
+            match[1]?.replaceAll('&amp;', '&'),
+          );
+          link = hrefs.find((href) => href && new URL(href).pathname.endsWith(pathname));
+          if (link) return true;
+        }
+        return false;
+      },
+      { timeout: 90_000, intervals: [500, 1000, 2000] },
+    )
+    .toBe(true);
+  if (!link) throw new Error('Expected account email link');
+  return link;
+}
+
+for (const [locale, copy] of [
+  ['ru', ru],
+  ['uk', uk],
+] as const) {
+  test(`${locale} auth pages have accessible forms and no horizontal overflow`, async ({
+    page,
+  }) => {
+    for (const mode of ['login', 'register', 'forgot', 'reset', 'verify']) {
+      await page.goto(`/${locale}/auth/${mode}`);
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      if (mode === 'register')
+        await expect(page.getByLabel(copy.email, { exact: true })).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+      await expectAccessible(page);
+    }
+  });
+}
+
+test('email verification, onboarding under a minute, avatar, export, deletion and reactivation', async ({
+  page,
+  request,
+  playwright,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  // Both browser projects share the real IP budget; wait for its window without resetting it.
+  await waitForCredentialWindow();
+  const email = `auth-${randomUUID()}@journeys.invalid`;
+  const password = `${randomBytes(24).toString('base64url')}!`;
+  const nickname = `fan_${randomUUID().replaceAll('-', '').slice(0, 14)}`;
+  await page.goto('/ru/auth/register');
+  const started = Date.now();
+  await page.getByLabel(ru.email, { exact: true }).fill(email);
+  await page.getByLabel(ru.password, { exact: true }).fill(password);
+  await page.getByRole('button', { name: ru.register, exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: ru.checkInbox })).toBeVisible();
+  const verify = await emailLink(request, email, '/auth/verify');
+  await page.goto(verify);
+  await page.getByRole('button', { name: ru.verifyEmail, exact: true }).click();
+  await expect(page).toHaveURL('/ru/auth/login?verified=1');
+  await page.getByLabel(ru.email, { exact: true }).fill(email);
+  await page.getByLabel(ru.password, { exact: true }).fill(password);
+  await page.getByLabel(ru.remember, { exact: true }).check();
+  await page.getByRole('button', { name: ru.signIn, exact: true }).click();
+  await expect(page).toHaveURL('/ru/onboarding');
+  await page.getByLabel(ru.nickname, { exact: true }).fill(nickname);
+  await expect(page.locator('#nickname-status')).toHaveText(ru.nicknameAvailable);
+  await page.getByRole('button', { name: ru.next, exact: true }).click();
+  await page.getByRole('button', { name: ru.next, exact: true }).click();
+  await page.getByLabel(ru.interestMusic, { exact: true }).check();
+  await page.getByLabel(ru.consentPd, { exact: true }).check();
+  await page.getByLabel(ru.consentRules, { exact: true }).check();
+  await page.getByLabel(ru.ageConsent.replace('{age}', '16'), { exact: true }).check();
+  await page.getByRole('button', { name: ru.finish, exact: true }).click();
+  await expect(page).toHaveURL('/ru');
+  const onboardingMs = Date.now() - started;
+  await test.info().attach('email-onboarding-timing', {
+    body: JSON.stringify({ project: test.info().project.name, onboardingMs }),
+    contentType: 'application/json',
+  });
+  expect(onboardingMs).toBeLessThan(60_000);
+  const cookie = (await page.context().cookies()).find((entry) => entry.name === 'payload-token');
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' });
+  expect(cookie?.expires).toBeGreaterThan(Date.now() / 1000 + 86_400);
+
+  await page.goto('/ru/account');
+  await page.getByLabel(ru.bio, { exact: true }).fill('Слушаю музыку и рисую.');
+  await page.getByLabel(ru.publicProfile, { exact: true }).check();
+  await page.getByLabel(ru.showUploads, { exact: true }).check();
+  await page.getByRole('button', { name: ru.save, exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: ru.saved })).toBeVisible();
+  const avatar = await sharp({
+    create: { width: 256, height: 128, channels: 3, background: { r: 77, g: 77, b: 36 } },
+  })
+    .png()
+    .toBuffer();
+  await page
+    .getByLabel(ru.avatar, { exact: true })
+    .setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: avatar });
+  await page.getByRole('button', { name: ru.saveAvatar, exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: ru.saved })).toHaveCount(2);
+  await page.goto(`/ru/fans/${nickname}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(nickname);
+  await expect(page.getByText('Слушаю музыку и рисую.', { exact: true })).toBeVisible();
+  await expect(page.getByText(ru.posts, { exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator('main img')
+        .first()
+        .evaluate(
+          (element) =>
+            element instanceof HTMLImageElement && element.complete && element.naturalWidth > 0,
+        ),
+    )
+    .toBe(true);
+  await expectAccessible(page);
+  await page.goto('/ru/account');
+  await page.getByRole('button', { name: ru.export, exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: ru.exportRequested })).toBeVisible();
+
+  const administrator = await playwright.request.newContext({ baseURL, extraHTTPHeaders: origin });
+  try {
+    const credentials = z
+      .object({ email: z.email(), password: z.string() })
+      .parse(
+        JSON.parse(
+          await readFile(new URL('../../.local/admin-credentials.json', import.meta.url), 'utf8'),
+        ),
+      );
+    expect((await administrator.post('/api/users/login', { data: credentials })).ok()).toBe(true);
+    expect((await administrator.get('/api/payload-jobs/run?limit=25&queue=default')).ok()).toBe(
+      true,
+    );
+    const downloadLink = await emailLink(request, email, '/api/account/export-download');
+    const download = await request.get(downloadLink);
+    expect(download.ok()).toBe(true);
+    expect(download.headers()['content-type']).toBe('application/zip');
+    const archive = await download.body();
+    expect(archive.subarray(0, 4).toString('hex')).toBe('504b0304');
+    expect(archive.includes(Buffer.from('account.json'))).toBe(true);
+    expect(archive.includes(Buffer.from('.webp'))).toBe(true);
+    expect(archive.includes(Buffer.from('"hash":'))).toBe(false);
+  } finally {
+    await administrator.dispose();
+  }
+
+  await page.getByLabel(ru.deleteConfirm, { exact: true }).check();
+  await page.getByRole('button', { name: ru.delete, exact: true }).click();
+  await expect(page).toHaveURL('/ru/auth/login');
+  expect((await request.get(`/ru/fans/${nickname}`)).status()).toBe(404);
+  await page.getByLabel(ru.email, { exact: true }).fill(email);
+  await page.getByLabel(ru.password, { exact: true }).fill(password);
+  await page.getByRole('button', { name: ru.signIn, exact: true }).click();
+  await expect(page).toHaveURL('/ru');
+  await page.goto('/ru/account');
+  await expect(page.getByLabel(ru.nickname, { exact: true })).toHaveValue(nickname);
+});

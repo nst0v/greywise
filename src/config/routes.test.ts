@@ -27,7 +27,11 @@ describe('portal route registry', () => {
   it.each(locales)('gives every %s route a unique concrete reachable sample', (locale) => {
     const paths = routeIds.map((id) => routePath(id, locale));
     expect(new Set(paths).size).toBe(routeIds.length);
-    expect(publicRoutePaths(locale)).toEqual(paths);
+    expect(publicRoutePaths(locale)).toEqual(
+      routeIds
+        .filter((id) => !['account', 'fanProfile'].includes(id))
+        .map((id) => routePath(id, locale)),
+    );
     for (const id of routeIds) {
       const path = routePath(id, locale);
       expect(path.startsWith('/')).toBe(true);

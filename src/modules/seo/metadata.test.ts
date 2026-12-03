@@ -82,7 +82,16 @@ describe('localized discovery metadata', () => {
     expect(data).toMatchObject({ url: localizedUrl('uk', '/pages/song'), inLanguage: 'ru' });
   });
   it('exposes locale robots and protects infrastructure from indexing', async () => {
-    expect(robotsPolicy().rules).toMatchObject({ disallow: ['/admin', '/api', '/webhooks'] });
+    expect(robotsPolicy().rules).toMatchObject({
+      disallow: expect.arrayContaining([
+        '/admin',
+        '/api',
+        '/webhooks',
+        '/ru/account',
+        '/uk/auth',
+        '/ru/onboarding',
+      ]),
+    });
     expect(localizedRobots('uk')).toContain('Allow: /uk');
     const result = await localeRobots(new Request('http://localhost/uk/robots.txt'), {
       params: Promise.resolve({ locale: 'uk' }),
