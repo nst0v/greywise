@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { getPayload } from 'payload';
 
 import { env } from '../src/lib/env';
+import { seedLegalDocuments } from '../src/modules/content/seed-legal';
 import config from '../src/payload.config';
 import { userFactory } from '../src/testing/factories/identity';
 
@@ -44,6 +45,7 @@ try {
       'Development admin created. Credentials: .local/admin-credentials.json (ignored by Git).',
     );
   }
+  await seedLegalDocuments(payload);
 } finally {
   await payload.destroy();
 }

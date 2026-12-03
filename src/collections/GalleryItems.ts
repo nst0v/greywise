@@ -1,4 +1,5 @@
 import { contentAccess } from '@/access';
+import { enforcePrivateGalleryMedia } from '@/modules/content/gallery-policy';
 import { validateContentWrite } from '@/modules/content/model-validation';
 import { defineCollection } from '@/modules/schema/collection';
 import { f } from '@/modules/schema/fields';
@@ -12,7 +13,7 @@ export const GalleryItems = defineCollection({
   admin: { group: { ru: 'Музыка и видео', uk: 'Музика та відео' }, useAsTitle: 'id' },
   access: contentAccess,
   content: true,
-  hooks: { beforeValidate: [validateContentWrite] },
+  hooks: { beforeValidate: [validateContentWrite], beforeChange: [enforcePrivateGalleryMedia] },
   fields: [
     f.rel('album', ['Альбом', 'Альбом'], 'galleryAlbums', { required: true }),
     f.rel('photo', ['Фотография', 'Світлина'], ['media', 'privateMedia'], { required: true }),

@@ -54,6 +54,8 @@ export const notificationTypes = [
 export const deliveryStatuses = ['pending', 'sent', 'failed', 'skipped'] as const;
 export const announcementAudiences = ['all', 'fans', 'vip', 'staff'] as const;
 export const communityTargets = [
+  'news',
+  'galleryItems',
   'threads',
   'posts_forum',
   'fanUploads',
@@ -65,6 +67,8 @@ export const communityTargets = [
 ] as const;
 
 const labels: Record<string, readonly [string, string]> = {
+  news: ['Новости', 'Новини'],
+  galleryItems: ['Фотографии', 'Світлини'],
   ru: ['Русский', 'Російська'],
   uk: ['Украинский', 'Українська'],
   other: ['Другое', 'Інше'],

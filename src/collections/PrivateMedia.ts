@@ -8,6 +8,7 @@ import { isValidPrivateUpload, privateMimeTypes } from '@/modules/uploads/privat
 
 export const PrivateMedia = defineCollection({
   slug: 'privateMedia',
+  endpoints: [],
   labels: {
     singular: { ru: 'Закрытый файл', uk: 'Закритий файл' },
     plural: { ru: 'Закрытые файлы', uk: 'Закриті файли' },

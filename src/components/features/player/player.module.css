@@ -1,0 +1,65 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+.controls button {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.controls button[aria-pressed='true'] {
+  color: var(--color-on-olive);
+  background: var(--color-olive);
+  border-radius: var(--radius-circle);
+}
+.controls svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  stroke-width: var(--stroke-icon);
+}
+.seek {
+  width: 100%;
+  min-height: var(--touch-target);
+  accent-color: var(--color-olive);
+}
+.volume {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 10rem;
+}
+.volume input {
+  min-height: var(--touch-target);
+  width: 100%;
+  accent-color: var(--color-olive);
+}
+.queue {
+  max-height: 12rem;
+  overflow: auto;
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  width: 100%;
+}
+.queue button {
+  min-height: var(--touch-target);
+  text-align: start;
+}
+.meta {
+  display: flex;
+  gap: var(--space-2);
+  flex: 1 1 100%;
+  align-items: baseline;
+}
+.meta strong {
+  flex: 1;
+}
+.time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-small);
+}

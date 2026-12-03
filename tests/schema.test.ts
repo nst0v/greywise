@@ -19,10 +19,16 @@ const policyGroups = {
     'stockReservations',
     'pageViews',
     'ticketCodes',
-    'courseWaitlist',
     'notificationDeliveries',
   ],
-  editors: ['privateMedia', 'redirects', 'adRequests', 'shortLinks', 'fanOfMonth'],
+  editors: [
+    'privateMedia',
+    'redirects',
+    'adRequests',
+    'shortLinks',
+    'fanOfMonth',
+    'courseWaitlist',
+  ],
   content: [
     'albums',
     'tracks',
@@ -47,10 +53,10 @@ const policyGroups = {
   staff: ['wordFilters'],
   safety: ['reports', 'appeals'],
   appendOnly: ['postRevisions', 'moderationActions'],
+  enrollments: ['courseEnrollments'],
   owner: [
     'socialAccounts',
     'eventAttendance',
-    'courseEnrollments',
     'subscriptions',
     'payments',
     'giftSubscriptions',
@@ -85,6 +91,7 @@ function groupFor(slug: string): PolicyGroup {
 
 function request(role: Role | null): PayloadRequest {
   return {
+    context: {},
     user: role ? { id: 42, roles: [role], collection: 'users' } : null,
     payload: {
       find: vi.fn().mockResolvedValue({
@@ -280,9 +287,17 @@ describe('schema collection contract', () => {
     }
   });
 
-  it('disables unused collection REST endpoints and keeps private media off public routes', () => {
+  it('keeps editorial REST available to the CMS and disables unused mutation surfaces', () => {
     for (const collection of portalCollections) {
-      if (['users', 'media', 'pages'].includes(collection.slug)) continue;
+      if (
+        collection.versions ||
+        ['users', 'media', 'privateMedia', 'courseEnrollments', 'courseWaitlist', 'plans'].includes(
+          collection.slug,
+        )
+      ) {
+        expect(collection.endpoints).not.toBe(false);
+        continue;
+      }
       expect(collection.endpoints, collection.slug).toBe(false);
     }
   });
@@ -293,7 +308,12 @@ function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'upd
   if (group === 'owner') return false;
   if (group === 'users') return operation === 'update' || role === 'admin';
   if (group === 'admin') return role === 'admin';
-  if (group === 'editors' || group === 'content' || group === 'publicEditors')
+  if (
+    group === 'editors' ||
+    group === 'content' ||
+    group === 'publicEditors' ||
+    group === 'enrollments'
+  )
     return editorRoles.includes(role);
   if (group === 'appendOnly' && operation !== 'create') return false;
   return staffRoles.includes(role);
@@ -306,6 +326,8 @@ function expectedRead(group: PolicyGroup, role: Role | null): 'owner' | 'public'
   if (group === 'editors') return role !== null && editorRoles.includes(role);
   if (group === 'staff' || group === 'appendOnly')
     return role !== null && staffRoles.includes(role);
+  if (group === 'enrollments')
+    return role && editorRoles.includes(role) ? true : role ? 'owner' : false;
   if (group === 'owner' || group === 'users')
     return role === 'admin' ? true : role ? 'owner' : false;
   if (group === 'safety') return role && staffRoles.includes(role) ? true : role ? 'owner' : false;

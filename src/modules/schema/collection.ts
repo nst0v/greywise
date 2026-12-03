@@ -1,5 +1,8 @@
 import { isStaff, staffOnly } from '@/access';
+import { env } from '@/lib/env';
 import { emitChange, emitDelete } from '@/lib/events';
+import { invalidatePublishedContent, invalidateDeletedContent } from '@/modules/content/cache';
+import { enforceBilingualPublication } from '@/modules/content/editorial-policy';
 
 import { preserveCounters, protectCounters } from './counters';
 import { f } from './fields';
@@ -41,21 +44,62 @@ export function defineCollection({
     ...(content && !config.fields.some((field) => 'name' in field && field.name === 'minLevel')
       ? [f.number('minLevel', ['Уровень доступа', 'Рівень доступу'], { min: 0, defaultValue: 0 })]
       : []),
+    ...(content
+      ? [
+          f.checkbox('singleLanguage', ['Материал на одном языке', 'Матеріал однією мовою'], {
+            defaultValue: false,
+          }),
+        ]
+      : []),
   ]);
   const hasSlug = fields.some(
     (field) => 'name' in field && field.name === 'slug' && 'localized' in field && field.localized,
   );
   return {
-    endpoints: false,
+    endpoints: content ? [] : false,
     timestamps: true,
     ...config,
+    ...(content &&
+    [
+      'pages',
+      'posts',
+      'courses',
+      'albums',
+      'tracks',
+      'videos',
+      'events',
+      'news',
+      'galleryAlbums',
+      'galleryItems',
+    ].includes(config.slug)
+      ? {
+          admin: {
+            ...config.admin,
+            livePreview: {
+              breakpoints: [
+                { label: '390 px', name: 'mobile', width: 390, height: 844 },
+                { label: '1280 px', name: 'desktop', width: 1280, height: 900 },
+              ],
+              url: ({ data, locale }) =>
+                `${env.NEXT_PUBLIC_SITE_URL}/api/content/preview?collection=${config.slug}&id=${String(data.id)}&locale=${locale.code}`,
+            },
+          },
+        }
+      : {}),
     fields,
     access: {
       admin: ({ req }) => isStaff(req.user),
       ...config.access,
       ...(content ? { readVersions: staffOnly } : {}),
     },
-    ...(content ? { versions: { maxPerDoc: 25, drafts: { schedulePublish: true } } } : {}),
+    ...(content
+      ? {
+          versions: {
+            maxPerDoc: 25,
+            drafts: { schedulePublish: true, autosave: { interval: 1500 } },
+          },
+        }
+      : {}),
     hooks: {
       ...config.hooks,
       beforeValidate: [
@@ -64,9 +108,21 @@ export function defineCollection({
         protectCounters(fields),
         ...(config.hooks?.beforeValidate ?? []),
       ],
-      beforeChange: [preserveCounters(fields), ...(config.hooks?.beforeChange ?? [])],
-      afterChange: [...(config.hooks?.afterChange ?? []), emitChange],
-      afterDelete: [...(config.hooks?.afterDelete ?? []), emitDelete],
+      beforeChange: [
+        preserveCounters(fields),
+        ...(config.hooks?.beforeChange ?? []),
+        ...(content ? [enforceBilingualPublication] : []),
+      ],
+      afterChange: [
+        ...(config.hooks?.afterChange ?? []),
+        emitChange,
+        ...(content ? [invalidatePublishedContent] : []),
+      ],
+      afterDelete: [
+        ...(config.hooks?.afterDelete ?? []),
+        emitDelete,
+        ...(content ? [invalidateDeletedContent] : []),
+      ],
     },
   };
 }

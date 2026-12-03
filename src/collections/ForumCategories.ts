@@ -13,6 +13,9 @@ export const ForumCategories = defineCollection({
   access: { ...editorAccess, read: readForumCategories },
   content: true,
   fields: [
+    f.checkbox('isHidden', ['Не показывать в списке разделов', 'Не показувати у списку розділів'], {
+      defaultValue: false,
+    }),
     f.slug(),
     f.title(),
     f.textarea('description', ['Описание', 'Опис'], { localized: true }),

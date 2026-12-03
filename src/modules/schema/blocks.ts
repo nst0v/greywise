@@ -4,6 +4,68 @@ import type { Block } from 'payload';
 
 export const portalBlocks: Block[] = [
   {
+    slug: 'callout',
+    labels: {
+      singular: { ru: 'Заметка на полях', uk: 'Нотатка на полях' },
+      plural: { ru: 'Заметки на полях', uk: 'Нотатки на полях' },
+    },
+    fields: [
+      f.text('title', ['Заголовок', 'Заголовок']),
+      f.textarea('text', ['Текст', 'Текст'], { required: true }),
+    ],
+  },
+  {
+    slug: 'pullQuote',
+    labels: { singular: { ru: 'Цитата', uk: 'Цитата' }, plural: { ru: 'Цитаты', uk: 'Цитати' } },
+    fields: [
+      f.textarea('text', ['Цитата', 'Цитата'], { required: true }),
+      f.text('attribution', ['Подпись', 'Підпис']),
+    ],
+  },
+  {
+    slug: 'gallery',
+    labels: {
+      singular: { ru: 'Галерея', uk: 'Галерея' },
+      plural: { ru: 'Галереи', uk: 'Галереї' },
+    },
+    fields: [
+      f.rel('images', ['Фотографии', 'Світлини'], 'media', { required: true, hasMany: true }),
+    ],
+  },
+  {
+    slug: 'courseCTA',
+    labels: {
+      singular: { ru: 'Приглашение на курс', uk: 'Запрошення на курс' },
+      plural: { ru: 'Приглашения на курсы', uk: 'Запрошення на курси' },
+    },
+    fields: [
+      f.rel('course', ['Курс', 'Курс'], 'courses', { required: true }),
+      f.text('buttonLabel', ['Текст кнопки', 'Текст кнопки']),
+    ],
+  },
+  {
+    slug: 'image',
+    labels: {
+      singular: { ru: 'Изображение', uk: 'Зображення' },
+      plural: { ru: 'Изображения', uk: 'Зображення' },
+    },
+    fields: [
+      f.rel('image', ['Изображение', 'Зображення'], 'media', { required: true }),
+      f.text('caption', ['Подпись', 'Підпис']),
+    ],
+  },
+  {
+    slug: 'embed',
+    labels: {
+      singular: { ru: 'Ссылка на видео', uk: 'Посилання на відео' },
+      plural: { ru: 'Ссылки на видео', uk: 'Посилання на відео' },
+    },
+    fields: [
+      f.text('url', ['Адрес', 'Адреса'], { required: true }),
+      f.text('title', ['Подпись', 'Підпис']),
+    ],
+  },
+  {
     slug: 'hero',
     labels: {
       singular: { ru: 'Обложка', uk: 'Обкладинка' },

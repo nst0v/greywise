@@ -45,6 +45,8 @@ export async function createFactoryGraph(
       const factory = factories[collection];
       if (!factory) throw new Error(`Missing factory for ${collection}`);
       const data = factory(locale, index, refs);
+      // These graphs deliberately represent independent single-locale records.
+      if (payload.collections[collection].config.versions) data.singleLanguage = true;
       if (collection === 'tracks') data.audio = refs.privateMedia;
       if (collection === 'payments') {
         data.order = refs.orders;

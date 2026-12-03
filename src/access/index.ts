@@ -123,5 +123,11 @@ export function ownerAccess(field: string): Rules {
   const read: Access = ({ req }) =>
     isAdmin(req.user) ||
     (hasRole(req.user, roles) && req.user ? { [field]: { equals: req.user.id } } : false);
-  return { create: deny, read, update: deny, delete: deny };
+  return {
+    create: ({ req, data }) =>
+      req.context?.contentMutation === true && isOwner(req.user, data?.[field]),
+    read,
+    update: deny,
+    delete: ({ req }) => (req.context?.contentMutation === true ? read({ req }) : false),
+  };
 }

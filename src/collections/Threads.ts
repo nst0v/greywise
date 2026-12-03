@@ -1,4 +1,4 @@
-import { staffAccess } from '@/access';
+import { isStaff, staffAccess } from '@/access';
 import { protectedCommunityField, readThreads } from '@/modules/community/access';
 import { validateCommunityWrite } from '@/modules/community/validation';
 import { defineCollection } from '@/modules/schema/collection';
@@ -13,9 +13,17 @@ export const Threads = defineCollection({
   slug: 'threads',
   labels: { singular: { ru: 'Тема', uk: 'Тема' }, plural: { ru: 'Темы', uk: 'Теми' } },
   admin: { group: { ru: 'Сообщество', uk: 'Спільнота' } },
-  access: { ...staffAccess, read: readThreads },
+  access: {
+    ...staffAccess,
+    read: readThreads,
+    create: ({ req }) =>
+      isStaff(req.user) || (Boolean(req.user) && req.context?.contentDiscussion === true),
+  },
   hooks: { beforeValidate: [validateCommunityWrite] },
-  indexes: [{ fields: ['category', 'isPinned', 'lastPostAt'] }],
+  indexes: [
+    { fields: ['category', 'isPinned', 'lastPostAt'] },
+    { fields: ['linkedCollection', 'linkedId'], unique: true },
+  ],
   fields: [
     f.rel('category', ['Раздел', 'Розділ'], 'forumCategories', { required: true }),
     f.rel('author', ['Автор', 'Автор'], 'users', { required: true }),

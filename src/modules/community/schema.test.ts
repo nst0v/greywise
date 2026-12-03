@@ -12,6 +12,7 @@ import type { Field, PayloadRequest } from 'payload';
 
 function request(role: Role | null, paid = false, adult = false): PayloadRequest {
   return {
+    context: {},
     user: role
       ? { id: 7, roles: [role], ...(adult ? { adultConfirmedAt: '2026-01-01T00:00:00Z' } : {}) }
       : null,

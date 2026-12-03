@@ -503,6 +503,7 @@ export interface Album {
   isPublished?: boolean | null;
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -538,6 +539,7 @@ export interface Track {
   playCount?: number | null;
   position?: number | null;
   publishedAt?: string | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -551,6 +553,21 @@ export interface Video {
   title: string;
   slug: string;
   description?: string | null;
+  transcript?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
   provider: 'youtube' | 'vk' | 'file';
   externalId?: string | null;
   file?: (number | null) | PrivateMedia;
@@ -565,6 +582,7 @@ export interface Video {
     | null;
   thread?: (number | null) | Thread;
   publishedAt?: string | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -598,7 +616,19 @@ export interface Thread {
   isLocked?: boolean | null;
   isOfficial?: boolean | null;
   linkedCollection?:
-    ('threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products') | null;
+    | (
+        | 'news'
+        | 'galleryItems'
+        | 'threads'
+        | 'posts_forum'
+        | 'fanUploads'
+        | 'tracks'
+        | 'videos'
+        | 'posts'
+        | 'events'
+        | 'products'
+      )
+    | null;
   linkedId?: number | null;
   repliesCount?: number | null;
   reactionsCount?: number | null;
@@ -615,6 +645,7 @@ export interface Thread {
  */
 export interface ForumCategory {
   id: number;
+  isHidden?: boolean | null;
   slug: string;
   title: string;
   description?: string | null;
@@ -625,6 +656,7 @@ export interface ForumCategory {
   postsCount?: number | null;
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -639,6 +671,7 @@ export interface GalleryAlbum {
   slug: string;
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -664,6 +697,7 @@ export interface GalleryItem {
   blurhash?: string | null;
   takenAt?: string | null;
   publishedAt?: string | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -704,6 +738,7 @@ export interface Event {
   thread?: (number | null) | Thread;
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -773,6 +808,15 @@ export interface Post {
   pinned?: boolean | null;
   legacyUrl?: string | null;
   legacyId?: string | null;
+  migrationNotes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   thread?: (number | null) | Thread;
   seo?: {
     title?: string | null;
@@ -780,6 +824,7 @@ export interface Post {
     image?: (number | null) | Media;
   };
   publishedAt?: string | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -794,6 +839,7 @@ export interface PostCategory {
   slug: string;
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -824,6 +870,7 @@ export interface News {
   pinned?: boolean | null;
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -839,6 +886,47 @@ export interface Page {
   key?: string | null;
   layout?:
     | (
+        | {
+            title?: string | null;
+            text: string;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'callout';
+          }
+        | {
+            text: string;
+            attribution?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'pullQuote';
+          }
+        | {
+            images: (number | Media)[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'gallery';
+          }
+        | {
+            course: number | Course;
+            buttonLabel?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'courseCTA';
+          }
+        | {
+            image: number | Media;
+            caption?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'image';
+          }
+        | {
+            url: string;
+            title?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'embed';
+          }
         | {
             title: string;
             text?: string | null;
@@ -991,49 +1079,7 @@ export interface Page {
   availableLocales?: ('ru' | 'uk')[] | null;
   publishedAt?: string | null;
   minLevel?: number | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reels".
- */
-export interface Reel {
-  id: number;
-  platform: 'instagram' | 'tiktok' | 'youtube' | 'vk';
-  kind: 'reel' | 'story' | 'clip';
-  title: string;
-  poster?: (number | null) | Media;
-  video?: (number | null) | PrivateMedia;
-  url?: string | null;
-  views?: number | null;
-  likes?: number | null;
-  linkedItem?:
-    | ({
-        relationTo: 'posts';
-        value: number | Post;
-      } | null)
-    | ({
-        relationTo: 'tracks';
-        value: number | Track;
-      } | null)
-    | ({
-        relationTo: 'events';
-        value: number | Event;
-      } | null)
-    | ({
-        relationTo: 'courses';
-        value: number | Course;
-      } | null)
-    | ({
-        relationTo: 'fanUploads';
-        value: number | FanUpload;
-      } | null);
-  sort?: number | null;
-  isFeatured?: boolean | null;
-  publishedAt?: string | null;
-  minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1046,6 +1092,17 @@ export interface Course {
   id: number;
   title: string;
   slug: string;
+  legacyUrl?: string | null;
+  legacyId?: string | null;
+  migrationNotes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   promise?: string | null;
   description?: {
     root: {
@@ -1192,6 +1249,47 @@ export interface Course {
   layout?:
     | (
         | {
+            title?: string | null;
+            text: string;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'callout';
+          }
+        | {
+            text: string;
+            attribution?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'pullQuote';
+          }
+        | {
+            images: (number | Media)[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'gallery';
+          }
+        | {
+            course: number | Course;
+            buttonLabel?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'courseCTA';
+          }
+        | {
+            image: number | Media;
+            caption?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'image';
+          }
+        | {
+            url: string;
+            title?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'embed';
+          }
+        | {
             title: string;
             text?: string | null;
             image?: (number | null) | Media;
@@ -1322,6 +1420,7 @@ export interface Course {
     | null;
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1352,36 +1451,54 @@ export interface Faq {
   sort?: number | null;
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "plans".
+ * via the `definition` "reels".
  */
-export interface Plan {
+export interface Reel {
   id: number;
-  code: string;
-  name: string;
-  tagline?: string | null;
-  perks?:
-    | {
-        text: string;
-        id?: string | null;
-      }[]
-    | null;
-  level: number;
+  platform: 'instagram' | 'tiktok' | 'youtube' | 'vk';
+  kind: 'reel' | 'story' | 'clip';
+  title: string;
+  poster?: (number | null) | Media;
+  video?: (number | null) | PrivateMedia;
+  url?: string | null;
+  views?: number | null;
+  likes?: number | null;
+  linkedItem?:
+    | ({
+        relationTo: 'posts';
+        value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'tracks';
+        value: number | Track;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'courses';
+        value: number | Course;
+      } | null)
+    | ({
+        relationTo: 'fanUploads';
+        value: number | FanUpload;
+      } | null);
   sort?: number | null;
-  isActive?: boolean | null;
-  prices: {
-    currency: 'RUB' | 'UAH' | 'EUR';
-    interval: 'month' | 'year';
-    amount: number;
-    id?: string | null;
-  }[];
+  isFeatured?: boolean | null;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1445,9 +1562,37 @@ export interface Contest {
   winnerUpload?: (number | null) | FanUpload;
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "plans".
+ */
+export interface Plan {
+  id: number;
+  code: string;
+  name: string;
+  tagline?: string | null;
+  perks?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  level: number;
+  sort?: number | null;
+  isActive?: boolean | null;
+  prices: {
+    currency: 'RUB' | 'UAH' | 'EUR';
+    interval: 'month' | 'year';
+    amount: number;
+    id?: string | null;
+  }[];
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1639,6 +1784,7 @@ export interface ProductCategory {
   slug: string;
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1694,6 +1840,7 @@ export interface Product {
   }[];
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1838,7 +1985,17 @@ export interface PostRevision {
 export interface Reaction {
   id: number;
   user: number | User;
-  targetCollection: 'threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products';
+  targetCollection:
+    | 'news'
+    | 'galleryItems'
+    | 'threads'
+    | 'posts_forum'
+    | 'fanUploads'
+    | 'tracks'
+    | 'videos'
+    | 'posts'
+    | 'events'
+    | 'products';
   targetId: number;
   type: 'fire' | 'heart' | 'tears' | 'laugh' | 'clap';
   updatedAt: string;
@@ -1873,7 +2030,17 @@ export interface Mention {
 export interface Favorite {
   id: number;
   user: number | User;
-  targetCollection: 'threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products';
+  targetCollection:
+    | 'news'
+    | 'galleryItems'
+    | 'threads'
+    | 'posts_forum'
+    | 'fanUploads'
+    | 'tracks'
+    | 'videos'
+    | 'posts'
+    | 'events'
+    | 'products';
   targetId: number;
   updatedAt: string;
   createdAt: string;
@@ -1912,7 +2079,19 @@ export interface XpEvent {
   type: 'registration' | 'reaction' | 'forumPost' | 'fanUpload' | 'attendance' | 'manual';
   amount: number;
   subjectCollection?:
-    ('threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products') | null;
+    | (
+        | 'news'
+        | 'galleryItems'
+        | 'threads'
+        | 'posts_forum'
+        | 'fanUploads'
+        | 'tracks'
+        | 'videos'
+        | 'posts'
+        | 'events'
+        | 'products'
+      )
+    | null;
   subjectId?: number | null;
   updatedAt: string;
   createdAt: string;
@@ -1924,7 +2103,17 @@ export interface XpEvent {
 export interface Report {
   id: number;
   reporter: number | User;
-  targetCollection: 'threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products';
+  targetCollection:
+    | 'news'
+    | 'galleryItems'
+    | 'threads'
+    | 'posts_forum'
+    | 'fanUploads'
+    | 'tracks'
+    | 'videos'
+    | 'posts'
+    | 'events'
+    | 'products';
   targetId: number;
   reason: 'spam' | 'harassment' | 'hate' | 'sexual' | 'copyright' | 'other';
   details?: string | null;
@@ -1944,7 +2133,19 @@ export interface ModerationAction {
   moderator: number | User;
   targetUser?: (number | null) | User;
   targetCollection?:
-    ('threads' | 'posts_forum' | 'fanUploads' | 'tracks' | 'videos' | 'posts' | 'events' | 'products') | null;
+    | (
+        | 'news'
+        | 'galleryItems'
+        | 'threads'
+        | 'posts_forum'
+        | 'fanUploads'
+        | 'tracks'
+        | 'videos'
+        | 'posts'
+        | 'events'
+        | 'products'
+      )
+    | null;
   targetId?: number | null;
   action: 'warn' | 'mute' | 'ban' | 'shadowBan' | 'hide' | 'restore' | 'unban';
   reason: string;
@@ -2094,6 +2295,7 @@ export interface Announcement {
   channels: ('inApp' | 'email' | 'telegram')[];
   publishedAt?: string | null;
   minLevel?: number | null;
+  singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -2733,6 +2935,7 @@ export interface AlbumsSelect<T extends boolean = true> {
   isPublished?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2753,6 +2956,7 @@ export interface TracksSelect<T extends boolean = true> {
   playCount?: T;
   position?: T;
   publishedAt?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2765,6 +2969,7 @@ export interface VideosSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   description?: T;
+  transcript?: T;
   provider?: T;
   externalId?: T;
   file?: T;
@@ -2779,6 +2984,7 @@ export interface VideosSelect<T extends boolean = true> {
       };
   thread?: T;
   publishedAt?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2792,6 +2998,7 @@ export interface GalleryAlbumsSelect<T extends boolean = true> {
   slug?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2808,6 +3015,7 @@ export interface GalleryItemsSelect<T extends boolean = true> {
   blurhash?: T;
   takenAt?: T;
   publishedAt?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2833,6 +3041,7 @@ export interface EventsSelect<T extends boolean = true> {
   thread?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2885,6 +3094,7 @@ export interface PostsSelect<T extends boolean = true> {
   pinned?: T;
   legacyUrl?: T;
   legacyId?: T;
+  migrationNotes?: T;
   thread?: T;
   seo?:
     | T
@@ -2894,6 +3104,7 @@ export interface PostsSelect<T extends boolean = true> {
         image?: T;
       };
   publishedAt?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2907,6 +3118,7 @@ export interface PostCategoriesSelect<T extends boolean = true> {
   slug?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2922,6 +3134,7 @@ export interface NewsSelect<T extends boolean = true> {
   pinned?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2937,6 +3150,53 @@ export interface PagesSelect<T extends boolean = true> {
   layout?:
     | T
     | {
+        callout?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        pullQuote?:
+          | T
+          | {
+              text?: T;
+              attribution?: T;
+              id?: T;
+              blockName?: T;
+            };
+        gallery?:
+          | T
+          | {
+              images?: T;
+              id?: T;
+              blockName?: T;
+            };
+        courseCTA?:
+          | T
+          | {
+              course?: T;
+              buttonLabel?: T;
+              id?: T;
+              blockName?: T;
+            };
+        image?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        embed?:
+          | T
+          | {
+              url?: T;
+              title?: T;
+              id?: T;
+              blockName?: T;
+            };
         hero?:
           | T
           | {
@@ -3074,6 +3334,7 @@ export interface PagesSelect<T extends boolean = true> {
   availableLocales?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -3089,6 +3350,7 @@ export interface FaqsSelect<T extends boolean = true> {
   sort?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -3123,6 +3385,7 @@ export interface ReelsSelect<T extends boolean = true> {
   isFeatured?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -3134,6 +3397,9 @@ export interface ReelsSelect<T extends boolean = true> {
 export interface CoursesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  legacyUrl?: T;
+  legacyId?: T;
+  migrationNotes?: T;
   promise?: T;
   description?: T;
   cover?: T;
@@ -3258,6 +3524,53 @@ export interface CoursesSelect<T extends boolean = true> {
   layout?:
     | T
     | {
+        callout?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              id?: T;
+              blockName?: T;
+            };
+        pullQuote?:
+          | T
+          | {
+              text?: T;
+              attribution?: T;
+              id?: T;
+              blockName?: T;
+            };
+        gallery?:
+          | T
+          | {
+              images?: T;
+              id?: T;
+              blockName?: T;
+            };
+        courseCTA?:
+          | T
+          | {
+              course?: T;
+              buttonLabel?: T;
+              id?: T;
+              blockName?: T;
+            };
+        image?:
+          | T
+          | {
+              image?: T;
+              caption?: T;
+              id?: T;
+              blockName?: T;
+            };
+        embed?:
+          | T
+          | {
+              url?: T;
+              title?: T;
+              id?: T;
+              blockName?: T;
+            };
         hero?:
           | T
           | {
@@ -3388,6 +3701,7 @@ export interface CoursesSelect<T extends boolean = true> {
       };
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -3538,6 +3852,7 @@ export interface ProductCategoriesSelect<T extends boolean = true> {
   slug?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -3582,6 +3897,7 @@ export interface ProductsSelect<T extends boolean = true> {
       };
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -3690,6 +4006,7 @@ export interface ShortLinksSelect<T extends boolean = true> {
  * via the `definition` "forumCategories_select".
  */
 export interface ForumCategoriesSelect<T extends boolean = true> {
+  isHidden?: T;
   slug?: T;
   title?: T;
   description?: T;
@@ -3700,6 +4017,7 @@ export interface ForumCategoriesSelect<T extends boolean = true> {
   postsCount?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -3844,6 +4162,7 @@ export interface ContestsSelect<T extends boolean = true> {
   winnerUpload?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -4035,6 +4354,7 @@ export interface AnnouncementsSelect<T extends boolean = true> {
   channels?: T;
   publishedAt?: T;
   minLevel?: T;
+  singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

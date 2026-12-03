@@ -73,7 +73,8 @@ export const readAnnouncements: Access = async ({ req }) => {
 };
 
 export const protectedCommunityField = {
-  create: ({ req }: { req: PayloadRequest }) => isStaff(req.user),
+  create: ({ req }: { req: PayloadRequest }) =>
+    isStaff(req.user) || req.context?.contentDiscussion === true,
   update: ({ req }: { req: PayloadRequest }) => isStaff(req.user),
 };
 export const adminCommunityField = {

@@ -1,4 +1,4 @@
-import { contentAccess } from '@/access';
+import { contentAccess, isEditor } from '@/access';
 import { currencies } from '@/i18n/config';
 import { validateContentWrite } from '@/modules/content/model-validation';
 import { readEpisodeBody } from '@/modules/courses/access';
@@ -23,6 +23,12 @@ export const Courses = defineCollection({
   fields: [
     f.title(),
     f.slug(),
+    f.text('legacyUrl', ['Старый адрес', 'Стара адреса']),
+    f.text('legacyId', ['Старый идентификатор', 'Старий ідентифікатор'], { unique: true }),
+    f.json('migrationNotes', ['Отчёт переноса', 'Звіт перенесення'], {
+      admin: { readOnly: true },
+      access: { read: ({ req }) => isEditor(req.user) },
+    }),
     f.text('promise', ['Главная мысль', 'Головна думка'], { localized: true }),
     f.rich('description', ['Описание', 'Опис'], { localized: true }),
     f.rel('cover', ['Обложка', 'Обкладинка'], 'media'),

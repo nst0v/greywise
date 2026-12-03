@@ -15,6 +15,7 @@ export const Videos = defineCollection({
     f.title(),
     f.slug(),
     f.textarea('description', ['Описание', 'Опис'], { localized: true }),
+    f.rich('transcript', ['Расшифровка видео', 'Розшифрування відео'], { localized: true }),
     f.select('provider', ['Источник', 'Джерело'], videoProviders, {
       required: true,
       defaultValue: 'youtube',

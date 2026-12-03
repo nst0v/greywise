@@ -1,4 +1,4 @@
-import { staffAccess } from '@/access';
+import { isStaff, staffAccess } from '@/access';
 import { protectedCommunityField, readForumPosts } from '@/modules/community/access';
 import { validateCommunityWrite } from '@/modules/community/validation';
 import { defineCollection } from '@/modules/schema/collection';
@@ -12,7 +12,12 @@ export const PostsForum = defineCollection({
     plural: { ru: 'Ответы в темах', uk: 'Відповіді в темах' },
   },
   admin: { group: { ru: 'Сообщество', uk: 'Спільнота' } },
-  access: { ...staffAccess, read: readForumPosts },
+  access: {
+    ...staffAccess,
+    read: readForumPosts,
+    create: ({ req }) =>
+      isStaff(req.user) || (Boolean(req.user) && req.context?.contentDiscussion === true),
+  },
 
   hooks: { beforeValidate: [validateCommunityWrite] },
   fields: [

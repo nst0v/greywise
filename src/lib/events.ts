@@ -6,7 +6,7 @@ import type {
 } from 'payload';
 
 export type DomainEvent = {
-  type: 'record.changed' | 'record.deleted';
+  type: 'record.changed' | 'record.deleted' | 'media.listened';
   collection: CollectionSlug;
   id: number | string;
   operation: 'create' | 'update' | 'delete';

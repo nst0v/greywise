@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 
 import type { Locale } from '@/i18n/config';
+import type { Post } from '@/payload-types';
 
-export function lexicalText(text: string) {
+export function lexicalText(text: string): Post['body'] {
   return {
     root: {
       type: 'root',

@@ -39,8 +39,8 @@ export async function seedLegalDocuments(payload: Payload, req?: PayloadRequest)
         slug,
         documentVersion: portal.consentVersion,
         lawyerReviewRequired: true,
-        status: 'published' as const,
-        _status: 'published' as const,
+        status: 'draft' as const,
+        _status: 'draft' as const,
         publishedAt: new Date().toISOString(),
         body: {
           root: {
@@ -94,5 +94,14 @@ export async function seedLegalDocuments(payload: Payload, req?: PayloadRequest)
           })
         ).id;
     }
+    if (id)
+      await payload.update({
+        collection: 'pages',
+        id,
+        overrideAccess: true,
+        req,
+        locale: 'ru',
+        data: { status: 'published', _status: 'published' },
+      });
   }
 }

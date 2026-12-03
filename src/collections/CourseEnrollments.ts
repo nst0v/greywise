@@ -1,16 +1,25 @@
-import { ownerAccess } from '@/access';
+import { editorsOnly, isEditor, isOwner, ownerAccess } from '@/access';
 import { defineCollection } from '@/modules/schema/collection';
 import { enrollmentSources } from '@/modules/schema/content-constants';
 import { f } from '@/modules/schema/fields';
 
 export const CourseEnrollments = defineCollection({
   slug: 'courseEnrollments',
+  endpoints: [],
   labels: {
     singular: { ru: 'Доступ к курсу', uk: 'Доступ до курсу' },
     plural: { ru: 'Доступы к курсам', uk: 'Доступи до курсів' },
   },
   admin: { group: { ru: 'Курсы', uk: 'Курси' }, useAsTitle: 'id' },
-  access: ownerAccess('user'),
+  access: {
+    ...ownerAccess('user'),
+    read: ({ req }) =>
+      isEditor(req.user) ||
+      (isOwner(req.user, req.user?.id) && req.user ? { user: { equals: req.user.id } } : false),
+    create: editorsOnly,
+    update: editorsOnly,
+    delete: editorsOnly,
+  },
   indexes: [{ fields: ['user', 'course'], unique: true }],
   fields: [
     f.rel('user', ['Участник', 'Учасник'], 'users', { required: true }),

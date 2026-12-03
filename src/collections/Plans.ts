@@ -8,6 +8,7 @@ import { f } from '@/modules/schema/fields';
 
 export const Plans = defineCollection({
   slug: 'plans',
+  endpoints: [],
   labels: {
     singular: { ru: 'План подписки', uk: 'План підписки' },
     plural: { ru: 'Планы подписки', uk: 'Плани підписки' },

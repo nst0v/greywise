@@ -1,6 +1,6 @@
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 
-import { contentAccess } from '@/access';
+import { contentAccess, isEditor } from '@/access';
 import { validateContentWrite } from '@/modules/content/model-validation';
 import { updateReadingTime } from '@/modules/content/reading-time';
 import { portalBlocks } from '@/modules/schema/blocks';
@@ -48,7 +48,11 @@ export const Posts = defineCollection({
     }),
     f.checkbox('pinned', ['Закрепить', 'Закріпити']),
     f.text('legacyUrl', ['Старый адрес', 'Стара адреса']),
-    f.text('legacyId', ['Старый идентификатор', 'Старий ідентифікатор']),
+    f.text('legacyId', ['Старый идентификатор', 'Старий ідентифікатор'], { unique: true }),
+    f.json('migrationNotes', ['Отчёт переноса', 'Звіт перенесення'], {
+      admin: { readOnly: true },
+      access: { read: ({ req }) => isEditor(req.user) },
+    }),
     f.rel('thread', ['Обсуждение', 'Обговорення'], 'threads'),
     f.group(
       'seo',
