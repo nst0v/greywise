@@ -1,12 +1,12 @@
 # Portal data model
 
-The application registers 60 portal collections and the existing `site-settings` global. Configuration lives in one file per collection under `src/collections`; `src/collections/index.ts` is the registry. Payload's own auth, jobs, migration, lock and version tables are infrastructure and are not separate portal entities.
+The application registers 60 portal collections plus the append-only `authAuditLogs` collection (61 total) and the existing `site-settings` global. Configuration lives in one file per collection under `src/collections`; `src/collections/index.ts` is the registry. Payload's own auth, jobs, migration, lock and version tables are infrastructure and are not separate portal entities.
 
 `(L)` means independently stored Russian/Ukrainian content. `*` marks a required field. Array/group/block contents are stored by Payload in their generated child/localization tables. All collections have `createdAt`/`updatedAt`; authenticated users also have Payload's protected auth fields. Date values are instants stored in UTC; a separate timezone controls presentation.
 
 ## Relationships
 
-The diagram includes all 60 collections. Solid edges are Payload relationship fields, including relationships nested inside arrays or layout blocks. The edge label identifies the owning field path. For polymorphic `linkedItem`, the relationship is a Payload relationship to an allowlist; `targetCollection`/`targetId` and XP subjects are discriminator-plus-ID references rather than SQL foreign keys, and are listed separately below. A nested SKU belongs to `products.variants[]`, not a standalone variants collection.
+The diagram includes all 61 collections. Solid edges are Payload relationship fields, including relationships nested inside arrays or layout blocks. The edge label identifies the owning field path. For polymorphic `linkedItem`, the relationship is a Payload relationship to an allowlist; `targetCollection`/`targetId` and XP subjects are discriminator-plus-ID references rather than SQL foreign keys, and are listed separately below. A nested SKU belongs to `products.variants[]`, not a standalone variants collection.
 
 ```mermaid
 erDiagram
@@ -15,6 +15,10 @@ erDiagram
         string nickname UK
         string telegramId UK
         int memberNumber UK
+    }
+    authAuditLogs {
+        int id PK
+        string action
     }
     socialAccounts {
         int id PK
@@ -223,6 +227,9 @@ erDiagram
     }
     media ||--o{ users : "avatar"
     users ||--o{ socialAccounts : "user"
+    users ||--o{ authAuditLogs : "user"
+    users ||--o{ media : "uploadedBy"
+    userBadges ||--o{ users : "pinnedBadges"
     media ||--o{ albums : "cover"
     albums ||--o{ tracks : "album"
     privateMedia ||--o{ tracks : "audio"
@@ -327,10 +334,12 @@ The access code describes collection-level rules. Protected fields can narrow th
 
 ### Участники
 
-| Collection       | Purpose and fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Access |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `users`          | Authentication, profile preferences, consent versions, moderation state, privacy and permanent member identity.<br>`nickname*`, `name`, `telegramId`, `telegramUsername`, `avatar`, `bio`, `birthYear`, `timezone*`, `xp`, `level`, `consentPdAt`, `consentRulesAt`, `adultConfirmedAt`, `consentPdVersion`, `consentRulesVersion`, `lastSeenAt`, `bannedAt`, `bannedReason`, `shadowBannedAt`, `mutedUntil`, `privacy{}`, `city`, `countryCode`, `memberNumber`, `deletedAt`, `locale*`, `currency`, `roles*` | **U**  |
-| `socialAccounts` | Provider identities linked to a portal account; provider identifiers cannot be reused.<br>`user*`, `provider*`, `providerId*`                                                                                                                                                                                                                                                                                                                                                                                  | **O**  |
+| Collection       | Purpose and fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Access |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `users`          | Authentication, profile preferences, consent versions, moderation state, privacy and permanent member identity.<br>`nickname*`, `name`, `telegramId`, `telegramUsername`, `vkId`, `emailLoginEnabled`, `sessionVersion`, `onboardingCompletedAt`, `interests[]`, `pinnedBadges[]`, `ageConfirmedAt`, `ageConfirmedMinimum`, `anonymizedAt`, `avatar`, `bio`, `birthYear`, `timezone*`, `xp`, `level`, `consentPdAt`, `consentRulesAt`, `adultConfirmedAt`, `consentPdVersion`, `consentRulesVersion`, `lastSeenAt`, `bannedAt`, `bannedReason`, `shadowBannedAt`, `mutedUntil`, `privacy{}`, `city`, `countryCode`, `memberNumber`, `deletedAt`, `locale*`, `currency`, `roles*` | **U**  |
+| `socialAccounts` | Provider identities linked to a portal account; provider identifiers cannot be reused.<br>`user*`, `provider*`, `providerId*`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | **O**  |
+
+`authAuditLogs` records trusted security transitions (`user`, `action`, `details`). Only admins can read it; public/admin collection mutations cannot create, change or remove audit events. Provider identities use unique `users.telegramId` / `users.vkId`; `socialAccounts` remains a compatibility collection, with no second identity lookup source.
 
 ### Медиа
 

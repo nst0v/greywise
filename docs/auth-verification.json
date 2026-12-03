@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-03",
+  "site": "http://localhost:3000",
+  "runtime": {
+    "node": "22.23.5",
+    "pnpm": "10.34.9",
+    "postgresql": "16.16"
+  },
+  "checks": {
+    "fullVitest": {
+      "files": 71,
+      "tests": 1207,
+      "passed": true,
+      "coverage": {
+        "statements": 81.35,
+        "branches": 75.41,
+        "functions": 88.26,
+        "lines": 84.12
+      }
+    },
+    "postgres16Auth": {
+      "files": 11,
+      "tests": 73,
+      "passed": true
+    },
+    "migrations": {
+      "fresh": true,
+      "downAll": true,
+      "upAgain": true
+    },
+    "playwright": {
+      "projects": ["mobile-chromium", "desktop-chromium"],
+      "tests": 22,
+      "passed": true
+    },
+    "lint": true,
+    "types": true,
+    "catalogs": true,
+    "designTokens": true,
+    "productionBuild": true
+  },
+  "registrationVerificationOnboardingHome": [
+    {
+      "project": "mobile-chromium",
+      "onboardingMs": 3031
+    },
+    {
+      "project": "desktop-chromium",
+      "onboardingMs": 3151
+    }
+  ],
+  "accessibility": [
+    {
+      "locale": "ru",
+      "mode": "login",
+      "score": 100,
+      "failed": [],
+      "report": ".local/auth-lighthouse-ru-login.json"
+    },
+    {
+      "locale": "ru",
+      "mode": "register",
+      "score": 100,
+      "failed": [],
+      "report": ".local/auth-lighthouse-ru-register.json"
+    },
+    {
+      "locale": "ru",
+      "mode": "forgot",
+      "score": 100,
+      "failed": [],
+      "report": ".local/auth-lighthouse-ru-forgot.json"
+    },
+    {
+      "locale": "ru",
+      "mode": "reset",
+      "score": 100,
+      "failed": [],
+      "report": ".local/auth-lighthouse-ru-reset.json"
+    },
+    {
+      "locale": "ru",
+      "mode": "verify",
+      "score": 100,
+      "failed": [],
+      "report": ".local/auth-lighthouse-ru-verify.json"
+    },
+    {
+      "locale": "uk",
+      "mode": "login",
+      "score": 100,
+      "failed": [],
+      "report": ".local/auth-lighthouse-uk-login.json"
+    },
+    {
+      "locale": "uk",
+      "mode": "register",
+      "score": 100,
+      "failed": [],
+      "report": ".local/auth-lighthouse-uk-register.json"
+    },
+    {
+      "locale": "uk",
+      "mode": "forgot",
+      "score": 100,
+      "failed": [],
+      "report": ".local/auth-lighthouse-uk-forgot.json"
+    },
+    {
+      "locale": "uk",
+      "mode": "verify",
+      "score": 100,
+      "failed": [],
+      "report": ".local/auth-lighthouse-uk-verify.json"
+    },
+    {
+      "locale": "uk",
+      "mode": "reset",
+      "score": 100,
+      "failed": [],
+      "report": ".local/auth-lighthouse-uk-reset.json"
+    }
+  ],
+  "journeys": [
+    "Email registration and verification",
+    "Onboarding with current legal versions",
+    "Real cropped avatar bitmap and privacy-controlled public profile",
+    "Private JSON/media ZIP export and signed download",
+    "Soft deletion and login reactivation",
+    "Telegram signed test payload, tampering, freshness and replay",
+    "Browser-bound Telegram bot confirmation",
+    "All five role permissions",
+    "Session revocation and concurrent login",
+    "Native Payload-compatible admin login, refresh and logout"
+  ],
+  "limits": [
+    "Live Telegram and VK applications were not configured; provider tests use test-only credentials and mocked bot network calls.",
+    "Mail delivery was verified through local Mailpit, not an external production SMTP provider.",
+    "Legal text is explicitly marked for lawyer review.",
+    "ZIP32 exports are limited to 4 GiB and 65,535 entries.",
+    "Browser timing is automated; human reading and email delivery outside local Mailpit take additional time."
+  ]
+}
