@@ -10,7 +10,7 @@ import { factoryOrder } from './order';
 export { factoryOrder } from './order';
 
 import type { Locale } from '@/i18n/config';
-import type { Payload, RequiredDataFromCollectionSlug } from 'payload';
+import type { Payload, RequiredDataFromCollectionSlug, Where } from 'payload';
 
 type Factory = (
   locale: Locale,
@@ -29,7 +29,7 @@ type FactoryCollection = (typeof factoryOrder)[number];
 
 export async function deleteFactoryGraph(payload: Payload, refs: Record<string, number>) {
   const linkedThreads = (['videos', 'tracks', 'events', 'posts', 'news'] as const).flatMap(
-    (source) => {
+    (source): Where[] => {
       const sourceId = refs[source];
       return sourceId === undefined
         ? []
