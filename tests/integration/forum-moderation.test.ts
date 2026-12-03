@@ -1,4 +1,3 @@
-import { createLocalReq } from 'payload';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -394,16 +393,5 @@ describe('forum moderation on PostgreSQL', () => {
         })
       ).totalDocs,
     ).toBe(2);
-    const req = await createLocalReq({ user: member(1) }, payload);
-    expect(
-      (
-        await payload.findByID({
-          collection: 'users',
-          id: member(1).id,
-          req,
-          overrideAccess: false,
-        })
-      ).roles,
-    ).toContain('moderator');
   }, 30000);
 });

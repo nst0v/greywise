@@ -2,6 +2,7 @@ import 'server-only';
 
 import { isEnabled } from '@/config/features';
 import { AuthError } from '@/modules/auth/errors';
+import { relationId } from '@/modules/public-content/sanitize';
 
 import type { Locale } from '@/i18n/config';
 import type { Payload, PayloadRequest } from 'payload';
@@ -42,6 +43,20 @@ export async function authorizeForumThread(
       depth: 0,
     });
     if (doc._status !== 'published') throw new AuthError('forbidden', 404);
+    if (collection === 'tracks') {
+      const albumId = relationId('album' in doc ? doc.album : undefined);
+      if (!albumId) throw new AuthError('forbidden', 404);
+      const album = await payload.findByID({
+        collection: 'albums',
+        id: albumId,
+        req,
+        locale,
+        overrideAccess: false,
+        depth: 0,
+      });
+      if (album._status !== 'published' || !album.isPublished)
+        throw new AuthError('forbidden', 404);
+    }
   }
   return thread;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { authorizeForumThread } from './authorize';
 import { forumLexicalBody, renderForumMarkdown, sanitizeForumHtml } from './markdown';
 import { ModerationPipeline } from './moderation';
 import {
@@ -227,5 +228,32 @@ describe('ModerationPipeline hook', () => {
         context([{ pattern: 'пес', kind: 'word', severity: 'block' }]),
       ),
     ).resolves.toEqual({ status: 'visible' });
+  });
+});
+
+describe('forum linked track authorization', () => {
+  it('rechecks the album with viewer access before exposing a linked track thread', async () => {
+    const findByID = vi
+      .fn()
+      .mockResolvedValueOnce({ id: 1, linkedCollection: 'tracks', linkedId: 2 })
+      .mockResolvedValueOnce({ id: 2, _status: 'published', album: 3 })
+      .mockResolvedValueOnce({ id: 3, _status: 'published', isPublished: true });
+    const payload = { findByID } as unknown as Payload;
+    await expect(
+      authorizeForumThread(payload, {} as PayloadRequest, 1, 'ru'),
+    ).resolves.toMatchObject({ id: 1 });
+    expect(findByID).toHaveBeenLastCalledWith(
+      expect.objectContaining({ collection: 'albums', id: 3, overrideAccess: false, depth: 0 }),
+    );
+  });
+  it('refuses a published track whose album is hidden', async () => {
+    const findByID = vi
+      .fn()
+      .mockResolvedValueOnce({ id: 1, linkedCollection: 'tracks', linkedId: 2 })
+      .mockResolvedValueOnce({ id: 2, _status: 'published', album: 3 })
+      .mockResolvedValueOnce({ id: 3, _status: 'published', isPublished: false });
+    await expect(
+      authorizeForumThread({ findByID } as unknown as Payload, {} as PayloadRequest, 1, 'ru'),
+    ).rejects.toMatchObject({ status: 404 });
   });
 });
