@@ -24,21 +24,28 @@ const fixtureSchema = z.object({
 let fixture: z.infer<typeof fixtureSchema>;
 const fixtureFile = path.resolve('.local', `fan-uploads-e2e-${randomUUID()}.json`);
 function fixtureCommand(action: 'create' | 'process' | 'voting' | 'delete') {
-  execFileSync(
-    process.execPath,
-    [
-      '--loader=./tests/helpers/server-only-loader.mjs',
-      '--import=tsx',
-      'tests/helpers/fan-upload-fixtures.ts',
-      action,
-      fixtureFile,
-    ],
-    {
-      timeout: 120000,
-      stdio: 'pipe',
-      env: { NODE_ENV: 'test', FFMPEG_PATH: env.FFMPEG_PATH, FFPROBE_PATH: env.FFPROBE_PATH },
-    },
-  );
+  try {
+    execFileSync(
+      process.execPath,
+      [
+        '--loader=./tests/helpers/server-only-loader.mjs',
+        '--import=tsx',
+        'tests/helpers/fan-upload-fixtures.ts',
+        action,
+        fixtureFile,
+      ],
+      {
+        timeout: 120000,
+        stdio: 'pipe',
+        env: { NODE_ENV: 'test', FFMPEG_PATH: env.FFMPEG_PATH, FFPROBE_PATH: env.FFPROBE_PATH },
+      },
+    );
+  } catch (error) {
+    const output = error && typeof error === 'object' ? Reflect.get(error, 'stdout') : undefined;
+    throw new Error(
+      `${error instanceof Error ? error.message : 'Fixture failed'}\n${Buffer.isBuffer(output) ? output.toString('utf8') : ''}`,
+    );
+  }
 }
 async function session(context: BrowserContext, index: number) {
   const token = fixture.users[index]?.cookie.split(';')[0]?.split('=')[1];
@@ -54,8 +61,8 @@ async function upload(page: Page, filename: string, caption: string, resume = fa
   await sheet.getByRole('button', { name: copy.next, exact: true }).click();
   await sheet.getByRole('textbox', { name: copy.caption, exact: true }).fill(caption);
   await sheet
-    .getByRole('spinbutton', { name: copy.contestId, exact: true })
-    .fill(String(fixture.contestId));
+    .getByRole('combobox', { name: copy.contestId, exact: true })
+    .selectOption(String(fixture.contestId));
   await sheet.getByRole('button', { name: copy.next, exact: true }).click();
   await sheet.getByRole('checkbox', { name: copy.rights, exact: true }).check();
   const submitted = page.waitForResponse(

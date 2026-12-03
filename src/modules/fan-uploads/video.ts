@@ -73,7 +73,7 @@ export async function processFanVideo(
     );
     const filters = options.fanCam
       ? 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1'
-      : 'scale=720:720:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1';
+      : 'scale=720:720:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,setsar=1';
     await exec(
       env.FFMPEG_PATH,
       [

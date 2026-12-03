@@ -27,14 +27,17 @@ for (const [locale, copy] of [
     await expect(page.getByRole('heading', { name: copy.title, exact: true })).toBeVisible();
     await expect(page.locator('video')).toHaveCount(0);
     await expect(page.getByRole('button', { name: copy.open, exact: true })).toBeDisabled();
-    await page.getByRole('checkbox', { name: copy.consent, exact: true }).check();
+    await page.getByRole('checkbox', { name: copy.consent, exact: true }).click();
     await page.getByRole('button', { name: copy.open, exact: true }).click();
-    await expect(page.getByRole('alert')).toHaveText(copy.failures.denied);
+    await expect(page.getByRole('region', { name: copy.title }).getByRole('alert')).toHaveText(
+      copy.failures.denied,
+    );
     await expect(page.getByLabel(copy.choose)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
     await expectAccessible(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
       path: `.local/fan-cam-${locale}-${testInfo.project.name}.png`,
       fullPage: true,
@@ -51,7 +54,7 @@ test('Fan Cam records locally, previews, retakes and opens the standard upload d
       writes.push(request.url());
   });
   await page.goto('/ru/fans/cam');
-  await page.getByRole('checkbox', { name: ru.consent, exact: true }).check();
+  await page.getByRole('checkbox', { name: ru.consent, exact: true }).click();
   await page.getByRole('button', { name: ru.open, exact: true }).click();
   await expect(page.getByText(ru.ready, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: ru.record, exact: true }).click();
