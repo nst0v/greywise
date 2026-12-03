@@ -1,3 +1,4 @@
+import type { SubscriptionTransitionName } from '@/modules/payments/state';
 import type {
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,
@@ -6,7 +7,7 @@ import type {
 } from 'payload';
 
 export type DomainEvent = {
-  type: 'record.changed' | 'record.deleted' | 'media.listened';
+  type: 'record.changed' | 'record.deleted' | 'media.listened' | SubscriptionTransitionName;
   collection: CollectionSlug;
   id: number | string;
   operation: 'create' | 'update' | 'delete';

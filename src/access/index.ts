@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { getLevel } from '@/modules/entitlements';
 import { roles } from '@/modules/schema/constants';
 
 import type { Role } from '@/modules/schema/constants';
@@ -39,31 +40,7 @@ export function isOwner(user: unknown, owner: unknown): boolean {
 }
 
 export async function getEntitlementLevel(req: PayloadRequest): Promise<number> {
-  if (isStaff(req.user)) return Number.MAX_SAFE_INTEGER;
-  if (!hasRole(req.user, roles) || !req.user) return 0;
-  const now = new Date().toISOString();
-  const result = await req.payload.find({
-    collection: 'subscriptions',
-    req,
-    overrideAccess: true,
-    depth: 1,
-    limit: 1,
-    sort: '-plan.level',
-    where: {
-      and: [
-        { user: { equals: req.user.id } },
-        { status: { equals: 'active' } },
-        { 'plan.isActive': { equals: true } },
-        { currentPeriodStart: { less_than_equal: now } },
-        { currentPeriodEnd: { greater_than: now } },
-      ],
-    },
-  });
-  const plan: unknown = result.docs[0]?.plan;
-  const parsed = z
-    .object({ level: z.number().int().nonnegative(), isActive: z.boolean() })
-    .safeParse(plan);
-  return parsed.success && parsed.data.isActive ? parsed.data.level : 0;
+  return isStaff(req.user) ? Number.MAX_SAFE_INTEGER : getLevel(req);
 }
 export async function hasEntitlement(req: PayloadRequest, minLevel: number): Promise<boolean> {
   return (await getEntitlementLevel(req)) >= minLevel;
