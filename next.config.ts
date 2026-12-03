@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
   },
   outputFileTracingIncludes: {
+    '/[locale]/fans/og/[id]': ['./public/fonts/GolosText-OG.ttf', './src/styles/tokens.css'],
     '/[locale]/og/[collection]/[slug]': [
       './public/fonts/GolosText-OG.ttf',
       './src/styles/tokens.css',
@@ -42,6 +43,12 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+        ],
+      },
+      {
+        source: '/:locale(ru|uk)/fans/cam',
+        headers: [
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' },
         ],
       },
       ...['/:locale(ru|uk)/auth/:path*', '/:locale(ru|uk)/account'].map((source) => ({

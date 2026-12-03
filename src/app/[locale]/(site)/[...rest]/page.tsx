@@ -5,7 +5,10 @@ import { ContentRoutePage } from '@/components/features/content/ContentPage';
 import { DiscussionPage } from '@/components/features/content/DiscussionPage';
 import { FansPage } from '@/components/features/fans/FansPage';
 import { SkeletonPage } from '@/components/features/SkeletonPage';
+import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
+import { getCatalog } from '@/i18n/messages';
+import { listContests } from '@/modules/fan-creations/contests';
 import { runFanRead } from '@/modules/fan-uploads/read';
 import { contentCopy } from '@/modules/public-content/copy';
 import { contentSectionLabel } from '@/modules/public-content/labels';
@@ -41,6 +44,20 @@ export async function generateMetadata({ params }: Props) {
         },
         alternates: { canonical: `/${value.locale}/fans/videos/${result.item.id}` },
       };
+  }
+  if (fanPage && value.rest[1] === 'videos' && /^\d+$/u.test(value.rest[2] ?? ''))
+    return {
+      title: (await getCatalog(value.locale, ['fans'])).fans.open,
+      robots: { index: false, follow: false },
+    };
+  if (fanPage && value.rest[1] === 'contests' && value.rest[2]) {
+    if (!isEnabled('fans') || !isEnabled('fanUploads') || !isEnabled('contests')) notFound();
+    const contest = (await listContests(value.locale, new Headers(), 1, value.rest[2])).items[0];
+    return localizedMetadata({
+      locale: value.locale,
+      pathname: `/${value.rest.join('/')}`,
+      title: contest?.title ?? (await getCatalog(value.locale, ['fans'])).fans.contests,
+    });
   }
   if (route) {
     const doc = route.slug

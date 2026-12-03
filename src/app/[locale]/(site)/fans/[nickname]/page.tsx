@@ -23,6 +23,11 @@ export async function generateMetadata({
 }) {
   const { locale, nickname } = await params;
   if (!isLocale(locale)) notFound();
+  if (nickname === 'mine')
+    return {
+      title: (await getCatalog(locale, ['fans'])).fans.mine,
+      robots: { index: false, follow: false },
+    };
   const route = resolveRoute(`/fans/${nickname}`, locale);
   return route && route !== 'fanProfile'
     ? skeletonMetadata({ locale, rest: ['fans', nickname] })
@@ -52,6 +57,7 @@ export default async function FanProfilePage({
     messages: await getCatalog(locale, ['auth']),
     namespace: 'auth',
   });
+  const fanCopy = (await getCatalog(locale, ['fans'])).fans;
   const stats = [
     [t('posts'), profile.stats.posts],
     [t('reactions'), profile.stats.reactions],
@@ -80,14 +86,20 @@ export default async function FanProfilePage({
       <section className={styles.section} aria-labelledby="uploads-title">
         <h2 id="uploads-title">{t('uploadsTitle')}</h2>
         <NextLink className="pill-button pill-button--outline" href={`/${locale}/fans/mine`}>
-          {t('uploadsTitle')}
+          {fanCopy.mine}
         </NextLink>
         {profile.uploads.length ? (
           <div className={styles.uploads}>
             {profile.uploads.map((upload) => (
               <figure key={upload.id}>
                 {upload.url && (
-                  <Image src={upload.url} width={512} height={512} alt={upload.caption} />
+                  <Image
+                    src={upload.url}
+                    width={512}
+                    height={512}
+                    alt={upload.caption}
+                    unoptimized
+                  />
                 )}
                 <figcaption>
                   <NextLink href={`/${locale}/fans/videos/${upload.id}`}>
