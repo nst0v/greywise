@@ -12,6 +12,10 @@ import * as migration_20261203_182915_payments_engine from './20261203_182915_pa
 import * as migration_20261203_184627_payment_reconciliation from './20261203_184627_payment_reconciliation';
 import * as migration_20261203_191955_forum from './20261203_191955_forum';
 import * as migration_20261203_191956_forum_data from './20261203_191956_forum_data';
+import * as migration_20261203_202022_fan_creations from './20261203_202022_fan_creations';
+import * as migration_20261203_202106_fan_upload_deletion from './20261203_202106_fan_upload_deletion';
+import * as migration_20261203_202427_fan_jobs from './20261203_202427_fan_jobs';
+import * as migration_20261203_202659_fan_month_job from './20261203_202659_fan_month_job';
 
 export const migrations = [
   {
@@ -83,5 +87,25 @@ export const migrations = [
     up: migration_20261203_191956_forum_data.up,
     down: migration_20261203_191956_forum_data.down,
     name: '20261203_191956_forum_data',
+  },
+  {
+    up: migration_20261203_202022_fan_creations.up,
+    down: migration_20261203_202022_fan_creations.down,
+    name: '20261203_202022_fan_creations',
+  },
+  {
+    up: migration_20261203_202106_fan_upload_deletion.up,
+    down: migration_20261203_202106_fan_upload_deletion.down,
+    name: '20261203_202106_fan_upload_deletion',
+  },
+  {
+    up: migration_20261203_202427_fan_jobs.up,
+    down: migration_20261203_202427_fan_jobs.down,
+    name: '20261203_202427_fan_jobs',
+  },
+  {
+    up: migration_20261203_202659_fan_month_job.up,
+    down: migration_20261203_202659_fan_month_job.down,
+    name: '20261203_202659_fan_month_job',
   },
 ];

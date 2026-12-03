@@ -54,6 +54,7 @@ function disabledSourceConstraints(prefix: string): Where[] {
       events: 'events',
       posts: 'blog',
       news: 'blog',
+      fanUploads: 'fanUploads',
     } as const).flatMap(([collection, feature]) =>
       isEnabled(feature)
         ? []
@@ -87,8 +88,14 @@ export const readForumPosts: Access = async ({ req }) => {
   return and.length ? { and } : true;
 };
 
-export const readFanUploads: Access = ({ req }) =>
-  isStaff(req.user) || { status: { equals: 'approved' } };
+export const readFanUploads: Access = ({ req }): boolean | Where => {
+  if (isStaff(req.user)) return true;
+  const visible: Where[] = [
+    { and: [{ status: { equals: 'approved' } }, { isAdult: { not_equals: true } }] },
+    ...(req.user ? [{ author: { equals: req.user.id } }] : []),
+  ];
+  return { and: [{ deletedAt: { exists: false } }, { or: visible }] };
+};
 
 export const readBadges: Access = ({ req }) => {
   const where: Where = { and: [{ isActive: { equals: true } }, { isSecret: { equals: false } }] };
@@ -118,9 +125,10 @@ export const protectedCommunityField = {
   create: ({ req }: { req: PayloadRequest }) =>
     isStaff(req.user) ||
     req.context?.contentDiscussion === true ||
-    req.context?.forumMutation === true,
+    req.context?.forumMutation === true ||
+    req.context?.fanMutation === true,
   update: ({ req }: { req: PayloadRequest }) =>
-    isStaff(req.user) || req.context?.forumMutation === true,
+    isStaff(req.user) || req.context?.forumMutation === true || req.context?.fanMutation === true,
 };
 export const adminCommunityField = {
   read: ({ req }: { req: PayloadRequest }) => isAdmin(req.user),

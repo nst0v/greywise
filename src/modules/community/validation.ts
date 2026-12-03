@@ -2,6 +2,7 @@ import { APIError } from 'payload';
 import { z } from 'zod';
 
 import { getAdminMessages } from '@/i18n/admin';
+import { canVoteInContest, validContestTransition } from '@/modules/fan-creations/contest-policy';
 
 import type { CollectionBeforeValidateHook, PayloadRequest } from 'payload';
 
@@ -66,10 +67,69 @@ export const validateCommunityWrite: CollectionBeforeValidateHook = async ({
       typeof values.votingEndsAt === 'string' ? Date.parse(values.votingEndsAt) : NaN;
     if (end <= start || votingEnd < end) invalid(req);
   }
-  if (collection.slug === 'fanUploads') {
-    if (values.kind === 'text' && (typeof values.caption !== 'string' || !values.caption.trim()))
+  if (collection.slug === 'contests') {
+    if (
+      operation === 'create' &&
+      req.user &&
+      !['draft', 'upcoming'].includes(String(values.status ?? 'draft'))
+    )
       invalid(req);
-    if (['image', 'video'].includes(String(values.kind)) && !values.media) invalid(req);
+    if (
+      originalDoc &&
+      typeof originalDoc.status === 'string' &&
+      typeof values.status === 'string' &&
+      !validContestTransition(originalDoc.status, values.status)
+    )
+      invalid(req);
+    const votingStart =
+      typeof values.votingStartsAt === 'string'
+        ? Date.parse(values.votingStartsAt)
+        : Date.parse(String(values.endsAt));
+    if (
+      votingStart < Date.parse(String(values.endsAt)) ||
+      (values.votingEndsAt && votingStart >= Date.parse(String(values.votingEndsAt)))
+    )
+      invalid(req);
+    if (values.status === 'voting' && !values.votingEndsAt) invalid(req);
+    if (
+      originalDoc &&
+      ['closed', 'finished'].includes(String(originalDoc.status)) &&
+      relation.safeParse(values.winnerUpload).data !==
+        relation.safeParse(originalDoc.winnerUpload).data
+    )
+      invalid(req);
+    if (values.winnerUpload) {
+      const winnerId = relation.safeParse(values.winnerUpload);
+      if (!winnerId.success) invalid(req);
+      const winner = await req.payload.findByID({
+        collection: 'fanUploads',
+        id: winnerId.data,
+        req,
+        overrideAccess: true,
+        depth: 0,
+      });
+      const winnerContest = relation.safeParse(winner.contest);
+      if (
+        winner.status !== 'approved' ||
+        !winnerContest.success ||
+        winnerContest.data !== values.id
+      )
+        invalid(req);
+    }
+  }
+  if (collection.slug === 'fanUploads') {
+    if (values.kind === 'text' && !String(values.textBody ?? values.caption ?? '').trim())
+      invalid(req);
+    if (
+      ['image', 'video'].includes(String(values.kind)) &&
+      !values.media &&
+      !values.originalKey &&
+      !values.externalUrl
+    )
+      invalid(req);
+    if (values.isAdult && values.status === 'approved') invalid(req);
+    if (values.originalKey && values.status === 'approved' && values.processingStatus !== 'ready')
+      invalid(req);
     if (values.source === 'fanCam' && values.kind !== 'video') invalid(req);
   }
   let normalizedDepth: number | undefined;
@@ -121,6 +181,24 @@ export const validateCommunityWrite: CollectionBeforeValidateHook = async ({
         overrideAccess: true,
         depth: 0,
       });
+      if (req.user) {
+        const voter = relation.safeParse(values.user);
+        const contest = await req.payload.findByID({
+          collection: 'contests',
+          id: contestId.data,
+          req,
+          overrideAccess: false,
+          depth: 0,
+        });
+        if (
+          !voter.success ||
+          voter.data !== req.user.id ||
+          !canVoteInContest(req.user, contest) ||
+          upload.status !== 'approved' ||
+          upload.isAdult
+        )
+          invalid(req);
+      }
       const uploadContest = relation.safeParse(upload.contest);
       if (!uploadContest.success || uploadContest.data !== contestId.data) invalid(req);
     }

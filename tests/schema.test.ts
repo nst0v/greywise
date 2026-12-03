@@ -58,6 +58,7 @@ const policyGroups = {
   enrollments: ['courseEnrollments'],
   owner: [
     'socialAccounts',
+    'uploadSessions',
     'eventAttendance',
     'subscriptions',
     'payments',
@@ -79,6 +80,7 @@ const policyGroups = {
 type PolicyGroup = keyof typeof policyGroups;
 const ownerFields: Record<string, string> = {
   giftSubscriptions: 'buyer',
+  uploadSessions: 'owner',
   mentions: 'mentionedUser',
   reports: 'reporter',
   appeals: 'user',
@@ -96,6 +98,7 @@ function request(role: Role | null): PayloadRequest {
     context: {},
     user: role ? { id: 42, roles: [role], collection: 'users' } : null,
     payload: {
+      db: { drizzle: { execute: vi.fn().mockResolvedValue({ rows: [] }) } },
       find: vi.fn().mockResolvedValue({
         docs: role === 'vip' ? [{ plan: { level: 1, isActive: true } }] : [],
         totalDocs: role === 'vip' ? 1 : 0,
@@ -139,7 +142,7 @@ describe('schema collection contract', () => {
   it('registers every requested collection exactly once with an independent access expectation', () => {
     const expected = Object.values(policyGroups).flat();
     const actual = portalCollections.map(({ slug }) => slug);
-    expect(expected).toHaveLength(61);
+    expect(expected).toHaveLength(62);
     expect(new Set(actual).size).toBe(actual.length);
     expect(actual.sort()).toEqual([...expected].sort());
   });
@@ -297,6 +300,7 @@ describe('schema collection contract', () => {
           'users',
           'media',
           'privateMedia',
+          'fanUploads',
           'courseEnrollments',
           'courseWaitlist',
           'plans',

@@ -113,6 +113,7 @@ export interface Config {
     mentions: Mention;
     favorites: Favorite;
     fanUploads: FanUpload;
+    uploadSessions: UploadSession;
     contests: Contest;
     contestVotes: ContestVote;
     fanOfMonth: FanOfMonth;
@@ -182,6 +183,7 @@ export interface Config {
     mentions: MentionsSelect<false> | MentionsSelect<true>;
     favorites: FavoritesSelect<false> | FavoritesSelect<true>;
     fanUploads: FanUploadsSelect<false> | FanUploadsSelect<true>;
+    uploadSessions: UploadSessionsSelect<false> | UploadSessionsSelect<true>;
     contests: ContestsSelect<false> | ContestsSelect<true>;
     contestVotes: ContestVotesSelect<false> | ContestVotesSelect<true>;
     fanOfMonth: FanOfMonthSelect<false> | FanOfMonthSelect<true>;
@@ -233,6 +235,11 @@ export interface Config {
       'account-export-cleanup': TaskAccountExportCleanup;
       'forum-hot-scores': TaskForumHotScores;
       'forum-notification': TaskForumNotification;
+      'fan-upload-process': TaskFanUploadProcess;
+      'fan-upload-cleanup': TaskFanUploadCleanup;
+      'fan-upload-notify': TaskFanUploadNotify;
+      'fan-month-award': TaskFanMonthAward;
+      'fan-contest-notification': TaskFanContestNotification;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -1531,6 +1538,30 @@ export interface FanUpload {
   durationSec?: number | null;
   caption?: string | null;
   tags?: string[] | null;
+  textBody?: string | null;
+  externalUrl?: string | null;
+  rightsConfirmed?: boolean | null;
+  isAdult?: boolean | null;
+  cityOptIn?: boolean | null;
+  shareAttribution?: boolean | null;
+  trimStart?: number | null;
+  trimEnd?: number | null;
+  originalKey?: string | null;
+  processedKey?: string | null;
+  posterKey?: string | null;
+  variants?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  blurhash?: string | null;
+  processingStatus?: ('queued' | 'processing' | 'ready' | 'failed') | null;
+  deletedAt?: string | null;
+  processingReason?: string | null;
   language: 'ru' | 'uk' | 'other';
   city?: string | null;
   countryCode?: string | null;
@@ -1574,8 +1605,12 @@ export interface Contest {
   prize?: string | null;
   startsAt: string;
   endsAt: string;
+  votingStartsAt?: string | null;
+  hideVoteCounts?: boolean | null;
+  artistComment?: string | null;
+  winnerBadge?: (number | null) | Badge;
   votingEndsAt?: string | null;
-  status: 'upcoming' | 'active' | 'voting' | 'finished' | 'canceled';
+  status: 'draft' | 'submissions' | 'voting' | 'closed' | 'upcoming' | 'active' | 'finished' | 'canceled';
   winnerUpload?: (number | null) | FanUpload;
   publishedAt?: string | null;
   minLevel?: number | null;
@@ -2096,6 +2131,24 @@ export interface Favorite {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "uploadSessions".
+ */
+export interface UploadSession {
+  id: number;
+  owner: number | User;
+  key: string;
+  uploadId: string;
+  filename: string;
+  mimeType: string;
+  bytes: number;
+  completed?: boolean | null;
+  expiresAt: string;
+  fanUpload?: (number | null) | FanUpload;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contestVotes".
  */
 export interface ContestVote {
@@ -2432,6 +2485,11 @@ export interface PayloadJob {
           | 'account-export-cleanup'
           | 'forum-hot-scores'
           | 'forum-notification'
+          | 'fan-upload-process'
+          | 'fan-upload-cleanup'
+          | 'fan-upload-notify'
+          | 'fan-month-award'
+          | 'fan-contest-notification'
           | 'schedulePublish';
         taskID: string;
         input?:
@@ -2479,6 +2537,11 @@ export interface PayloadJob {
         | 'account-export-cleanup'
         | 'forum-hot-scores'
         | 'forum-notification'
+        | 'fan-upload-process'
+        | 'fan-upload-cleanup'
+        | 'fan-upload-notify'
+        | 'fan-month-award'
+        | 'fan-contest-notification'
         | 'schedulePublish'
       )
     | null;
@@ -2687,6 +2750,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'fanUploads';
         value: number | FanUpload;
+      } | null)
+    | ({
+        relationTo: 'uploadSessions';
+        value: number | UploadSession;
       } | null)
     | ({
         relationTo: 'contests';
@@ -4227,6 +4294,22 @@ export interface FanUploadsSelect<T extends boolean = true> {
   durationSec?: T;
   caption?: T;
   tags?: T;
+  textBody?: T;
+  externalUrl?: T;
+  rightsConfirmed?: T;
+  isAdult?: T;
+  cityOptIn?: T;
+  shareAttribution?: T;
+  trimStart?: T;
+  trimEnd?: T;
+  originalKey?: T;
+  processedKey?: T;
+  posterKey?: T;
+  variants?: T;
+  blurhash?: T;
+  processingStatus?: T;
+  deletedAt?: T;
+  processingReason?: T;
   language?: T;
   city?: T;
   countryCode?: T;
@@ -4246,6 +4329,23 @@ export interface FanUploadsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "uploadSessions_select".
+ */
+export interface UploadSessionsSelect<T extends boolean = true> {
+  owner?: T;
+  key?: T;
+  uploadId?: T;
+  filename?: T;
+  mimeType?: T;
+  bytes?: T;
+  completed?: T;
+  expiresAt?: T;
+  fanUpload?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "contests_select".
  */
 export interface ContestsSelect<T extends boolean = true> {
@@ -4255,6 +4355,10 @@ export interface ContestsSelect<T extends boolean = true> {
   prize?: T;
   startsAt?: T;
   endsAt?: T;
+  votingStartsAt?: T;
+  hideVoteCounts?: T;
+  artistComment?: T;
+  winnerBadge?: T;
   votingEndsAt?: T;
   status?: T;
   winnerUpload?: T;
@@ -4775,6 +4879,61 @@ export interface TaskForumNotification {
   input: {
     collection: string;
     recordId: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskFan-upload-process".
+ */
+export interface TaskFanUploadProcess {
+  input: {
+    uploadId: number;
+    sessionId?: number | null;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskFan-upload-cleanup".
+ */
+export interface TaskFanUploadCleanup {
+  input: {
+    uploadId?: number | null;
+    sessionId?: number | null;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskFan-upload-notify".
+ */
+export interface TaskFanUploadNotify {
+  input: {
+    uploadId: number;
+    sessionId?: number | null;
+    kind: string;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskFan-month-award".
+ */
+export interface TaskFanMonthAward {
+  input: {
+    recordId: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskFan-contest-notification".
+ */
+export interface TaskFanContestNotification {
+  input: {
+    contestId: number;
+    stage: string;
   };
   output?: unknown;
 }

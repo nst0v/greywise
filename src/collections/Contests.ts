@@ -21,11 +21,17 @@ export const Contests = defineCollection({
     f.textarea('prize', ['Приз', 'Приз'], { localized: true }),
     f.date('startsAt', ['Начало', 'Початок'], { required: true }),
     f.date('endsAt', ['Приём работ до', 'Роботи приймаємо до'], { required: true }),
+    f.date('votingStartsAt', ['Начало голосования', 'Початок голосування']),
+    f.checkbox('hideVoteCounts', ['Скрывать голоса до итогов', 'Приховувати голоси до підсумків'], {
+      defaultValue: true,
+    }),
+    f.textarea('artistComment', ['Слова артиста', 'Слова артиста'], { localized: true }),
+    f.rel('winnerBadge', ['Значок победителя', 'Відзнака переможця'], 'badges'),
     f.date('votingEndsAt', ['Голосование до', 'Голосуємо до']),
     f.select('status', ['Состояние', 'Стан'], contestStatuses, {
       options: communityOptions(contestStatuses),
       required: true,
-      defaultValue: 'upcoming',
+      defaultValue: 'draft',
     }),
     f.rel('winnerUpload', ['Работа победителя', 'Робота переможця'], 'fanUploads'),
   ],

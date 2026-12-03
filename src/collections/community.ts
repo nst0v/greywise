@@ -19,6 +19,7 @@ import { Reports } from './Reports';
 import { TelegramLinks } from './TelegramLinks';
 import { Threads } from './Threads';
 import { ThreadSubscriptions } from './ThreadSubscriptions';
+import { UploadSessions } from './UploadSessions';
 import { UserBadges } from './UserBadges';
 import { WordFilters } from './WordFilters';
 import { XpEvents } from './XpEvents';
@@ -33,6 +34,7 @@ export const communityCollections = [
   Mentions,
   Favorites,
   FanUploads,
+  UploadSessions,
   Contests,
   ContestVotes,
   FanOfMonth,

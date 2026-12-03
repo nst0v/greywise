@@ -3,6 +3,7 @@ import { APIError } from 'payload';
 import { defineCollection } from '@/modules/schema/collection';
 import { f } from '@/modules/schema/fields';
 import { prepareBlurhash } from '@/modules/uploads/blurhash';
+import { readLegacyFanMedia } from '@/modules/uploads/legacy-fan-media';
 import { isValidPrivateUpload } from '@/modules/uploads/private';
 
 import { adminLabels, getAdminMessages } from '../i18n/admin';
@@ -24,7 +25,7 @@ export const Media = defineCollection({
     defaultColumns: ['filename', 'alt', 'availableLocales'],
     components: { edit: { beforeDocumentControls: ['/components/admin/CopyRuToUk#CopyRuToUk'] } },
   },
-  access: { read: () => true, create: staffOnly, update: staffOnly, delete: staffOnly },
+  access: { read: readLegacyFanMedia, create: staffOnly, update: staffOnly, delete: staffOnly },
   fields: [
     f.rel('uploadedBy', ['Загрузил участник', 'Завантажив учасник'], 'users', {
       access: { create: () => false, update: () => false },

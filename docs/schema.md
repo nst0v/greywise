@@ -1,12 +1,12 @@
 # Portal data model
 
-The application registers 60 portal collections plus the append-only `authAuditLogs` collection (61 total) and the existing `site-settings` global. Configuration lives in one file per collection under `src/collections`; `src/collections/index.ts` is the registry. Payload's own auth, jobs, migration, lock and version tables are infrastructure and are not separate portal entities.
+The application registers 60 portal collections, the append-only `authAuditLogs` collection and the private resumable `uploadSessions` collection (62 total) and the existing `site-settings` global. Configuration lives in one file per collection under `src/collections`; `src/collections/index.ts` is the registry. Payload's own auth, jobs, migration, lock and version tables are infrastructure and are not separate portal entities.
 
 `(L)` means independently stored Russian/Ukrainian content. `*` marks a required field. Array/group/block contents are stored by Payload in their generated child/localization tables. All collections have `createdAt`/`updatedAt`; authenticated users also have Payload's protected auth fields. Date values are instants stored in UTC; a separate timezone controls presentation.
 
 ## Relationships
 
-The diagram includes all 61 collections. Solid edges are Payload relationship fields, including relationships nested inside arrays or layout blocks. The edge label identifies the owning field path. For polymorphic `linkedItem`, the relationship is a Payload relationship to an allowlist; `targetCollection`/`targetId` and XP subjects are discriminator-plus-ID references rather than SQL foreign keys, and are listed separately below. A nested SKU belongs to `products.variants[]`, not a standalone variants collection.
+The diagram includes the 61 domain/audit collections; private resumable upload sessions are infrastructure and omitted from this graph. Solid edges are Payload relationship fields, including relationships nested inside arrays or layout blocks. The edge label identifies the owning field path. For polymorphic `linkedItem`, the relationship is a Payload relationship to an allowlist; `targetCollection`/`targetId` and XP subjects are discriminator-plus-ID references rather than SQL foreign keys, and are listed separately below. A nested SKU belongs to `products.variants[]`, not a standalone variants collection.
 
 ```mermaid
 erDiagram
@@ -634,3 +634,9 @@ Open `http://localhost:3000/admin` using the locally seeded credentials in ignor
 The existing editorial browser journey also passed: translated sibling slugs, fallback content, locale switching and unauthorized-write rejection.
 
 Browser checks used the isolated PostgreSQL 18 development instance; the full schema/migration checks also ran independently against the required PostgreSQL 16.16. No production deployment or real payment/delivery operation was performed.
+
+## Resumable fan uploads
+
+`uploadSessions` records the immutable owner, private object key, S3 multipart ID, declared MIME and byte limit, expiration and completion state. Its REST surface is disabled; the fan upload module authorizes every operation. `fanUploads` keeps processing state, private original/derivative keys, text/link metadata, rights and city consent. Only approved non-adult creations are public; pending/rejected records and internal keys are restricted to their author and staff. Soft deletion retains quota and contest history.
+
+Contests support draft → submissions → voting → closed, preserving historical status aliases in migrations. The contest/user unique index remains the single-vote invariant. Payload Jobs deduplicate stage notifications and award bilingual winner/monthly badges.

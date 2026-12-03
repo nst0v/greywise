@@ -4,7 +4,16 @@ export const reactionTypes = ['fire', 'heart', 'tears', 'laugh', 'clap'] as cons
 export const uploadKinds = ['image', 'video', 'text'] as const;
 export const uploadSources = ['upload', 'fanCam'] as const;
 export const uploadStatuses = ['pending', 'approved', 'rejected'] as const;
-export const contestStatuses = ['upcoming', 'active', 'voting', 'finished', 'canceled'] as const;
+export const contestStatuses = [
+  'draft',
+  'submissions',
+  'voting',
+  'closed',
+  'upcoming',
+  'active',
+  'finished',
+  'canceled',
+] as const;
 export const badgeRarities = ['common', 'rare', 'epic', 'legendary'] as const;
 export const xpEventTypes = [
   'registration',
@@ -87,6 +96,9 @@ const labels: Record<string, readonly [string, string]> = {
   fanCam: ['Фан-камера', 'Фан-камера'],
   approved: ['Одобрено', 'Схвалено'],
   rejected: ['Отклонено', 'Відхилено'],
+  draft: ['Черновик', 'Чернетка'],
+  submissions: ['Приём работ', 'Приймання робіт'],
+  closed: ['Завершён', 'Завершено'],
   upcoming: ['Скоро', 'Незабаром'],
   active: ['Идёт', 'Триває'],
   voting: ['Голосование', 'Голосування'],

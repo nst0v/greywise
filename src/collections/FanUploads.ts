@@ -1,4 +1,4 @@
-import { isStaff, staffAccess } from '@/access';
+import { isStaff, isOwner, staffAccess } from '@/access';
 import {
   protectedCommunityField,
   readFanUploads,
@@ -15,6 +15,21 @@ import {
 } from '@/modules/schema/community-constants';
 import { f } from '@/modules/schema/fields';
 
+const internalRead = ({
+  req,
+  doc,
+}: {
+  req: import('payload').PayloadRequest;
+  doc?: Record<string, unknown>;
+}) => isStaff(req.user) || isOwner(req.user, doc?.author);
+const internalField = {
+  read: internalRead,
+  create: ({ req }: { req: import('payload').PayloadRequest }) =>
+    isStaff(req.user) || req.context.fanMutation === true,
+  update: ({ req }: { req: import('payload').PayloadRequest }) =>
+    isStaff(req.user) || req.context.fanMutation === true,
+};
+
 export const FanUploads = defineCollection({
   slug: 'fanUploads',
   labels: {
@@ -22,11 +37,26 @@ export const FanUploads = defineCollection({
     plural: { ru: 'Работы фанатов', uk: 'Роботи шанувальників' },
   },
   admin: { group: { ru: 'Работы фанатов', uk: 'Роботи шанувальників' } },
-  access: { ...staffAccess, read: readFanUploads },
+  endpoints: [],
+  access: {
+    ...staffAccess,
+    read: readFanUploads,
+    create: ({ req, data }) =>
+      isStaff(req.user) || (req.context.fanMutation === true && isOwner(req.user, data?.author)),
+    update: ({ req }) =>
+      isStaff(req.user) ||
+      (req.context.fanMutation === true && req.user ? { author: { equals: req.user.id } } : false),
+    delete: ({ req }) =>
+      isStaff(req.user) ||
+      (req.context.fanMutation === true && req.user ? { author: { equals: req.user.id } } : false),
+  },
 
   hooks: { beforeValidate: [validateCommunityWrite] },
   fields: [
-    f.rel('author', ['Автор', 'Автор'], 'users', { required: true }),
+    f.rel('author', ['Автор', 'Автор'], 'users', {
+      required: true,
+      access: { update: () => false },
+    }),
     f.select('kind', ['Формат', 'Формат'], uploadKinds, {
       options: communityOptions(uploadKinds),
       required: true,
@@ -39,8 +69,39 @@ export const FanUploads = defineCollection({
     f.rel('media', ['Файл', 'Файл'], 'media'),
     f.rel('poster', ['Обложка', 'Обкладинка'], 'media'),
     f.number('durationSec', ['Длительность в секундах', 'Тривалість у секундах'], { min: 0 }),
-    f.textarea('caption', ['Подпись', 'Підпис'], { maxLength: 4000 }),
-    f.text('tags', ['Метки', 'Позначки'], { hasMany: true }),
+    f.textarea('caption', ['Подпись', 'Підпис'], { maxLength: 300 }),
+    f.text('tags', ['Метки', 'Позначки'], { hasMany: true, maxRows: 5 }),
+    f.textarea('textBody', ['Текст работы', 'Текст роботи'], { maxLength: 3000 }),
+    f.text('externalUrl', ['Ссылка на видео', 'Посилання на відео']),
+    f.checkbox('rightsConfirmed', ['Права подтверждены', 'Права підтверджено']),
+    f.checkbox('isAdult', ['Для взрослых', 'Для дорослих']),
+    f.checkbox('cityOptIn', ['Показывать город', 'Показувати місто']),
+    f.checkbox('shareAttribution', ['Имя на карточке', 'Ім’я на картці']),
+    f.number('trimStart', ['Начало фрагмента', 'Початок уривка'], { min: 0 }),
+    f.number('trimEnd', ['Конец фрагмента', 'Кінець уривка'], { min: 0 }),
+    f.text('originalKey', ['Оригинал в хранилище', 'Оригінал у сховищі'], {
+      access: internalField,
+    }),
+    f.text('processedKey', ['Обработанный файл', 'Оброблений файл'], { access: internalField }),
+    f.text('posterKey', ['Обложка в хранилище', 'Обкладинка у сховищі'], { access: internalField }),
+    f.json('variants', ['Версии изображения', 'Версії зображення'], { access: internalField }),
+    f.text('blurhash', ['Размытое превью', 'Розмите прев’ю']),
+    f.select(
+      'processingStatus',
+      ['Обработка', 'Обробка'],
+      ['queued', 'processing', 'ready', 'failed'],
+      {
+        options: [
+          { value: 'queued', label: { ru: 'В очереди', uk: 'У черзі' } },
+          { value: 'processing', label: { ru: 'Обрабатывается', uk: 'Обробляється' } },
+          { value: 'ready', label: { ru: 'Готово', uk: 'Готово' } },
+          { value: 'failed', label: { ru: 'Ошибка', uk: 'Помилка' } },
+        ],
+        access: { ...internalField, read: () => true },
+      },
+    ),
+    f.date('deletedAt', ['Удалено', 'Видалено'], { access: internalField }),
+    f.text('processingReason', ['Ошибка обработки', 'Помилка обробки'], { access: internalField }),
     f.select('language', ['Язык', 'Мова'], communityLanguages, {
       options: communityOptions(communityLanguages),
       required: true,
