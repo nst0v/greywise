@@ -15,6 +15,8 @@ import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
 import { accountTasks, registerAccountListeners } from './modules/account/jobs';
 import { installSessionGuard } from './modules/auth/strategy';
+import { fanContestTasks, registerFanContestListeners } from './modules/fan-creations/contest-jobs';
+import { fanUploadTasks } from './modules/fan-uploads/jobs';
 import { registerForumListeners } from './modules/forum/events';
 import { forumTasks } from './modules/forum/jobs';
 import { hasAdminRole } from './modules/identity/policies';
@@ -28,6 +30,7 @@ export default buildConfig({
   onInit: (payload) => {
     registerDomainListeners();
     registerForumListeners();
+    registerFanContestListeners();
     registerSubscriptionListener();
     registerAccountListeners();
     installSessionGuard(payload);
@@ -91,7 +94,7 @@ export default buildConfig({
       queue: ({ req }) => hasAdminRole(req.user),
     },
     autoRun: [{ cron: '* * * * *', limit: 25, queue: 'default' }],
-    tasks: [...paymentTasks, ...accountTasks, ...forumTasks],
+    tasks: [...paymentTasks, ...accountTasks, ...forumTasks, ...fanUploadTasks, ...fanContestTasks],
   },
   plugins: [
     s3Storage({

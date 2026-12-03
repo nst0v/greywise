@@ -65,6 +65,9 @@ export const environmentSchema = z
     STRIPE_WEBHOOK_SECRET: optionalText,
     GENERIC_UA_MERCHANT_ID: optionalText,
     GENERIC_UA_API_KEY: optionalText,
+    FFMPEG_PATH: z.string().min(1).default('ffmpeg'),
+    FFPROBE_PATH: z.string().min(1).default('ffprobe'),
+    HEIF_CONVERT_PATH: z.string().min(1).default('heif-convert'),
     SENTRY_DSN: optionalUrl,
   })
   .superRefine((value, context) => {

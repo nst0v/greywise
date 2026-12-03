@@ -35,10 +35,12 @@
     "db:seed:demo": "tsx scripts/seed-demo.ts",
     "test:auth": "vitest run src/modules/auth src/modules/account src/modules/identity/roles.test.ts src/modules/feed src/modules/security/request-body.test.ts tests/integration/auth-account.test.ts tests/integration/auth-provider.test.ts",
     "test:forum": "vitest run --maxWorkers=1 src/modules/forum tests/integration/forum.test.ts tests/integration/forum-jobs.test.ts tests/integration/forum-moderation.test.ts tests/unit/forum",
-    "test:payments": "vitest run src/modules/payments src/modules/entitlements tests/integration/payments tests/integration/payment-entitlements tests/unit/env.test.ts"
+    "test:payments": "vitest run src/modules/payments src/modules/entitlements tests/integration/payments tests/integration/payment-entitlements tests/unit/env.test.ts",
+    "test:uploads": "vitest run --maxWorkers=1 src/modules/fan-uploads src/modules/fan-creations src/modules/fan-cam tests/integration/fan-uploads.test.ts tests/integration/fan-contests.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1000.0",
+    "@aws-sdk/s3-request-presigner": "3.1000.0",
     "@formatjs/icu-messageformat-parser": "3.5.23",
     "@next/env": "15.4.11",
     "@payloadcms/db-postgres": "3.94.2",
