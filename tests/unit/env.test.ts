@@ -90,6 +90,42 @@ describe('environment configuration', () => {
     ).toBe('fake');
   });
 
+  it('requires provider credentials and matching test/live keys before selecting configured payments', () => {
+    expect(() => parseEnvironment({ ...valid, PAYMENTS_DEFAULT_PROVIDER: 'configured' })).toThrow(
+      /credentials/u,
+    );
+    expect(() => parseEnvironment({ ...valid, PAYMENTS_MODE: 'live' })).toThrow(
+      /configured providers/u,
+    );
+    expect(() =>
+      parseEnvironment({
+        ...valid,
+        STRIPE_SECRET_KEY: 'sk_live_example',
+        STRIPE_WEBHOOK_SECRET: 'whsec_example',
+      }),
+    ).toThrow(/match payment mode/u);
+    expect(() => parseEnvironment({ ...valid, GENERIC_UA_MERCHANT_ID: 'merchant' })).toThrow(
+      /GENERIC_UA_MERCHANT_ID/u,
+    );
+    const configured = {
+      ...valid,
+      PAYMENTS_DEFAULT_PROVIDER: 'configured',
+      STRIPE_SECRET_KEY: 'sk_test_example',
+      STRIPE_WEBHOOK_SECRET: 'whsec_example',
+      YOOKASSA_SHOP_ID: '123',
+      YOOKASSA_SECRET_KEY: 'test_example',
+    };
+    expect(parseEnvironment(configured).PAYMENTS_MODE).toBe('test');
+    expect(
+      parseEnvironment({
+        ...configured,
+        PAYMENTS_MODE: 'live',
+        STRIPE_SECRET_KEY: 'sk_live_example',
+        YOOKASSA_SECRET_KEY: 'live_example',
+      }).PAYMENTS_MODE,
+    ).toBe('live');
+  });
+
   it('requires HTTPS for production while permitting built-app localhost tests', () => {
     expect(() =>
       parseEnvironment({

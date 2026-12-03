@@ -46,9 +46,25 @@ export const environmentSchema = z
     TELEGRAM_WEBHOOK_SECRET: optionalText,
     VK_CLIENT_ID: optionalText,
     VK_REDIRECT_URI: optionalUrl,
-    PAYMENTS_DEFAULT_PROVIDER: z.literal('fake'),
+    PAYMENTS_DEFAULT_PROVIDER: z.enum(['fake', 'configured']).default('fake'),
+    PAYMENTS_MODE: z.enum(['test', 'live']).default('test'),
+    PAYMENTS_EUR_PROVIDER: z.enum(['fake', 'stripe']).default('stripe'),
+    PAYMENTS_RUB_PROVIDER: z.enum(['fake', 'yookassa']).default('yookassa'),
+    PAYMENTS_UAH_PROVIDER: z.enum(['fake', 'genericUa']).default('genericUa'),
     YOOKASSA_SHOP_ID: optionalText,
     YOOKASSA_SECRET_KEY: optionalText,
+    YOOKASSA_VAT_CODE: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(12).optional(),
+    ),
+    YOOKASSA_TAX_SYSTEM_CODE: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(6).optional(),
+    ),
+    STRIPE_SECRET_KEY: optionalText,
+    STRIPE_WEBHOOK_SECRET: optionalText,
+    GENERIC_UA_MERCHANT_ID: optionalText,
+    GENERIC_UA_API_KEY: optionalText,
     SENTRY_DSN: optionalUrl,
   })
   .superRefine((value, context) => {
@@ -127,12 +143,92 @@ export const environmentSchema = z
         message: 'YooKassa shop ID must contain only digits',
       });
     }
-    if (value.YOOKASSA_SECRET_KEY && !value.YOOKASSA_SECRET_KEY.startsWith('test_')) {
+    if (
+      value.PAYMENTS_MODE === 'test' &&
+      value.YOOKASSA_SECRET_KEY &&
+      !value.YOOKASSA_SECRET_KEY.startsWith('test_')
+    ) {
       context.addIssue({
         code: 'custom',
         path: ['YOOKASSA_SECRET_KEY'],
         message: 'Only test keys are accepted',
       });
+    }
+    if (Boolean(value.STRIPE_SECRET_KEY) !== Boolean(value.STRIPE_WEBHOOK_SECRET)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['STRIPE_SECRET_KEY'],
+        message: 'Set Stripe API and webhook secrets together',
+      });
+    }
+    if (
+      value.STRIPE_SECRET_KEY &&
+      !value.STRIPE_SECRET_KEY.startsWith(value.PAYMENTS_MODE === 'test' ? 'sk_test_' : 'sk_live_')
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['STRIPE_SECRET_KEY'],
+        message: 'Stripe key must match payment mode',
+      });
+    }
+    if (value.STRIPE_WEBHOOK_SECRET && !value.STRIPE_WEBHOOK_SECRET.startsWith('whsec_')) {
+      context.addIssue({
+        code: 'custom',
+        path: ['STRIPE_WEBHOOK_SECRET'],
+        message: 'Invalid Stripe webhook secret format',
+      });
+    }
+    if (Boolean(value.GENERIC_UA_MERCHANT_ID) !== Boolean(value.GENERIC_UA_API_KEY)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['GENERIC_UA_MERCHANT_ID'],
+        message: 'Set both generic UA credentials together',
+      });
+    }
+    if (value.PAYMENTS_MODE === 'live') {
+      if (
+        value.PAYMENTS_DEFAULT_PROVIDER !== 'configured' ||
+        [
+          value.PAYMENTS_EUR_PROVIDER,
+          value.PAYMENTS_RUB_PROVIDER,
+          value.PAYMENTS_UAH_PROVIDER,
+        ].includes('fake')
+      ) {
+        context.addIssue({
+          code: 'custom',
+          path: ['PAYMENTS_DEFAULT_PROVIDER'],
+          message: 'Live mode requires configured providers',
+        });
+      }
+      if (value.YOOKASSA_SECRET_KEY?.startsWith('test_')) {
+        context.addIssue({
+          code: 'custom',
+          path: ['YOOKASSA_SECRET_KEY'],
+          message: 'Live mode requires a live YooKassa key',
+        });
+      }
+    }
+    if (value.PAYMENTS_DEFAULT_PROVIDER === 'configured') {
+      if (
+        value.PAYMENTS_EUR_PROVIDER === 'stripe' &&
+        (!value.STRIPE_SECRET_KEY || !value.STRIPE_WEBHOOK_SECRET)
+      ) {
+        context.addIssue({
+          code: 'custom',
+          path: ['STRIPE_SECRET_KEY'],
+          message: 'Configured EUR payments require Stripe credentials',
+        });
+      }
+      if (
+        value.PAYMENTS_RUB_PROVIDER === 'yookassa' &&
+        (!value.YOOKASSA_SHOP_ID || !value.YOOKASSA_SECRET_KEY)
+      ) {
+        context.addIssue({
+          code: 'custom',
+          path: ['YOOKASSA_SHOP_ID'],
+          message: 'Configured RUB payments require YooKassa credentials',
+        });
+      }
     }
     if (value.NODE_ENV === 'production' && !value.NEXT_PUBLIC_SITE_URL.startsWith('https://')) {
       const hostname = new URL(value.NEXT_PUBLIC_SITE_URL).hostname;
