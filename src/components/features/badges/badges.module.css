@@ -1,0 +1,224 @@
+.page {
+  max-width: var(--content-width);
+  margin: auto;
+  padding: var(--space-12) var(--page-gutter);
+}
+.page h1 {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  line-height: var(--leading-heading);
+}
+.section {
+  padding-block: var(--space-8);
+  border-top: 1px solid var(--color-line-strong);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-6);
+}
+.badge {
+  display: flex;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+}
+.art {
+  width: 4rem;
+  height: 4rem;
+  flex-shrink: 0;
+}
+.common {
+  color: var(--color-rarity-common);
+}
+.rare {
+  color: var(--color-rarity-rare);
+}
+.epic {
+  color: var(--color-rarity-epic);
+}
+.legendary {
+  color: var(--color-rarity-legendary);
+}
+.locked {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.locked path {
+  fill: currentColor;
+  stroke-width: 3;
+}
+.progress {
+  width: 100%;
+  accent-color: var(--color-olive);
+  height: var(--space-2);
+}
+.level {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 24rem;
+}
+.ring {
+  width: 5rem;
+  height: 5rem;
+  position: relative;
+  border-radius: var(--radius-circle);
+  padding: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ring > span {
+  width: 100%;
+  height: 100%;
+}
+.toast {
+  position: fixed;
+  bottom: calc(var(--space-24) + env(safe-area-inset-bottom));
+  inset-inline: var(--space-4);
+  max-width: 26rem;
+  margin-inline: auto;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding: var(--space-5);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-card);
+  z-index: 80;
+  animation: unlock var(--duration-unlock) var(--ease-out) both;
+}
+@keyframes unlock {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.button {
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+.list strong {
+  flex: 1;
+}
+.checklist {
+  padding: var(--space-5);
+  background: var(--color-peach);
+  border-radius: var(--radius-card);
+  max-width: 27rem;
+}
+.checklist li {
+  min-height: var(--touch-target);
+}
+.done {
+  text-decoration: line-through;
+}
+.counters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+  background: var(--color-olive);
+  color: var(--color-cream);
+  padding: var(--space-6);
+  margin-block: var(--space-8);
+}
+.counters dd {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  margin: 0;
+}
+.counters dt {
+  font-size: var(--text-small);
+}
+.tabs {
+  display: flex;
+  gap: var(--space-4);
+  overflow-x: auto;
+  padding-block: var(--space-4);
+}
+.tabs a {
+  white-space: nowrap;
+  min-height: var(--touch-target);
+  display: inline-flex;
+  align-items: center;
+}
+.chips {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+.chips svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.ticket {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 27rem;
+}
+.ticket input {
+  min-height: var(--touch-target);
+  width: 100%;
+  background: var(--color-paper);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-input);
+  padding: var(--space-3);
+}
+@media (min-width: 48rem) {
+  .counters {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+.ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ringTrack {
+  stroke: var(--color-line-strong);
+}
+.ringValue {
+  stroke: var(--color-olive);
+}
+.dragHandle {
+  touch-action: none;
+  cursor: grab;
+}

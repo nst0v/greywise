@@ -6,9 +6,11 @@ import { createTranslator } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 
 import styles from '@/components/features/auth/auth.module.css';
+import { BadgeArt } from '@/components/features/badges/BadgeArt';
+import { LevelAvatar, LevelProgress } from '@/components/features/badges/Level';
 import { FansPage } from '@/components/features/fans/FansPage';
 import { SkeletonPage } from '@/components/features/SkeletonPage';
-import { Avatar, BadgeChip } from '@/components/ui/primitives';
+import { BadgeChip } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
 import { resolveRoute } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
@@ -39,13 +41,25 @@ export default async function FanProfilePage({
   searchParams,
 }: {
   params: Promise<{ locale: string; nickname: string }>;
-  searchParams: Promise<{ page?: string; city?: string; contest?: string }>;
+  searchParams: Promise<{ page?: string; city?: string; contest?: string; period?: string }>;
 }) {
   const { locale, nickname } = await params;
   if (!isLocale(locale) || !isEnabled('fans')) notFound();
   setRequestLocale(locale);
   const route = resolveRoute(`/fans/${nickname}`, locale);
-  if (['gallery', 'videos', 'cam', 'map', 'contests', 'mine', 'of-the-month'].includes(nickname))
+  if (
+    [
+      'gallery',
+      'videos',
+      'cam',
+      'map',
+      'contests',
+      'mine',
+      'of-the-month',
+      'badges',
+      'leaderboard',
+    ].includes(nickname)
+  )
     return <FansPage locale={locale} parts={[nickname]} query={await searchParams} />;
   if (route && route !== 'fanProfile') return <SkeletonPage locale={locale} route={route} />;
   const { page: rawPage } = await searchParams;
@@ -57,6 +71,20 @@ export default async function FanProfilePage({
     messages: await getCatalog(locale, ['auth']),
     namespace: 'auth',
   });
+  const badgeT = createTranslator({
+    locale,
+    messages: await getCatalog(locale, ['badges']),
+    namespace: 'badges',
+  });
+  const memberSince = badgeT('memberSince', {
+    date: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
+      new Date(profile.memberSince),
+    ),
+  });
+  const memberNumber = badgeT('memberNumber', {
+    number: String(profile.memberNumber).padStart(4, '0'),
+  });
+  const fanCardLabel = badgeT('fanCard');
   const fanCopy = (await getCatalog(locale, ['fans'])).fans;
   const stats = [
     [t('posts'), profile.stats.posts],
@@ -66,13 +94,30 @@ export default async function FanProfilePage({
   ] as const;
   return (
     <main className={styles.page} id="main-content">
-      <Avatar name={profile.nickname} src={profile.avatarUrl ?? undefined} />
+      <LevelAvatar
+        name={profile.nickname}
+        src={profile.avatarUrl ?? undefined}
+        xp={profile.stats.xp}
+      />
       <h1>{profile.nickname}</h1>
+      <p>{memberSince}</p>
+      {profile.memberNumber !== null && <p>{memberNumber}</p>}
+      <LevelProgress xp={profile.stats.xp} t={badgeT} />
+      <a
+        className="pill-button pill-button--outline"
+        href={`/${locale}/fans/card/${encodeURIComponent(profile.nickname)}`}
+        download={`${profile.nickname}.png`}
+      >
+        {fanCardLabel}
+      </a>
       <p>{profile.bio || t('emptyBio')}</p>
       {profile.city && <p>{profile.city}</p>}
       <div className={styles.actions}>
         {profile.badges.map((badge) => (
-          <BadgeChip key={badge.id}>{badge.title}</BadgeChip>
+          <BadgeChip key={badge.id}>
+            <BadgeArt code={badge.code} rarity={badge.rarity} />
+            {badge.title}
+          </BadgeChip>
         ))}
       </div>
       <dl className={styles.stats}>

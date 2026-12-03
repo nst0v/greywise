@@ -90,6 +90,11 @@
   --tracking-overline: 0.12em;
   --section-space: clamp(4rem, 8vw, 10rem);
   --page-gutter: clamp(1.25rem, 4vw, 3rem);
+  --color-rarity-common: var(--color-text-1);
+  --color-rarity-rare: var(--color-olive);
+  --color-rarity-epic: var(--color-accent);
+  --color-rarity-legendary: var(--color-ink);
+  --duration-unlock: 600ms;
   --duration-fast: 200ms;
   --duration-normal: 300ms;
   --duration-reveal: 500ms;

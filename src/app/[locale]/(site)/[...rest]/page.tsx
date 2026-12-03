@@ -28,9 +28,17 @@ export async function generateMetadata({ params }: Props) {
     value.rest[0] === 'fans' &&
     !(value.rest[1] === 'gallery' && value.rest.length > 2) &&
     (!value.rest[1] ||
-      ['gallery', 'videos', 'cam', 'map', 'contests', 'mine', 'of-the-month'].includes(
-        value.rest[1],
-      ));
+      [
+        'gallery',
+        'videos',
+        'cam',
+        'map',
+        'contests',
+        'mine',
+        'of-the-month',
+        'badges',
+        'leaderboard',
+      ].includes(value.rest[1]));
   const route = fanPage ? null : resolveContentRoute(value.rest);
   if (fanPage && value.rest[1] === 'videos' && /^\d+$/u.test(value.rest[2] ?? '')) {
     const result = await runFanRead('detail', { id: Number(value.rest[2]) }, new Headers()).catch(
@@ -89,9 +97,17 @@ export default async function PortalContentPage({ params, searchParams }: Props)
     value.rest[0] === 'fans' &&
     !(value.rest[1] === 'gallery' && value.rest.length > 2) &&
     (!value.rest[1] ||
-      ['gallery', 'videos', 'cam', 'map', 'contests', 'mine', 'of-the-month'].includes(
-        value.rest[1],
-      ));
+      [
+        'gallery',
+        'videos',
+        'cam',
+        'map',
+        'contests',
+        'mine',
+        'of-the-month',
+        'badges',
+        'leaderboard',
+      ].includes(value.rest[1]));
   const route = fanPage ? null : resolveContentRoute(value.rest);
   if (fanPage)
     return (
@@ -102,6 +118,7 @@ export default async function PortalContentPage({ params, searchParams }: Props)
           city: typeof query.city === 'string' ? query.city : undefined,
           contest: typeof query.contest === 'string' ? query.contest : undefined,
           page: typeof query.page === 'string' ? query.page : undefined,
+          period: typeof query.period === 'string' ? query.period : undefined,
         }}
       />
     );

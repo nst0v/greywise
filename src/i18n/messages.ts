@@ -6,6 +6,7 @@ import type { Locale } from './config';
 import type access from '../../messages/ru/access.json';
 import type admin from '../../messages/ru/admin-lite.json';
 import type auth from '../../messages/ru/auth.json';
+import type badges from '../../messages/ru/badges.json';
 import type blog from '../../messages/ru/blog.json';
 import type content from '../../messages/ru/content.json';
 import type courses from '../../messages/ru/courses.json';
@@ -24,6 +25,7 @@ import type vip from '../../messages/ru/vip.json';
 import type { createTranslator } from 'next-intl';
 
 type NamespaceMessages = {
+  badges: typeof badges;
   fans: typeof fans;
   fanCam: typeof fanCam;
   payments: typeof payments;

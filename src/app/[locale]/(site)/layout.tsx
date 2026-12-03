@@ -1,5 +1,26 @@
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale } from 'next-intl/server';
+
+import { BadgeRuntime } from '@/components/features/badges/BadgeRuntime';
+import { isEnabled } from '@/config/features';
+import { isLocale } from '@/i18n/config';
+import { loadNamespace } from '@/i18n/messages';
+
 import type { ReactNode } from 'react';
 
-export default function SiteLayout({ children }: { children: ReactNode }) {
-  return children;
+export default async function SiteLayout({ children }: { children: ReactNode }) {
+  const locale = await getLocale();
+  const badges = await loadNamespace(isLocale(locale) ? locale : 'ru', 'badges');
+  const rewards =
+    isLocale(locale) && isEnabled('fans') ? (
+      <NextIntlClientProvider messages={{ badges }}>
+        <BadgeRuntime locale={locale} />
+      </NextIntlClientProvider>
+    ) : null;
+  return (
+    <>
+      {children}
+      {rewards}
+    </>
+  );
 }

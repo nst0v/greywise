@@ -73,6 +73,7 @@ export function AccountSettings({
     const form = new FormData(event.currentTarget);
     save.mutate({
       bio: form.get('bio'),
+      city: form.get('city'),
       timezone: form.get('timezone'),
       privacy: {
         publicProfile: form.get('publicProfile') === 'on',
@@ -121,6 +122,13 @@ export function AccountSettings({
           <h2 id="profile-title">{t('profileTitle')}</h2>
           <NicknameField value={nickname} onChange={setNickname} />
           <Textarea label={t('bio')} name="bio" maxLength={280} defaultValue={settings.user.bio} />
+          <Input
+            label={t('city')}
+            name="city"
+            maxLength={100}
+            autoComplete="address-level2"
+            defaultValue={settings.user.city}
+          />
           <LocalePreferences
             locale={language}
             currency={currency}

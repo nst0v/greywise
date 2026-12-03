@@ -6,6 +6,8 @@ import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 
+import { BadgeChips } from '@/components/features/badges/BadgeChips';
+
 import { postForum, readForum } from './api';
 import { Composer } from './composer';
 import { ForumError, ForumLoading } from './feedback';
@@ -75,6 +77,7 @@ function PostBranch({
     >
       <div className={styles.meta}>
         <strong>{`@${post.author.nickname}`}</strong>
+        <BadgeChips badges={post.author.badges} />
         {post.isOfficial ? <span className={styles.label}>{t('official')}</span> : null}
         <time dateTime={post.createdAt}>{forumDate(post.createdAt, locale)}</time>
         {post.editedAt && !post.deletedAt ? <span>{t('edited')}</span> : null}
@@ -278,6 +281,7 @@ export function ForumThreadView({
       <article className={`${styles.post} ${thread.isOfficial ? styles.official : ''}`}>
         <div className={styles.meta}>
           <strong>{`@${thread.author.nickname}`}</strong>
+          <BadgeChips badges={thread.author.badges} />
           <time dateTime={thread.createdAt}>{forumDate(thread.createdAt, locale)}</time>
           {thread.editedAt ? <span>{t('edited')}</span> : null}
         </div>

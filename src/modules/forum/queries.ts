@@ -103,8 +103,45 @@ export async function readAuthors(
     pagination: false,
     limit: unique.length,
     where: { id: { in: unique } },
-    select: { nickname: true, roles: true, anonymizedAt: true },
+    select: { nickname: true, roles: true, anonymizedAt: true, privacy: true, pinnedBadges: true },
   });
+  const pinned = result.docs.flatMap((user) =>
+    user.privacy?.showBadges && !user.anonymizedAt
+      ? (user.pinnedBadges ?? [])
+          .slice(0, 2)
+          .map(relationId)
+          .filter((id): id is number => id !== undefined)
+      : [],
+  );
+  const awards = pinned.length
+    ? await payload.find({
+        collection: 'userBadges',
+        req,
+        overrideAccess: true,
+        depth: 0,
+        limit: pinned.length,
+        where: { id: { in: pinned }, user: { in: unique }, revokedAt: { exists: false } },
+        select: { user: true, badge: true },
+      })
+    : null;
+  const badgeIds = [
+    ...new Set(
+      awards?.docs
+        .map((award) => relationId(award.badge))
+        .filter((id): id is number => id !== undefined) ?? [],
+    ),
+  ];
+  const badgeRecords = badgeIds.length
+    ? await payload.find({
+        collection: 'badges',
+        req,
+        overrideAccess: true,
+        depth: 0,
+        limit: badgeIds.length,
+        where: { id: { in: badgeIds }, isActive: { equals: true } },
+        select: { code: true, title: true, rarity: true },
+      })
+    : null;
   return new Map(
     result.docs.map((user) => [
       user.id,
@@ -112,6 +149,21 @@ export async function readAuthors(
         id: user.id,
         nickname: user.anonymizedAt ? '' : user.nickname,
         isArtist: !user.anonymizedAt && user.roles.includes('artist'),
+        badges:
+          user.privacy?.showBadges && !user.anonymizedAt
+            ? (user.pinnedBadges ?? []).slice(0, 2).flatMap((pinned) => {
+                const award = awards?.docs.find(
+                  (candidate) =>
+                    candidate.id === relationId(pinned) && relationId(candidate.user) === user.id,
+                );
+                const badge = badgeRecords?.docs.find(
+                  (candidate) => candidate.id === relationId(award?.badge),
+                );
+                return badge
+                  ? [{ code: badge.code, title: badge.title, rarity: badge.rarity }]
+                  : [];
+              })
+            : [],
       },
     ]),
   );

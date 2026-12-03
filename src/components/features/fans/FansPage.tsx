@@ -4,6 +4,8 @@ import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 
+import { BadgesPage, LeaderboardPage } from '@/components/features/badges/BadgePages';
+import { FanHub } from '@/components/features/badges/FanHub';
 import { ContentDiscussion } from '@/components/features/forum/ContentDiscussion';
 import { isEnabled } from '@/config/features';
 import { getCatalog } from '@/i18n/messages';
@@ -30,9 +32,13 @@ export async function FansPage({
 }: {
   locale: Locale;
   parts: readonly string[];
-  query?: { city?: string; contest?: string; page?: string };
+  query?: { city?: string; contest?: string; page?: string; period?: string };
 }) {
   if (!isEnabled('fans') || !isEnabled('fanUploads')) notFound();
+  if (!parts.length) return <FanHub locale={locale} />;
+  if (parts[0] === 'badges') return <BadgesPage locale={locale} />;
+  const period = query.period === 'allTime' ? 'allTime' : 'weekly';
+  if (parts[0] === 'leaderboard') return <LeaderboardPage locale={locale} period={period} />;
   const catalog = await getCatalog(locale, ['fans', 'fanCam']);
   const t = createTranslator({ locale, messages: catalog, namespace: 'fans' });
   const formatDate = (date: string) =>

@@ -3,7 +3,12 @@ import type { reactionTypes } from '@/modules/schema/community-constants';
 
 export type ForumReaction = (typeof reactionTypes)[number];
 export type ForumReactions = Record<ForumReaction, { count: number; active: boolean }>;
-export type ForumAuthor = { id: number; nickname: string; isArtist: boolean };
+export type ForumAuthor = {
+  id: number;
+  nickname: string;
+  isArtist: boolean;
+  badges?: { code: string; title: string; rarity: 'common' | 'rare' | 'epic' | 'legendary' }[];
+};
 export type ForumImage = { id: number; url: string; alt: string };
 export type ForumCategory = {
   id: number;

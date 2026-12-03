@@ -1,6 +1,6 @@
 # Portal data model
 
-The application registers 60 portal collections, the append-only `authAuditLogs` collection and the private resumable `uploadSessions` collection (62 total) and the existing `site-settings` global. Configuration lives in one file per collection under `src/collections`; `src/collections/index.ts` is the registry. Payload's own auth, jobs, migration, lock and version tables are infrastructure and are not separate portal entities.
+The application registers 60 portal collections, the append-only `authAuditLogs` collection, the private resumable `uploadSessions` collection and the reward receipt `badgeEvents` collection (63 total) and the existing `site-settings` global. Configuration lives in one file per collection under `src/collections`; `src/collections/index.ts` is the registry. Payload's own auth, jobs, migration, lock and version tables are infrastructure and are not separate portal entities.
 
 `(L)` means independently stored Russian/Ukrainian content. `*` marks a required field. Array/group/block contents are stored by Payload in their generated child/localization tables. All collections have `createdAt`/`updatedAt`; authenticated users also have Payload's protected auth fields. Date values are instants stored in UTC; a separate timezone controls presentation.
 
@@ -452,8 +452,8 @@ The access code describes collection-level rules. Protected fields can narrow th
 | Collection   | Purpose and fields                                                                                                                                                                         | Access |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
 | `badges`     | Localized badge catalog with rarity, machine-readable criteria and secret/active flags.<br>`code*`, `title (L)*`, `description (L)`, `icon`, `rarity*`, `criteria`, `isSecret`, `isActive` | **B**  |
-| `userBadges` | Unique award of each badge to a user, including issuer and profile pin position.<br>`badge*`, `user*`, `awardedAt*`, `awardedBy`, `pinnedPosition`                                         | **O**  |
-| `xpEvents`   | Append-only XP ledger with idempotent user/type/subject identity.<br>`user*`, `type*`, `amount*`, `subjectCollection`, `subjectId`                                                         | **O**  |
+| `userBadges` | Unique award of each badge to a user, including issuer and profile pin position.<br>`badge*`, `user*`, `awardedAt*`, `awardedBy`, `pinnedPosition`, `revokedAt`, `notifiedAt`, `sourceKey` | **O**  |
+| `xpEvents`   | Revocable XP allocations with unique event identity.<br>`user*`, `type*`, `amount*`, `eventKey`, `occurredAt`, `revokedAt`, `subjectCollection`, `subjectId`                               | **O**  |
 
 ### Безопасность
 
@@ -548,7 +548,9 @@ Payload-generated indexes cover scalar filter/sort fields and every relationship
 - `fanOfMonth`: `month` unique.
 - `badges`: `code` unique.
 - `userBadges`: `UNIQUE (badge, user)`.
-- `xpEvents`: `UNIQUE (user, type, subjectCollection, subjectId)`.
+- `xpEvents`: unique `eventKey` contains the user/type/subject identity.
+- `badgeEvents`: unique `key`; indexes on user/type/time and source collection/ID.
+- Ticket claims additionally enforce a unique `(event, claimedBy)` pair where the claimant exists.
 - `notificationPrefs`: `UNIQUE (user, channel, type)`.
 - `telegramLinks`: `user` unique; `chatId` unique; `tokenHash` unique.
 
@@ -640,3 +642,9 @@ Browser checks used the isolated PostgreSQL 18 development instance; the full sc
 `uploadSessions` records the immutable owner, private object key, S3 multipart ID, declared MIME and byte limit, expiration and completion state. Its REST surface is disabled; the fan upload module authorizes every operation. `fanUploads` keeps processing state, private original/derivative keys, text/link metadata, rights and city consent. Only approved non-adult creations are public; pending/rejected records and internal keys are restricted to their author and staff. Soft deletion retains quota and contest history.
 
 Contests support draft → submissions → voting → closed, preserving historical status aliases in migrations. The contest/user unique index remains the single-vote invariant. Payload Jobs deduplicate stage notifications and award bilingual winner/monthly badges.
+
+## Reward engine extension (2026-12-04)
+
+`badgeEvents` stores `user`, unique `key`, `type`, `subjectCollection`, `subjectId`, `occurredAt`, `revokedAt` and JSON `data`. Only trusted event/job services write receipts. A member can read their own receipts; admin can inspect them. Account exports include the ledger, and anonymization removes it with the other owner records.
+
+The badge engine, transactional XP caps, revocation and public/admin journeys are described in [BADGES.md](BADGES.md). Users gain `privacy.leaderboardOptOut`; course enrollments gain editor-controlled `completedAt`. The artist can inspect awards and ticket imports through dedicated authorized actions; direct award/XP/ticket mutation remains denied.

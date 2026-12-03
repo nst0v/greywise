@@ -6,6 +6,7 @@ import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { requireUser } from '@/modules/auth/guards';
 import { listActiveSessions } from '@/modules/auth/sessions';
+import { getLevel } from '@/modules/badges/levels';
 import { fanMediaUrl } from '@/modules/fan-uploads/token';
 
 import { nicknameSchema, nicknameSuggestions } from './policies';
@@ -76,7 +77,7 @@ export async function getAccountSettings(headers: Headers) {
       depth: 1,
       limit: 100,
       select: { badge: true },
-      where: { user: { equals: user.id } },
+      where: { user: { equals: user.id }, revokedAt: { exists: false } },
     }),
     payload.find({
       collection: 'notificationPrefs',
@@ -93,6 +94,7 @@ export async function getAccountSettings(headers: Headers) {
       id: profile.id,
       nickname: profile.nickname,
       bio: profile.bio ?? '',
+      city: profile.city ?? '',
       locale: profile.locale,
       currency: profile.currency ?? (profile.locale === 'uk' ? 'UAH' : 'RUB'),
       timezone: profile.timezone,
@@ -155,6 +157,8 @@ export async function getPublicProfile(
       xp: true,
       level: true,
       pinnedBadges: true,
+      memberNumber: true,
+      createdAt: true,
     },
     where: {
       and: [
@@ -188,7 +192,7 @@ export async function getPublicProfile(
           depth: 1,
           limit: 12,
           page,
-          sort: '-id',
+          sort: ['-likesCount', '-id'],
           select: {
             caption: true,
             media: true,
@@ -209,13 +213,19 @@ export async function getPublicProfile(
           limit: 3,
           select: { badge: true },
           where: {
-            and: [{ user: { equals: user.id } }, { id: { in: user.pinnedBadges.map(relationId) } }],
+            and: [
+              { user: { equals: user.id } },
+              { id: { in: user.pinnedBadges.map(relationId) } },
+              { revokedAt: { exists: false } },
+            ],
           },
         })
       : null,
   ]);
   return {
     nickname: user.nickname,
+    memberNumber: user.memberNumber ?? null,
+    memberSince: user.createdAt,
     bio: user.bio ?? '',
     avatarUrl: imageUrl(user.avatar),
     city: user.privacy?.showCity ? (user.city ?? null) : null,
@@ -223,9 +233,15 @@ export async function getPublicProfile(
       posts: posts.totalDocs,
       reactions: reactions.totalDocs,
       xp: user.xp ?? 0,
-      level: user.level ?? 1,
+      level: getLevel(user.xp ?? 0).level,
     },
-    badges: badges?.docs.map((badge) => ({ id: badge.id, title: badgeTitle(badge) })) ?? [],
+    badges: (user.pinnedBadges ?? []).flatMap((pinned) => {
+      const award = badges?.docs.find((candidate) => candidate.id === relationId(pinned));
+      const badge = award?.badge;
+      return award && badge && typeof badge === 'object'
+        ? [{ id: award.id, title: badge.title, code: badge.code, rarity: badge.rarity }]
+        : [];
+    }),
     uploads:
       uploads?.docs.map((upload) => ({
         id: upload.id,

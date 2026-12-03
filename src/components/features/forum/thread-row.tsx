@@ -4,6 +4,8 @@ import { LockKeyhole, Pin } from 'lucide-react';
 import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { BadgeChips } from '@/components/features/badges/BadgeChips';
+
 import styles from './forum.module.css';
 
 import type { Locale } from '@/i18n/config';
@@ -45,6 +47,7 @@ export function ThreadRow({ thread, locale }: { thread: ForumThreadSummary; loca
       </h2>
       <div className={styles.meta}>
         <span>{`@${thread.author.nickname}`}</span>
+        <BadgeChips badges={thread.author.badges} />
         <span>{t('replies', { count: thread.repliesCount })}</span>
         <span>{t('reactions', { count: thread.reactionsCount })}</span>
         <span>{t('views', { count: thread.viewsCount })}</span>

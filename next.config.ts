@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
   },
   outputFileTracingIncludes: {
+    '/[locale]/fans/card/[nickname]': [
+      './public/fonts/GolosText-OG.ttf',
+      './src/styles/tokens.css',
+    ],
     '/[locale]/fans/og/[id]': ['./public/fonts/GolosText-OG.ttf', './src/styles/tokens.css'],
     '/[locale]/og/[collection]/[slug]': [
       './public/fonts/GolosText-OG.ttf',
