@@ -57,6 +57,8 @@ export async function createFactoryGraph(
         collection,
         locale,
         overrideAccess: true,
+        context: { skipPasswordBreachCheck: true },
+        disableVerificationEmail: true,
         depth: 0,
         data: validated as RequiredDataFromCollectionSlug<FactoryCollection>,
         ...(file ? { file } : {}),

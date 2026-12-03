@@ -66,6 +66,10 @@ export const Pages = defineCollection({
     beforeChange: [updateLocaleCoverage],
   },
   fields: [
+    f.text('documentVersion', ['Версия документа', 'Версія документа'], { maxLength: 80 }),
+    f.checkbox('lawyerReviewRequired', ['Нужна проверка юриста', 'Потрібна перевірка юриста'], {
+      defaultValue: true,
+    }),
     f.text('key', ['Ключ страницы', 'Ключ сторінки'], {
       unique: true,
       defaultValue: () => crypto.randomUUID(),

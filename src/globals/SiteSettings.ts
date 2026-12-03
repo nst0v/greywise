@@ -84,6 +84,7 @@ export const SiteSettings: GlobalConfig = {
             },
             { value: 'realtime', label: { ru: 'Мгновенные обновления', uk: 'Миттєві оновлення' } },
             { value: 'demoTour', label: { ru: 'Демонстрационный тур', uk: 'Демонстраційний тур' } },
+            { value: 'authVk', label: { ru: 'Вход через VK ID', uk: 'Вхід через VK ID' } },
           ],
         }),
         f.checkbox('enabled', ['Включён', 'Увімкнено']),

@@ -1,0 +1,191 @@
+import 'server-only';
+
+import { randomUUID } from 'node:crypto';
+
+import { sql } from '@payloadcms/db-postgres';
+
+import { localeConfig } from '@/i18n/config';
+import { env } from '@/lib/env';
+import { getPayloadClient } from '@/lib/payload';
+import { getReadyRedis } from '@/lib/redis';
+
+import { connectEmail, verifyLinkedEmail } from './email-link';
+import { AuthError } from './errors';
+import { requireUser } from './guards';
+import { authenticatePassword } from './local-login';
+import { assertSafePassword } from './password';
+import { issueTelegramTicket, providerNext } from './providers';
+import { checkAuthRateLimit } from './rate-limit';
+import { authSchemas } from './schema';
+import { issueSession, lockAuthUser, logoutSession } from './sessions';
+import { verifyTelegramLogin } from './telegram';
+import { pollTelegramChallenge, startTelegramChallenge } from './telegram-deeplink';
+
+import type { AuthAction } from './schema';
+
+export async function runAuthAction(action: AuthAction, input: unknown, headers: Headers) {
+  const validated = authSchemas[action].safeParse(input);
+  if (!validated.success) throw new AuthError('validation');
+  const email =
+    'email' in validated.data && typeof validated.data.email === 'string'
+      ? validated.data.email
+      : undefined;
+  await checkAuthRateLimit(headers, email, action === 'telegram-poll' ? 60 : 5);
+  const payload = await getPayloadClient();
+  if (action === 'register') {
+    const data = authSchemas.register.parse(input);
+    await assertSafePassword(data.password);
+    const existing = await payload.find({
+      collection: 'users',
+      where: { email: { equals: data.email } },
+      overrideAccess: true,
+      limit: 1,
+      depth: 0,
+    });
+    if (!existing.docs.length) {
+      await payload.create({
+        collection: 'users',
+        overrideAccess: true,
+        context: { skipPasswordBreachCheck: true },
+        data: {
+          nickname: `fan_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
+          email: data.email,
+          password: data.password,
+          emailLoginEnabled: true,
+          locale: data.locale,
+          currency: localeConfig[data.locale].currency,
+          roles: ['fan'],
+          timezone: 'UTC',
+        },
+        depth: 0,
+      });
+    }
+    return { body: { ok: true, sent: true } };
+  }
+  if (action === 'connect-email')
+    return connectEmail(authSchemas['connect-email'].parse(input), headers);
+  if (action === 'login') {
+    const data = authSchemas.login.parse(input);
+    try {
+      const user = await authenticatePassword(
+        payload,
+        { email: data.email, password: data.password },
+        headers,
+      );
+      const session = await issueSession(payload, user, data.remember, headers);
+      return { body: { ok: true, next: providerNext(data.locale, user) }, cookie: session.cookie };
+    } catch (error) {
+      if (error instanceof AuthError) throw error;
+      if (error instanceof Error && error.name === 'UnverifiedEmail')
+        throw new AuthError('unverified', 401);
+      throw new AuthError('credentials', 401);
+    }
+  }
+  if (action === 'forgot') {
+    const data = authSchemas.forgot.parse(input);
+    const existing = await payload.find({
+      collection: 'users',
+      where: {
+        email: { equals: data.email },
+        emailLoginEnabled: { equals: true },
+        anonymizedAt: { exists: false },
+      },
+      overrideAccess: true,
+      limit: 1,
+      depth: 0,
+    });
+    if (existing.docs.length)
+      await payload.forgotPassword({
+        collection: 'users',
+        data: { email: data.email },
+        disableEmail: false,
+      });
+    return { body: { ok: true, sent: true } };
+  }
+  if (action === 'verify') {
+    const data = authSchemas.verify.parse(input);
+    try {
+      if (data.token.startsWith('email-link.')) await verifyLinkedEmail(payload, data.token);
+      else await payload.verifyEmail({ collection: 'users', token: data.token });
+    } catch {
+      throw new AuthError('expired');
+    }
+    return { body: { ok: true, next: `/${data.locale}/auth/login?verified=1` } };
+  }
+  if (action === 'reset') {
+    const data = authSchemas.reset.parse(input);
+    await assertSafePassword(data.password);
+    try {
+      const matches = await payload.find({
+        collection: 'users',
+        where: { resetPasswordToken: { equals: data.token } },
+        overrideAccess: true,
+        depth: 0,
+        limit: 1,
+      });
+      const target = matches.docs[0];
+      if (!target) throw new AuthError('expired');
+      const result = await lockAuthUser(payload, target.id, async (_user, req, transaction) => {
+        req.context.skipPasswordBreachCheck = true;
+        req.context.authPasswordReset = true;
+        const reset = await payload.resetPassword({
+          collection: 'users',
+          data: { password: data.password, token: data.token },
+          overrideAccess: false,
+          req,
+        });
+        await transaction.execute(
+          sql`UPDATE users SET session_version=coalesce(session_version,0)+1 WHERE id=${target.id}`,
+        );
+        await payload.db.updateOne({
+          collection: 'users',
+          id: target.id,
+          data: { sessions: [] },
+          req,
+          returning: false,
+        });
+        return reset;
+      });
+      if (result.user && !result.user._verified)
+        return { body: { ok: true, next: `/${data.locale}/auth/login` } };
+      return { body: { ok: true, next: `/${data.locale}/auth/login?reset=1` } };
+    } catch (error) {
+      if (error instanceof AuthError) throw error;
+      throw new AuthError('expired');
+    }
+  }
+  if (action === 'logout') {
+    const data = authSchemas.logout.parse(input);
+    const context = await requireUser(headers);
+    const session = await logoutSession(context.payload, context.user, headers);
+    return { body: { ok: true, next: `/${data.locale}` }, cookie: session.cookie };
+  }
+  if (action === 'telegram') {
+    const data = authSchemas.telegram.parse(input);
+    if (!env.TELEGRAM_BOT_TOKEN) throw new AuthError('unavailable', 503);
+    const linkUser = data.link ? (await requireUser(headers)).user : undefined;
+    const identity = await verifyTelegramLogin(
+      data.telegram,
+      env.TELEGRAM_BOT_TOKEN,
+      await getReadyRedis(),
+    );
+    const ticket = await issueTelegramTicket({
+      id: String(identity.id),
+      username: identity.username,
+      locale: data.locale,
+      ...(linkUser ? { linkUserId: linkUser.id } : {}),
+    });
+    const telegramHeaders = new Headers({
+      'x-telegram-auth-ticket': ticket,
+      DisableAutologin: 'true',
+    });
+    const { user } = await payload.auth({ headers: telegramHeaders });
+    if (!user) throw new AuthError('invalidTelegram', 401);
+    if (data.link) return { body: { ok: true, next: providerNext(data.locale, user, true) } };
+    const session = await issueSession(payload, user, true, headers);
+    return { body: { ok: true, next: providerNext(data.locale, user) }, cookie: session.cookie };
+  }
+  if (action === 'telegram-start')
+    return startTelegramChallenge(authSchemas['telegram-start'].parse(input), headers);
+  return pollTelegramChallenge(authSchemas['telegram-poll'].parse(input), headers);
+}

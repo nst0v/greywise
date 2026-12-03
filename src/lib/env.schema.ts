@@ -44,6 +44,8 @@ export const environmentSchema = z
     TELEGRAM_BOT_TOKEN: optionalText,
     TELEGRAM_BOT_USERNAME: optionalText,
     TELEGRAM_WEBHOOK_SECRET: optionalText,
+    VK_CLIENT_ID: optionalText,
+    VK_REDIRECT_URI: optionalUrl,
     PAYMENTS_DEFAULT_PROVIDER: z.literal('fake'),
     YOOKASSA_SHOP_ID: optionalText,
     YOOKASSA_SECRET_KEY: optionalText,
@@ -102,6 +104,13 @@ export const environmentSchema = z
         code: 'custom',
         path: ['SMTP_USER'],
         message: 'SMTP username and password must be set together',
+      });
+    }
+    if (Boolean(value.VK_CLIENT_ID) !== Boolean(value.VK_REDIRECT_URI)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['VK_CLIENT_ID'],
+        message: 'Set both VK ID settings together or leave both blank',
       });
     }
     if (Boolean(value.YOOKASSA_SHOP_ID) !== Boolean(value.YOOKASSA_SECRET_KEY)) {

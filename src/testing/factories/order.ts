@@ -3,6 +3,7 @@ import type { CollectionSlug } from 'payload';
 export const factoryOrder = [
   'users',
   'socialAccounts',
+  'authAuditLogs',
   'media',
   'privateMedia',
   'albums',

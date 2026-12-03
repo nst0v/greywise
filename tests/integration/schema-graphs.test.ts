@@ -86,6 +86,8 @@ describe('schema migrated bilingual factory graphs', () => {
       const user = await payload.create({
         collection: 'users',
         overrideAccess: true,
+        disableVerificationEmail: true,
+        context: { skipPasswordBreachCheck: true, subscriptionEvent: true },
         data: userFactory('ru', runIndex + 10 + index, role),
       });
       roleUsers.push(user);

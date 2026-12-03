@@ -1,3 +1,4 @@
+import { AuthAuditLogs } from './AuthAuditLogs';
 import { commerceCollections } from './commerce';
 import { communityCollections } from './community';
 import { contentCollections } from './content';
@@ -9,6 +10,7 @@ import { Users } from './Users';
 export const portalCollections = [
   Users,
   SocialAccounts,
+  AuthAuditLogs,
   Media,
   PrivateMedia,
   ...contentCollections,

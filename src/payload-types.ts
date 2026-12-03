@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     socialAccounts: SocialAccount;
+    authAuditLogs: AuthAuditLog;
     media: Media;
     privateMedia: PrivateMedia;
     albums: Album;
@@ -137,6 +138,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     socialAccounts: SocialAccountsSelect<false> | SocialAccountsSelect<true>;
+    authAuditLogs: AuthAuditLogsSelect<false> | AuthAuditLogsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     privateMedia: PrivateMediaSelect<false> | PrivateMediaSelect<true>;
     albums: AlbumsSelect<false> | AlbumsSelect<true>;
@@ -207,9 +209,11 @@ export interface Config {
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('ru' | 'uk') | ('ru' | 'uk')[];
   globals: {
     'site-settings': SiteSetting;
+    'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: 'ru' | 'uk';
   widgets: {
@@ -218,6 +222,10 @@ export interface Config {
   user: User;
   jobs: {
     tasks: {
+      expireSubscriptions: TaskExpireSubscriptions;
+      'account-anonymize': TaskAccountAnonymize;
+      'account-export': TaskAccountExport;
+      'account-export-cleanup': TaskAccountExportCleanup;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -255,6 +263,9 @@ export interface User {
   name?: string | null;
   telegramId?: string | null;
   telegramUsername?: string | null;
+  vkId?: string | null;
+  emailLoginEnabled?: boolean | null;
+  sessionVersion?: number | null;
   avatar?: (number | null) | Media;
   bio?: string | null;
   birthYear?: number | null;
@@ -264,9 +275,14 @@ export interface User {
   consentPdAt?: string | null;
   consentRulesAt?: string | null;
   adultConfirmedAt?: string | null;
+  ageConfirmedAt?: string | null;
+  ageConfirmedMinimum?: number | null;
   consentPdVersion?: string | null;
   consentRulesVersion?: string | null;
   lastSeenAt?: string | null;
+  onboardingCompletedAt?: string | null;
+  interests?: ('music' | 'concerts' | 'merch' | 'blog' | 'courses' | 'fanArt' | 'discussions')[] | null;
+  pinnedBadges?: (number | UserBadge)[] | null;
   bannedAt?: string | null;
   bannedReason?: string | null;
   shadowBannedAt?: string | null;
@@ -281,6 +297,7 @@ export interface User {
   countryCode?: string | null;
   memberNumber?: number | null;
   deletedAt?: string | null;
+  anonymizedAt?: string | null;
   locale: 'ru' | 'uk';
   currency?: ('RUB' | 'UAH' | 'EUR') | null;
   roles: ('fan' | 'vip' | 'moderator' | 'artist' | 'admin')[];
@@ -292,6 +309,8 @@ export interface User {
   salt?: string | null;
   hash?: string | null;
   resetPasswordRequestedAt?: string | null;
+  _verified?: boolean | null;
+  _verificationToken?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -310,6 +329,7 @@ export interface User {
  */
 export interface Media {
   id: number;
+  uploadedBy?: (number | null) | User;
   blurhash?: string | null;
   language?: ('ru' | 'uk' | 'other') | null;
   availableLocales?: ('ru' | 'uk')[] | null;
@@ -327,6 +347,22 @@ export interface Media {
   focalX?: number | null;
   focalY?: number | null;
   sizes?: {
+    avatar512?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    avatar128?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
     card?: {
       url?: string | null;
       width?: number | null;
@@ -355,6 +391,45 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "userBadges".
+ */
+export interface UserBadge {
+  id: number;
+  badge: number | Badge;
+  user: number | User;
+  awardedAt: string;
+  awardedBy?: (number | null) | User;
+  pinnedPosition?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "badges".
+ */
+export interface Badge {
+  id: number;
+  code: string;
+  title: string;
+  description?: string | null;
+  icon?: (number | null) | Media;
+  rarity: 'common' | 'rare' | 'epic' | 'legendary';
+  criteria?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  isSecret?: boolean | null;
+  isActive?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "socialAccounts".
  */
 export interface SocialAccount {
@@ -362,6 +437,26 @@ export interface SocialAccount {
   user: number | User;
   provider: 'telegram' | 'google' | 'vk';
   providerId: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authAuditLogs".
+ */
+export interface AuthAuditLog {
+  id: number;
+  user?: (number | null) | User;
+  action: string;
+  details?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -739,6 +834,8 @@ export interface News {
  */
 export interface Page {
   id: number;
+  documentVersion?: string | null;
+  lawyerReviewRequired?: boolean | null;
   key?: string | null;
   layout?:
     | (
@@ -1807,45 +1904,6 @@ export interface FanOfMonth {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "badges".
- */
-export interface Badge {
-  id: number;
-  code: string;
-  title: string;
-  description?: string | null;
-  icon?: (number | null) | Media;
-  rarity: 'common' | 'rare' | 'epic' | 'legendary';
-  criteria?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  isSecret?: boolean | null;
-  isActive?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "userBadges".
- */
-export interface UserBadge {
-  id: number;
-  badge: number | Badge;
-  user: number | User;
-  awardedAt: string;
-  awardedBy?: (number | null) | User;
-  pinnedPosition?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "xpEvents".
  */
 export interface XpEvent {
@@ -2109,7 +2167,13 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'schedulePublish';
+        taskSlug:
+          | 'inline'
+          | 'expireSubscriptions'
+          | 'account-anonymize'
+          | 'account-export'
+          | 'account-export-cleanup'
+          | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -2142,10 +2206,28 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'schedulePublish') | null;
+  taskSlug?:
+    | (
+        | 'inline'
+        | 'expireSubscriptions'
+        | 'account-anonymize'
+        | 'account-export'
+        | 'account-export-cleanup'
+        | 'schedulePublish'
+      )
+    | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2163,6 +2245,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'socialAccounts';
         value: number | SocialAccount;
+      } | null)
+    | ({
+        relationTo: 'authAuditLogs';
+        value: number | AuthAuditLog;
       } | null)
     | ({
         relationTo: 'media';
@@ -2447,6 +2533,9 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   telegramId?: T;
   telegramUsername?: T;
+  vkId?: T;
+  emailLoginEnabled?: T;
+  sessionVersion?: T;
   avatar?: T;
   bio?: T;
   birthYear?: T;
@@ -2456,9 +2545,14 @@ export interface UsersSelect<T extends boolean = true> {
   consentPdAt?: T;
   consentRulesAt?: T;
   adultConfirmedAt?: T;
+  ageConfirmedAt?: T;
+  ageConfirmedMinimum?: T;
   consentPdVersion?: T;
   consentRulesVersion?: T;
   lastSeenAt?: T;
+  onboardingCompletedAt?: T;
+  interests?: T;
+  pinnedBadges?: T;
   bannedAt?: T;
   bannedReason?: T;
   shadowBannedAt?: T;
@@ -2475,6 +2569,7 @@ export interface UsersSelect<T extends boolean = true> {
   countryCode?: T;
   memberNumber?: T;
   deletedAt?: T;
+  anonymizedAt?: T;
   locale?: T;
   currency?: T;
   roles?: T;
@@ -2486,6 +2581,8 @@ export interface UsersSelect<T extends boolean = true> {
   salt?: T;
   hash?: T;
   resetPasswordRequestedAt?: T;
+  _verified?: T;
+  _verificationToken?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -2509,9 +2606,21 @@ export interface SocialAccountsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authAuditLogs_select".
+ */
+export interface AuthAuditLogsSelect<T extends boolean = true> {
+  user?: T;
+  action?: T;
+  details?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  uploadedBy?: T;
   blurhash?: T;
   language?: T;
   availableLocales?: T;
@@ -2531,6 +2640,26 @@ export interface MediaSelect<T extends boolean = true> {
   sizes?:
     | T
     | {
+        avatar512?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        avatar128?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
         card?:
           | T
           | {
@@ -2802,6 +2931,8 @@ export interface NewsSelect<T extends boolean = true> {
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
+  documentVersion?: T;
+  lawyerReviewRequired?: T;
   key?: T;
   layout?:
     | T
@@ -3944,6 +4075,7 @@ export interface PayloadJobsSelect<T extends boolean = true> {
   queue?: T;
   waitUntil?: T;
   processing?: T;
+  meta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4027,7 +4159,8 @@ export interface SiteSetting {
           | 'blog'
           | 'giftSubscriptions'
           | 'realtime'
-          | 'demoTour';
+          | 'demoTour'
+          | 'authVk';
         enabled?: boolean | null;
         id?: string | null;
       }[]
@@ -4035,6 +4168,24 @@ export interface SiteSetting {
   announcement?: string | null;
   footerCredit?: string | null;
   telegramUrl?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats".
+ */
+export interface PayloadJobsStat {
+  id: number;
+  stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -4083,6 +4234,16 @@ export interface SiteSettingsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats_select".
+ */
+export interface PayloadJobsStatsSelect<T extends boolean = true> {
+  stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
@@ -4090,6 +4251,45 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskExpireSubscriptions".
+ */
+export interface TaskExpireSubscriptions {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskAccount-anonymize".
+ */
+export interface TaskAccountAnonymize {
+  input: {
+    userId: number;
+    deletedAt: string;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskAccount-export".
+ */
+export interface TaskAccountExport {
+  input: {
+    userId: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskAccount-export-cleanup".
+ */
+export interface TaskAccountExportCleanup {
+  input: {
+    key: string;
+  };
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

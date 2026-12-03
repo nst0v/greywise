@@ -1,0 +1,22 @@
+export type AuthErrorCode =
+  | 'validation'
+  | 'credentials'
+  | 'unverified'
+  | 'breachedPassword'
+  | 'unavailable'
+  | 'rateLimit'
+  | 'invalidTelegram'
+  | 'providerConflict'
+  | 'lastLoginMethod'
+  | 'forbidden'
+  | 'expired';
+
+export class AuthError extends Error {
+  constructor(
+    public readonly code: AuthErrorCode,
+    public readonly status = 400,
+  ) {
+    super(code);
+    this.name = 'AuthError';
+  }
+}

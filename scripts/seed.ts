@@ -27,7 +27,14 @@ try {
     await payload.create({
       collection: 'users',
       overrideAccess: true,
-      data: { ...userFactory('ru', 0, 'admin'), ...credentials, nickname: 'admin' },
+      context: { skipPasswordBreachCheck: true },
+      disableVerificationEmail: true,
+      data: {
+        ...userFactory('ru', 0, 'admin'),
+        ...credentials,
+        nickname: 'team_admin',
+        _verified: true,
+      },
     });
     await mkdir('.local', { recursive: true, mode: 0o700 });
     await writeFile('.local/admin-credentials.json', `${JSON.stringify(credentials, null, 2)}\n`, {

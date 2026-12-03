@@ -1,0 +1,230 @@
+import 'server-only';
+
+import { createLocalReq } from 'payload';
+
+import { env } from '@/lib/env';
+import { getPayloadClient } from '@/lib/payload';
+import { requireUser } from '@/modules/auth/guards';
+import { listActiveSessions } from '@/modules/auth/sessions';
+
+import { nicknameSchema, nicknameSuggestions } from './policies';
+
+import type { Locale } from '@/i18n/config';
+import type { Media, User, UserBadge } from '@/payload-types';
+
+export const relationId = (value: number | { id: number } | null | undefined) =>
+  typeof value === 'number' ? value : value?.id;
+const imageUrl = (value: number | Media | null | undefined) => {
+  const raw =
+    value && typeof value === 'object' ? (value.sizes?.avatar128?.url ?? value.url) : null;
+  if (!raw) return null;
+  try {
+    const url = new URL(raw, env.NEXT_PUBLIC_SITE_URL);
+    return url.origin === new URL(env.NEXT_PUBLIC_SITE_URL).origin
+      ? `${url.pathname}${url.search}`
+      : null;
+  } catch {
+    return null;
+  }
+};
+const badgeTitle = (value: Pick<UserBadge, 'badge'>) =>
+  typeof value.badge === 'object' ? value.badge.title : '';
+
+export async function checkNickname(value: string, headers = new Headers()) {
+  const parsed = nicknameSchema.safeParse(value);
+  if (!parsed.success) return { available: false, suggestions: nicknameSuggestions(value) };
+  const payload = await getPayloadClient();
+  const { user: current } = await payload.auth({ headers });
+  const candidates = [parsed.data, ...nicknameSuggestions(parsed.data)];
+  const result = await payload.find({
+    collection: 'users',
+    overrideAccess: true,
+    depth: 0,
+    limit: 4,
+    select: { nickname: true },
+    where: {
+      and: [
+        { nickname: { in: candidates } },
+        ...(current ? [{ id: { not_equals: current.id } }] : []),
+      ],
+    },
+  });
+  const used = new Set(result.docs.map((user) => user.nickname));
+  return {
+    available: !used.has(parsed.data),
+    suggestions: candidates.slice(1).filter((candidate) => !used.has(candidate)),
+  };
+}
+
+export async function getAccountSettings(headers: Headers) {
+  const { payload, user, req } = await requireUser(headers);
+  const [profile, badges, preferences] = await Promise.all([
+    payload.findByID({
+      collection: 'users',
+      id: user.id,
+      overrideAccess: false,
+      req,
+      user,
+      depth: 1,
+    }),
+    payload.find({
+      collection: 'userBadges',
+      overrideAccess: false,
+      req,
+      user,
+      depth: 1,
+      limit: 100,
+      select: { badge: true },
+      where: { user: { equals: user.id } },
+    }),
+    payload.find({
+      collection: 'notificationPrefs',
+      overrideAccess: false,
+      req,
+      user,
+      depth: 0,
+      limit: 100,
+      where: { user: { equals: user.id } },
+    }),
+  ]);
+  return {
+    user: {
+      id: profile.id,
+      nickname: profile.nickname,
+      bio: profile.bio ?? '',
+      locale: profile.locale,
+      currency: profile.currency ?? (profile.locale === 'uk' ? 'UAH' : 'RUB'),
+      timezone: profile.timezone,
+      avatarUrl: imageUrl(profile.avatar),
+      privacy: {
+        publicProfile: profile.privacy?.publicProfile ?? false,
+        showBadges: profile.privacy?.showBadges ?? false,
+        showUploads: profile.privacy?.showUploads ?? false,
+        showCity: profile.privacy?.showCity ?? false,
+      },
+      interests: profile.interests ?? [],
+      pinnedBadges: (profile.pinnedBadges ?? [])
+        .map(relationId)
+        .filter((id): id is number => id !== undefined),
+      onboardingCompletedAt: profile.onboardingCompletedAt ?? null,
+      adultConfirmedAt: profile.adultConfirmedAt ?? null,
+      notificationPreferences: {
+        email: preferences.docs.some((pref) => pref.channel === 'email' && pref.enabled),
+        telegram: preferences.docs.some((pref) => pref.channel === 'telegram' && pref.enabled),
+      },
+    },
+    providers: loginMethods(profile),
+    badges: badges.docs.map((badge) => ({ id: badge.id, title: badgeTitle(badge) })),
+    sessions: await listActiveSessions(user, headers),
+  };
+}
+
+export function loginMethods(user: User) {
+  return {
+    email: Boolean(user.emailLoginEnabled && user._verified),
+    telegram: Boolean(user.telegramId),
+    vk: Boolean(user.vkId),
+  };
+}
+
+export async function getPublicProfile(
+  nickname: string,
+  locale: Locale,
+  page = 1,
+  headers = new Headers(),
+) {
+  const parsed = nicknameSchema.safeParse(nickname);
+  if (!parsed.success) return null;
+  const payload = await getPayloadClient();
+  const { user: viewer } = await payload.auth({ headers });
+  const req = await createLocalReq({ user: viewer ?? undefined, locale }, payload);
+  // Users are private in Payload; this explicit public projection is the only fan directory read.
+  const result = await payload.find({
+    collection: 'users',
+    overrideAccess: true,
+    depth: 1,
+    limit: 1,
+    locale,
+    select: {
+      nickname: true,
+      bio: true,
+      avatar: true,
+      city: true,
+      privacy: true,
+      xp: true,
+      level: true,
+      pinnedBadges: true,
+    },
+    where: {
+      and: [
+        { nickname: { equals: parsed.data } },
+        { 'privacy.publicProfile': { equals: true } },
+        { deletedAt: { exists: false } },
+        { anonymizedAt: { exists: false } },
+        { bannedAt: { exists: false } },
+      ],
+    },
+  });
+  const user = result.docs[0];
+  if (!user) return null;
+  const [posts, reactions, uploads, badges] = await Promise.all([
+    payload.count({
+      collection: 'posts_forum',
+      overrideAccess: false,
+      req,
+      where: { author: { equals: user.id } },
+    }),
+    payload.count({
+      collection: 'reactions',
+      overrideAccess: true,
+      where: { user: { equals: user.id } },
+    }),
+    user.privacy?.showUploads
+      ? payload.find({
+          collection: 'fanUploads',
+          overrideAccess: false,
+          req,
+          depth: 1,
+          limit: 12,
+          page,
+          sort: '-id',
+          select: { caption: true, media: true, poster: true },
+          where: { author: { equals: user.id } },
+        })
+      : null,
+    user.privacy?.showBadges && user.pinnedBadges?.length
+      ? payload.find({
+          collection: 'userBadges',
+          overrideAccess: true,
+          locale,
+          depth: 1,
+          limit: 3,
+          select: { badge: true },
+          where: {
+            and: [{ user: { equals: user.id } }, { id: { in: user.pinnedBadges.map(relationId) } }],
+          },
+        })
+      : null,
+  ]);
+  return {
+    nickname: user.nickname,
+    bio: user.bio ?? '',
+    avatarUrl: imageUrl(user.avatar),
+    city: user.privacy?.showCity ? (user.city ?? null) : null,
+    stats: {
+      posts: posts.totalDocs,
+      reactions: reactions.totalDocs,
+      xp: user.xp ?? 0,
+      level: user.level ?? 1,
+    },
+    badges: badges?.docs.map((badge) => ({ id: badge.id, title: badgeTitle(badge) })) ?? [],
+    uploads:
+      uploads?.docs.map((upload) => ({
+        id: upload.id,
+        caption: upload.caption ?? '',
+        url: imageUrl(upload.poster) ?? imageUrl(upload.media),
+      })) ?? [],
+    page: uploads?.page ?? 1,
+    totalPages: uploads?.totalPages ?? 1,
+  };
+}

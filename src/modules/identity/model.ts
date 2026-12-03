@@ -6,16 +6,14 @@ import { z } from 'zod';
 
 import { getAdminMessages } from '@/i18n/admin';
 import { currencies, locales } from '@/i18n/config';
+import { nicknameSchema } from '@/modules/account/policies';
 import { roles } from '@/modules/schema/constants';
 
 import type { CollectionBeforeChangeHook, CollectionBeforeValidateHook } from 'payload';
 
 export const userWriteSchema = z
   .object({
-    nickname: z
-      .string()
-      .regex(/^[A-Za-z0-9_]{3,24}$/u)
-      .optional(),
+    nickname: nicknameSchema.optional(),
     name: z.string().trim().max(120).nullish(),
     bio: z.string().max(280).nullish(),
     email: z.email().optional(),
@@ -40,19 +38,35 @@ export const userWriteSchema = z
       .optional(),
     password: z.preprocess(
       (value) => (value === '' ? undefined : value),
-      z.string().min(12).optional(),
+      z.string().min(10).max(128).optional(),
     ),
   })
   .passthrough();
-export const prepareUser: CollectionBeforeValidateHook = ({ data, operation, req }) => {
-  const parsed = userWriteSchema.safeParse(data ?? {});
+export const prepareUser: CollectionBeforeValidateHook = ({
+  data,
+  originalDoc,
+  operation,
+  req,
+}) => {
+  const preservedNickname =
+    req.context.authPasswordReset === true && typeof data?.nickname === 'string'
+      ? data.nickname
+      : data?.nickname === originalDoc?.nickname && typeof originalDoc?.nickname === 'string'
+        ? originalDoc.nickname
+        : req.context.authInternal === true && data?.nickname === 'deleted_fan'
+          ? 'deleted_fan'
+          : undefined;
+  const parsed = userWriteSchema.safeParse(
+    preservedNickname ? { ...data, nickname: undefined } : (data ?? {}),
+  );
   if (!parsed.success) {
     const messages = getAdminMessages(req.i18n.language);
     throw new APIError(messages.schema.invalidProfile, 400);
   }
   return {
     ...parsed.data,
-    ...(operation === 'create' && !parsed.data.nickname
+    ...(preservedNickname ? { nickname: preservedNickname } : {}),
+    ...(operation === 'create' && !parsed.data.nickname && !preservedNickname
       ? { nickname: `fan_${randomUUID().replaceAll('-', '').slice(0, 16)}` }
       : {}),
   };

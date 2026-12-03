@@ -14,8 +14,8 @@ describe('localized authentication contract', () => {
     if (invalid.success) return;
     expect(invalid.error.issues.map((issue) => issue.message)).toEqual(
       locale === 'uk'
-        ? ['Перевір адресу пошти.', 'Потрібно щонайменше 12 символів.']
-        : ['Проверь адрес почты.', 'Нужно не меньше 12 символов.'],
+        ? ['Перевір адресу пошти.', 'Потрібно щонайменше 10 символів.']
+        : ['Проверь адрес почты.', 'Нужно не меньше 10 символов.'],
     );
   });
 });

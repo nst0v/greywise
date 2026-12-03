@@ -11,6 +11,7 @@ export function userFactory(locale: Locale, index: number, role: Role = 'fan') {
     name: locale === 'ru' ? 'Участник из примера' : 'Учасник із прикладу',
     bio: locale === 'ru' ? 'Люблю слушать песни в дороге.' : 'Люблю слухати пісні в дорозі.',
     roles: [role],
+    _verified: true,
     locale,
     currency: locale === 'ru' ? ('RUB' as const) : ('UAH' as const),
     timezone: 'UTC',
@@ -19,6 +20,10 @@ export function userFactory(locale: Locale, index: number, role: Role = 'fan') {
 }
 
 export const identityFactories = {
+  authAuditLogs: (_locale: Locale, _index: number, refs: Record<string, number>) => ({
+    user: refs.users,
+    action: 'fixture.created',
+  }),
   users: (locale: Locale, index: number) => userFactory(locale, index),
   socialAccounts: (locale: Locale, index: number, refs: Record<string, number>) => ({
     user: refs.users,

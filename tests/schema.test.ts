@@ -11,6 +11,7 @@ const editorRoles: readonly Role[] = ['artist', 'admin'];
 
 const policyGroups = {
   users: ['users'],
+  audit: ['authAuditLogs'],
   media: ['media'],
   admin: [
     'promoCodes',
@@ -129,7 +130,7 @@ describe('schema collection contract', () => {
   it('registers every requested collection exactly once with an independent access expectation', () => {
     const expected = Object.values(policyGroups).flat();
     const actual = portalCollections.map(({ slug }) => slug);
-    expect(expected).toHaveLength(60);
+    expect(expected).toHaveLength(61);
     expect(new Set(actual).size).toBe(actual.length);
     expect(actual.sort()).toEqual([...expected].sort());
   });
@@ -288,6 +289,7 @@ describe('schema collection contract', () => {
 });
 
 function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'update' | 'delete') {
+  if (group === 'audit') return false;
   if (group === 'owner') return false;
   if (group === 'users') return operation === 'update' || role === 'admin';
   if (group === 'admin') return role === 'admin';
@@ -298,6 +300,7 @@ function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'upd
 }
 
 function expectedRead(group: PolicyGroup, role: Role | null): 'owner' | 'public' | boolean {
+  if (group === 'audit') return role === 'admin';
   if (group === 'media') return true;
   if (group === 'admin') return role === 'admin';
   if (group === 'editors') return role !== null && editorRoles.includes(role);

@@ -3,6 +3,9 @@ import * as migration_20261129_111009_localization from './20261129_111009_local
 import * as migration_20261202_223536_site_settings from './20261202_223536_site_settings';
 import * as migration_20261203_001029_complete_portal_model from './20261203_001029_complete_portal_model';
 import * as migration_20261203_001030_portal_indexes from './20261203_001030_portal_indexes';
+import * as migration_20261203_154345_fan_identity from './20261203_154345_fan_identity';
+import * as migration_20261203_154451_avatar_ownership from './20261203_154451_avatar_ownership';
+import * as migration_20261203_154500_auth_setup from './20261203_154500_auth_setup';
 
 export const migrations = [
   {
@@ -29,5 +32,20 @@ export const migrations = [
     up: migration_20261203_001030_portal_indexes.up,
     down: migration_20261203_001030_portal_indexes.down,
     name: '20261203_001030_portal_indexes',
+  },
+  {
+    up: migration_20261203_154345_fan_identity.up,
+    down: migration_20261203_154345_fan_identity.down,
+    name: '20261203_154345_fan_identity',
+  },
+  {
+    up: migration_20261203_154451_avatar_ownership.up,
+    down: migration_20261203_154451_avatar_ownership.down,
+    name: '20261203_154451_avatar_ownership',
+  },
+  {
+    up: migration_20261203_154500_auth_setup.up,
+    down: migration_20261203_154500_auth_setup.down,
+    name: '20261203_154500_auth_setup',
   },
 ];

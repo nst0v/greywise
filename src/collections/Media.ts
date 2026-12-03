@@ -26,6 +26,9 @@ export const Media = defineCollection({
   },
   access: { read: () => true, create: staffOnly, update: staffOnly, delete: staffOnly },
   fields: [
+    f.rel('uploadedBy', ['Загрузил участник', 'Завантажив учасник'], 'users', {
+      access: { create: () => false, update: () => false },
+    }),
     f.text('blurhash', ['Размытое превью', 'Розмите прев’ю'], { admin: { readOnly: true } }),
     {
       name: 'language',
@@ -57,6 +60,20 @@ export const Media = defineCollection({
     crop: false,
     focalPoint: true,
     imageSizes: [
+      {
+        name: 'avatar512',
+        width: 512,
+        height: 512,
+        fit: 'cover',
+        formatOptions: { format: 'webp' },
+      },
+      {
+        name: 'avatar128',
+        width: 128,
+        height: 128,
+        fit: 'cover',
+        formatOptions: { format: 'webp' },
+      },
       { name: 'card', width: 960, height: 1200, fit: 'inside', withoutEnlargement: true },
       { name: 'hero', width: 1920, height: 1920, fit: 'inside', withoutEnlargement: true },
       { name: 'thumbnail', width: 480, height: 480, fit: 'inside', withoutEnlargement: true },

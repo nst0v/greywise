@@ -13,14 +13,23 @@ import { SiteSettings } from './globals/SiteSettings';
 import { defaultLocale, localeConfig, locales } from './i18n/config';
 import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
+import { accountTasks, registerAccountListeners } from './modules/account/jobs';
+import { installSessionGuard } from './modules/auth/strategy';
 import { hasAdminRole } from './modules/identity/policies';
+import {
+  expireSubscriptionsTask,
+  registerSubscriptionListener,
+} from './modules/identity/subscriptions';
 import { registerDomainListeners } from './modules/schema/listeners';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default buildConfig({
-  onInit: () => {
+  onInit: (payload) => {
     registerDomainListeners();
+    registerSubscriptionListener();
+    registerAccountListeners();
+    installSessionGuard(payload);
   },
   admin: {
     user: Users.slug,
@@ -80,7 +89,7 @@ export default buildConfig({
       queue: ({ req }) => hasAdminRole(req.user),
     },
     autoRun: [{ cron: '* * * * *', limit: 25, queue: 'default' }],
-    tasks: [],
+    tasks: [expireSubscriptionsTask, ...accountTasks],
   },
   plugins: [
     s3Storage({

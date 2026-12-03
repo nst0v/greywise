@@ -1,5 +1,15 @@
 import { isAdmin } from '@/access';
+import { interests } from '@/modules/account/policies';
+import { authEmailConfig } from '@/modules/auth/email';
+import {
+  afterFanLogin,
+  beforeFanLogin,
+  rotatePasswordSessions,
+  validatePassword,
+} from '@/modules/auth/hooks';
+import { telegramStrategy } from '@/modules/auth/strategy';
 import { assignMemberNumber, prepareUser } from '@/modules/identity/model';
+import { protectVipRole } from '@/modules/identity/roles';
 import { defineCollection } from '@/modules/schema/collection';
 import { roles } from '@/modules/schema/constants';
 import { f } from '@/modules/schema/fields';
@@ -24,7 +34,12 @@ const roleLabels = {
   admin: ['Администратор', 'Адміністратор'],
 } as const;
 export const Users: CollectionConfig = defineCollection({
-  hooks: { beforeValidate: [prepareUser], beforeChange: [assignMemberNumber] },
+  hooks: {
+    beforeValidate: [prepareUser, validatePassword],
+    beforeChange: [assignMemberNumber, protectVipRole, rotatePasswordSessions],
+    beforeLogin: [beforeFanLogin],
+    afterLogin: [afterFanLogin],
+  },
   slug: 'users',
   labels: {
     singular: adminLabels((messages) => messages.users.singular),
@@ -33,10 +48,13 @@ export const Users: CollectionConfig = defineCollection({
   timestamps: true,
   admin: { useAsTitle: 'nickname', group: { ru: 'Участники', uk: 'Учасники' } },
   auth: {
+    ...authEmailConfig,
+    useSessions: true,
+    strategies: [telegramStrategy],
     cookies: { sameSite: 'Lax', secure: env.NEXT_PUBLIC_SITE_URL.startsWith('https://') },
     maxLoginAttempts: 5,
     lockTime: 10 * 60 * 1000,
-    tokenExpiration: 60 * 60,
+    tokenExpiration: 30 * 24 * 60 * 60,
   },
   access: {
     admin: ({ req }) => hasStaffRole(req.user),
@@ -48,12 +66,36 @@ export const Users: CollectionConfig = defineCollection({
   },
   endpoints: [
     {
+      path: '/login',
+      method: 'post',
+      handler: async (req) =>
+        (await import('@/modules/auth/native-endpoints')).handleNativeLogin(req),
+    },
+    {
+      path: '/refresh-token',
+      method: 'post',
+      handler: async (req) =>
+        (await import('@/modules/auth/native-endpoints')).handleNativeRefresh(req),
+    },
+    {
+      path: '/logout',
+      method: 'post',
+      handler: async (req) =>
+        (await import('@/modules/auth/native-endpoints')).handleNativeLogout(req),
+    },
+    {
       path: '/first-register',
       method: 'post',
       handler: () => Response.json({ error: 'bootstrap_disabled' }, { status: 403 }),
     },
   ],
   fields: [
+    {
+      name: '_verified',
+      type: 'checkbox',
+      label: { ru: 'Почта подтверждена', uk: 'Пошту підтверджено' },
+      access: protectedField,
+    },
     f.text('nickname', ['Никнейм', 'Нікнейм'], {
       required: true,
       unique: true,
@@ -66,7 +108,23 @@ export const Users: CollectionConfig = defineCollection({
       maxLength: 32,
       access: protectedField,
     }),
-    f.rel('avatar', ['Аватар', 'Аватар'], 'media'),
+    f.text('vkId', ['VK ID', 'VK ID'], { unique: true, access: protectedField }),
+    f.checkbox('emailLoginEnabled', ['Вход по почте', 'Вхід поштою'], {
+      defaultValue: true,
+      access: immutable,
+    }),
+    f.number('sessionVersion', ['Версия сессий', 'Версія сеансів'], {
+      defaultValue: 0,
+      min: 0,
+      saveToJWT: true,
+      access: immutable,
+    }),
+    f.rel('avatar', ['Аватар', 'Аватар'], 'media', {
+      access: {
+        create: () => false,
+        update: ({ req }) => isAdmin(req.user) || req.context.authInternal === true,
+      },
+    }),
     f.textarea('bio', ['О себе', 'Про себе'], { maxLength: 280 }),
     f.number('birthYear', ['Год рождения', 'Рік народження'], { min: 1900, max: 2100 }),
     f.text('timezone', ['Часовой пояс', 'Часовий пояс'], { required: true, defaultValue: 'UTC' }),
@@ -84,11 +142,44 @@ export const Users: CollectionConfig = defineCollection({
     f.date('adultConfirmedAt', ['Подтверждение совершеннолетия', 'Підтвердження повноліття'], {
       access: immutable,
     }),
+    f.date('ageConfirmedAt', ['Возраст подтверждён', 'Вік підтверджено'], { access: immutable }),
+    f.number(
+      'ageConfirmedMinimum',
+      ['Минимальный возраст при согласии', 'Мінімальний вік на час згоди'],
+      {
+        min: 1,
+        max: 120,
+        access: immutable,
+      },
+    ),
     f.text('consentPdVersion', ['Версия согласия на данные', 'Версія згоди на дані'], {
       access: immutable,
     }),
     f.text('consentRulesVersion', ['Версия правил', 'Версія правил'], { access: immutable }),
     f.date('lastSeenAt', ['Последний визит', 'Останній візит'], { access: immutable }),
+    f.date('onboardingCompletedAt', ['Знакомство завершено', 'Знайомство завершено'], {
+      access: immutable,
+    }),
+    f.select('interests', ['Интересы', 'Зацікавлення'], interests, {
+      hasMany: true,
+      options: [
+        { value: 'music', label: { ru: 'Новая музыка', uk: 'Нова музика' } },
+        { value: 'concerts', label: { ru: 'Концерты', uk: 'Концерти' } },
+        { value: 'merch', label: { ru: 'Мерч', uk: 'Мерч' } },
+        { value: 'blog', label: { ru: 'Журнал', uk: 'Журнал' } },
+        { value: 'courses', label: { ru: 'Курсы', uk: 'Курси' } },
+        { value: 'fanArt', label: { ru: 'Фан-арт', uk: 'Фанарт' } },
+        { value: 'discussions', label: { ru: 'Обсуждения', uk: 'Обговорення' } },
+      ],
+    }),
+    f.rel('pinnedBadges', ['Закреплённые значки', 'Закріплені відзнаки'], 'userBadges', {
+      hasMany: true,
+      maxRows: 3,
+      access: {
+        create: () => false,
+        update: ({ req }) => isAdmin(req.user) || req.context.authInternal === true,
+      },
+    }),
     f.date('bannedAt', ['Заблокирован', 'Заблоковано'], { access: protectedField }),
     f.textarea('bannedReason', ['Причина блокировки', 'Причина блокування'], {
       access: protectedField,
@@ -115,6 +206,7 @@ export const Users: CollectionConfig = defineCollection({
       admin: { readOnly: true },
     }),
     f.date('deletedAt', ['Удалён', 'Видалено'], { access: protectedField }),
+    f.date('anonymizedAt', ['Обезличен', 'Знеособлено'], { access: immutable }),
 
     {
       name: 'locale',

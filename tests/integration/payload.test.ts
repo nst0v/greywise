@@ -29,7 +29,10 @@ beforeAll(async () => {
   moderator = await payload.create({
     collection: 'users',
     overrideAccess: true,
+    context: { skipPasswordBreachCheck: true },
+    disableVerificationEmail: true,
     data: {
+      _verified: true,
       email: `moderator-${randomUUID()}@greywiese.invalid`,
       password: randomUUID(),
       roles: ['moderator'],

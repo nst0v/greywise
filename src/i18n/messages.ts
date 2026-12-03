@@ -11,12 +11,14 @@ import type design from '../../messages/ru/design.json';
 import type emails from '../../messages/ru/emails.json';
 import type errors from '../../messages/ru/errors.json';
 import type forum from '../../messages/ru/forum.json';
+import type legal from '../../messages/ru/legal.json';
 import type music from '../../messages/ru/music.json';
 import type shop from '../../messages/ru/shop.json';
 import type vip from '../../messages/ru/vip.json';
 import type { createTranslator } from 'next-intl';
 
 type NamespaceMessages = {
+  legal: typeof legal;
   design: typeof design;
   auth: typeof auth;
   music: typeof music;

@@ -4,6 +4,7 @@ import { checkWriteRateLimit } from '@/lib/rate-limit';
 import { protectWrite } from '@/modules/security/protect-write';
 
 vi.mock('@/lib/rate-limit', () => ({ checkWriteRateLimit: vi.fn() }));
+vi.mock('@/modules/auth/rate-limit', () => ({ checkAuthRateLimit: vi.fn(async () => undefined) }));
 
 const params = { params: Promise.resolve({ slug: ['users', 'login'] }) };
 const request = new Request('http://localhost:3000/api/users/login', {
@@ -16,6 +17,16 @@ beforeEach(() => {
 });
 
 describe('Payload write protection', () => {
+  it('requires the portal reset flow and bounds native credential bodies before parsing', async () => {
+    const handler = vi.fn();
+    const reset = await protectWrite(handler)(request, {
+      params: Promise.resolve({ slug: ['users', 'reset-password'] }),
+    });
+    expect(reset.status).toBe(403);
+    const oversized = new Request(request.url, { method: 'POST', body: 'x'.repeat(16_385) });
+    expect((await protectWrite(handler)(oversized, params)).status).toBe(413);
+    expect(handler).not.toHaveBeenCalled();
+  });
   it('never exposes anonymous first-registration', async () => {
     const handler = vi.fn();
     const response = await protectWrite(handler)(request, {

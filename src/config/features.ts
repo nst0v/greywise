@@ -16,6 +16,7 @@ export const features = {
   giftSubscriptions: false,
   realtime: false,
   demoTour: false,
+  authVk: false,
 } satisfies Record<string, boolean>;
 
 export type Feature = keyof typeof features;

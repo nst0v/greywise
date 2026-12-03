@@ -12,6 +12,8 @@ export function protectCounters(fields: Field[]): CollectionBeforeValidateHook {
   );
   return ({ data, originalDoc, operation, req }) => {
     if (!data) return data;
+    // Payload resets supply the existing database document without originalDoc.
+    if (operation === 'update' && req.context?.authPasswordReset === true) return data;
     for (const name of names) {
       const expected: unknown = operation === 'create' ? 0 : (originalDoc?.[name] ?? 0);
       if (data[name] !== undefined && data[name] !== expected) {

@@ -49,7 +49,10 @@ beforeAll(async () => {
   user = await payload.create({
     collection: 'users',
     overrideAccess: true,
+    context: { skipPasswordBreachCheck: true },
+    disableVerificationEmail: true,
     data: {
+      _verified: true,
       email: `locale-${suffix}@greywiese.invalid`,
       password: randomUUID(),
       roles: ['moderator'],

@@ -1,0 +1,40 @@
+import { extractJWT } from 'payload';
+
+import { readSessionClaims } from './claims';
+
+import type { AuthStrategy, Payload } from 'payload';
+
+export function installSessionGuard(payload: Payload) {
+  payload.authStrategies = payload.authStrategies.map((strategy) => {
+    if (strategy.name !== 'local-jwt') return strategy;
+    return {
+      ...strategy,
+      authenticate: async (args) => {
+        const result = await strategy.authenticate(args);
+        if (!result.user) return result;
+        const claims = readSessionClaims(extractJWT(args));
+        const user = result.user;
+        if (
+          !claims ||
+          claims.sessionVersion !== (user.sessionVersion ?? 0) ||
+          user.bannedAt ||
+          user.deletedAt ||
+          user.anonymizedAt
+        )
+          return { user: null };
+        return result;
+      },
+    };
+  });
+}
+
+export const telegramStrategy: AuthStrategy = {
+  name: 'telegram',
+  authenticate: async ({ headers, payload }) => {
+    const ticket = headers.get('x-telegram-auth-ticket');
+    if (!ticket || !/^[a-f0-9]{64}$/u.test(ticket)) return { user: null };
+    const { redeemTelegramTicket } = await import('./providers');
+    const user = await redeemTelegramTicket(payload, ticket);
+    return { user: user ? { ...user, collection: 'users', _strategy: 'telegram' } : null };
+  },
+};

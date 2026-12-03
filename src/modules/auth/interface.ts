@@ -17,7 +17,7 @@ export async function getAuthInterface(locale: Locale) {
     },
     credentials: z.object({
       email: z.email({ error: t('invalidEmail') }),
-      password: z.string().min(12, { error: t('invalidPassword', { minimum: 12 }) }),
+      password: z.string().min(10, { error: t('invalidPassword', { minimum: 10 }) }),
     }),
   };
 }
