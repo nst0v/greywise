@@ -83,7 +83,11 @@ for (const [index, code, currency] of [
   [1, 'star', 'RUB'],
   [2, 'legend', 'UAH'],
 ] as const) {
-  test(`FakeProvider buys ${code} in ${currency} in under a minute`, async ({ page, request }) => {
+  test(`FakeProvider buys ${code} in ${currency} in under a minute`, async ({
+    page,
+    request,
+    browser,
+  }) => {
     const user = fixture.users[index];
     const plan = fixture.plans.find((candidate) => candidate.code === code);
     if (!user || !plan) throw new Error('Missing payment fixture');
@@ -100,11 +104,33 @@ for (const [index, code, currency] of [
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(ru.successTitle, {
       timeout: 15000,
     });
-    expect(Date.now() - started).toBeLessThan(60000);
-    expect((await request.get(page.url(), { maxRedirects: 0 })).status()).toBe(307);
+    const purchaseMs = Date.now() - started;
+    await test.info().attach('purchase-timing', {
+      body: JSON.stringify({ code, currency, purchaseMs }),
+      contentType: 'application/json',
+    });
+    expect(purchaseMs).toBeLessThan(60000);
+    const guest = await browser.newContext();
+    try {
+      const guestPage = await guest.newPage();
+      await guestPage.goto(page.url());
+      await expect(guestPage).toHaveURL(
+        new URL('/ru/auth/login', env.NEXT_PUBLIC_SITE_URL).toString(),
+      );
+    } finally {
+      await guest.close();
+    }
     await page.getByRole('link', { name: ru.billing, exact: true }).click();
     await expect(page.getByText(ru.status.active, { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: ru.receipt, exact: true })).toBeVisible();
+    const receiptLink = page.getByRole('link', { name: ru.receipt, exact: true });
+    await expect(receiptLink).toBeVisible();
+    const receiptHref = await receiptLink.getAttribute('href');
+    if (!receiptHref) throw new Error('Missing receipt URL');
+    const receipt = await page.request.get(receiptHref);
+    expect(receipt.status()).toBe(200);
+    expect(receipt.headers()['content-disposition']).toContain('attachment');
+    expect(await receipt.text()).toContain(ru.receiptTest);
+    expect((await request.get(receiptHref, { maxRedirects: 0 })).status()).toBe(404);
     await page.getByRole('button', { name: ru.cancel, exact: true }).click();
     await expect(page.getByText(ru.retentionBody, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: ru.confirmCancel, exact: true }).click();

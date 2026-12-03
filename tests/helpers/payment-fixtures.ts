@@ -122,7 +122,11 @@ try {
       overrideAccess: true,
       where: { user: { in: ids } },
     });
-    await payload.delete({ collection: 'courses', id: fixture.course.id, overrideAccess: true });
+    await payload.delete({
+      collection: 'courses',
+      where: { id: { equals: fixture.course.id } },
+      overrideAccess: true,
+    });
     await payload.delete({ collection: 'users', overrideAccess: true, where: { id: { in: ids } } });
   }
 } finally {
