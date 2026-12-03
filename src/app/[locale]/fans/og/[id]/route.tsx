@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { z } from 'zod';
 
+import { isEnabled } from '@/config/features';
 import { getCatalog } from '@/i18n/messages';
 import { getFanContext, readFanUpload } from '@/modules/fan-uploads/read';
 import { relationId } from '@/modules/public-content/sanitize';
@@ -15,7 +16,8 @@ export async function GET(
   const parsed = z
     .object({ locale: z.enum(['ru', 'uk']), id: z.coerce.number().int().positive() })
     .safeParse(await params);
-  if (!parsed.success) return new Response(null, { status: 404 });
+  if (!parsed.success || !isEnabled('fans') || !isEnabled('fanUploads'))
+    return new Response(null, { status: 404 });
   const { payload, req } = await getFanContext(new Headers());
   const upload = await readFanUpload(payload, req, parsed.data.id).catch(() => null);
   if (!upload || upload.status !== 'approved' || upload.isAdult || upload.deletedAt)
