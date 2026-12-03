@@ -1,4 +1,4 @@
-import { isStaff, staffAccess } from '@/access';
+import { isAdmin, staffAccess } from '@/access';
 import { defineCollection } from '@/modules/schema/collection';
 import { f } from '@/modules/schema/fields';
 
@@ -12,7 +12,7 @@ export const PostRevisions = defineCollection({
   access: {
     ...staffAccess,
     create: ({ req }) =>
-      isStaff(req.user) || (Boolean(req.user) && req.context.forumMutation === true),
+      isAdmin(req.user) || (Boolean(req.user) && req.context.forumMutation === true),
     update: () => false,
     delete: () => false,
   },

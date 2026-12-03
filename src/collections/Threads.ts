@@ -1,4 +1,4 @@
-import { isStaff, staffAccess } from '@/access';
+import { isAdmin } from '@/access';
 import { protectedCommunityField, readThreads } from '@/modules/community/access';
 import { validateCommunityWrite } from '@/modules/community/validation';
 import { protectLinkedThread } from '@/modules/forum/content-threads';
@@ -15,14 +15,14 @@ export const Threads = defineCollection({
   labels: { singular: { ru: 'Тема', uk: 'Тема' }, plural: { ru: 'Темы', uk: 'Теми' } },
   admin: { group: { ru: 'Сообщество', uk: 'Спільнота' } },
   access: {
-    ...staffAccess,
     read: readThreads,
     create: ({ req }) =>
-      isStaff(req.user) ||
+      isAdmin(req.user) ||
       (Boolean(req.user) &&
         (req.context?.contentDiscussion === true || req.context?.forumMutation === true)),
     update: ({ req }) =>
-      isStaff(req.user) || (Boolean(req.user) && req.context?.forumMutation === true),
+      isAdmin(req.user) || (Boolean(req.user) && req.context?.forumMutation === true),
+    delete: ({ req }) => isAdmin(req.user),
   },
   hooks: { beforeValidate: [validateCommunityWrite], beforeChange: [protectLinkedThread] },
   indexes: [

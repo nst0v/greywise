@@ -146,6 +146,34 @@ afterAll(async () => {
   }
 }, 60000);
 describe('forum moderation on PostgreSQL', () => {
+  it('requires the domain service for staff message writes and immutable revision creation', async () => {
+    for (const index of [1, 2]) {
+      const user = member(index);
+      for (const collection of ['threads', 'posts_forum'] as const) {
+        const id = collection === 'threads' ? source : parent;
+        await expect(
+          payload.update({
+            collection,
+            id,
+            user,
+            overrideAccess: false,
+            data: { body: forumLexicalBody('Чужое изменение') },
+          }),
+        ).rejects.toMatchObject({ status: 403 });
+        await expect(
+          payload.delete({ collection, id, user, overrideAccess: false }),
+        ).rejects.toMatchObject({ status: 403 });
+      }
+      await expect(
+        payload.create({
+          collection: 'postRevisions',
+          user,
+          overrideAccess: false,
+          data: { post: parent, body: forumLexicalBody('Поддельная история') },
+        }),
+      ).rejects.toMatchObject({ status: 403 });
+    }
+  });
   it('allows artist pinning but limits movement to moderators without lowering private gates', async () => {
     await expect(
       runForumAction(

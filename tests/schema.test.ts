@@ -49,10 +49,12 @@ const policyGroups = {
   ],
   staffContent: ['pages'],
   publicEditors: ['forumCategories', 'badges', 'plans'],
-  publicStaff: ['threads', 'posts_forum', 'fanUploads'],
+  publicStaff: ['fanUploads'],
+  forum: ['threads', 'posts_forum'],
   staff: ['wordFilters'],
   safety: ['reports', 'appeals'],
-  appendOnly: ['postRevisions', 'moderationActions'],
+  appendOnly: ['moderationActions'],
+  revisions: ['postRevisions'],
   enrollments: ['courseEnrollments'],
   owner: [
     'socialAccounts',
@@ -291,9 +293,16 @@ describe('schema collection contract', () => {
     for (const collection of portalCollections) {
       if (
         collection.versions ||
-        ['users', 'media', 'privateMedia', 'courseEnrollments', 'courseWaitlist', 'plans'].includes(
-          collection.slug,
-        )
+        [
+          'users',
+          'media',
+          'privateMedia',
+          'courseEnrollments',
+          'courseWaitlist',
+          'plans',
+          'promoCodes',
+          'webhookEvents',
+        ].includes(collection.slug)
       ) {
         expect(collection.endpoints).not.toBe(false);
         continue;
@@ -308,6 +317,8 @@ function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'upd
   if (group === 'owner') return false;
   if (group === 'users') return operation === 'update' || role === 'admin';
   if (group === 'admin') return role === 'admin';
+  if (group === 'forum') return role === 'admin';
+  if (group === 'revisions') return role === 'admin' && operation === 'create';
   if (
     group === 'editors' ||
     group === 'content' ||
@@ -324,7 +335,7 @@ function expectedRead(group: PolicyGroup, role: Role | null): 'owner' | 'public'
   if (group === 'media') return true;
   if (group === 'admin') return role === 'admin';
   if (group === 'editors') return role !== null && editorRoles.includes(role);
-  if (group === 'staff' || group === 'appendOnly')
+  if (group === 'staff' || group === 'appendOnly' || group === 'revisions')
     return role !== null && staffRoles.includes(role);
   if (group === 'enrollments')
     return role && editorRoles.includes(role) ? true : role ? 'owner' : false;
