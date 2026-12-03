@@ -194,10 +194,13 @@ test('new fan resumes an image, uploads video, receives moderation and another f
     expect(stream.headers()['content-type']).toBe('video/mp4');
     fixtureCommand('voting');
     const voterPage = await voter.newPage();
+    expect((await item(voter, imageId)).caption).toBe(firstCaption);
     await voterPage.goto(`/ru/fans/videos/${imageId}`);
+    await expect(voterPage.getByRole('heading', { name: firstCaption, exact: true })).toBeVisible();
     await voterPage.getByRole('button', { name: copy.vote, exact: true }).click();
     await expect(voterPage.getByText(copy.voted, { exact: true })).toBeVisible();
     await voterPage.goto(`/ru/fans/videos/${videoId}`);
+    await expect(voterPage.getByRole('heading', { name: videoCaption, exact: true })).toBeVisible();
     await voterPage.getByRole('button', { name: copy.vote, exact: true }).click();
     await expect(voterPage.getByText(copy.voted, { exact: true })).toBeVisible();
     const contests = z

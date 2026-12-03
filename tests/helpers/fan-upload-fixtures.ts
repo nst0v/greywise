@@ -238,7 +238,11 @@ try {
         overrideAccess: true,
         where: { owner: { in: userIds } },
       });
-      await payload.delete({ collection: 'contests', id: fixture.contestId, overrideAccess: true });
+      await payload.delete({
+        collection: 'contests',
+        where: { id: { equals: fixture.contestId } },
+        overrideAccess: true,
+      });
       for (const collection of ['notifications', 'authAuditLogs', 'notificationPrefs'] as const)
         await payload.delete({
           collection,
