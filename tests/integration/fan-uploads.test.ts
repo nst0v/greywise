@@ -1,3 +1,4 @@
+import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { createLocalReq } from 'payload';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -5,6 +6,7 @@ import { z } from 'zod';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
+import { getStorage } from '@/lib/s3';
 import { issueSession } from '@/modules/auth/sessions';
 import { deliverFanMedia } from '@/modules/fan-uploads/delivery';
 import { runFanInteraction } from '@/modules/fan-uploads/interactions';
@@ -276,6 +278,63 @@ describe('fan upload real pipeline', () => {
       ).totalDocs,
     ).toBe(0);
   }, 60000);
+  it('discards raw quarantine bytes when magic-byte validation rejects a file', async () => {
+    const author = users[1];
+    if (!author) throw new Error('Missing author');
+    const bytes = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>');
+    const key = `fans/quarantine/${author.id}/invalid-${stamp}`;
+    objects.push(key);
+    await getStorage().send(
+      new PutObjectCommand({
+        Bucket: env.S3_BUCKET_PRIVATE,
+        Key: key,
+        Body: bytes,
+        ContentType: 'image/jpeg',
+      }),
+    );
+    const session = await payload.create({
+      collection: 'uploadSessions',
+      overrideAccess: true,
+      data: {
+        owner: author.id,
+        key,
+        uploadId: 'invalid-fixture-completed',
+        filename: 'invalid.jpg',
+        mimeType: 'image/jpeg',
+        bytes: bytes.length,
+        completed: true,
+        expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      },
+    });
+    sessions.push(session.id);
+    const upload = await submitFanUpload(
+      {
+        sessionId: session.id,
+        kind: 'image',
+        language: 'uk',
+        rightsConfirmed: true,
+        isAdult: false,
+      },
+      actor(1),
+    );
+    ids.push(upload.id);
+    await processFanUpload(payload, upload.id, session.id);
+    expect(
+      await payload.findByID({
+        collection: 'fanUploads',
+        id: upload.id,
+        overrideAccess: true,
+        depth: 0,
+      }),
+    ).toMatchObject({
+      status: 'rejected',
+      processingStatus: 'failed',
+      rejectedReason: 'invalidFile',
+    });
+    await expect(
+      getStorage().send(new HeadObjectCommand({ Bucket: env.S3_BUCKET_PRIVATE, Key: key })),
+    ).rejects.toBeDefined();
+  });
   it('rejects duplicate text and prevents another account deleting a pending upload', async () => {
     const input = {
       kind: 'text',
