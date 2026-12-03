@@ -85,6 +85,7 @@ export default buildConfig({
   }),
   graphQL: { disable: true },
   jobs: {
+    shouldAutoRun: () => env.NODE_ENV !== 'test',
     access: {
       run: ({ req }) => hasAdminRole(req.user),
       queue: ({ req }) => hasAdminRole(req.user),
