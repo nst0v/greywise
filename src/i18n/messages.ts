@@ -3,11 +3,14 @@ import ruCommon from '../../messages/ru/common.json';
 import { localeConfig, locales } from './config';
 
 import type { Locale } from './config';
+import type access from '../../messages/ru/access.json';
 import type admin from '../../messages/ru/admin-lite.json';
 import type auth from '../../messages/ru/auth.json';
 import type blog from '../../messages/ru/blog.json';
+import type content from '../../messages/ru/content.json';
 import type courses from '../../messages/ru/courses.json';
 import type design from '../../messages/ru/design.json';
+import type discussion from '../../messages/ru/discussion.json';
 import type emails from '../../messages/ru/emails.json';
 import type errors from '../../messages/ru/errors.json';
 import type forum from '../../messages/ru/forum.json';
@@ -18,6 +21,9 @@ import type vip from '../../messages/ru/vip.json';
 import type { createTranslator } from 'next-intl';
 
 type NamespaceMessages = {
+  content: typeof content;
+  access: typeof access;
+  discussion: typeof discussion;
   legal: typeof legal;
   design: typeof design;
   auth: typeof auth;
@@ -63,7 +69,10 @@ export async function getCatalog(
   const imported: unknown = await import(`../../messages/${locale}/common.json`);
   const common = (imported as { default: typeof ruCommon }).default;
   const sections = await Promise.all(
-    namespaces.map(async (namespace) => [namespace, await loadNamespace(locale, namespace)]),
+    namespaces.map(async (namespace) => {
+      const section = await loadNamespace(locale, namespace);
+      return [namespace, namespace === 'content' ? { ...common.content, ...section } : section];
+    }),
   );
   return { ...common, ...Object.fromEntries(sections) } as Catalog;
 }
@@ -83,7 +92,7 @@ export function routeNamespaces(pathname: string): Namespace[] {
     courses: 'courses',
   };
   const namespace = segment ? routeNamespace[segment] : undefined;
-  return namespace ? [namespace, 'errors'] : ['errors'];
+  return namespace ? [namespace, 'content', 'access', 'errors'] : ['content', 'access', 'errors'];
 }
 
 export function getClientMessages(messages: Catalog) {
@@ -95,6 +104,7 @@ export function getClientMessages(messages: Catalog) {
     error: messages.error,
     loading: messages.loading,
     player: messages.player,
+    content: messages.content,
     errors: messages.errors,
   };
 }

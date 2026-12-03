@@ -1,10 +1,12 @@
 import { headers } from 'next/headers';
 import Image from 'next/image';
+import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { createTranslator } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 
 import styles from '@/components/features/auth/auth.module.css';
+import { ContentRoutePage } from '@/components/features/content/ContentPage';
 import { SkeletonPage } from '@/components/features/SkeletonPage';
 import { Avatar, BadgeChip } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
@@ -38,6 +40,14 @@ export default async function FanProfilePage({
   if (!isLocale(locale) || !isEnabled('fans')) notFound();
   setRequestLocale(locale);
   const route = resolveRoute(`/fans/${nickname}`, locale);
+  if (route === 'gallery')
+    return (
+      <ContentRoutePage
+        locale={locale}
+        route={{ collection: 'galleryAlbums' }}
+        query={await searchParams}
+      />
+    );
   if (route && route !== 'fanProfile') return <SkeletonPage locale={locale} route={route} />;
   const { page: rawPage } = await searchParams;
   const page = rawPage && /^\d{1,5}$/u.test(rawPage) ? Math.max(1, Number(rawPage)) : 1;
@@ -91,14 +101,14 @@ export default async function FanProfilePage({
         )}
         <nav className={styles.actions} aria-label={t('uploadsTitle')}>
           {profile.page > 1 && (
-            <a className={styles.link} href={`?page=${profile.page - 1}`}>
+            <NextLink className={styles.link} href={`?page=${profile.page - 1}`}>
               {t('previousPage')}
-            </a>
+            </NextLink>
           )}
           {profile.page < profile.totalPages && (
-            <a className={styles.link} href={`?page=${profile.page + 1}`}>
+            <NextLink className={styles.link} href={`?page=${profile.page + 1}`}>
               {t('nextPage')}
-            </a>
+            </NextLink>
           )}
         </nav>
       </section>

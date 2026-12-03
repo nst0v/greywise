@@ -24,8 +24,10 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
   const file = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true);
   const translators = new Map<string, { namespace: string | undefined; scope: ts.Node }[]>();
   const translatorTypes = new Set<string>();
+  const dictionaryTypes = new Map<string, string>();
+  const dictionaryFactories = new Map<string, string>();
   const typeAliases = new Map<string, ts.TypeAliasDeclaration[]>();
-  const dictionaries = new Map<string, string>();
+  const dictionaries = new Map<string, { namespace: string | undefined; scope: ts.Node }[]>();
   const used = new Set<string>();
   function collectTypes(node: ts.Node) {
     if (ts.isImportDeclaration(node)) {
@@ -35,6 +37,15 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
         for (const binding of bindings.elements)
           if ((binding.propertyName ?? binding.name).text === 'NamespacedTranslator')
             translatorTypes.add(binding.name.text);
+      const contentModule =
+        path?.endsWith('/public-content/copy') ||
+        (path === './copy' && /\/public-content\/[^/]+$/u.test(filename));
+      if (contentModule && bindings && ts.isNamedImports(bindings))
+        for (const binding of bindings.elements) {
+          const imported = (binding.propertyName ?? binding.name).text;
+          if (imported === 'ContentCopy') dictionaryTypes.set(binding.name.text, 'content');
+          if (imported === 'contentCopy') dictionaryFactories.set(binding.name.text, 'content');
+        }
     }
     if (ts.isTypeAliasDeclaration(node)) {
       const declarations = typeAliases.get(node.name.text) ?? [];
@@ -57,33 +68,58 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
   function typedNamespace(
     type: ts.TypeNode | undefined,
     seen = new Set<ts.Node>(),
+    dictionary = false,
   ): string | undefined {
     if (!type || seen.has(type)) return undefined;
     seen.add(type);
-    if (ts.isParenthesizedTypeNode(type)) return typedNamespace(type.type, seen);
+    if (ts.isParenthesizedTypeNode(type)) return typedNamespace(type.type, seen, dictionary);
     if (!ts.isTypeReferenceNode(type)) return undefined;
+    const resolved = alias(type);
+    if (resolved) return typedNamespace(resolved, seen, dictionary);
+    if (dictionary) {
+      const namespace = dictionaryTypes.get(type.typeName.getText(file));
+      if (namespace !== undefined) return namespace;
+      if (['Pick', 'Readonly'].includes(type.typeName.getText(file)))
+        return typedNamespace(type.typeArguments?.[0], seen, true);
+    }
     const namespace = type.typeArguments?.[0];
     if (
+      !dictionary &&
       translatorTypes.has(type.typeName.getText(file)) &&
       namespace &&
       ts.isLiteralTypeNode(namespace)
     )
       return staticText(namespace.literal);
-    return typedNamespace(alias(type), seen);
+    return undefined;
   }
   function propertyNamespace(
     type: ts.TypeNode | undefined,
     name: string,
     seen = new Set<ts.Node>(),
+    dictionary = false,
   ): string | undefined {
     if (!type || seen.has(type)) return undefined;
     seen.add(type);
-    if (ts.isTypeReferenceNode(type)) return propertyNamespace(alias(type), name, seen);
-    if (ts.isParenthesizedTypeNode(type)) return propertyNamespace(type.type, name, seen);
+    if (ts.isTypeReferenceNode(type)) {
+      const wrapper = type.typeName.getText(file);
+      if (dictionary && ['Pick', 'Readonly'].includes(wrapper)) {
+        const keys = type.typeArguments?.[1];
+        const parts = keys && ts.isUnionTypeNode(keys) ? keys.types : keys ? [keys] : [];
+        if (
+          wrapper === 'Pick' &&
+          !parts.some((part) => ts.isLiteralTypeNode(part) && staticText(part.literal) === name)
+        )
+          return undefined;
+        return propertyNamespace(type.typeArguments?.[0], name, seen, true);
+      }
+      return propertyNamespace(alias(type), name, seen, dictionary);
+    }
+    if (ts.isParenthesizedTypeNode(type))
+      return propertyNamespace(type.type, name, seen, dictionary);
     if (ts.isIntersectionTypeNode(type)) {
       const namespaces = new Set(
         type.types
-          .map((part) => propertyNamespace(part, name, new Set(seen)))
+          .map((part) => propertyNamespace(part, name, new Set(seen), dictionary))
           .filter((value) => value !== undefined),
       );
       return namespaces.size === 1 ? [...namespaces][0] : undefined;
@@ -94,17 +130,43 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
         ts.isPropertySignature(member) &&
         (ts.isIdentifier(member.name) ? member.name.text : staticText(member.name)) === name,
     );
-    return property && ts.isPropertySignature(property) ? typedNamespace(property.type) : undefined;
+    return property && ts.isPropertySignature(property)
+      ? typedNamespace(property.type, new Set(), dictionary)
+      : undefined;
   }
-  function addTranslator(name: string, namespace: string | undefined, scope: ts.Node) {
-    const declarations = translators.get(name) ?? [];
+  function addBinding(
+    bindings: typeof dictionaries,
+    name: string,
+    namespace: string | undefined,
+    scope: ts.Node,
+  ) {
+    const declarations = bindings.get(name) ?? [];
     const previous = declarations.find((declaration) => declaration.scope === scope);
     if (previous) previous.namespace = namespace;
     else declarations.push({ namespace, scope });
-    translators.set(name, declarations);
+    bindings.set(name, declarations);
+  }
+  function bindingNamespace(
+    bindings: typeof dictionaries,
+    name: string,
+    node: ts.Node,
+  ): string | undefined {
+    const declarations = bindings.get(name);
+    let current: ts.Node | undefined = node;
+    while (current) {
+      const declaration = declarations?.find((candidate) => candidate.scope === current);
+      if (declaration) return declaration.namespace;
+      current = current.parent;
+    }
+    return undefined;
   }
   function dictionaryNamespace(node: ts.Node): string | undefined {
-    if (ts.isIdentifier(node)) return dictionaries.get(node.text);
+    if (ts.isIdentifier(node)) return bindingNamespace(dictionaries, node.text, node);
+    const path = propertyPath(node);
+    if (path && path.length > 1 && path[0]) {
+      const namespace = bindingNamespace(dictionaries, path[0], node);
+      if (namespace !== undefined) return [namespace, ...path.slice(1)].filter(Boolean).join('.');
+    }
     if (ts.isAwaitExpression(node)) return dictionaryNamespace(node.expression);
     if (ts.isConditionalExpression(node)) {
       const left = dictionaryNamespace(node.whenTrue);
@@ -122,13 +184,21 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
       node.expression.text === 'getAdminMessages'
     )
       return 'admin-lite';
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression))
+      return dictionaryFactories.get(node.expression.text);
     return undefined;
   }
   function bindings(node: ts.Node) {
     if (ts.isParameter(node)) {
       if (ts.isIdentifier(node.name)) {
         const namespace = typedNamespace(node.type);
-        addTranslator(node.name.text, namespace, node.parent);
+        addBinding(translators, node.name.text, namespace, node.parent);
+        addBinding(
+          dictionaries,
+          node.name.text,
+          typedNamespace(node.type, new Set(), true),
+          node.parent,
+        );
       } else if (ts.isObjectBindingPattern(node.name)) {
         for (const element of node.name.elements) {
           if (!ts.isIdentifier(element.name)) continue;
@@ -139,7 +209,13 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
               : staticText(property)
             : element.name.text;
           const namespace = name ? propertyNamespace(node.type, name) : undefined;
-          addTranslator(element.name.text, namespace, node.parent);
+          addBinding(translators, element.name.text, namespace, node.parent);
+          addBinding(
+            dictionaries,
+            element.name.text,
+            name ? propertyNamespace(node.type, name, new Set(), true) : undefined,
+            node.parent,
+          );
         }
       }
     }
@@ -147,16 +223,22 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
       const path = staticText(node.moduleSpecifier);
       const name = node.importClause?.name?.text;
       const matched = path?.match(/messages\/[a-zA-Z][a-zA-Z0-9-]*\/([^/]+)\.json$/);
-      if (name && matched?.[1]) dictionaries.set(name, matched[1] === 'common' ? '' : matched[1]);
+      if (name && matched?.[1])
+        addBinding(dictionaries, name, matched[1] === 'common' ? '' : matched[1], file);
     }
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
       let scope: ts.Node = node.parent;
       while (!ts.isBlock(scope) && !ts.isSourceFile(scope)) scope = scope.parent;
-      addTranslator(node.name.text, typedNamespace(node.type), scope);
+      addBinding(translators, node.name.text, typedNamespace(node.type), scope);
+      addBinding(dictionaries, node.name.text, typedNamespace(node.type, new Set(), true), scope);
     }
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       const dictionary = dictionaryNamespace(node.initializer);
-      if (dictionary !== undefined) dictionaries.set(node.name.text, dictionary);
+      if (dictionary !== undefined) {
+        let scope: ts.Node = node.parent;
+        while (!ts.isBlock(scope) && !ts.isSourceFile(scope)) scope = scope.parent;
+        addBinding(dictionaries, node.name.text, dictionary, scope);
+      }
       let initializer = node.initializer;
       if (ts.isAwaitExpression(initializer)) initializer = initializer.expression;
       if (ts.isCallExpression(initializer)) {
@@ -188,7 +270,7 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
           }
           let scope: ts.Node = node.parent;
           while (!ts.isBlock(scope) && !ts.isSourceFile(scope)) scope = scope.parent;
-          addTranslator(node.name.text, namespace ?? '', scope);
+          addBinding(translators, node.name.text, namespace ?? '', scope);
         }
       }
     }
@@ -214,24 +296,14 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
           }
         }
       }
-      const declarations = name ? translators.get(name) : undefined;
-      let current: ts.Node | undefined = node;
-      let namespace: string | undefined;
-      while (current) {
-        const declared = declarations?.find((declaration) => declaration.scope === current);
-        if (declared) {
-          namespace = declared.namespace;
-          break;
-        }
-        current = current.parent;
-      }
+      const namespace = name ? bindingNamespace(translators, name, node) : undefined;
       const key = staticText(node.arguments[0]);
       if (namespace !== undefined && key) used.add(namespace ? `${namespace}.${key}` : key);
     }
     const path = propertyPath(node);
     if (path && path.length > 1) {
       const first = path[0];
-      const namespace = first ? dictionaries.get(first) : undefined;
+      const namespace = first ? bindingNamespace(dictionaries, first, node) : undefined;
       if (namespace !== undefined) {
         const key = path.slice(1).join('.');
         used.add(namespace ? `${namespace}.${key}` : key);

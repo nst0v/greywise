@@ -235,5 +235,9 @@ export function publicRoutePaths(locale: Locale): string[] {
 }
 
 export function isRouteIndexable(id: RouteId): boolean {
-  return isRouteEnabled(id) && definitions[id].indexable !== false;
+  return (
+    isRouteEnabled(id) &&
+    definitions[id].indexable !== false &&
+    !definitions[id].pattern.includes('[')
+  );
 }

@@ -26,3 +26,10 @@ body {
   color: var(--color-on-accent);
   background: var(--color-accent);
 }
+
+@media (max-width: 40rem) {
+  .app-header__step-nav-wrapper {
+    min-width: 0;
+    overflow-x: auto;
+  }
+}

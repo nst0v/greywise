@@ -8,6 +8,7 @@ import { publicRoutePaths, resolveRoute, routeAlternates, routes } from '@/confi
 import { localeConfig, locales, type Locale } from '@/i18n/config';
 import { ownLanguageLabels } from '@/i18n/messages';
 import { env } from '@/lib/env';
+import { resolveContentRoute } from '@/modules/public-content/paths';
 
 import type { APIRequestContext, APIResponse, BrowserContext, Page } from '@playwright/test';
 
@@ -123,6 +124,8 @@ async function switchTo(page: Page, locale: Locale) {
 async function assertLocaleMetadata(page: Page, locale: Locale, url: string) {
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', url);
+  const contentPath = new URL(url).pathname.replace(new RegExp(`^/${locale}(?=/|$)`, 'u'), '');
+  const content = resolveContentRoute(contentPath.split('/').filter(Boolean));
   for (const alternate of locales) {
     const link = page.locator(
       `link[rel="alternate"][hreflang="${localeConfig[alternate].hreflang}"]`,
@@ -131,6 +134,7 @@ async function assertLocaleMetadata(page: Page, locale: Locale, url: string) {
       new URL(url).pathname.replace(new RegExp(`^/${locale}(?=/|$)`, 'u'), '') || '/';
     const route = resolveRoute(pathname, locale);
     const alternatePath = route ? routeAlternates(route)[alternate] : undefined;
+    if (content?.slug && alternate !== locale && !(await link.count())) continue;
     if (alternatePath) {
       await expect(link).toHaveAttribute(
         'href',
@@ -139,10 +143,21 @@ async function assertLocaleMetadata(page: Page, locale: Locale, url: string) {
     } else {
       await expect(link).toHaveAttribute('href', new RegExp(`/${alternate}(?:/|$)`, 'u'));
     }
+    const destination = await link.getAttribute('href');
+    expect(destination).toBeTruthy();
+    expect(
+      (await page.context().request.get(destination ?? '', { maxRedirects: 0 })).status(),
+    ).toBe(200);
   }
+  const russianAlternate = page.locator('link[rel="alternate"][hreflang="ru"]');
+  const defaultHref = await (
+    (await russianAlternate.count())
+      ? russianAlternate
+      : page.locator(`link[rel="alternate"][hreflang="${locale}"]`)
+  ).getAttribute('href');
   await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute(
     'href',
-    /\/ru(?:\/|$)/u,
+    defaultHref ?? '',
   );
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
     'content',
@@ -154,11 +169,15 @@ async function assertLocaleMetadata(page: Page, locale: Locale, url: string) {
     ).toHaveAttribute('content', localeConfig[alternate].og);
   }
   const structuredData = await page.locator('script[type="application/ld+json"]').allTextContents();
+  const originalLanguage = page.locator('[data-original-language]');
+  const inLanguage = (await originalLanguage.count())
+    ? await originalLanguage.getAttribute('data-original-language')
+    : locale;
   expect(
     structuredData.some((text) => {
       const data: unknown = JSON.parse(text);
       return Boolean(
-        data && typeof data === 'object' && 'inLanguage' in data && data.inLanguage === locale,
+        data && typeof data === 'object' && 'inLanguage' in data && data.inLanguage === inLanguage,
       );
     }),
   ).toBe(true);
@@ -222,7 +241,11 @@ test('every sitemap URL has localized content, complete SEO and no raw message k
       const pathname =
         new URL(url).pathname.replace(new RegExp(`^/${locale}(?=/|$)`, 'u'), '') || '/';
       const route = resolveRoute(pathname, locale);
-      if (route && routes[route].kind === 'list') {
+      if (
+        route &&
+        routes[route].kind === 'list' &&
+        !resolveContentRoute(pathname.split('/').filter(Boolean))
+      ) {
         await expect(page.locator('[data-what-next]')).toBeVisible();
       }
       const text = await page.locator('body').innerText();
@@ -309,6 +332,7 @@ test('translated editorial slugs switch to the same document and reject unauthor
         slug: slugs.ru,
         body: lexicalBody('Музыка помогает оставаться рядом.'),
         status: 'published',
+        singleLanguage: true,
       },
     }),
   );

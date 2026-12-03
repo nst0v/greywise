@@ -21,6 +21,7 @@ export function SectionShell({
   id,
   children,
   className = '',
+  headingLevel = 2,
 }: {
   surface?: Surface;
   title: string;
@@ -30,6 +31,7 @@ export function SectionShell({
   id?: string;
   children?: ReactNode;
   className?: string;
+  headingLevel?: 1 | 2;
 }) {
   return (
     <section className={`section-shell surface-${surface} ${className}`} id={id}>
@@ -37,7 +39,11 @@ export function SectionShell({
         <header className="section-heading">
           {ghost && <GhostTitle>{ghost}</GhostTitle>}
           {overline && <p className="brand-overline">{overline}</p>}
-          <h2 className="brand-title">{title}</h2>
+          {headingLevel === 1 ? (
+            <h1 className="brand-title">{title}</h1>
+          ) : (
+            <h2 className="brand-title">{title}</h2>
+          )}
           {intro && <p className="section-intro">{intro}</p>}
         </header>
         {children}

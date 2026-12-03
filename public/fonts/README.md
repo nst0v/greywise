@@ -35,3 +35,5 @@ Every file contains the entire Russian and Ukrainian alphabets, including
 tests/fonts.test.ts` parses the actual shipped character maps using the same
 fontkit package as the pinned Next local-font loader. Each file is under 80 KB.
 Display and UI faces preload through `next/font/local`; script loads on demand.
+
+`GolosText-OG.ttf` is a static weight-400 instance of the pinned Golos Text source from the same commit in `provenance.json` (source SHA-256 `7beaf350d662e9304e61f0781d90ff340ed013c04b2e56607a160db444be2a4c`, derived SHA-256 `fbb95941ee13383e96d04d7fddbe4ec403868cc6cbc8d8dca818022cd7b54af4`). It was generated with `fonttools==4.69.1` and `instantiateVariableFont(font, {'wght': 400}, inplace=True)`. The server-only next/og renderer requires static TTF rather than WOFF2 or a variable font. Its OFL license is `golostext-OFL.txt`; browser typography continues to use the subset WOFF2 files. FontTools is an asset-build tool, not an application dependency.

@@ -1,5 +1,7 @@
 import Image from 'next/image';
+import NextLink from 'next/link';
 
+import { isPageHref } from '@/modules/i18n/path';
 import { blurhashPlaceholder } from '@/modules/uploads/blur-placeholder';
 
 import { EmptyState } from './primitives';
@@ -67,6 +69,8 @@ type PlayerProps = { title: string; emptyLabel: string } & (
 );
 
 export function Player(props: PlayerProps) {
+  const transcript = props.kind !== 'video' ? props.transcript : undefined;
+  const TranscriptLink = transcript && isPageHref(transcript.href) ? NextLink : 'a';
   return (
     <section className="brand-player" aria-label={props.title}>
       {props.src ? (
@@ -85,7 +89,9 @@ export function Player(props: PlayerProps) {
             {/* Native audio does not render text tracks; speech sources supply a transcript link. */}
             {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             <audio controls preload="none" aria-label={props.title} src={props.src} />
-            {props.transcript && <a href={props.transcript.href}>{props.transcript.label}</a>}
+            {props.transcript && (
+              <TranscriptLink href={props.transcript.href}>{props.transcript.label}</TranscriptLink>
+            )}
           </>
         )
       ) : (

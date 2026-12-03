@@ -3,6 +3,7 @@ import 'server-only';
 import { cache } from 'react';
 import { z } from 'zod';
 
+import { isStaff } from '@/access';
 import { locales } from '@/i18n/config';
 import { getPayloadClient } from '@/lib/payload';
 
@@ -31,9 +32,13 @@ const snapshotSchema = z.object({
 
 export type PublicPage = { page: Page; sourceLocale: Locale; alternates: Record<Locale, string> };
 
-export function resolvePageSnapshot(input: unknown, locale: Locale): PublicPage | null {
+export function resolvePageSnapshot(
+  input: unknown,
+  locale: Locale,
+  includeDraft = false,
+): PublicPage | null {
   const parsed = snapshotSchema.safeParse(input);
-  if (!parsed.success || parsed.data.status !== 'published') return null;
+  if (!parsed.success || (!includeDraft && parsed.data.status !== 'published')) return null;
   const data = parsed.data;
   const order = [locale, ...locales.filter((candidate) => candidate !== locale)];
   const sourceLocale = order.find(
@@ -68,16 +73,29 @@ export function resolvePageSnapshot(input: unknown, locale: Locale): PublicPage 
 }
 
 export const getPublicPage = cache(
-  async (slug: string, locale: Locale): Promise<PublicPage | null> => {
+  async (slug: string, locale: Locale, requestHeaders?: Headers): Promise<PublicPage | null> => {
     const payload = await getPayloadClient();
+    const session =
+      requestHeaders?.get('x-content-preview') === '1'
+        ? await payload.auth({ headers: requestHeaders })
+        : null;
+    const user = session?.user && isStaff(session.user) ? session.user : undefined;
+    const draft = Boolean(user);
     const results = await Promise.all(
       locales.map((language) =>
         payload.find({
           collection: 'pages',
           locale: language,
+          draft,
+          user,
           fallbackLocale: false,
           overrideAccess: false,
-          where: { and: [{ slug: { equals: slug } }, { status: { equals: 'published' } }] },
+          where: {
+            and: [
+              { slug: { equals: slug } },
+              ...(draft ? [] : [{ status: { equals: 'published' } }]),
+            ],
+          },
           limit: 1,
           depth: 0,
           select: { slug: true },
@@ -91,11 +109,13 @@ export const getPublicPage = cache(
       collection: 'pages',
       id: match.id,
       locale: 'all',
+      draft,
+      user,
       fallbackLocale: false,
       overrideAccess: false,
       depth: 0,
     });
-    return resolvePageSnapshot(document, locale);
+    return resolvePageSnapshot(document, locale, draft);
   },
 );
 

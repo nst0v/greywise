@@ -47,6 +47,9 @@ describe('localized discovery metadata', () => {
     });
     expect(languageAlternates('/about')).toHaveProperty('uk', localizedUrl('uk', '/about'));
     expect(languageAlternates('/about', { ru: '/about' })).not.toHaveProperty('uk');
+    expect(languageAlternates('/notatka', { uk: '/notatka' })['x-default']).toBe(
+      localizedUrl('uk', '/notatka'),
+    );
   });
   it('escapes editorial script delimiters in JSON-LD', () => {
     const content = pageJsonLd({

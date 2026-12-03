@@ -1,0 +1,564 @@
+import 'server-only';
+
+import { unstable_cache } from 'next/cache';
+import { headers } from 'next/headers';
+import { cache } from 'react';
+
+import { isStaff } from '@/access';
+import { getPayloadClient } from '@/lib/payload';
+import { decide } from '@/modules/access/decide';
+import { getContentViewer } from '@/modules/access/viewer';
+
+import { contentCopy } from './copy';
+import { contentPath, resolveContentRoute } from './paths';
+import {
+  contentTariffs,
+  editorialBlocks,
+  editorialDocument,
+  lexicalText,
+  number,
+  publicHref,
+  publicImage,
+  record,
+  relationId,
+  rows,
+  text,
+} from './sanitize';
+
+import type { ContentCollection, ContentList, ContentQuery, PublicContent } from './types';
+import type { Locale } from '@/i18n/config';
+import type { Where } from 'payload';
+
+async function editorialPreview(): Promise<boolean> {
+  return (
+    (await headers()).get('x-content-preview') === '1' && isStaff((await contentViewer()).user)
+  );
+}
+
+const parentPublished = (): Where => ({
+  or: [
+    { 'album.publishedAt': { less_than_equal: new Date().toISOString() } },
+    { 'album.publishedAt': { exists: false } },
+  ],
+});
+
+const publicWhere = (): Where => ({
+  and: [
+    { _status: { equals: 'published' } },
+    {
+      or: [
+        { publishedAt: { less_than_equal: new Date().toISOString() } },
+        { publishedAt: { exists: false } },
+      ],
+    },
+  ],
+});
+const summaries = {
+  title: true,
+  slug: true,
+  description: true,
+  excerpt: true,
+  subtitle: true,
+  cover: true,
+  poster: true,
+  publishedAt: true,
+  minLevel: true,
+  readingTime: true,
+  category: true,
+  tags: true,
+  pinned: true,
+  releaseDate: true,
+  duration: true,
+  playCount: true,
+  album: true,
+  city: true,
+  venue: true,
+  startsAt: true,
+  timezone: true,
+  goingCount: true,
+  status: true,
+  isPublished: true,
+  caption: true,
+  blurhash: true,
+} as const;
+export const contentViewer = cache(async () => getContentViewer(await headers()));
+
+export function toPublicContent(
+  value: unknown,
+  collection: ContentCollection,
+  locale: Locale,
+  level = 0,
+  userId?: number | string,
+): PublicContent {
+  const doc = record(value);
+  const album = record(doc.album);
+  const minLevel = Math.max(
+    number(doc.minLevel) ?? 0,
+    collection === 'tracks' || collection === 'galleryItems' ? (number(album.minLevel) ?? 0) : 0,
+  );
+  const gate = decide(userId ? { id: userId, level } : null, minLevel);
+  const unlocked = gate === 'open' || gate === 'granted';
+  const slug = text(doc.slug);
+  const pathname = contentPath(collection, slug, text(album.slug));
+  const category = record(doc.category);
+  const provider =
+    doc.provider === 'youtube' || doc.provider === 'vk' || doc.provider === 'file'
+      ? doc.provider
+      : undefined;
+  const lat = number(doc.lat),
+    lng = number(doc.lng);
+  const maps =
+    lat !== undefined && lng !== undefined
+      ? `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([text(doc.venue), text(doc.city)].filter(Boolean).join(' '))}`;
+  return {
+    id: number(doc.id) ?? 0,
+    collection,
+    title: text(doc.title) || text(doc.caption),
+    slug,
+    pathname,
+    locale,
+    alternates: { [locale]: pathname },
+    description: text(doc.excerpt) || text(doc.description) || lexicalText(doc.description),
+    subtitle: text(doc.subtitle) || text(doc.promise) || undefined,
+    cover: publicImage(doc.cover) || publicImage(doc.poster),
+    publishedAt: text(doc.publishedAt) || undefined,
+    minLevel,
+    blurhash: text(doc.blurhash) || undefined,
+    gate,
+    body: unlocked
+      ? editorialDocument(
+          doc.body ?? (typeof doc.description === 'object' ? doc.description : undefined),
+        )
+      : undefined,
+    transcript: unlocked ? editorialDocument(doc.transcript) : undefined,
+    lyrics: unlocked ? editorialDocument(doc.lyrics) : undefined,
+    readingTime: number(doc.readingTime),
+    category: relationId(category)
+      ? { id: relationId(category) ?? 0, title: text(category.title), slug: text(category.slug) }
+      : undefined,
+    tags: rows(doc.tags).map((tag) => text(tag.text)),
+    pinned: doc.pinned === true,
+    releaseDate: text(doc.releaseDate) || undefined,
+    links: rows(doc.links).flatMap((link) => {
+      const href = publicHref(link.url);
+      return href ? [{ label: text(link.platform), href }] : [];
+    }),
+    duration: number(doc.duration),
+    playCount: number(doc.playCount),
+    album: relationId(album)
+      ? { id: relationId(album) ?? 0, title: text(album.title), slug: text(album.slug) }
+      : undefined,
+    provider: unlocked ? provider : undefined,
+    externalId: unlocked ? text(doc.externalId) || undefined : undefined,
+    chapters: unlocked
+      ? rows(doc.chapters).map((chapter) => ({
+          startsAt: number(chapter.startsAt) ?? 0,
+          title: text(chapter.title),
+        }))
+      : [],
+    city: text(doc.city) || undefined,
+    venue: text(doc.venue) || undefined,
+    startsAt: text(doc.startsAt) || undefined,
+    timezone: text(doc.timezone) || undefined,
+    ticketUrl: publicHref(doc.ticketUrl),
+    mapUrl: collection === 'events' ? maps : undefined,
+    goingCount: number(doc.goingCount),
+    status: text(doc.status) || undefined,
+    episodes: rows(doc.episodes).map((episode) => ({
+      number: number(episode.number) ?? 0,
+      title: text(episode.title),
+      summary: text(episode.summary),
+      cover: publicImage(episode.cover),
+      releaseDate: text(episode.releaseDate) || undefined,
+      body: unlocked ? editorialDocument(episode.body) : undefined,
+      isFreePreview: episode.isFreePreview === true,
+    })),
+    stats: rows(doc.stats).map((stat) => ({ value: text(stat.value), label: text(stat.label) })),
+    audience: rows(doc.audienceChecklist).map((row) => text(row.text)),
+    outcomes: rows(doc.outcomes).map((row) => text(row.text)),
+    tariffs: contentTariffs(doc.tariffs),
+    layout: unlocked ? editorialBlocks(doc.layout) : [],
+    externalCheckoutUrl: publicHref(doc.externalCheckoutUrl),
+    minLevelDiscount: number(doc.minLevelDiscount) ?? 0,
+    durationLabel: text(doc.durationLabel) || undefined,
+    faqs: rows(doc.faqItems).map((faq) => ({
+      question: text(faq.question),
+      answer: lexicalText(faq.answer),
+    })),
+    reels: rows(doc.reels).map((reel) => ({
+      title: text(reel.title),
+      platform: text(reel.platform),
+      url: unlocked && (number(reel.minLevel) ?? 0) === 0 ? publicHref(reel.url) : undefined,
+      poster: publicImage(reel.poster),
+    })),
+  };
+}
+
+export async function getContentList(
+  collection: ContentCollection,
+  locale: Locale,
+  query: ContentQuery = {},
+): Promise<ContentList> {
+  const page = Math.max(1, Math.min(10000, query.page ?? 1));
+  const getCached = unstable_cache(
+    async () => {
+      const payload = await getPayloadClient();
+      const filters: Where[] = [publicWhere()];
+      if (collection === 'tracks')
+        filters.push(
+          { 'album._status': { equals: 'published' } },
+          { 'album.isPublished': { equals: true } },
+          parentPublished(),
+        );
+      if (collection === 'albums') filters.push({ isPublished: { equals: true } });
+      if (query.q)
+        filters.push({
+          or: [
+            { title: { like: query.q.slice(0, 100) } },
+            ...(collection === 'posts' ? [{ excerpt: { like: query.q.slice(0, 100) } }] : []),
+          ],
+        });
+      if (query.category) filters.push({ 'category.slug': { equals: query.category } });
+      if (query.tag) filters.push({ 'tags.text': { equals: query.tag } });
+      if (query.city) filters.push({ city: { equals: query.city } });
+      if (query.album) filters.push({ album: { equals: query.album } });
+      if (collection === 'events')
+        filters.push({
+          startsAt: query.past
+            ? { less_than: new Date().toISOString() }
+            : { greater_than_equal: new Date().toISOString() },
+        });
+      const result = await payload.find({
+        collection,
+        locale,
+        fallbackLocale: false,
+        overrideAccess: true,
+        depth: 1,
+        limit: 18,
+        page,
+        where: { and: filters },
+        sort:
+          collection === 'events'
+            ? query.past
+              ? '-startsAt'
+              : 'startsAt'
+            : collection === 'tracks'
+              ? 'position'
+              : collection === 'posts'
+                ? ['-pinned', '-publishedAt']
+                : '-publishedAt',
+        select: summaries,
+      });
+      return {
+        docs: result.docs.map((doc) => toPublicContent(doc, collection, locale)),
+        page: result.page ?? page,
+        totalPages: result.totalPages,
+        totalDocs: result.totalDocs,
+        hasNextPage: result.hasNextPage,
+      };
+    },
+    ['public-content', collection, locale, JSON.stringify({ ...query, page })],
+    { tags: ['public-content', `content:${collection}`], revalidate: 60 },
+  );
+  const result = await getCached();
+  const viewer = await contentViewer();
+  return {
+    ...result,
+    docs: result.docs
+      .filter((doc) => Boolean(doc.title && doc.slug) || collection === 'galleryItems')
+      .map((doc) => ({
+        ...doc,
+        gate: decide(
+          viewer.user ? { id: viewer.user.id, level: viewer.level } : null,
+          doc.minLevel,
+        ),
+      })),
+  };
+}
+
+export const getContentDetail = cache(
+  async (
+    collection: ContentCollection,
+    slug: string,
+    locale: Locale,
+  ): Promise<PublicContent | null> => {
+    const viewer = await contentViewer();
+    const draft = await editorialPreview();
+    const preview = await viewer.payload.find({
+      collection,
+      locale,
+      draft,
+      fallbackLocale: false,
+      overrideAccess: true,
+      depth: 1,
+      limit: 1,
+      where: {
+        and: [
+          ...(draft ? [] : [publicWhere()]),
+          ...(collection === 'tracks' && !draft
+            ? [
+                { 'album._status': { equals: 'published' } },
+                { 'album.isPublished': { equals: true } },
+                parentPublished(),
+              ]
+            : []),
+          { slug: { equals: slug } },
+          ...(collection === 'albums' && !draft ? [{ isPublished: { equals: true } }] : []),
+        ],
+      },
+      select: summaries,
+    });
+    const summary = preview.docs[0];
+    if (!summary) return null;
+    const mapped = toPublicContent(summary, collection, locale, viewer.level, viewer.user?.id);
+    let result = mapped;
+    if (mapped.gate === 'open' || mapped.gate === 'granted') {
+      const full = await viewer.payload.findByID({
+        collection,
+        id: mapped.id,
+        locale,
+        draft,
+        fallbackLocale: false,
+        overrideAccess: false,
+        user: viewer.user,
+        depth: 2,
+      });
+      result = toPublicContent(full, collection, locale, viewer.level, viewer.user?.id);
+    }
+    const sibling = await viewer.payload.findByID({
+      collection,
+      id: mapped.id,
+      draft,
+      locale: locale === 'ru' ? 'uk' : 'ru',
+      fallbackLocale: false,
+      overrideAccess: true,
+      depth: 1,
+      select: { slug: true, album: true },
+    });
+    const other = record(sibling);
+    const otherSlug = text(other.slug);
+    if (otherSlug)
+      result.alternates[locale === 'ru' ? 'uk' : 'ru'] = contentPath(
+        collection,
+        otherSlug,
+        text(record(other.album).slug),
+      );
+    return result;
+  },
+);
+
+export async function getGalleryItems(
+  albumId: number,
+  locale: Locale,
+  page = 1,
+  parentMinLevel = 0,
+): Promise<ContentList> {
+  const viewer = await contentViewer();
+  const result = await viewer.payload.find({
+    collection: 'galleryItems',
+    locale,
+    fallbackLocale: false,
+    overrideAccess: true,
+    depth: 0,
+    page,
+    limit: 30,
+    sort: '-takenAt',
+    where: {
+      and: [
+        publicWhere(),
+        { 'album._status': { equals: 'published' } },
+        parentPublished(),
+        { album: { equals: albumId } },
+      ],
+    },
+    select: { caption: true, minLevel: true, blurhash: true, publishedAt: true },
+  });
+  return {
+    docs: result.docs.map((doc) => ({
+      ...toPublicContent(
+        { ...record(doc), minLevel: Math.max(doc.minLevel ?? 0, parentMinLevel) },
+        'galleryItems',
+        locale,
+        viewer.level,
+        viewer.user?.id,
+      ),
+      slug: String(doc.id),
+    })),
+    page: result.page ?? 1,
+    totalPages: result.totalPages,
+    totalDocs: result.totalDocs,
+    hasNextPage: result.hasNextPage,
+  };
+}
+
+export async function getHomeLayout(locale: Locale): Promise<unknown[]> {
+  const { payload, user } = await contentViewer();
+  const draft = await editorialPreview();
+  const result = await payload.find({
+    collection: 'pages',
+    locale,
+    draft,
+    user,
+    fallbackLocale: false,
+    overrideAccess: false,
+    depth: 2,
+    limit: 1,
+    where: {
+      and: [{ key: { equals: 'home' } }, ...(draft ? [] : [{ status: { equals: 'published' } }])],
+    },
+    select: { layout: true },
+  });
+  return editorialBlocks(result.docs[0]?.layout);
+}
+
+export async function listContentPaths(locale: Locale) {
+  const payload = await getPayloadClient();
+  const paths: { pathname: string; updatedAt: string }[] = [];
+  for (const collection of [
+    'albums',
+    'tracks',
+    'videos',
+    'galleryAlbums',
+    'events',
+    'news',
+    'posts',
+    'courses',
+  ] as const) {
+    let page = 1,
+      hasNext = true;
+    while (hasNext) {
+      const result = await payload.find({
+        collection,
+        locale,
+        fallbackLocale: false,
+        overrideAccess: false,
+        depth: 1,
+        limit: 100,
+        page,
+        where: {
+          and: [
+            publicWhere(),
+            ...(collection === 'albums' ? [{ isPublished: { equals: true } }] : []),
+            ...(collection === 'tracks'
+              ? [
+                  { 'album._status': { equals: 'published' } },
+                  { 'album.isPublished': { equals: true } },
+                  parentPublished(),
+                ]
+              : []),
+          ],
+        },
+        select: { title: true, slug: true, album: true, updatedAt: true },
+      });
+      for (const doc of result.docs) {
+        const row = record(doc);
+        const pathname = contentPath(collection, text(row.slug), text(record(row.album).slug));
+        if (
+          text(row.title) &&
+          text(row.slug) &&
+          resolveContentRoute(pathname.split('/').slice(1)) &&
+          (collection !== 'tracks' || text(record(row.album).slug))
+        )
+          paths.push({
+            pathname,
+            updatedAt: text(row.updatedAt),
+          });
+      }
+      hasNext = result.hasNextPage;
+      page += 1;
+    }
+  }
+  return paths;
+}
+
+export async function getHomeStats(locale: Locale): Promise<{ value: string; label: string }[]> {
+  const payload = await getPayloadClient();
+  const copy = contentCopy(locale);
+  const [users, tracks, posts] = await Promise.all([
+    payload.count({
+      collection: 'users',
+      overrideAccess: true,
+      where: {
+        and: [
+          { deletedAt: { exists: false } },
+          { bannedAt: { exists: false } },
+          { anonymizedAt: { exists: false } },
+        ],
+      },
+    }),
+    payload.count({ collection: 'tracks', overrideAccess: false, where: publicWhere() }),
+    payload.count({ collection: 'posts', overrideAccess: false, where: publicWhere() }),
+  ]);
+  const formatter = new Intl.NumberFormat(locale);
+  return [
+    { value: formatter.format(users.totalDocs), label: copy.fans },
+    { value: formatter.format(tracks.totalDocs), label: copy.songs },
+    { value: formatter.format(posts.totalDocs), label: copy.stories },
+  ];
+}
+
+export async function getHomeFilm(locale: Locale) {
+  const payload = await getPayloadClient();
+  const [fans, artist] = await Promise.all([
+    payload.find({
+      collection: 'fanUploads',
+      locale,
+      overrideAccess: false,
+      depth: 1,
+      limit: 4,
+      sort: '-approvedAt',
+      where: { status: { equals: 'approved' } },
+      select: { media: true, poster: true, caption: true },
+    }),
+    payload.find({
+      collection: 'galleryItems',
+      locale,
+      overrideAccess: false,
+      depth: 1,
+      limit: 4,
+      sort: '-publishedAt',
+      where: {
+        and: [publicWhere(), { 'album._status': { equals: 'published' } }, parentPublished()],
+      },
+      select: { photo: true, caption: true },
+    }),
+  ]);
+  const fanPhotos = fans.docs.flatMap((doc) => {
+    const image = publicImage(doc.poster ?? doc.media);
+    return image
+      ? [{ src: image.src, caption: doc.caption ?? image.alt, placeholder: image.alt }]
+      : [];
+  });
+  const artistPhotos = artist.docs.flatMap((doc) => {
+    if (doc.photo.relationTo !== 'media') return [];
+    const image = publicImage(doc.photo.value);
+    return image
+      ? [{ src: image.src, caption: doc.caption ?? image.alt, placeholder: image.alt }]
+      : [];
+  });
+  return [...artistPhotos, ...fanPhotos];
+}
+
+export async function getHomeReels(locale: Locale) {
+  const payload = await getPayloadClient();
+  const result = await payload.find({
+    collection: 'reels',
+    locale,
+    fallbackLocale: false,
+    overrideAccess: false,
+    depth: 1,
+    limit: 8,
+    sort: 'sort',
+    where: { isFeatured: { equals: true } },
+    select: { title: true, platform: true, url: true, poster: true, minLevel: true },
+  });
+  return result.docs
+    .filter((reel) => (reel.minLevel ?? 0) === 0)
+    .map((reel) => ({
+      title: reel.title,
+      platform: reel.platform,
+      url: (number(reel.minLevel) ?? 0) === 0 ? publicHref(reel.url) : undefined,
+      poster: publicImage(reel.poster),
+    }));
+}

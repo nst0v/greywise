@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { createTranslator } from 'next-intl';
 
 import { getCatalog } from '@/i18n/messages';
-import { getLegalDocument } from '@/modules/content/legal';
+import { getLegalDocument, legalPaths } from '@/modules/content/legal';
+import { pageJsonLd } from '@/modules/seo/metadata';
 
 import type { Locale } from '@/i18n/config';
 
@@ -24,6 +25,17 @@ export async function LegalDocument({
       <p>{t('version', { version: page.documentVersion ?? '' })}</p>
       {page.lawyerReviewRequired && <p role="note">{t('review')}</p>}
       <RichText data={page.body} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: pageJsonLd({
+            locale,
+            pathname: legalPaths[document],
+            title: page.title,
+            description: page.seoDescription || '',
+          }),
+        }}
+      />
     </main>
   );
 }

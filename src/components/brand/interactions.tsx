@@ -1,8 +1,10 @@
 'use client';
 
+import NextLink from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { Avatar, PillButton } from '@/components/ui/primitives';
+import { isPageHref } from '@/modules/i18n/path';
 
 import { TypedAnswer } from './typed-answer';
 
@@ -267,6 +269,7 @@ export function ViewfinderCTA({
   href?: string;
 }) {
   const streamRef = useRef<MediaStream | null>(null);
+  const RecordLink = href && isPageHref(href) ? NextLink : 'a';
   const videoRef = useRef<HTMLVideoElement>(null);
   const mounted = useRef(true);
   const [active, setActive] = useState(false);
@@ -349,9 +352,9 @@ export function ViewfinderCTA({
           )}
           {error && <p role="alert">{errorLabel}</p>}
           {href ? (
-            <a href={href} aria-label={recordLabel} className="record-button">
+            <RecordLink href={href} aria-label={recordLabel} className="record-button">
               <span />
-            </a>
+            </RecordLink>
           ) : (
             <button type="button" aria-label={recordLabel} className="record-button" disabled>
               <span />

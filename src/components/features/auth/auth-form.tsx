@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
+import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { Checkbox, Input } from '@/components/ui/overlays';
@@ -138,18 +139,18 @@ export function AuthForm({
       {mode === 'login' && <TelegramLogin locale={locale} initialChallenge={challenge} />}
       <nav className={styles.actions} aria-label={t('authNavigation')}>
         {mode !== 'login' && (
-          <a className={styles.link} href={`/${locale}/auth/login`}>
+          <NextLink className={styles.link} href={`/${locale}/auth/login`}>
             {t('backToLogin')}
-          </a>
+          </NextLink>
         )}
         {mode === 'login' && (
           <>
-            <a className={styles.link} href={`/${locale}/auth/register`}>
+            <NextLink className={styles.link} href={`/${locale}/auth/register`}>
               {t('register')}
-            </a>
-            <a className={styles.link} href={`/${locale}/auth/forgot`}>
+            </NextLink>
+            <NextLink className={styles.link} href={`/${locale}/auth/forgot`}>
               {t('forgotPassword')}
-            </a>
+            </NextLink>
           </>
         )}
       </nav>

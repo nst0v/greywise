@@ -175,7 +175,8 @@ test('short links and both legacy hosts preserve the query in one internal redir
   expect((await request.get('/go/unknown', { maxRedirects: 0 })).status()).toBe(404);
   for (const host of ['greywiese.blog', 'www.greywiese.blog']) {
     const response = await request.get('/?from=instagram', { headers: { host }, maxRedirects: 0 });
-    expect(response.status()).toBe(308);
-    expect(response.headers().location).toBe('/ru/courses?from=instagram');
+    expect(response.status()).toBe(301);
+    expect(new URL(response.headers().location ?? '').pathname).toBe('/ru/courses');
+    expect(new URL(response.headers().location ?? '').search).toBe('?from=instagram');
   }
 });

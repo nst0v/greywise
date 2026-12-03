@@ -5,6 +5,7 @@ import { getCommonMessages } from '@/i18n/common';
 import { defaultLocale, locales } from '@/i18n/config';
 import { adminMessages, commonMessages } from '@/i18n/generated-catalogs';
 import { payloadLanguages } from '@/i18n/generated-payload-languages';
+import { getCatalog } from '@/i18n/messages';
 
 import { localeRegistrySources } from './registry';
 
@@ -20,6 +21,16 @@ function verifyLocale(locale: Locale) {
 }
 
 describe('config-driven synchronous catalogs', () => {
+  it.each(locales)(
+    'retains existing editorial language copy alongside the %s content namespace',
+    async (locale) => {
+      const catalog = await getCatalog(locale, ['content']);
+      expect(catalog.content.originalLanguage).toBe(
+        getCommonMessages(locale).content.originalLanguage,
+      );
+      expect(catalog.content.sections.courses).toBeTruthy();
+    },
+  );
   it('includes every configured locale in standalone boundaries, labels and Payload UI', () => {
     expect(Object.keys(commonMessages)).toEqual(locales);
     expect(Object.keys(adminMessages)).toEqual(locales);

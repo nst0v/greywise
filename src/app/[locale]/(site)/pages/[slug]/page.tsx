@@ -1,4 +1,5 @@
 import { RichText } from '@payloadcms/richtext-lexical/react';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
@@ -15,23 +16,26 @@ type PageProps = { params: Promise<{ locale: string; slug: string }> };
 export async function generateMetadata({ params }: PageProps) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
-  const content = await getPublicPage(slug, locale);
+  const content = await getPublicPage(slug, locale, await headers());
   if (!content) notFound();
   const { page, alternates } = content;
-  return localizedMetadata({
+  const metadata = await localizedMetadata({
     locale,
     pathname: alternates[locale],
     title: page.seoTitle || page.title,
     description: page.seoDescription || undefined,
     alternates,
   });
+  return page.status === 'draft'
+    ? { ...metadata, robots: { index: false, follow: false } }
+    : metadata;
 }
 
 export default async function EditorialPage({ params }: PageProps) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
-  const content = await getPublicPage(slug, locale);
+  const content = await getPublicPage(slug, locale, await headers());
   if (!content) notFound();
   const { page, sourceLocale, alternates } = content;
   const t = await getTranslations('content');

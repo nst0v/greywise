@@ -1,10 +1,14 @@
+import NextLink from 'next/link';
+
 import { ArtistImage } from '@/components/ui/media';
 import { Tooltip } from '@/components/ui/overlays';
 import { BadgeChip, PillButton } from '@/components/ui/primitives';
+import { isPageHref } from '@/modules/i18n/path';
 
 import type { Surface } from './compositions';
 import type { ReactNode } from 'react';
 
+const nativeLink = 'a';
 export function PlanCard({
   title,
   features,
@@ -137,19 +141,22 @@ export function ColumnList({
         <section key={column.title}>
           <h3>{column.title}</h3>
           <ul>
-            {column.items.map((item) => (
-              <li key={item.title}>
-                <a href={item.href}>
-                  <span className="column-thumbnail" aria-hidden="true">
-                    <ArtistImage alt="" placeholderLabel={item.thumbnailLabel} aspect="1:1" />
-                  </span>
-                  <span>
-                    {item.title}
-                    <small>{item.audience}</small>
-                  </span>
-                </a>
-              </li>
-            ))}
+            {column.items.map((item) => {
+              const ItemLink = isPageHref(item.href) ? NextLink : nativeLink;
+              return (
+                <li key={item.title}>
+                  <ItemLink href={item.href}>
+                    <span className="column-thumbnail" aria-hidden="true">
+                      <ArtistImage alt="" placeholderLabel={item.thumbnailLabel} aspect="1:1" />
+                    </span>
+                    <span>
+                      {item.title}
+                      <small>{item.audience}</small>
+                    </span>
+                  </ItemLink>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
@@ -259,12 +266,13 @@ export function ThreadRow({
   replies: string;
   lockedLabel?: string;
 }) {
+  const ThreadLink = isPageHref(href) ? NextLink : 'a';
   return (
     <article className="thread-row">
       <div>
-        <a href={href}>
+        <ThreadLink href={href}>
           <h3>{title}</h3>
-        </a>
+        </ThreadLink>
         <p>
           {author}
           <span aria-hidden="true"> · </span>

@@ -89,6 +89,9 @@ describe('visual-only brand components', () => {
 
   it('keeps decorative ghost words out of the accessible heading structure', () => {
     const markup = renderToStaticMarkup(<SectionShell {...sectionProps} />);
+    expect(renderToStaticMarkup(<SectionShell {...sectionProps} headingLevel={1} />)).toContain(
+      '<h1 class="brand-title">',
+    );
     expect(markup).toContain('surface-olive');
     expect(markup).toContain('aria-hidden="true" class="ghost-title"');
     expect(markup).toContain('<h2 class="brand-title">Епізоди</h2>');

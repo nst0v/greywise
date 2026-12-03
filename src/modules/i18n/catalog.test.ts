@@ -144,4 +144,38 @@ describe('message catalogs', () => {
       ['Unused message key: design.unused'],
     );
   });
+
+  it('tracks actual typed content dictionaries, factory aliases and nested static selections', () => {
+    const source = `import { contentCopy as getCopy } from '@/modules/public-content/copy';
+      import type { ContentCopy as Copy } from '@/modules/public-content/copy';
+      type Props = { labels: Copy };
+      const copy = getCopy(locale); copy.title; copy.sections.events;
+      const sections = copy.sections; sections.courses;
+      function hero({copy}: {copy: Copy}) { return copy.hero; }
+      function controls(copy: Readonly<Pick<Copy, 'next' | 'previous'>>) { return copy.next; }
+      function preview({labels}: Pick<Props, 'labels'>) { return labels.empty; }
+      function unrelated(copy: Record<string, string>) { return copy.doNotCount; }`;
+    const used = collectMessageUsage(source);
+    for (const key of ['title', 'sections.events', 'sections.courses', 'hero', 'next', 'empty'])
+      expect(used.has('content.' + key)).toBe(true);
+    expect(used.has('content.doNotCount')).toBe(false);
+    expect(used.has('content.previous')).toBe(false);
+    expect(validateUsedKeys(['content.title', 'content.next', 'content.unused'], used)).toEqual([
+      'Unused message key: content.unused',
+    ]);
+  });
+
+  it('does not mark dictionaries by type names alone, dynamic lookups, unused Pick keys or ambiguous props', () => {
+    const source = `import type { ContentCopy } from '@/modules/public-content/copy';
+      import type { ContentCopy as Unrelated } from 'unrelated-package';
+      import { contentCopy as fakeFactory } from 'unrelated-package';
+      type Props = { copy: ContentCopy };
+      function active(copy: Pick<ContentCopy, 'hero' | 'unused'>) { return copy.hero; }
+      function dynamic(copy: ContentCopy) { return copy[key]; }
+      function ignored(copy: Unrelated) { return copy.absent; }
+      function notPicked({copy}: Pick<Props, 'other'>) { return copy.absent; }
+      function scoped() { type ContentCopy = {wrong: string}; function child(copy: ContentCopy) { return copy.wrong; } }
+      const fake = fakeFactory(locale); fake.absent;`;
+    expect([...collectMessageUsage(source)]).toEqual(['content.hero']);
+  });
 });

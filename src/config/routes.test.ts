@@ -29,9 +29,12 @@ describe('portal route registry', () => {
     expect(new Set(paths).size).toBe(routeIds.length);
     expect(publicRoutePaths(locale)).toEqual(
       routeIds
-        .filter((id) => !['account', 'fanProfile'].includes(id))
+        .filter((id) => id !== 'account' && !routes[id].pattern.includes('['))
         .map((id) => routePath(id, locale)),
     );
+    for (const path of publicRoutePaths(locale)) {
+      expect(path).not.toMatch(/\/(?:preview|skoro|nezabarom|serial|zametka|notatka)(?:\/|$)/u);
+    }
     for (const id of routeIds) {
       const path = routePath(id, locale);
       expect(path.startsWith('/')).toBe(true);

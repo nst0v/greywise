@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/modules/content/service', () => ({ listPublicPages: vi.fn(async () => []) }));
+vi.mock('@/modules/public-content/service', () => ({ listContentPaths: vi.fn(async () => []) }));
 
 import sitemap from '@/app/sitemap';
 import * as featureFlags from '@/config/features';
@@ -20,11 +21,7 @@ describe('skeleton sitemap integration', () => {
     const track = entries.find(
       (entry) => entry.url === localizedUrl(locale, routePath('track', locale)),
     );
-    expect(track?.alternates?.languages).toEqual({
-      ru: localizedUrl('ru', routePath('track', 'ru')),
-      uk: localizedUrl('uk', routePath('track', 'uk')),
-      'x-default': localizedUrl('ru', routePath('track', 'ru')),
-    });
+    expect(track).toBeUndefined();
   });
 
   it('omits a disabled section and all its descendants in both locale maps', async () => {

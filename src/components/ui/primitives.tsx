@@ -1,6 +1,9 @@
 import { cva } from 'class-variance-authority';
 import { ArrowUpRight, CalendarDays, Play } from 'lucide-react';
 import Image from 'next/image';
+import NextLink from 'next/link';
+
+import { isPageHref } from '@/modules/i18n/path';
 
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -62,10 +65,14 @@ export function PillButton({ variant, icon, className = '', ...props }: PillButt
         </button>
       );
     }
+    const Link =
+      isPageHref(href) && (linkProps.download === undefined || linkProps.download === false)
+        ? NextLink
+        : 'a';
     return (
-      <a {...linkProps} className={classes} href={href}>
+      <Link {...linkProps} className={classes} href={href}>
         {content}
-      </a>
+      </Link>
     );
   }
   return (

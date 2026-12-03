@@ -78,7 +78,7 @@ async function createPage(status: 'draft' | 'published' = 'published') {
     locale: 'ru',
     overrideAccess: false,
     user,
-    data: { title: 'Письмо', slug: `pismo-${randomUUID()}`, body, status },
+    data: { title: 'Письмо', slug: `pismo-${randomUUID()}`, body, status, singleLanguage: true },
   });
   ids.push(page.id);
   return page;
@@ -151,7 +151,7 @@ describe('localized content and preferences in PostgreSQL', () => {
       locale: 'uk',
       overrideAccess: false,
       user,
-      data: { title: 'Лист', slug: page.slug, body, status: 'published' },
+      data: { title: 'Лист', slug: page.slug, body, status: 'published', singleLanguage: true },
     });
     ids.push(other.id);
     expect(other.id).not.toBe(page.id);

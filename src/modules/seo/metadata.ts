@@ -20,8 +20,13 @@ export function languageAlternates(pathname: string, alternates?: LocalePaths) {
     const path = alternates ? alternates[locale] : pathname;
     if (path) languages[localeConfig[locale].hreflang] = localizedUrl(locale, path);
   }
-  const defaultPath = alternates?.[defaultLocale] ?? pathname;
-  languages['x-default'] = localizedUrl(defaultLocale, defaultPath);
+  const defaultLanguage = alternates
+    ? (locales.find((locale) => locale === defaultLocale && alternates[locale]) ??
+      locales.find((locale) => alternates[locale]) ??
+      defaultLocale)
+    : defaultLocale;
+  const defaultPath = alternates?.[defaultLanguage] ?? pathname;
+  languages['x-default'] = localizedUrl(defaultLanguage, defaultPath);
   return languages;
 }
 

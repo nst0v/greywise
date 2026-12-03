@@ -29,6 +29,7 @@
   --font-display: var(--font-greywiese-display, Georgia), Georgia, 'Times New Roman', serif;
   --font-script: var(--font-greywiese-script, cursive), cursive;
   --font-ui: var(--font-greywiese-ui, Arial), Arial, Helvetica, sans-serif;
+  --font-og: 'Golos Text';
   --radius-none: 0;
   --radius-input: 12px;
   --radius-card: 14px;

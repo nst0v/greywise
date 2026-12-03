@@ -1,12 +1,7 @@
 import { withPayload } from '@payloadcms/next/withPayload';
 import createNextIntlPlugin from 'next-intl/plugin';
 
-import {
-  legacyBlogHost,
-  legacyBlogLocale,
-  legacyBlogRedirects,
-  portalRedirects,
-} from './src/config/redirects';
+import { portalRedirects } from './src/config/redirects';
 
 import type { NextConfig } from 'next';
 
@@ -15,22 +10,26 @@ import './src/lib/env';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  skipTrailingSlashRedirect: true,
   reactStrictMode: true,
-  experimental: { globalNotFound: true, preloadEntriesOnStart: false },
+  experimental: {
+    globalNotFound: true,
+    preloadEntriesOnStart: false,
+    cpus: 1,
+    webpackMemoryOptimizations: true,
+  },
   images: {
     localPatterns: [{ pathname: '/api/media/file/**' }],
     formats: ['image/avif', 'image/webp'],
   },
+  outputFileTracingIncludes: {
+    '/[locale]/og/[collection]/[slug]': [
+      './public/fonts/GolosText-OG.ttf',
+      './src/styles/tokens.css',
+    ],
+  },
   async redirects() {
-    return [
-      ...portalRedirects,
-      ...legacyBlogRedirects.map(({ source, destination }) => ({
-        source,
-        destination: `/${legacyBlogLocale}${destination}`,
-        has: [{ type: 'host' as const, value: legacyBlogHost }],
-        permanent: true,
-      })),
-    ];
+    return [...portalRedirects];
   },
   async headers() {
     return [
@@ -38,7 +37,8 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },

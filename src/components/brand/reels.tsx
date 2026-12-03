@@ -1,5 +1,8 @@
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Media tracks need keyboard scrolling in Safari. */
+import NextLink from 'next/link';
+
 import { ArtistImage } from '@/components/ui/media';
+import { isPageHref } from '@/modules/i18n/path';
 
 import type { ReactNode } from 'react';
 
@@ -22,6 +25,7 @@ export function FloatingReelCard({
   imageSrc?: string;
   action?: ReactNode;
 }) {
+  const ReelLink = href && isPageHref(href) ? NextLink : 'a';
   const content = (
     <>
       <ArtistImage src={imageSrc} alt={title} placeholderLabel={placeholder} aspect="9:16" />
@@ -39,7 +43,7 @@ export function FloatingReelCard({
   );
   return (
     <article className="reel-card">
-      {href ? <a href={href}>{content}</a> : content}
+      {href ? <ReelLink href={href}>{content}</ReelLink> : content}
       {action && <div className="reel-card__action">{action}</div>}
     </article>
   );
