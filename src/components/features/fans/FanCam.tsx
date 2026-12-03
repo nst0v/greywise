@@ -33,6 +33,19 @@ export function FanCam({
   onCancel?: () => void;
 }) {
   const t = useTranslations('fanCam');
+  const prompts = {
+    promptNone: t('promptNone'),
+    promptCity: t('promptCity'),
+    promptSong: t('promptSong'),
+    promptMemory: t('promptMemory'),
+  };
+  const failures = {
+    denied: t('failures.denied'),
+    missing: t('failures.missing'),
+    busy: t('failures.busy'),
+    unsupported: t('failures.unsupported'),
+    failed: t('failures.failed'),
+  };
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -312,9 +325,7 @@ export function FanCam({
           </span>
         )}
         {prompt !== 'promptNone' && phase !== 'preview' && (
-          <p className={styles.prompt}>
-            {t(prompt as 'promptCity' | 'promptSong' | 'promptMemory')}
-          </p>
+          <p className={styles.prompt}>{prompts[prompt as keyof typeof prompts]}</p>
         )}
       </div>
       <div className={styles.status} aria-live="polite">
@@ -322,7 +333,7 @@ export function FanCam({
         {phase === 'recording' && t('recording')}
         {phase === 'preview' && t('preview')}
       </div>
-      {failure && <p role="alert">{t(`failures.${failure}`)}</p>}
+      {failure && <p role="alert">{failures[failure]}</p>}
       {fileError && <p role="alert">{t('fileError')}</p>}
       {phase === 'preview' ? (
         <>
@@ -456,7 +467,7 @@ export function FanCam({
             >
               {promptKeys.map((key) => (
                 <option key={key} value={key}>
-                  {t(key)}
+                  {prompts[key]}
                 </option>
               ))}
             </select>
