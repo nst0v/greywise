@@ -11,6 +11,7 @@ export type SubscriptionState = Pick<
 >;
 export type SubscriptionTransition =
   | { type: 'paymentSucceeded'; at: string; periodStart: string; periodEnd: string }
+  | { type: 'upgradePaid'; at: string; periodEnd: string }
   | { type: 'paymentFailed' | 'cancel' | 'expire' | 'refund'; at: string };
 export type SubscriptionTransitionName =
   | 'SubscriptionActivated'
@@ -43,24 +44,52 @@ export function transitionSubscription(
       return { ok: false, error: 'invalid_period' };
     if (end <= Date.parse(current.currentPeriodEnd ?? '') && current.status !== 'pending')
       return unchanged;
-    if (!['pending', 'active', 'pastDue'].includes(current.status))
-      return { ok: false, error: 'invalid_transition' };
+    if (current.status === 'expired' && end <= at) return unchanged;
+    const canceled =
+      current.status === 'canceled' ||
+      (current.status === 'expired' && Boolean(current.canceledAt));
+    const oldStart = Date.parse(current.currentPeriodStart ?? '');
+    const continuousStart =
+      start > at &&
+      Number.isFinite(oldStart) &&
+      oldStart <= at &&
+      Date.parse(current.currentPeriodEnd ?? '') >= start
+        ? current.currentPeriodStart
+        : input.periodStart;
     return {
       ok: true,
       changed: true,
-      event: current.status === 'active' ? 'SubscriptionRenewed' : 'SubscriptionActivated',
+      event: ['active', 'canceled'].includes(current.status)
+        ? 'SubscriptionRenewed'
+        : 'SubscriptionActivated',
       state: {
         ...current,
-        status: 'active',
-        currentPeriodStart: input.periodStart,
+        status: canceled ? 'canceled' : 'active',
+        currentPeriodStart: continuousStart,
         currentPeriodEnd: input.periodEnd,
         graceEndsAt: null,
-        cancelAtPeriodEnd: false,
-        canceledAt: null,
+        cancelAtPeriodEnd: canceled,
+        canceledAt: canceled ? current.canceledAt : null,
       },
     };
   }
+  if (input.type === 'upgradePaid') {
+    if (
+      !['active', 'canceled'].includes(current.status) ||
+      input.periodEnd !== current.currentPeriodEnd ||
+      Date.parse(input.periodEnd) <= at
+    )
+      return { ok: false, error: 'invalid_transition' };
+    return { ok: true, changed: true, state: current, event: 'SubscriptionActivated' };
+  }
   if (input.type === 'paymentFailed') {
+    if (current.status === 'pending')
+      return {
+        ok: true,
+        changed: true,
+        event: 'SubscriptionExpired',
+        state: { ...current, status: 'expired', graceEndsAt: null, cancelAtPeriodEnd: true },
+      };
     if (current.status !== 'active') return unchanged;
     return {
       ok: true,

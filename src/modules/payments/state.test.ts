@@ -74,7 +74,76 @@ describe('subscription transitions', () => {
     expect(apply(refund.state, { type: 'refund', at: start }).changed).toBe(false);
   });
 
-  it('rejects invalid periods and does not revive an expired subscription', () => {
+  it('expires failed initial checkout without opening a grace period', () => {
+    expect(apply(pending, { type: 'paymentFailed', at: start })).toMatchObject({
+      event: 'SubscriptionExpired',
+      state: { status: 'expired', graceEndsAt: null },
+    });
+  });
+
+  it('honors an in-flight paid renewal after cancellation and keeps renewal canceled', () => {
+    const canceled = apply(active, { type: 'cancel', at: start }).state;
+    const renewed = apply(canceled, {
+      type: 'paymentSucceeded',
+      at: start,
+      periodStart: end,
+      periodEnd: addBillingPeriod(end, 'month'),
+    });
+    expect(renewed.state).toMatchObject({
+      status: 'canceled',
+      cancelAtPeriodEnd: true,
+      canceledAt: start,
+      currentPeriodStart: start,
+    });
+    expect(subscriptionHasAccess(renewed.state, new Date(start))).toBe(true);
+    expect(subscriptionHasAccess(renewed.state, new Date(end))).toBe(true);
+  });
+
+  it('keeps current access when a contiguous renewal is paid before its start', () => {
+    const renewed = apply(active, {
+      type: 'paymentSucceeded',
+      at: start,
+      periodStart: end,
+      periodEnd: addBillingPeriod(end, 'month'),
+    });
+    expect(renewed.state.currentPeriodStart).toBe(start);
+    expect(subscriptionHasAccess(renewed.state, new Date(start))).toBe(true);
+  });
+
+  it('recovers grace expiry for a newer still-current paid period and ignores an elapsed period', () => {
+    const expired = apply(apply(active, { type: 'paymentFailed', at: end }).state, {
+      type: 'expire',
+      at: '2026-02-04T00:00:00.000Z',
+    }).state;
+    const event = {
+      type: 'paymentSucceeded',
+      periodStart: end,
+      periodEnd: addBillingPeriod(end, 'month'),
+      at: '2026-02-05T00:00:00.000Z',
+    } as const;
+    expect(apply(expired, event)).toMatchObject({ state: { status: 'active' } });
+    expect(apply(expired, { ...event, at: '2026-03-05T00:00:00.000Z' }).changed).toBe(false);
+  });
+
+  it('settles an upgrade within its paid period even if cancellation wins the race', () => {
+    const canceled = apply(active, { type: 'cancel', at: start }).state;
+    expect(apply(canceled, { type: 'upgradePaid', at: start, periodEnd: end })).toMatchObject({
+      state: { status: 'canceled', cancelAtPeriodEnd: true },
+      event: 'SubscriptionActivated',
+    });
+    expect(
+      transitionSubscription(active, {
+        type: 'upgradePaid',
+        at: start,
+        periodEnd: addBillingPeriod(end, 'month'),
+      }),
+    ).toEqual({ ok: false, error: 'invalid_transition' });
+    expect(
+      transitionSubscription(active, { type: 'upgradePaid', at: end, periodEnd: end }),
+    ).toEqual({ ok: false, error: 'invalid_transition' });
+  });
+
+  it('rejects invalid periods', () => {
     expect(
       transitionSubscription(pending, {
         type: 'paymentSucceeded',
@@ -83,12 +152,6 @@ describe('subscription transitions', () => {
         at: start,
       }),
     ).toEqual({ ok: false, error: 'invalid_period' });
-    expect(
-      transitionSubscription(
-        { status: 'expired' },
-        { type: 'paymentSucceeded', periodStart: start, periodEnd: end, at: start },
-      ),
-    ).toEqual({ ok: false, error: 'invalid_transition' });
   });
 });
 
