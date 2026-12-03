@@ -1,11 +1,18 @@
 import { sql, type MigrateDownArgs, type MigrateUpArgs } from '@payloadcms/db-postgres';
 
-import { forumSourceCollections, syncContentThread } from '../modules/forum/content-threads';
+import { syncContentThread } from '../modules/forum/content-threads';
 import { seedForumCategories } from '../modules/forum/seed';
 
 export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
-  await seedForumCategories(payload, req);
-  for (const collection of forumSourceCollections) {
+  // Later collections are not in the lock table yet during a fresh migration chain.
+  const locking = payload.collections.forumCategories.config.lockDocuments;
+  payload.collections.forumCategories.config.lockDocuments = false;
+  try {
+    await seedForumCategories(payload, req);
+  } finally {
+    payload.collections.forumCategories.config.lockDocuments = locking;
+  }
+  for (const collection of ['videos', 'tracks', 'events', 'posts', 'news'] as const) {
     let page = 1;
     while (true) {
       const records = await payload.find({

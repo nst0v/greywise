@@ -107,7 +107,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "gift_subscriptions_subscription_idx" ON "gift_subscriptions" USING btree ("subscription_id");
   CREATE INDEX "gift_subscriptions_revoked_idx" ON "gift_subscriptions" USING btree ("revoked");
   CREATE INDEX "webhook_events_processed_at_idx" ON "webhook_events" USING btree ("processed_at");`);
-  await seedPaymentPlans(payload, req);
+  // This historical seed runs before newer collections add their lock relationship columns.
+  const locking = payload.collections.plans.config.lockDocuments;
+  payload.collections.plans.config.lockDocuments = false;
+  try {
+    await seedPaymentPlans(payload, req);
+  } finally {
+    payload.collections.plans.config.lockDocuments = locking;
+  }
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
