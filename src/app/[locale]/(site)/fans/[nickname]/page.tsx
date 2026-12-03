@@ -6,7 +6,7 @@ import { createTranslator } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 
 import styles from '@/components/features/auth/auth.module.css';
-import { ContentRoutePage } from '@/components/features/content/ContentPage';
+import { FansPage } from '@/components/features/fans/FansPage';
 import { SkeletonPage } from '@/components/features/SkeletonPage';
 import { Avatar, BadgeChip } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
@@ -34,20 +34,14 @@ export default async function FanProfilePage({
   searchParams,
 }: {
   params: Promise<{ locale: string; nickname: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; city?: string; contest?: string }>;
 }) {
   const { locale, nickname } = await params;
   if (!isLocale(locale) || !isEnabled('fans')) notFound();
   setRequestLocale(locale);
   const route = resolveRoute(`/fans/${nickname}`, locale);
-  if (route === 'gallery')
-    return (
-      <ContentRoutePage
-        locale={locale}
-        route={{ collection: 'galleryAlbums' }}
-        query={await searchParams}
-      />
-    );
+  if (['gallery', 'videos', 'cam', 'map', 'contests', 'mine', 'of-the-month'].includes(nickname))
+    return <FansPage locale={locale} parts={[nickname]} query={await searchParams} />;
   if (route && route !== 'fanProfile') return <SkeletonPage locale={locale} route={route} />;
   const { page: rawPage } = await searchParams;
   const page = rawPage && /^\d{1,5}$/u.test(rawPage) ? Math.max(1, Number(rawPage)) : 1;
@@ -85,6 +79,9 @@ export default async function FanProfilePage({
       </dl>
       <section className={styles.section} aria-labelledby="uploads-title">
         <h2 id="uploads-title">{t('uploadsTitle')}</h2>
+        <NextLink className="pill-button pill-button--outline" href={`/${locale}/fans/mine`}>
+          {t('uploadsTitle')}
+        </NextLink>
         {profile.uploads.length ? (
           <div className={styles.uploads}>
             {profile.uploads.map((upload) => (
@@ -92,7 +89,11 @@ export default async function FanProfilePage({
                 {upload.url && (
                   <Image src={upload.url} width={512} height={512} alt={upload.caption} />
                 )}
-                <figcaption>{upload.caption}</figcaption>
+                <figcaption>
+                  <NextLink href={`/${locale}/fans/videos/${upload.id}`}>
+                    {upload.caption || t('uploadsTitle')}
+                  </NextLink>
+                </figcaption>
               </figure>
             ))}
           </div>

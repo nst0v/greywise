@@ -16,6 +16,7 @@ import { env } from './lib/env';
 import { accountTasks, registerAccountListeners } from './modules/account/jobs';
 import { installSessionGuard } from './modules/auth/strategy';
 import { fanContestTasks, registerFanContestListeners } from './modules/fan-creations/contest-jobs';
+import { registerFanUploadListeners } from './modules/fan-uploads/events';
 import { fanUploadTasks } from './modules/fan-uploads/jobs';
 import { registerForumListeners } from './modules/forum/events';
 import { forumTasks } from './modules/forum/jobs';
@@ -31,6 +32,7 @@ export default buildConfig({
     registerDomainListeners();
     registerForumListeners();
     registerFanContestListeners();
+    registerFanUploadListeners();
     registerSubscriptionListener();
     registerAccountListeners();
     installSessionGuard(payload);

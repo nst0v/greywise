@@ -3,8 +3,10 @@ import { setRequestLocale } from 'next-intl/server';
 
 import { ContentRoutePage } from '@/components/features/content/ContentPage';
 import { DiscussionPage } from '@/components/features/content/DiscussionPage';
+import { FansPage } from '@/components/features/fans/FansPage';
 import { SkeletonPage } from '@/components/features/SkeletonPage';
 import { isLocale } from '@/i18n/config';
+import { runFanRead } from '@/modules/fan-uploads/read';
 import { contentCopy } from '@/modules/public-content/copy';
 import { contentSectionLabel } from '@/modules/public-content/labels';
 import { resolveContentRoute } from '@/modules/public-content/paths';
@@ -19,7 +21,27 @@ type Props = { params: Promise<SkeletonParams>; searchParams: Promise<ContentSea
 export async function generateMetadata({ params }: Props) {
   const value = await params;
   if (!isLocale(value.locale)) notFound();
-  const route = resolveContentRoute(value.rest);
+  const fanPage =
+    value.rest[0] === 'fans' &&
+    !(value.rest[1] === 'gallery' && value.rest.length > 2) &&
+    (!value.rest[1] ||
+      ['gallery', 'videos', 'cam', 'map', 'contests', 'mine', 'of-the-month'].includes(
+        value.rest[1],
+      ));
+  const route = fanPage ? null : resolveContentRoute(value.rest);
+  if (fanPage && value.rest[1] === 'videos' && /^\d+$/u.test(value.rest[2] ?? '')) {
+    const result = await runFanRead('detail', { id: Number(value.rest[2]) }, new Headers()).catch(
+      () => null,
+    );
+    if (result?.item?.status === 'approved')
+      return {
+        title: result.item.caption,
+        openGraph: {
+          images: [{ url: `/${value.locale}/fans/og/${result.item.id}`, width: 1200, height: 630 }],
+        },
+        alternates: { canonical: `/${value.locale}/fans/videos/${result.item.id}` },
+      };
+  }
   if (route) {
     const doc = route.slug
       ? await getContentDetail(route.collection, route.slug, value.locale)
@@ -46,7 +68,26 @@ export default async function PortalContentPage({ params, searchParams }: Props)
   if (!isLocale(value.locale)) notFound();
   setRequestLocale(value.locale);
   const query = await searchParams;
-  const route = resolveContentRoute(value.rest);
+  const fanPage =
+    value.rest[0] === 'fans' &&
+    !(value.rest[1] === 'gallery' && value.rest.length > 2) &&
+    (!value.rest[1] ||
+      ['gallery', 'videos', 'cam', 'map', 'contests', 'mine', 'of-the-month'].includes(
+        value.rest[1],
+      ));
+  const route = fanPage ? null : resolveContentRoute(value.rest);
+  if (fanPage)
+    return (
+      <FansPage
+        locale={value.locale}
+        parts={value.rest.slice(1)}
+        query={{
+          city: typeof query.city === 'string' ? query.city : undefined,
+          contest: typeof query.contest === 'string' ? query.contest : undefined,
+          page: typeof query.page === 'string' ? query.page : undefined,
+        }}
+      />
+    );
   if (route) return <ContentRoutePage locale={value.locale} route={route} query={query} />;
   if (
     value.rest[0] === 'community' &&

@@ -7,6 +7,7 @@ import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { issueSession } from '@/modules/auth/sessions';
 import { deliverFanMedia } from '@/modules/fan-uploads/delivery';
+import { runFanInteraction } from '@/modules/fan-uploads/interactions';
 import { runMultipart } from '@/modules/fan-uploads/multipart';
 import { processFanUpload } from '@/modules/fan-uploads/processing';
 import { runFanRead } from '@/modules/fan-uploads/read';
@@ -81,6 +82,17 @@ afterAll(async () => {
         overrideAccess: true,
         where: { linkedCollection: { equals: 'fanUploads' }, linkedId: { in: ids } },
       });
+      for (const collection of ['reactions', 'favorites', 'reports'] as const)
+        await payload.delete({
+          collection,
+          overrideAccess: true,
+          where: { targetCollection: { equals: 'fanUploads' }, targetId: { in: ids } },
+        });
+      await payload.delete({
+        collection: 'moderationActions',
+        overrideAccess: true,
+        where: { targetUser: { in: users.map((user) => user.id) } },
+      });
       for (const id of sessions)
         await payload.delete({ collection: 'uploadSessions', id, overrideAccess: true });
       for (const id of ids)
@@ -139,7 +151,7 @@ describe('fan upload real pipeline', () => {
       {
         sessionId: session.id,
         kind: 'image',
-        caption: 'Наша песня',
+        caption: '',
         language: 'ru',
         rightsConfirmed: true,
         isAdult: false,
@@ -174,6 +186,40 @@ describe('fan upload real pipeline', () => {
       moderateFanUpload({ id: upload.id, status: 'approved' }, actor(0)),
     ).rejects.toMatchObject({ status: 403 });
     await moderateFanUpload({ id: upload.id, status: 'approved' }, actor(1));
+    await runFanInteraction('view', { id: upload.id }, new Headers());
+    await runFanInteraction('view', { id: upload.id }, new Headers());
+    const viewed = await payload.findByID({
+      collection: 'fanUploads',
+      id: upload.id,
+      overrideAccess: true,
+      depth: 0,
+    });
+    expect(viewed.viewsCount).toBe(1);
+    expect(
+      await runFanInteraction('react', { id: upload.id, active: true }, actor(0)),
+    ).toMatchObject({ active: true, count: 1 });
+    expect(
+      await runFanInteraction('react', { id: upload.id, active: true }, actor(0)),
+    ).toMatchObject({ active: true, count: 1 });
+    expect(
+      await runFanInteraction('react', { id: upload.id, active: false }, actor(0)),
+    ).toMatchObject({ active: false, count: 0 });
+    expect(
+      await runFanInteraction('favorite', { id: upload.id, active: true }, actor(0)),
+    ).toMatchObject({ active: true });
+    await runFanInteraction('report', { id: upload.id, reason: 'copyright' }, actor(0));
+    await runFanInteraction('report', { id: upload.id, reason: 'copyright' }, actor(0));
+    expect(
+      (
+        await payload.count({
+          collection: 'reports',
+          overrideAccess: true,
+          where: { targetCollection: { equals: 'fanUploads' }, targetId: { equals: upload.id } },
+        })
+      ).totalDocs,
+    ).toBe(1);
+    expect(await runFanInteraction('discuss', { id: upload.id }, actor(0))).toHaveProperty('url');
+
     const detail = await runFanRead('detail', { id: upload.id }, new Headers());
     expect(detail).toHaveProperty('item.status', 'approved');
     expect(JSON.stringify(detail)).not.toContain('fans/processed');
@@ -205,6 +251,19 @@ describe('fan upload real pipeline', () => {
       ).status,
     ).toBe(404);
     await deleteFanUpload({ id: upload.id }, actor(0));
+    expect(
+      (
+        await payload.count({
+          collection: 'moderationActions',
+          overrideAccess: true,
+          where: {
+            targetUser: { equals: author.id },
+            targetCollection: { equals: 'fanUploads' },
+            targetId: { equals: upload.id },
+          },
+        })
+      ).totalDocs,
+    ).toBe(1);
     const guest = await createLocalReq({}, payload);
     expect(
       (
@@ -292,5 +351,58 @@ describe('fan upload real pipeline', () => {
         actor(2),
       ),
     ).rejects.toMatchObject({ code: 'rateLimit', status: 429 });
+  });
+  it('keeps an uploader with three approvals and a rejected creation in manual review', async () => {
+    const author = users[2];
+    if (!author) throw new Error('Missing author');
+    const req = await createLocalReq({ req: { context: { fanMutation: true } } }, payload);
+    for (let i = 0; i < 4; i++) {
+      const upload = await payload.create({
+        collection: 'fanUploads',
+        req,
+        overrideAccess: true,
+        depth: 0,
+        data: {
+          author: author.id,
+          kind: 'text',
+          source: 'upload',
+          textBody: `Trusted fixture ${stamp} ${i}`,
+          caption: i === 2 ? 'А'.repeat(250) : `Trusted fixture ${i}`,
+          language: 'uk',
+          status: i < 3 ? 'approved' : 'rejected',
+          processingStatus: 'ready',
+          ...(i === 3 ? { rejectedReason: 'unsafeFile' } : {}),
+        },
+      });
+      ids.push(upload.id);
+    }
+    const pending = await payload.create({
+      collection: 'fanUploads',
+      req,
+      overrideAccess: true,
+      depth: 0,
+      data: {
+        author: author.id,
+        kind: 'text',
+        source: 'upload',
+        textBody: `Manual fixture ${stamp}`,
+        caption: 'Manual fixture',
+        language: 'uk',
+        status: 'pending',
+        processingStatus: 'queued',
+      },
+    });
+    ids.push(pending.id);
+    await processFanUpload(payload, pending.id, 0);
+    expect(
+      (
+        await payload.findByID({
+          collection: 'fanUploads',
+          id: pending.id,
+          overrideAccess: true,
+          depth: 0,
+        })
+      ).status,
+    ).toBe('pending');
   });
 });

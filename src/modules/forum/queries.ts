@@ -184,6 +184,12 @@ export async function listThreads(
   const constraints: Where[] = [
     { category: { in: category ? [category.id] : categories.map((entry) => entry.id) } },
     { deletedAt: { exists: false } },
+    {
+      or: [
+        { linkedCollection: { exists: false } },
+        { linkedCollection: { not_equals: 'fanUploads' } },
+      ],
+    },
   ];
   if (input.language) constraints.push({ language: { equals: input.language } });
   if (input.filter === 'unanswered') constraints.push({ repliesCount: { equals: 0 } });

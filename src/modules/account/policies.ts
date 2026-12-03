@@ -18,6 +18,7 @@ export const reservedNicknames = [
   'greywise',
   'greywiese',
   'support',
+  'mine',
   'deleted_fan',
   ...Object.values(routes).flatMap(({ pattern }) => {
     const segments = pattern.split('/');

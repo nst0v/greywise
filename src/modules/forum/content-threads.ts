@@ -1,6 +1,7 @@
 import { sql } from '@payloadcms/db-postgres';
 
 import { isEnabled } from '@/config/features';
+import { getCatalog } from '@/i18n/messages';
 
 import { seedForumCategories } from './seed';
 
@@ -8,7 +9,14 @@ import type { Thread } from '@/payload-types';
 import type { PostgresAdapter } from '@payloadcms/db-postgres';
 import type { CollectionBeforeChangeHook, Payload, PayloadRequest } from 'payload';
 
-export const forumSourceCollections = ['videos', 'tracks', 'events', 'posts', 'news'] as const;
+export const forumSourceCollections = [
+  'videos',
+  'tracks',
+  'events',
+  'posts',
+  'news',
+  'fanUploads',
+] as const;
 export type ForumSource = (typeof forumSourceCollections)[number];
 const categorySlugs = {
   videos: 'clips',
@@ -16,6 +24,7 @@ const categorySlugs = {
   events: 'concerts',
   posts: 'news',
   news: 'news',
+  fanUploads: 'fan-art',
 } as const;
 
 export const protectLinkedThread: CollectionBeforeChangeHook = async ({
@@ -106,7 +115,13 @@ export async function syncContentThread(
     );
     return thread;
   }
-  if (!linkedPublished || !source.title) return null;
+  const title =
+    'title' in source
+      ? source.title
+      : source.caption?.slice(0, 200) ||
+        source.textBody?.slice(0, 100) ||
+        (await getCatalog(source.language === 'uk' ? 'uk' : 'ru', ['fans'])).fans.open;
+  if (!linkedPublished || !title) return null;
   await db.execute(sql`SELECT pg_advisory_xact_lock(hashtext('forum-categories-seed'))`);
   const category = await payload.find({
     collection: 'forumCategories',
@@ -163,16 +178,19 @@ export async function syncContentThread(
     data: {
       category: categoryId,
       author: authorId,
-      title: source.title,
-      markdown: source.title,
-      body: plainBody(source.title),
-      language: 'ru',
+      title,
+      markdown: title,
+      body: plainBody(title),
+      language: 'language' in source ? source.language : 'ru',
       linkedCollection: collection,
       linkedId: id,
       minLevel,
       linkedPublished,
-      isOfficial: true,
-      lastPostAt: source.publishedAt ?? new Date().toISOString(),
+      isOfficial: collection !== 'fanUploads',
+      lastPostAt:
+        'publishedAt' in source && source.publishedAt
+          ? source.publishedAt
+          : new Date().toISOString(),
     },
   });
 }
@@ -180,6 +198,8 @@ export async function syncContentThread(
 async function linkedSourceGates(
   source: {
     _status?: string | null;
+    status?: string | null;
+    isAdult?: boolean | null;
     publishedAt?: string | null;
     minLevel?: number | null;
     album?: number | { id: number } | null;
@@ -191,6 +211,8 @@ async function linkedSourceGates(
   let linkedPublished =
     source._status === 'published' &&
     (!source.publishedAt || Date.parse(source.publishedAt) <= Date.now());
+  if (collection === 'fanUploads')
+    linkedPublished = source.status === 'approved' && !source.isAdult;
   if (collection === 'tracks') {
     if (!source.album) linkedPublished = false;
     else {

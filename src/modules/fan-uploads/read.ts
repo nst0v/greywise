@@ -1,11 +1,13 @@
 import 'server-only';
 
 import { createLocalReq } from 'payload';
+import { z } from 'zod';
 
 import { isStaff } from '@/access';
 import { isEnabled } from '@/config/features';
 import { getPayloadClient } from '@/lib/payload';
 import { AuthError } from '@/modules/auth/errors';
+import { contestVoteCounts } from '@/modules/fan-creations/contests';
 import { listFanCities } from '@/modules/fan-creations/map';
 import { decodeCursor, encodeCursor, cursorWhere } from '@/modules/forum/cursor';
 import { relationId } from '@/modules/public-content/sanitize';
@@ -124,6 +126,54 @@ async function actorState(payload: Payload, req: PayloadRequest, ids: number[]) 
 export async function runFanRead(action: string, input: unknown, headers: Headers) {
   const { payload, req } = await getFanContext(headers);
   const visibleCities: string[] = (await listFanCities('ru', headers)).map((city) => city.id);
+  if (action === 'options') {
+    const parsed = z
+      .object({
+        locale: z.enum(['ru', 'uk']).default('ru'),
+        page: z.coerce.number().int().min(1).max(1000).default(1),
+      })
+      .safeParse(input);
+    if (!parsed.success) throw new AuthError('validation', 400);
+    const { locale, page } = parsed.data;
+    const options = await Promise.all(
+      (['events', 'tracks', 'contests'] as const).map(async (collection) => {
+        const result = await payload.find({
+          collection,
+          req,
+          overrideAccess: false,
+          locale,
+          depth: 0,
+          page,
+          limit: 30,
+          sort: '-createdAt',
+          where: {
+            _status: { equals: 'published' },
+            ...(collection === 'contests'
+              ? {
+                  status: { in: ['active', 'submissions'] },
+                  startsAt: { less_than_equal: new Date().toISOString() },
+                  endsAt: { greater_than: new Date().toISOString() },
+                }
+              : {}),
+          },
+          select: { title: true },
+        });
+        return {
+          collection,
+          items: result.docs.map((doc) => ({ id: doc.id, title: doc.title })),
+          hasNext: result.hasNextPage,
+        };
+      }),
+    );
+    return {
+      choices: {
+        linkedEvent: options[0]?.items ?? [],
+        linkedTrack: options[1]?.items ?? [],
+        contest: options[2]?.items ?? [],
+      },
+      nextPage: options.some((result) => result.hasNext) ? page + 1 : null,
+    };
+  }
   if (action === 'detail') {
     const parsed = detailSchema.safeParse(input);
     if (!parsed.success) throw new AuthError('validation', 400);
@@ -240,9 +290,10 @@ export async function runFanRead(action: string, input: unknown, headers: Header
     : { docs: [] };
   const names = new Map(authors.docs.map((author) => [author.id, author.nickname]));
   const last = docs.at(-1);
+  const counts = data.contest ? await contestVoteCounts(data.contest, headers) : null;
   return {
-    items: docs.map((upload) =>
-      fanUploadDto(
+    items: docs.map((upload) => ({
+      ...fanUploadDto(
         upload,
         names.get(relationId(upload.author) ?? 0) ?? '',
         req.user?.id,
@@ -250,7 +301,8 @@ export async function runFanRead(action: string, input: unknown, headers: Header
         state.likes.has(upload.id),
         state.favorites.has(upload.id),
       ),
-    ),
+      votesCount: counts ? (counts.find((count) => count.id === upload.id)?.votes ?? 0) : null,
+    })),
     nextCursor:
       result.docs.length > 18 && last
         ? encodeCursor(

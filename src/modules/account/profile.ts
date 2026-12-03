@@ -6,6 +6,7 @@ import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { requireUser } from '@/modules/auth/guards';
 import { listActiveSessions } from '@/modules/auth/sessions';
+import { fanMediaUrl } from '@/modules/fan-uploads/token';
 
 import { nicknameSchema, nicknameSuggestions } from './policies';
 
@@ -188,7 +189,14 @@ export async function getPublicProfile(
           limit: 12,
           page,
           sort: '-id',
-          select: { caption: true, media: true, poster: true },
+          select: {
+            caption: true,
+            media: true,
+            poster: true,
+            processingStatus: true,
+            kind: true,
+            externalUrl: true,
+          },
           where: { author: { equals: user.id } },
         })
       : null,
@@ -222,7 +230,10 @@ export async function getPublicProfile(
       uploads?.docs.map((upload) => ({
         id: upload.id,
         caption: upload.caption ?? '',
-        url: imageUrl(upload.poster) ?? imageUrl(upload.media),
+        url:
+          upload.processingStatus === 'ready' && !upload.externalUrl && upload.kind !== 'text'
+            ? fanMediaUrl(upload.id, upload.kind === 'image' ? '800' : 'poster')
+            : (imageUrl(upload.poster) ?? imageUrl(upload.media)),
       })) ?? [],
     page: uploads?.page ?? 1,
     totalPages: uploads?.totalPages ?? 1,

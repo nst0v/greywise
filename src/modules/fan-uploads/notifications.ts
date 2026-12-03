@@ -25,7 +25,10 @@ export async function notifyFanUpload(
   const thresholds =
     kind === 'milestone' ? [10, 50, 100].filter((n) => n <= (upload.likesCount ?? 0)) : [0];
   for (const threshold of thresholds) {
-    const dedupeKey = `fan-upload:${id}:${kind}:${threshold}`;
+    const dedupeKey =
+      kind === 'milestone'
+        ? `fan-upload:${id}:${kind}:${threshold}`
+        : `fan-upload:${id}:${kind}:${upload.updatedAt}`;
     const previous = await payload.count({
       collection: 'notifications',
       overrideAccess: true,

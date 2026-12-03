@@ -13,6 +13,7 @@ const linkedFeatures = {
   events: 'events',
   posts: 'blog',
   news: 'blog',
+  fanUploads: 'fanUploads',
 } as const;
 export async function authorizeForumThread(
   payload: Payload,
@@ -42,7 +43,12 @@ export async function authorizeForumThread(
       overrideAccess: false,
       depth: 0,
     });
-    if (doc._status !== 'published') throw new AuthError('forbidden', 404);
+    if (
+      collection === 'fanUploads'
+        ? !('status' in doc) || doc.status !== 'approved' || ('isAdult' in doc && doc.isAdult)
+        : !('_status' in doc) || doc._status !== 'published'
+    )
+      throw new AuthError('forbidden', 404);
     if (collection === 'tracks') {
       const albumId = relationId('album' in doc ? doc.album : undefined);
       if (!albumId) throw new AuthError('forbidden', 404);

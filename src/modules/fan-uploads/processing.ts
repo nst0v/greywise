@@ -229,9 +229,20 @@ export async function processFanUpload(payload: Payload, uploadId: number, sessi
         overrideAccess: true,
         where: { targetUser: { equals: author.id } },
       });
+      const rejected = await payload.count({
+        collection: 'fanUploads',
+        req,
+        overrideAccess: true,
+        where: {
+          author: { equals: author.id },
+          status: { equals: 'rejected' },
+          deletedAt: { exists: false },
+        },
+      });
       const trusted =
         approved.totalDocs >= 3 &&
         violations.totalDocs === 0 &&
+        rejected.totalDocs === 0 &&
         !author.shadowBannedAt &&
         !author.bannedAt;
       const status =

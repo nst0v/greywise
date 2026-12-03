@@ -14,11 +14,14 @@ export async function ContentDiscussion({
   id,
   locale,
 }: {
-  collection: ContentCollection;
+  collection: ContentCollection | 'fanUploads';
   id: number;
   locale: Locale;
 }) {
-  if (!isEnabled('forum') || !['videos', 'tracks', 'events', 'posts', 'news'].includes(collection))
+  if (
+    !isEnabled('forum') ||
+    !['videos', 'tracks', 'events', 'posts', 'news', 'fanUploads'].includes(collection)
+  )
     return null;
   const { payload, req } = await contentViewer();
   const result = await payload.find({

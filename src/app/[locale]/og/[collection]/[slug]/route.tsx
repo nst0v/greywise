@@ -1,12 +1,10 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-
 import { ImageResponse } from 'next/og';
 import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 
 import { getContentDetail } from '@/modules/public-content/service';
 import { contentCollections } from '@/modules/public-content/types';
+import { ogAssets } from '@/modules/seo/og-assets';
 
 export const runtime = 'nodejs';
 const paramsSchema = z.object({
@@ -14,25 +12,6 @@ const paramsSchema = z.object({
   collection: z.enum(contentCollections),
   slug: z.string().min(1).max(200),
 });
-const assets = async () => {
-  const [font, tokens] = await Promise.all([
-    readFile(path.join(process.cwd(), 'public/fonts/GolosText-OG.ttf')),
-    readFile(path.join(process.cwd(), 'src/styles/tokens.css'), 'utf8'),
-  ]);
-  const token = (name: string) => {
-    const value = new RegExp(`--${name}:\\s*([^;]+);`, 'u').exec(tokens)?.[1]?.trim();
-    if (!value) throw new Error('Missing OG design token');
-    return value.replaceAll("'", '');
-  };
-  return {
-    font: Uint8Array.from(font).buffer,
-    paper: token('color-paper'),
-    ink: token('color-ink'),
-    olive: token('color-olive'),
-    cream: token('color-cream'),
-    fontName: token('font-og'),
-  };
-};
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ locale: string; collection: string; slug: string }> },
@@ -42,7 +21,10 @@ export async function GET(
   const { locale, collection, slug } = parsed.data;
   const doc = await getContentDetail(collection, slug, locale);
   if (!doc) return new Response(null, { status: 404 });
-  const [brand, t] = await Promise.all([assets(), getTranslations({ locale, namespace: 'site' })]);
+  const [brand, t] = await Promise.all([
+    ogAssets(),
+    getTranslations({ locale, namespace: 'site' }),
+  ]);
   return new ImageResponse(
     <div
       style={{

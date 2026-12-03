@@ -1,0 +1,277 @@
+import { headers } from 'next/headers';
+import Image from 'next/image';
+import NextLink from 'next/link';
+import { notFound } from 'next/navigation';
+import { createTranslator, NextIntlClientProvider } from 'next-intl';
+
+import { ContentDiscussion } from '@/components/features/forum/ContentDiscussion';
+import { isEnabled } from '@/config/features';
+import { getCatalog } from '@/i18n/messages';
+import { listContests, listFanOfMonth } from '@/modules/fan-creations/contests';
+import { cityUpcomingEvents, listFanCities } from '@/modules/fan-creations/map';
+import { runFanRead } from '@/modules/fan-uploads/read';
+import { contentCopy } from '@/modules/public-content/copy';
+
+import { RichText } from '../content/RichText';
+
+import { FanActions } from './FanActions';
+import styles from './fans.module.css';
+import { FanWall } from './FanWall';
+import { fanStatus, fanErrors } from './labels';
+
+import type { Locale } from '@/i18n/config';
+import type { FanItem } from '@/modules/fan-uploads/client';
+
+export async function FansPage({
+  locale,
+  parts,
+  query = {},
+}: {
+  locale: Locale;
+  parts: readonly string[];
+  query?: { city?: string; contest?: string; page?: string };
+}) {
+  if (!isEnabled('fans') || !isEnabled('fanUploads')) notFound();
+  const catalog = await getCatalog(locale, ['fans', 'fanCam']);
+  const t = createTranslator({ locale, messages: catalog, namespace: 'fans' });
+  const formatDate = (date: string) =>
+    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
+      new Date(date),
+    );
+  const fanCollection = 'fanUploads';
+  const section = parts[0] ?? 'gallery';
+  let content;
+  if (section === 'of-the-month') {
+    const result = await listFanOfMonth(
+      locale,
+      query.page && /^\d{1,5}$/u.test(query.page) ? Math.max(1, Number(query.page)) : 1,
+    );
+    content = (
+      <main className={styles.page} id="main-content">
+        <h1>{t('monthBadgeTitle')}</h1>
+        {!result.items.length && <p>{t('empty')}</p>}
+        {result.items.map((item) => (
+          <article key={item.month} className={styles.contest}>
+            <h2>{item.month}</h2>
+            <p>
+              {item.profileHref ? (
+                <NextLink href={item.profileHref}>@{item.nickname}</NextLink>
+              ) : (
+                item.nickname
+              )}
+            </p>
+            <p>{item.note}</p>
+          </article>
+        ))}
+        <nav className={styles.actions}>
+          {result.page > 1 && <NextLink href={`?page=${result.page - 1}`}>{t('back')}</NextLink>}
+          {result.page < result.totalPages && (
+            <NextLink href={`?page=${result.page + 1}`}>{t('next')}</NextLink>
+          )}
+        </nav>
+      </main>
+    );
+  } else if (section === 'map') {
+    const cities = await listFanCities(locale);
+    const events = query.city ? await cityUpcomingEvents(query.city, locale) : [];
+    content = (
+      <main className={styles.page} id="main-content">
+        <h1>{t('map')}</h1>
+        <p>{t('mapPrivacy')}</p>
+        <svg className={styles.map} viewBox="0 0 360 180" role="img" aria-label={t('map')}>
+          {cities.map((city) => (
+            <a key={city.id} href={`/${locale}/fans/gallery?city=${city.id}`}>
+              <title>
+                {city.name}: {city.fansCount}
+              </title>
+              <circle cx={city.lng + 180} cy={90 - city.lat} r={3} />
+              <text x={city.lng + 184} y={90 - city.lat}>
+                {city.name}
+              </text>
+            </a>
+          ))}
+        </svg>
+        {!cities.length && <p>{t('empty')}</p>}
+        <ul>
+          {cities.map((city) => (
+            <li key={city.id}>
+              <NextLink href={`?city=${city.id}`}>
+                {city.name} · {t('fansCount', { count: city.fansCount })}
+              </NextLink>{' '}
+              · <NextLink href={`/${locale}/fans/gallery?city=${city.id}`}>{t('gallery')}</NextLink>{' '}
+              · <NextLink href={`/${locale}/fans/videos?city=${city.id}`}>{t('videos')}</NextLink>
+            </li>
+          ))}
+        </ul>
+        {query.city && (
+          <section>
+            <h2>{t('cityEvents')}</h2>
+            {events.map((event) => (
+              <p key={event.id}>
+                <NextLink href={`/${locale}/events/${event.slug}`}>{event.title}</NextLink>
+              </p>
+            ))}
+            {!events.length && <p>{t('empty')}</p>}
+          </section>
+        )}
+      </main>
+    );
+  } else if (section === 'contests') {
+    if (!isEnabled('contests')) notFound();
+    const result = await listContests(
+      locale,
+      new Headers(await headers()),
+      query.page && /^\d{1,5}$/u.test(query.page) ? Math.max(1, Number(query.page)) : 1,
+      parts[1],
+    );
+    const items = parts[1]
+      ? result.items.filter((item) => item.slug === parts[1] || String(item.id) === parts[1])
+      : result.items;
+    if (parts[1] && !items.length) notFound();
+    content = (
+      <main className={styles.page} id="main-content">
+        <h1>{t('contests')}</h1>
+        <p>{t('voteRule')}</p>
+        {!items.length && <p>{t('noContests')}</p>}
+        {items.map((contest) => (
+          <article key={contest.id} className={styles.contest}>
+            <h2>
+              <NextLink href={`/${locale}/fans/contests/${contest.slug}`}>{contest.title}</NextLink>
+            </h2>
+            <p>{fanStatus(t)[contest.status]}</p>
+            <h3>{t('rules')}</h3>
+            <RichText value={contest.rules} locale={locale} copy={contentCopy(locale)} />
+            {contest.prize && (
+              <p>
+                {t('prize')}: {contest.prize}
+              </p>
+            )}
+            <dl>
+              <dt>{t('submissions')}</dt>
+              <dd>
+                {formatDate(contest.startsAt)} — {formatDate(contest.endsAt)}
+              </dd>
+              {contest.votingEndsAt && (
+                <>
+                  <dt>{t('voting')}</dt>
+                  <dd>{formatDate(contest.votingEndsAt)}</dd>
+                </>
+              )}
+            </dl>
+            <NextLink
+              className="pill-button"
+              href={`/${locale}/fans/gallery?contest=${contest.id}`}
+            >
+              {t('gallery')}
+            </NextLink>
+            {contest.winnerUploadId && (
+              <p>
+                <NextLink href={`/${locale}/fans/videos/${contest.winnerUploadId}`}>
+                  {t('winner')}
+                </NextLink>
+              </p>
+            )}
+            {contest.artistComment && <blockquote>{contest.artistComment}</blockquote>}
+          </article>
+        ))}
+        <nav className={styles.actions}>
+          {result.page > 1 && <NextLink href={`?page=${result.page - 1}`}>{t('back')}</NextLink>}
+          {result.page < result.totalPages && (
+            <NextLink href={`?page=${result.page + 1}`}>{t('next')}</NextLink>
+          )}
+        </nav>
+      </main>
+    );
+  } else if (section === 'videos' && parts[1]) {
+    if (!/^\d+$/u.test(parts[1])) notFound();
+    const result = await runFanRead(
+      'detail',
+      { id: Number(parts[1]) },
+      new Headers(await headers()),
+    ).catch(() => null);
+    if (!result?.item) notFound();
+    const item = result.item as FanItem;
+    content = (
+      <main className={`${styles.page} ${styles.detail}`} id="main-content">
+        <h1>{item.caption || t('open')}</h1>
+        <NextLink href={`/${locale}/fans/${item.author.nickname}`}>
+          @{item.author.nickname}
+        </NextLink>
+        {item.videoUrl ? (
+          <video
+            src={item.videoUrl}
+            poster={item.posterUrl ?? undefined}
+            controls
+            playsInline
+            muted
+            autoPlay
+          />
+        ) : item.imageUrl ? (
+          <Image
+            className={styles.image}
+            src={item.imageUrl}
+            alt={item.caption}
+            width={800}
+            height={800}
+            unoptimized
+          />
+        ) : null}
+        {item.externalUrl && (
+          <a
+            className="pill-button"
+            href={item.externalUrl}
+            target="_blank"
+            rel="noopener noreferrer nofollow ugc"
+          >
+            {t('videos')}
+          </a>
+        )}
+        {item.textBody && <p className={styles.quote}>{item.textBody}</p>}
+        {item.owned && (
+          <p>
+            {fanStatus(t)[item.status]}
+            {item.rejectedReason &&
+              ` — ${fanErrors(t)[item.rejectedReason] ?? item.rejectedReason}`}
+          </p>
+        )}
+        <FanActions item={item} locale={locale} />
+        {item.status === 'approved' && (
+          <ContentDiscussion collection={fanCollection} id={item.id} locale={locale} />
+        )}
+        {item.artistReplyUrl && (
+          <section>
+            <h2>{t('artistReply')}</h2>
+            {/* Artist replies have no separately authored caption file. */}
+            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+            <video src={item.artistReplyUrl} controls playsInline />
+          </section>
+        )}
+      </main>
+    );
+  } else {
+    const mode =
+      section === 'cam'
+        ? 'cam'
+        : section === 'videos'
+          ? 'videos'
+          : section === 'mine'
+            ? 'mine'
+            : 'gallery';
+    content = (
+      <FanWall
+        locale={locale}
+        mode={mode}
+        initialCity={query.city}
+        initialContest={query.contest}
+      />
+    );
+  }
+  return (
+    <NextIntlClientProvider
+      locale={locale}
+      messages={{ fans: catalog.fans, fanCam: catalog.fanCam }}
+    >
+      {content}
+    </NextIntlClientProvider>
+  );
+}
