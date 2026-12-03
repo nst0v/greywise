@@ -147,7 +147,7 @@ export class StripeProvider implements PaymentProvider {
       description: intent.description,
       'metadata[paymentId]': String(intent.paymentId),
       'metadata[source]': 'renewal',
-      'payment_method_types[0]': 'card',
+      'allowed_payment_method_types[0]': 'card',
     });
     const payment = paymentIntentSchema.parse(
       await this.request('payment_intents', values, intent.idempotencyKey),

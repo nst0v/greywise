@@ -313,7 +313,9 @@ describe('Stripe hosted checkout and saved-method renewals', () => {
     expect(result.event).toMatchObject({ status: 'failed', providerPaymentId: 'pi_example' });
     expect(fetch).toHaveBeenCalledWith(
       'https://api.stripe.com/v1/payment_intents',
-      expect.objectContaining({ body: expect.stringContaining('off_session=true') }),
+      expect.objectContaining({
+        body: expect.stringContaining('allowed_payment_method_types%5B0%5D=card'),
+      }),
     );
     await expect(
       stripe.createSubscription({ ...intent, paymentMethodId: 'plain-card-number' }),
