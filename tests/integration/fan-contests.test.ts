@@ -7,8 +7,13 @@ import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { issueSession } from '@/modules/auth/sessions';
 import { fanCities } from '@/modules/fan-creations/cities';
-import { awardFanOfMonth } from '@/modules/fan-creations/contest-jobs';
-import { contestVoteCounts, listFanOfMonth, voteContest } from '@/modules/fan-creations/contests';
+import { awardFanOfMonth, notifyContest } from '@/modules/fan-creations/contest-jobs';
+import {
+  contestVoteCounts,
+  listContests,
+  listFanOfMonth,
+  voteContest,
+} from '@/modules/fan-creations/contests';
 import { listFanCities } from '@/modules/fan-creations/map';
 import { forumLexicalBody } from '@/modules/forum/markdown';
 import { userFactory } from '@/testing/factories/identity';
@@ -107,6 +112,14 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (!payload) return;
+  await payload.db.drizzle.execute(
+    sql`DELETE FROM payload_jobs WHERE task_slug='fan-contest-notification' AND input->>'contestId'=${String(contestId)}`,
+  );
+  await payload.delete({
+    collection: 'notifications',
+    overrideAccess: true,
+    where: { groupKey: { equals: `contest:${contestId}` } },
+  });
   await payload.delete({
     collection: 'contestVotes',
     overrideAccess: true,
@@ -248,6 +261,48 @@ describe('contest votes on PostgreSQL', () => {
     expect(member?.nickname).toBe(users[0]?.nickname);
     expect(Object.keys(member ?? {}).sort()).toEqual(['month', 'nickname', 'note', 'profileHref']);
   });
+  it('keeps preselected results private until the contest closes', async () => {
+    await payload.update({
+      collection: 'contests',
+      id: contestId,
+      overrideAccess: true,
+      data: { winnerUpload: second, artistComment: 'Твой голос остался с нами' },
+    });
+    const guest = await createLocalReq({}, payload);
+    const publicContest = await payload.findByID({
+      collection: 'contests',
+      id: contestId,
+      req: guest,
+      overrideAccess: false,
+      depth: 0,
+    });
+    expect(publicContest.winnerUpload).toBeUndefined();
+    expect(publicContest.artistComment).toBeUndefined();
+    const item = (await listContests('ru', new Headers(), 1, `contest-${run}`)).items[0];
+    expect(item?.winnerUploadId).toBeUndefined();
+    expect(item?.artistComment).toBe('');
+    const user = users[0];
+    if (!user) throw new Error('Missing fixture artist');
+    const artist = await createLocalReq(
+      { user: { ...user, roles: ['artist'], collection: 'users' } },
+      payload,
+    );
+    const editable = await payload.findByID({
+      collection: 'contests',
+      id: contestId,
+      req: artist,
+      overrideAccess: false,
+      depth: 0,
+    });
+    expect(editable.winnerUpload).toBe(second);
+    expect(editable.artistComment).toBe('Твой голос остался с нами');
+    await payload.update({
+      collection: 'contests',
+      id: contestId,
+      overrideAccess: true,
+      data: { winnerUpload: null },
+    });
+  });
   it('prevents skipping or reversing the admin contest state machine', async () => {
     await payload.update({
       collection: 'contests',
@@ -261,6 +316,78 @@ describe('contest votes on PostgreSQL', () => {
         id: contestId,
         overrideAccess: true,
         data: { status: 'voting' },
+      }),
+    ).rejects.toThrow();
+  });
+  it('queues and awards a first winner selected after the contest is closed exactly once', async () => {
+    const jobs = () =>
+      payload.db.drizzle.execute(
+        sql`SELECT id FROM payload_jobs WHERE task_slug='fan-contest-notification' AND input->>'contestId'=${String(contestId)} AND input->>'stage'='closed'`,
+      );
+    const before = (await jobs()).rows.length;
+    await payload.update({
+      collection: 'contests',
+      id: contestId,
+      overrideAccess: true,
+      data: { winnerUpload: second },
+    });
+    expect((await jobs()).rows).toHaveLength(before + 1);
+    const guest = await createLocalReq({}, payload);
+    const closed = await payload.findByID({
+      collection: 'contests',
+      id: contestId,
+      req: guest,
+      overrideAccess: false,
+      depth: 0,
+    });
+    expect(closed.winnerUpload).toBe(second);
+    expect(closed.artistComment).toBe('Твой голос остался с нами');
+    expect((await listContests('ru', new Headers(), 1, `contest-${run}`)).items[0]).toMatchObject({
+      winnerUploadId: second,
+      artistComment: 'Твой голос остался с нами',
+    });
+    await payload.update({
+      collection: 'contests',
+      id: contestId,
+      overrideAccess: true,
+      data: { winnerUpload: second },
+    });
+    expect((await jobs()).rows).toHaveLength(before + 1);
+    await notifyContest(payload, contestId, 'closed');
+    await notifyContest(payload, contestId, 'closed');
+    const badges = await payload.find({
+      collection: 'badges',
+      overrideAccess: true,
+      depth: 0,
+      where: { code: { equals: `contest-${contestId}-winner` } },
+    });
+    expect(badges.totalDocs).toBe(1);
+    const badge = badges.docs[0];
+    if (!badge) throw new Error('Missing contest winner badge');
+    keep('badges', badge);
+    const awards = await payload.find({
+      collection: 'userBadges',
+      overrideAccess: true,
+      depth: 0,
+      where: { badge: { equals: badge.id }, user: { equals: users[0]?.id ?? 0 } },
+    });
+    expect(awards.totalDocs).toBe(1);
+    for (const award of awards.docs) keep('userBadges', award);
+    expect(
+      (
+        await payload.find({
+          collection: 'notifications',
+          overrideAccess: true,
+          where: { dedupeKey: { equals: `contest:${contestId}:closed:${users[0]?.id}` } },
+        })
+      ).totalDocs,
+    ).toBe(1);
+    await expect(
+      payload.update({
+        collection: 'contests',
+        id: contestId,
+        overrideAccess: true,
+        data: { winnerUpload: null },
       }),
     ).rejects.toThrow();
   });

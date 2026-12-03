@@ -28,8 +28,12 @@ async function fanCopy(locale: Locale) {
   };
 }
 
-const relationId = (value: number | { id: number }) =>
-  typeof value === 'number' ? value : value.id;
+function relationId(value: number | { id: number }): number;
+function relationId(value: unknown): number | undefined;
+function relationId(value: unknown): number | undefined {
+  const id: unknown = value && typeof value === 'object' ? Reflect.get(value, 'id') : value;
+  return typeof id === 'number' ? id : undefined;
+}
 let registered = false;
 export function registerFanContestListeners() {
   if (registered) return;
@@ -50,9 +54,12 @@ export function registerFanContestListeners() {
     if (event.collection !== 'contests') return;
     const stage = canonicalContestStatus(String(event.doc.status));
     const previousStage = canonicalContestStatus(String(event.previousDoc?.status));
+    const winnerChanged =
+      stage === 'closed' &&
+      relationId(event.doc.winnerUpload) !== relationId(event.previousDoc?.winnerUpload);
     if (
       event.doc._status !== 'published' ||
-      (stage === previousStage && event.previousDoc?._status === 'published') ||
+      (stage === previousStage && event.previousDoc?._status === 'published' && !winnerChanged) ||
       !['submissions', 'voting', 'closed'].includes(stage)
     )
       return;

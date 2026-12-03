@@ -1,8 +1,14 @@
-import { contentAccess } from '@/access';
+import { contentAccess, isStaff } from '@/access';
 import { validateCommunityWrite } from '@/modules/community/validation';
+import { canonicalContestStatus } from '@/modules/fan-creations/contest-policy';
 import { defineCollection } from '@/modules/schema/collection';
 import { communityOptions, contestStatuses } from '@/modules/schema/community-constants';
 import { f } from '@/modules/schema/fields';
+
+import type { FieldAccess } from 'payload';
+
+const readResults: FieldAccess = ({ req, doc }) =>
+  isStaff(req.user) || canonicalContestStatus(String(doc?.status)) === 'closed';
 
 export const Contests = defineCollection({
   slug: 'contests',
@@ -25,7 +31,10 @@ export const Contests = defineCollection({
     f.checkbox('hideVoteCounts', ['Скрывать голоса до итогов', 'Приховувати голоси до підсумків'], {
       defaultValue: true,
     }),
-    f.textarea('artistComment', ['Слова артиста', 'Слова артиста'], { localized: true }),
+    f.textarea('artistComment', ['Слова артиста', 'Слова артиста'], {
+      localized: true,
+      access: { read: readResults },
+    }),
     f.rel('winnerBadge', ['Значок победителя', 'Відзнака переможця'], 'badges'),
     f.date('votingEndsAt', ['Голосование до', 'Голосуємо до']),
     f.select('status', ['Состояние', 'Стан'], contestStatuses, {
@@ -33,6 +42,8 @@ export const Contests = defineCollection({
       required: true,
       defaultValue: 'draft',
     }),
-    f.rel('winnerUpload', ['Работа победителя', 'Робота переможця'], 'fanUploads'),
+    f.rel('winnerUpload', ['Работа победителя', 'Робота переможця'], 'fanUploads', {
+      access: { read: readResults },
+    }),
   ],
 });

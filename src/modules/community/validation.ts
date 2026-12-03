@@ -94,6 +94,7 @@ export const validateCommunityWrite: CollectionBeforeValidateHook = async ({
     if (
       originalDoc &&
       ['closed', 'finished'].includes(String(originalDoc.status)) &&
+      relation.safeParse(originalDoc.winnerUpload).success &&
       relation.safeParse(values.winnerUpload).data !==
         relation.safeParse(originalDoc.winnerUpload).data
     )

@@ -123,8 +123,13 @@ export async function listContests(
       votingEndsAt: contest.votingEndsAt,
       hideVoteCounts: contest.hideVoteCounts ?? true,
       winnerUploadId:
-        typeof contest.winnerUpload === 'number' ? contest.winnerUpload : contest.winnerUpload?.id,
-      artistComment: contest.artistComment ?? '',
+        canonicalContestStatus(contest.status) === 'closed'
+          ? typeof contest.winnerUpload === 'number'
+            ? contest.winnerUpload
+            : contest.winnerUpload?.id
+          : undefined,
+      artistComment:
+        canonicalContestStatus(contest.status) === 'closed' ? (contest.artistComment ?? '') : '',
       votedUploadId: votes?.docs.find(
         (vote) =>
           (typeof vote.contest === 'number' ? vote.contest : vote.contest.id) === contest.id,
