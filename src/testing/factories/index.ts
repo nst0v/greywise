@@ -28,6 +28,20 @@ export const factories: Record<string, Factory> = {
 type FactoryCollection = (typeof factoryOrder)[number];
 
 export async function deleteFactoryGraph(payload: Payload, refs: Record<string, number>) {
+  const linkedThreads = (['videos', 'tracks', 'events', 'posts', 'news'] as const).flatMap(
+    (source) => {
+      const sourceId = refs[source];
+      return sourceId === undefined
+        ? []
+        : [{ and: [{ linkedCollection: { equals: source } }, { linkedId: { equals: sourceId } }] }];
+    },
+  );
+  if (linkedThreads.length)
+    await payload.delete({
+      collection: 'threads',
+      overrideAccess: true,
+      where: { or: linkedThreads },
+    });
   for (const collection of [...factoryOrder].reverse()) {
     const id = refs[collection];
     if (id !== undefined) await payload.delete({ collection, id, overrideAccess: true, depth: 0 });

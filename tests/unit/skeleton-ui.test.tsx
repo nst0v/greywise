@@ -32,6 +32,7 @@ vi.mock('@/modules/settings/service', () => ({ getSiteSettings: async () => ({})
 
 import { MobileMenu } from '@/components/features/MobileMenu';
 import { WhatNext } from '@/components/features/WhatNext';
+import { Providers } from '@/components/providers';
 import { SiteHeader } from '@/components/ui/site-header';
 import * as featureFlags from '@/config/features';
 
@@ -74,7 +75,7 @@ describe('current-page navigation semantics', () => {
   it('marks the matching desktop header link and does not mark its siblings', async () => {
     const markup = renderToStaticMarkup(
       <NextIntlClientProvider locale="ru" messages={ru} timeZone="UTC">
-        {await SiteHeader()}
+        <Providers>{await SiteHeader()}</Providers>
       </NextIntlClientProvider>,
     );
     expect(markup).toMatch(/<a aria-current="page" href="\/music">/u);

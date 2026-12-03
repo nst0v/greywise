@@ -305,10 +305,10 @@ describe('forum moderation on PostgreSQL', () => {
     })
       .png()
       .toBuffer();
-    const upload = async () => {
+    const upload = async (headers = actor(0)) => {
       const form = new FormData();
       form.set('image', new File([new Uint8Array(png)], 'picture.png', { type: 'image/png' }));
-      const result = await uploadForumImage(form, actor(0));
+      const result = await uploadForumImage(form, headers);
       images.push(result.id);
       return result;
     };
@@ -357,6 +357,24 @@ describe('forum moderation on PostgreSQL', () => {
     const publicImage = await deliverForumImage(request(first.url), String(first.id));
     expect(publicImage.status).toBe(200);
     await publicImage.arrayBuffer();
+    await runForumAction('edit', { thread: result.id, body: 'Убрала фото', images: [] }, actor(0));
+    expect((await deliverForumImage(request(first.url), String(first.id))).status).toBe(404);
+    await runForumAction(
+      'edit',
+      { thread: result.id, body: 'Вернула свой кадр', images: [first.id] },
+      actor(0),
+    );
+    const restored = await deliverForumImage(request(first.url), String(first.id));
+    expect(restored.status).toBe(200);
+    await restored.arrayBuffer();
+    const foreign = await upload(actor(2));
+    await expect(
+      runForumAction(
+        'edit',
+        { thread: result.id, body: 'Чужой кадр', images: [foreign.id] },
+        actor(0),
+      ),
+    ).rejects.toMatchObject({ status: 400 });
     await runForumAction('delete', { thread: result.id }, actor(0));
     expect((await deliverForumImage(request(first.url), String(first.id))).status).toBe(404);
     const second = await upload();
