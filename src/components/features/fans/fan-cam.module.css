@@ -1,0 +1,209 @@
+.cam {
+  width: min(100%, var(--reading-width));
+  margin-inline: auto;
+  padding: var(--space-6) var(--page-gutter);
+  background: var(--color-ink);
+  color: var(--color-cream);
+  border-radius: var(--radius-frame);
+}
+.cam h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  line-height: var(--leading-heading);
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.cam p {
+  margin-block: var(--space-4);
+}
+.frame {
+  position: relative;
+  width: min(100%, 22.5rem);
+  aspect-ratio: 9 / 16;
+  margin: var(--space-6) auto;
+  overflow: hidden;
+  background: var(--color-ink);
+  border: 1px solid var(--color-line-on-dark);
+  border-radius: var(--radius-reel);
+}
+.frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mirror {
+  transform: scaleX(-1);
+}
+.placeholder {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  height: 100%;
+  padding: var(--space-6);
+  text-align: center;
+}
+.placeholder > svg {
+  width: var(--space-12);
+  height: var(--space-12);
+}
+.corners {
+  position: absolute;
+  z-index: 1;
+  inset: var(--space-4);
+  pointer-events: none;
+}
+.corners i {
+  position: absolute;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-color: var(--color-cream);
+  border-style: solid;
+}
+.corners i:nth-child(1) {
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  border-width: 1px 0 0 1px;
+}
+.corners i:nth-child(2) {
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  border-width: 1px 1px 0 0;
+}
+.corners i:nth-child(3) {
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  border-width: 0 0 1px 1px;
+}
+.corners i:nth-child(4) {
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  border-width: 0 1px 1px 0;
+}
+
+.rec {
+  position: absolute;
+  inset-block-start: var(--space-6);
+  inset-inline-start: var(--space-6);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--color-ink);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.rec i {
+  width: var(--space-2);
+  height: var(--space-2);
+  background: var(--color-accent);
+  border-radius: var(--radius-circle);
+}
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--color-backdrop);
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+}
+.prompt {
+  position: absolute;
+  inset-block-end: var(--space-6);
+  inset-inline: var(--space-6);
+  padding: var(--space-3);
+  background: var(--color-ink);
+  font-family: var(--font-script);
+  font-size: var(--text-script);
+}
+.status {
+  min-height: var(--space-8);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+}
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border: 1px solid var(--color-line-on-dark);
+  border-radius: var(--radius-circle);
+  color: inherit;
+  background: var(--color-ink);
+}
+.recordButton {
+  display: grid;
+  place-items: center;
+  width: var(--space-20);
+  height: var(--space-20);
+  border: 2px solid var(--color-cream);
+  border-radius: var(--radius-circle);
+  color: var(--color-cream);
+  background: var(--color-ink);
+}
+.recordButton > span {
+  width: var(--space-12);
+  height: var(--space-12);
+  background: var(--color-accent);
+  border-radius: var(--radius-circle);
+}
+.cam button:disabled {
+  opacity: 0.55;
+}
+.cam :is(button, input, select):focus-visible {
+  outline: 2px solid var(--color-cream);
+  outline-offset: 3px;
+}
+.consent {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-block: var(--space-4);
+}
+.consent input {
+  width: var(--space-6);
+  height: var(--space-6);
+  accent-color: var(--color-olive);
+}
+.select,
+.file {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-6);
+}
+.cam :is(select, input[type='number'], input[type='file']) {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line-on-dark);
+  border-radius: var(--radius-input);
+  color: var(--color-cream);
+  background: var(--color-ink);
+}
+.trim {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line-on-dark);
+  border-radius: var(--radius-input);
+}
+.trim label {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.hint {
+  font-size: var(--text-small);
+}
