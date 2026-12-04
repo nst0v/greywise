@@ -16,6 +16,7 @@ export const ogAssets = async () => {
   return {
     font: Uint8Array.from(font).buffer,
     paper: token('color-paper'),
+    white: token('color-white'),
     ink: token('color-ink'),
     olive: token('color-olive'),
     cream: token('color-cream'),

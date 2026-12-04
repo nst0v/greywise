@@ -34,6 +34,7 @@
     "ci": "pnpm lint && pnpm text:audit && pnpm design:check && pnpm typecheck && pnpm test && pnpm build",
     "design:check": "tsx scripts/design-check.ts",
     "test:design": "playwright test --config playwright.design.config.ts",
+    "test:polish": "playwright test --config playwright.polish.config.ts",
     "db:seed:demo": "pnpm demo:reset",
     "test:auth": "vitest run src/modules/auth src/modules/account src/modules/identity/roles.test.ts src/modules/feed src/modules/security/request-body.test.ts tests/integration/auth-account.test.ts tests/integration/auth-provider.test.ts",
     "test:forum": "vitest run --maxWorkers=1 src/modules/forum tests/integration/forum.test.ts tests/integration/forum-jobs.test.ts tests/integration/forum-moderation.test.ts tests/unit/forum",
@@ -56,7 +57,9 @@
     "test:hardening:browser": "playwright test --config playwright.hardening.config.ts",
     "perf:js": "node scripts/hardening/js-budget.mjs",
     "perf:lighthouse": "node --import=tsx scripts/hardening/lighthouse.mjs",
-    "perf:load": "PAYLOAD_JOBS_AUTORUN=false node --import=tsx scripts/hardening/load-runner.mjs"
+    "perf:lighthouse:polish": "node --import=tsx scripts/hardening/lighthouse.mjs --polish",
+    "perf:load": "PAYLOAD_JOBS_AUTORUN=false node --import=tsx scripts/hardening/load-runner.mjs",
+    "demo:placeholders": "PAYLOAD_JOBS_AUTORUN=false node --loader ./scripts/server-only-loader.mjs --import=tsx scripts/demo-placeholders.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1000.0",

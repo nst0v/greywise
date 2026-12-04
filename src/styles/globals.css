@@ -132,6 +132,9 @@ h1 {
   border-radius: var(--radius-control);
   margin-block: var(--space-4);
 }
+main[aria-busy='true'] {
+  min-height: 100svh;
+}
 .skeleton-eyebrow {
   width: 45%;
   height: 1.25rem;
@@ -953,6 +956,22 @@ body:has(dialog[open]) {
   max-width: 45ch;
   margin: var(--space-6) auto var(--space-8);
 }
+.portal-hero > .section-shell__inner > .section-intro {
+  max-width: 45ch;
+  margin: var(--space-8) auto;
+  text-align: center;
+}
+.cookie-notice > .text-button,
+.cookie-settings > .text-button {
+  margin-inline-end: var(--space-4);
+}
+.section-shell :is(.content-manifesto, .section-intro),
+.section-shell__inner > p {
+  max-width: var(--reading-measure);
+}
+.content-manifesto {
+  margin-inline: auto;
+}
 .portal-hero--illustrated > .section-shell__inner > .artist-image {
   max-width: var(--reading-width);
   margin-inline: auto;
@@ -998,6 +1017,7 @@ body:has(dialog[open]) {
     --color-background: var(--color-white);
     --color-text: var(--color-ink);
     --color-muted: var(--color-ink);
+    --color-link: var(--color-ink);
   }
   .site-header,
   .site-footer,
@@ -1022,6 +1042,9 @@ body:has(dialog[open]) {
     padding: 0;
     background: var(--color-white);
     color: var(--color-ink);
+  }
+  main * {
+    color: var(--color-ink) !important;
   }
   main section,
   main aside,

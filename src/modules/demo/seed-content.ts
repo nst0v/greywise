@@ -2,7 +2,7 @@ import 'server-only';
 
 import { plainBody } from '@/modules/forum/content-threads';
 
-import { abstractImage, silentAudio, uploadFile } from './assets';
+import { placeholderImage, silentAudio, uploadFile } from './assets';
 import { demoTexts } from './seed-accounts';
 import { at, demoDate } from './writer';
 
@@ -30,11 +30,7 @@ export async function seedContent(
   const art: number[] = [];
   const buffers: Buffer[] = [];
   for (let index = 0; index < 60; index++) {
-    const buffer = await abstractImage(
-      index,
-      index % 3 === 0 ? 900 : 720,
-      index % 3 === 0 ? 720 : 900,
-    );
+    const buffer = await placeholderImage(index % 3 === 0 ? 900 : 720, index % 3 === 0 ? 720 : 900);
     buffers.push(buffer);
     const media = await writer.bilingual(
       'media',

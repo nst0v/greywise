@@ -89,6 +89,7 @@ export function Pricing({
             <div key={plan.id}>
               {plan.code === 'star' ? <p className={styles.highlight}>{t('bestValue')}</p> : null}
               <PlanCard
+                headingLevel={2}
                 title={plan.name}
                 features={perks.map((label) => ({ label, included: true }))}
                 variant={
@@ -107,7 +108,7 @@ export function Pricing({
                     : undefined
                 }
               />
-              {plan.level > 1 ? <p>{t('includesLower')}</p> : null}
+              <p className={styles.inheritance}>{plan.level > 1 ? t('includesLower') : null}</p>
             </div>
           );
         })}

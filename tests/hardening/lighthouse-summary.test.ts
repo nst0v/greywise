@@ -10,6 +10,12 @@ const success = {
   finalDisplayedUrl: 'http://localhost:3000/ru',
   fetchTime: '2040-01-01T00:00:00.000Z',
   lighthouseVersion: '13.6.0',
+  categories: {
+    performance: { score: 0.94 },
+    accessibility: { score: 1 },
+    'best-practices': { score: 0.96 },
+    seo: { score: 1 },
+  },
   audits: {
     'largest-contentful-paint': { numericValue: 2400 },
     'cumulative-layout-shift': { numericValue: 0.02 },
@@ -59,6 +65,7 @@ describe('Lighthouse evidence summary', () => {
       requestedUrl: success.requestedUrl,
       fetchedAt: success.fetchTime,
       lighthouseVersion: '13.6.0',
+      scores: { performance: 0.94, accessibility: 1, 'best-practices': 0.96, seo: 1 },
       metrics: { lcpMs: 2400, cls: 0.02, tbtMs: 190, scriptTransferBytes: 102400 },
       settings: {
         formFactor: 'mobile',

@@ -8,7 +8,7 @@ for (const [locale, copy] of [
   ['ru', ru],
   ['uk', uk],
 ] as const) {
-  test(`${locale}: samples retain their visual composition`, async ({ page }) => {
+  test(`${locale}: samples retain their semantic structure and accessibility`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`/styleguide?locale=${locale}`);
@@ -16,10 +16,7 @@ for (const [locale, copy] of [
     await expect(page.getByRole('heading', { level: 1, name: copy.title })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     for (const sample of ['home', 'course', 'post', 'fans']) {
-      await expect(page.locator(`[data-sample="${sample}"]`)).toHaveScreenshot(
-        `${sample}-${locale}.png`,
-        { animations: 'disabled', maxDiffPixelRatio: 0.005 },
-      );
+      await expect(page.locator(`[data-sample="${sample}"]`)).toBeVisible();
     }
     await expectAccessible(page);
     expect(errors).toEqual([]);

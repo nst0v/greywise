@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-import ru from '../../messages/ru/presentation.json';
-import uk from '../../messages/uk/presentation.json';
+import ru from '../../messages/ru/presentation.json' with { type: 'json' };
+import uk from '../../messages/uk/presentation.json' with { type: 'json' };
 import { presentationStorageKey, tourRoutes } from '../../src/modules/presentation/visits';
 
 for (const locale of ['ru', 'uk'] as const) {

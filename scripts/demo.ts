@@ -46,7 +46,7 @@ try {
       const now = Date.now();
       const batch = randomUUID();
       const writer = demoWriter(payload);
-      console.info('Creating fictional accounts and abstract avatars…');
+      console.info('Creating fictional accounts and neutral avatars…');
       const accounts = await seedAccounts(payload, writer, batch, now);
       console.info('Creating bilingual music, editorial, courses and shop…');
       const content = await seedContent(

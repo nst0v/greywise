@@ -27,6 +27,7 @@ export function PlanCard({
   imageSrc,
   image,
   href,
+  headingLevel = 3,
 }: {
   title: string;
   features: readonly { label: string; included: boolean; hint?: string }[];
@@ -42,7 +43,9 @@ export function PlanCard({
   imageSrc?: string;
   image?: CardImage;
   href?: string;
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <article className={`plan-card surface-${variant}`}>
       {(imageSrc || image?.src || imageLabel) && (
@@ -55,7 +58,7 @@ export function PlanCard({
         />
       )}
       <div className="plan-card__body">
-        <h3>{title}</h3>
+        <Heading>{title}</Heading>
         {seatsLabel && <BadgeChip>{seatsLabel}</BadgeChip>}
         <ul className="plan-features">
           {features.map((feature) => (

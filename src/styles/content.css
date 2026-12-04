@@ -225,6 +225,16 @@
   background: var(--color-placeholder) var(--gallery-blur) center / cover;
   display: block;
 }
+.content-gallery__missing {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  min-height: var(--space-32);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  text-align: center;
+}
 .content-gallery__item--locked img {
   image-rendering: auto;
   aspect-ratio: 4 / 5;

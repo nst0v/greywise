@@ -1,12 +1,21 @@
+import dynamic from 'next/dynamic';
 import NextLink from 'next/link';
 
+import { getCommonMessages } from '@/i18n/common';
 import { isPageHref } from '@/modules/i18n/path';
 import { blurhashPlaceholder } from '@/modules/uploads/blur-placeholder';
 
-import { ImageWithFallback } from './image-with-fallback';
 import { EmptyState } from './primitives';
 
 import type { CSSProperties } from 'react';
+
+const ImageWithFallback = dynamic(() =>
+  import('./image-with-fallback').then((module) => module.ImageWithFallback),
+);
+const exampleCard = {
+  ru: getCommonMessages('ru').mediaPlaceholder.exampleCard,
+  uk: getCommonMessages('uk').mediaPlaceholder.exampleCard,
+};
 
 export type ArtistImageProps = {
   src?: string;
@@ -35,14 +44,19 @@ export function ArtistImage({
 }: ArtistImageProps) {
   const blur = blurDataURL ?? blurhashPlaceholder(blurhash);
   const placeholder = blur ? 'blur' : 'empty';
+  const fetchPriority = priority ? 'high' : undefined;
   const [width, height] = aspect.split(':');
   const style = { '--image-aspect': `${width} / ${height}` } as CSSProperties;
   const x = focalPoint ? Math.min(100, Math.max(0, focalPoint.x)) : 50;
   const y = focalPoint ? Math.min(100, Math.max(0, focalPoint.y)) : 50;
   const fallback = (
-    <div className="artist-image__placeholder" role="img" aria-label={alt}>
-      <span className="artist-image__frame" aria-hidden="true" />
-      <span>{placeholderLabel}</span>
+    <div className="artist-image__placeholder" role="img" aria-label={alt || placeholderLabel}>
+      <span className="example-image-ru" lang="ru">
+        {exampleCard.ru}
+      </span>
+      <span className="example-image-uk" lang="uk">
+        {exampleCard.uk}
+      </span>
     </div>
   );
   return (
@@ -56,6 +70,7 @@ export function ArtistImage({
           fill
           sizes={sizes}
           priority={priority}
+          fetchPriority={fetchPriority}
           placeholder={placeholder}
           blurDataURL={blur}
           style={{ objectPosition: `${x}% ${y}%` }}

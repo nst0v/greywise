@@ -8,7 +8,7 @@ import { getStorage } from '@/lib/s3';
 import { fanCities } from '@/modules/fan-creations/cities';
 import { plainBody } from '@/modules/forum/content-threads';
 
-import { abstractVideo } from './assets';
+import { placeholderVideo } from './assets';
 import { ruThreads } from './forum.ru';
 import { ukThreads } from './forum.uk';
 import { replyPersona } from './personas';
@@ -62,7 +62,7 @@ export async function seedCommunity(
     }));
     contests.push(contest.id);
   }
-  const motion = await abstractVideo();
+  const motion = await placeholderVideo();
   const activeEntries: number[] = [];
   const pastEntries: number[] = [];
   const uploadIds: number[] = [];

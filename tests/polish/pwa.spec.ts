@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-import ru from '../../messages/ru/common.json';
-import uk from '../../messages/uk/common.json';
+import ru from '../../messages/ru/common.json' with { type: 'json' };
+import uk from '../../messages/uk/common.json' with { type: 'json' };
 
 for (const locale of ['ru', 'uk'] as const) {
   test(`${locale}: installation metadata and public-only offline fallback`, async ({
@@ -56,6 +56,22 @@ for (const locale of ['ru', 'uk'] as const) {
       ).toBe(true);
     } finally {
       await context.setOffline(false);
+    }
+  });
+}
+
+for (const locale of ['ru', 'uk'] as const) {
+  test(`${locale}: browser chrome follows the current surface theme`, async ({ page }) => {
+    await page.goto(`/${locale}/music`);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.waitForFunction(() => {
+        const expected = getComputedStyle(document.documentElement)
+          .getPropertyValue('--color-background')
+          .trim();
+        const tags = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+        return tags.length > 0 && tags.every((tag) => tag.content === expected);
+      });
     }
   });
 }

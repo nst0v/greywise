@@ -54,15 +54,39 @@
 .plans {
   display: grid;
   gap: var(--space-8);
-  align-items: start;
+  align-items: stretch;
 }
-.plans > article {
+.plans > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
+.plans > div:has(.highlight) {
+  padding-top: calc(var(--touch-target) + var(--space-3));
+}
+.plans :global(.plan-card) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.plans :global(.plan-card__body) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.plans :global(.plan-features) {
+  flex: 1;
+}
+.inheritance:empty {
+  display: none;
+}
 .highlight {
+  position: absolute;
+  inset-block-start: 0;
   display: inline-block;
   padding: var(--space-2) var(--space-4);
-  margin-bottom: var(--space-3);
+  margin: 0;
   border-radius: var(--radius-pill);
   background: var(--color-olive);
   color: var(--color-cream);
@@ -103,5 +127,13 @@
 @media (min-width: 48rem) {
   .plans {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .plans > div {
+    padding-top: calc(var(--touch-target) + var(--space-3));
+  }
+  .inheritance,
+  .inheritance:empty {
+    display: block;
+    min-height: calc(3em * var(--leading-body));
   }
 }

@@ -7,7 +7,7 @@ import { env } from '@/lib/env';
 import { getLevel } from '@/modules/badges/levels';
 import { fanCities } from '@/modules/fan-creations/cities';
 
-import { abstractImage, uploadFile } from './assets';
+import { placeholderImage, uploadFile } from './assets';
 import { ru } from './content.ru';
 import { uk } from './content.uk';
 import { fanIdentity } from './personas';
@@ -60,7 +60,7 @@ export async function seedAccounts(
       'media',
       (language) => ({ alt: demoTexts[language].artAlt }),
       uploadFile(
-        await abstractImage(index + 300, 128, 128),
+        await placeholderImage(128, 128),
         `demo-${batch}-avatar-${index}.webp`,
         'image/webp',
       ),

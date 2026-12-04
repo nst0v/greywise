@@ -1,5 +1,7 @@
 import sharp from 'sharp';
 
+import { placeholderImage } from '@/modules/demo/assets';
+
 import type { Locale } from '@/i18n/config';
 import type { File } from 'payload';
 
@@ -19,9 +21,7 @@ export async function factoryUpload(
   index: number,
 ): Promise<File | undefined> {
   if (collection === 'media') {
-    const data = await sharp({
-      create: { width: 24, height: 24, channels: 3, background: { r: 233, g: 228, b: 220 } },
-    })
+    const data = await sharp(await placeholderImage(720, 900, locale))
       .png()
       .toBuffer();
     return {

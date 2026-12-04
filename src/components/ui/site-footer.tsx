@@ -56,7 +56,7 @@ export async function SiteFooter({
           {contact.label || contact.email}
         </a>
       ))}
-      <LocaleSwitcher variant="text" />
+      <LocaleSwitcher variant="text" label={t('localeSwitcher.footerLabel')} />
       <CookieNotice />
       {settings.footerCredit ? <small>{settings.footerCredit}</small> : null}
     </footer>

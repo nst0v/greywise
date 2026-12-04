@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { isValidPrivateUpload } from '@/modules/uploads/private';
 
-import { abstractImage, abstractVideo, silentAudio, uploadFile } from './assets';
+import { placeholderImage, placeholderVideo, silentAudio, uploadFile } from './assets';
 import { validateDemoCopy } from './copy-validation';
 import { assertDemoDatabase } from './guard';
 import { demoField, protectDemoMarker } from './marker';
@@ -94,10 +94,16 @@ describe('fictional presentation fixtures', () => {
     expect(jsonReferencesDemo({ blockType: 'courseCTA', course: '7' }, ids)).toBe(true);
     expect(jsonReferencesDemo({ value: 7, price: 4, items: [{ course: 8 }] }, ids)).toBe(false);
   });
-  it('generates valid abstract raster avatars and genuine eight-second silent audio', async () => {
-    const image = await abstractImage(1, 128, 128);
-    const other = await abstractImage(2, 128, 128);
-    expect(image.equals(other)).toBe(false);
+  it('generates white labeled raster placeholders and genuine eight-second silent audio', async () => {
+    const image = await placeholderImage(128, 128);
+    const other = await placeholderImage(128, 128);
+    expect(image.equals(other)).toBe(true);
+    const corner = await sharp(image)
+      .extract({ left: 0, top: 0, width: 1, height: 1 })
+      .raw()
+      .toBuffer();
+    expect([...corner]).toEqual([255, 255, 255]);
+    expect((await sharp(image).stats()).channels[0]?.min).toBeLessThan(80);
     const metadata = await sharp(image).metadata();
     expect(metadata.width).toBe(128);
     expect(metadata.format).toBe('webp');
@@ -105,7 +111,7 @@ describe('fictional presentation fixtures', () => {
     expect(audio.length).toBe(128044);
     expect(audio.subarray(44).every((sample) => sample === 0)).toBe(true);
     expect(isValidPrivateUpload(uploadFile(audio, 'demo-silence.wav', 'audio/wav'))).toBe(true);
-    const video = await abstractVideo();
+    const video = await placeholderVideo();
     expect(isValidPrivateUpload(uploadFile(video, 'demo-motion.mp4', 'video/mp4'))).toBe(true);
   });
   it('keeps the dedicated Ukrainian fixture files free of Russian-only letters', async () => {

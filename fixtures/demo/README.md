@@ -1,5 +1,7 @@
-# Own demo media
+# Neutral demo media
 
-`abstract-motion.mp4` is an eight-second, silent 360×640 MP4. It was generated locally with a Chromium canvas and MediaRecorder: paper background `#e9e4dc`, moving olive circle `#4d4d24`, peach rectangle `#e3d5c7`, ink line `#1f1d18`. These are existing portal tokens. The clip contains no people, captured footage, external imagery, music, voice or personal data.
+`placeholder.mp4` is an eight-second, silent 360×640 MP4: a white canvas and the centered label «пример карточки», set in the repository’s licensed Golos font. It contains no motion, captured footage or third-party artwork.
 
-The seed generates all other raster compositions and PCM WAV silence in `src/modules/demo/assets.ts`. No network source or third-party creative asset is needed.
+The seed generates matching white raster placeholders and PCM WAV silence in `src/modules/demo/assets.ts`. Missing-image UI uses the localized label from the common catalog. The former abstract artwork generator and clip have been removed.
+
+`pnpm demo:placeholders` replaces marked local demo images and exact 24×24 legacy factory examples in place. It keeps IDs and relationships; it never resets accounts or content. Back up the local database and storage before running it. The command refuses production/remote databases and uses the existing demo maintenance lock.

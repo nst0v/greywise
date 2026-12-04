@@ -82,7 +82,7 @@ describe('editorial presentation', () => {
     expect(plain).not.toContain('artist-image');
     const sample = renderToStaticMarkup(<PlanCard {...props} imageLabel={copy.placeholder} />);
     expect(sample).toContain('artist-image__placeholder');
-    expect(sample).toContain(copy.placeholder);
+    expect(sample).toContain('приклад картки');
   });
 
   it('keeps a top-level editorial callout directly below the page heading at H2', () => {

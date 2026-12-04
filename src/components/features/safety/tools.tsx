@@ -32,8 +32,9 @@ type State = {
   rulesAccepted: boolean;
   rulesVersion: string;
 };
-export function useSafetyState() {
+export function useSafetyState(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['safety', 'state'],
     queryFn: () => safetyRequest<State>('/api/account/safety'),
     retry: false,

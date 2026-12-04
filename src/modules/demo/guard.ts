@@ -1,4 +1,8 @@
-export function assertDemoDatabase(databaseUri: string, nodeEnv: string, mode: 'reset' | 'purge') {
+export function assertDemoDatabase(
+  databaseUri: string,
+  nodeEnv: string,
+  mode: 'reset' | 'purge' | 'placeholders',
+) {
   const database = new URL(databaseUri);
   if (
     nodeEnv === 'production' ||

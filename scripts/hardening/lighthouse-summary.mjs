@@ -68,6 +68,12 @@ export function summarizeLighthouseRun(input) {
     requestedUrl: text(report.requestedUrl),
     fetchedAt: text(report.fetchTime),
     lighthouseVersion: text(report.lighthouseVersion),
+    scores: Object.fromEntries(
+      ['performance', 'accessibility', 'best-practices', 'seo'].map((category) => [
+        category,
+        number(record(record(report.categories)[category]).score),
+      ]),
+    ),
     metrics,
     settings: {
       formFactor: text(settings.formFactor),

@@ -222,7 +222,7 @@ export function Catalog({
           />
         ))}
       </div>
-      <nav className={styles.actions}>
+      <nav className={styles.actions} aria-label={t('pagination')}>
         {data.page > 1 ? (
           <PillButton href={pageHref(data.page - 1)} variant="outline">
             {t('previous')}

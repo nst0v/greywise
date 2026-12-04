@@ -18,8 +18,8 @@ vi.mock('@/lib/env', () => ({
 }));
 vi.mock('@/lib/s3', () => ({ getStorage: () => ({ send: io.send }) }));
 vi.mock('./assets', () => ({
-  abstractImage: async () => Buffer.from('own-raster-fixture'),
-  abstractVideo: async () => Buffer.from('own-motion-fixture'),
+  placeholderImage: async () => Buffer.from('own-raster-fixture'),
+  placeholderVideo: async () => Buffer.from('own-motion-fixture'),
   silentAudio: () => Buffer.from('own-silence-fixture'),
   uploadFile: (data: Buffer, name: string, mimetype: string) => ({
     data,

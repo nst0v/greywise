@@ -13,11 +13,15 @@ export function JobJsonField({ field, path }: JSONFieldClientProps) {
   const id = `field-${path.replace(/\./gu, '__')}`;
   const labelId = `${id}-label`;
   return (
-    <div className={`field-type json-field read-only ${styles.field}`}>
+    <div
+      className={`field-type json-field read-only ${styles.field}`}
+      role="group"
+      aria-labelledby={labelId}
+    >
       <div id={labelId}>
         <FieldLabel as={labelElement} label={field.label} path={path} localized={field.localized} />
       </div>
-      <pre id={id} className={styles.value} aria-labelledby={labelId}>
+      <pre id={id} className={styles.value}>
         {JSON.stringify(value ?? null, null, 2)}
       </pre>
     </div>

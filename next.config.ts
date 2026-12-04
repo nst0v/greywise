@@ -91,4 +91,12 @@ const nextConfig: NextConfig = {
   },
 };
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
-export default withPayload(withNextIntl(nextConfig), { devBundleServerPackages: false });
+const config = withPayload(withNextIntl(nextConfig), { devBundleServerPackages: false });
+const payloadHeaders = config.headers;
+config.headers = async () =>
+  ((await payloadHeaders?.()) ?? []).map((rule) =>
+    rule.headers.some((header) => header.key === 'Critical-CH')
+      ? { ...rule, source: '/admin/:path*' }
+      : rule,
+  );
+export default config;

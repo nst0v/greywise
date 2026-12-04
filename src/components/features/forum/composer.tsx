@@ -55,7 +55,7 @@ export function Composer({
   const fileRef = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState(mode.kind === 'edit' ? mode.body : '');
   const [title, setTitle] = useState('');
-  const safety = useSafetyState();
+  const safety = useSafetyState(Boolean(ownerId));
   const [category, setCategory] = useState(
     mode.kind === 'new' ? String(mode.category ?? mode.categories[0]?.id ?? '') : '',
   );

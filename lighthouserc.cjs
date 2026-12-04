@@ -19,6 +19,10 @@ module.exports = {
     },
     assert: {
       assertions: {
+        'categories:performance': ['error', { minScore: 0.91 }],
+        'categories:accessibility': ['error', { minScore: 0.96 }],
+        'categories:best-practices': ['error', { minScore: 0.96 }],
+        'categories:seo': ['error', { minScore: 0.96 }],
         'largest-contentful-paint': [
           'error',
           { maxNumericValue: 2500, aggregationMethod: 'pessimistic' },

@@ -4,10 +4,21 @@ import { constants } from 'node:os';
 
 import { env } from '../../src/lib/env.ts';
 
+import { polishAuditPaths } from './lighthouse-polish.mjs';
 import { summarizeCurrentLighthouseRuns } from './lighthouse-summary.mjs';
 
 const startedAt = new Date().toISOString();
 const args = process.argv.slice(2);
+const polishIndex = args.indexOf('--polish');
+if (polishIndex >= 0) {
+  args.splice(polishIndex, 1);
+  const matrix = JSON.parse(await readFile('docs/reports/polish-pages.json', 'utf8'));
+  args.push(
+    ...polishAuditPaths(matrix).map(
+      (pathname) => `--collect.url=${new URL(pathname, env.NEXT_PUBLIC_SITE_URL)}`,
+    ),
+  );
+}
 if (!args.some((argument) => argument.startsWith('--collect.url')))
   args.push(
     ...['/ru', '/uk', '/ru/journal', '/ru/community'].map(

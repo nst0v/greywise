@@ -2,39 +2,31 @@ import { readFile } from 'node:fs/promises';
 
 import sharp from 'sharp';
 
+import { getCommonMessages } from '@/i18n/common';
+import { ogAssets } from '@/modules/seo/og-assets';
+
+import type { Locale } from '@/i18n/config';
 import type { File } from 'payload';
 
-export const demoPalette = [
-  [233, 228, 220],
-  [227, 213, 199],
-  [77, 77, 36],
-  [31, 29, 24],
-  [237, 231, 216],
-  [196, 80, 46],
-] as const;
-
-// Own procedural paper shapes, using the portal's tokens; no photos or third-party artwork.
-export async function abstractImage(index: number, width = 720, height = 900) {
-  const pixels = Buffer.alloc(width * height * 3);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const nx = x / width;
-      const ny = y / height;
-      const circle = (nx - (0.2 + (index % 17) * 0.025)) ** 2 + (ny - 0.38) ** 2 < 0.075;
-      const paper = ny > 0.56 + nx * ((index % 3) - 1) * 0.25;
-      const line = Math.abs(ny - nx * 0.8 - 0.15) < 0.003;
-      const color =
-        demoPalette[
-          (line ? 3 : circle ? index + 2 : paper ? index + 1 : index) % demoPalette.length
-        ] ?? demoPalette[0];
-      const grain = ((x * 17 + y * 31 + index * 13) % 7) - 3;
-      const offset = (y * width + x) * 3;
-      for (let channel = 0; channel < 3; channel++)
-        pixels[offset + channel] = Math.max(0, Math.min(255, (color[channel] ?? 0) + grain));
-    }
-  }
-  return sharp(pixels, { raw: { width, height, channels: 3 } })
-    .webp({ quality: 85 })
+export async function placeholderImage(width = 720, height = 900, locale: Locale = 'ru') {
+  const colors = await ogAssets();
+  const copy = getCommonMessages(locale);
+  const label = copy.mediaPlaceholder.exampleCard;
+  const text = await sharp({
+    text: {
+      text: `<span foreground="${colors.ink}">${label}</span>`,
+      font: `Golos Text ${Math.max(10, Math.round(Math.min(width, height) * 0.06))}`,
+      fontfile: new URL('../../../public/fonts/GolosText-OG.ttf', import.meta.url).pathname,
+      width: Math.round(width * 0.8),
+      align: 'center',
+      rgba: true,
+    },
+  })
+    .png()
+    .toBuffer();
+  return sharp({ create: { width, height, channels: 3, background: colors.white } })
+    .composite([{ input: text, gravity: 'centre' }])
+    .webp({ lossless: true })
     .toBuffer();
 }
 
@@ -61,5 +53,5 @@ export function uploadFile(data: Buffer, name: string, mimetype: string): File {
   return { data, name, mimetype, size: data.length };
 }
 
-export const abstractVideo = () =>
-  readFile(new URL('../../../fixtures/demo/abstract-motion.mp4', import.meta.url));
+export const placeholderVideo = () =>
+  readFile(new URL('../../../fixtures/demo/placeholder.mp4', import.meta.url));

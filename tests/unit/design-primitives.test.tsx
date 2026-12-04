@@ -1,9 +1,14 @@
+import Loadable from 'next/dist/shared/lib/loadable.shared-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { ArtistImage, Player } from '@/components/ui/media';
 import { Checkbox, Input, Select, Switch, Textarea } from '@/components/ui/overlays';
 import { EmptyState, ErrorState, PillButton, Stat } from '@/components/ui/primitives';
+
+beforeAll(async () => {
+  await Loadable.preloadAll();
+});
 
 const arrow = 'arrow';
 const outsideId = 'outside';
@@ -75,7 +80,9 @@ describe('visual primitives', () => {
     );
     expect(markup).toContain('--image-aspect:9 / 16');
     expect(markup).toContain('role="img"');
-    expect(markup).toContain(copy.placeholder);
+    expect(markup).toContain('пример карточки');
+    expect(markup).toContain('приклад картки');
+    expect(markup).not.toContain('artist-image__frame');
     expect(markup).not.toContain('<img');
   });
 

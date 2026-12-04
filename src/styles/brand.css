@@ -229,7 +229,7 @@
 .plan-card__body {
   padding: var(--space-6);
 }
-.plan-card h3 {
+.plan-card :is(h2, h3) {
   margin-top: 0;
   font-family: var(--font-display);
   font-size: var(--text-h3);
@@ -780,7 +780,7 @@
   }
   .reels-field {
     padding-inline: var(--space-6);
-    justify-content: center;
+    justify-content: safe center;
     padding-block: var(--space-8);
   }
   .reels-field .reel-card:nth-child(odd) {

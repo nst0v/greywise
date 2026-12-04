@@ -78,6 +78,9 @@
 .nudge p {
   margin-bottom: 0;
 }
+:global(body:has([data-mini-player]:not([hidden]))) .nudge {
+  display: none;
+}
 @media (min-width: 48rem) {
   .sheet {
     bottom: var(--space-8);

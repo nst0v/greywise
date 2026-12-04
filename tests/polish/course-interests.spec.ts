@@ -41,7 +41,7 @@ test('course choices survive Russian/Ukrainian switching and ignore legacy globa
   await page.reload();
   const ru = await firstChoice(page);
   await expect(ru.checkbox).not.toBeChecked();
-  await ru.checkbox.check();
+  await ru.checkbox.locator('..').click();
   await expect(ru.checklist.getByRole('status')).toBeVisible();
   expect(
     await page.evaluate(
@@ -57,7 +57,7 @@ test('course choices survive Russian/Ukrainian switching and ignore legacy globa
   await expect(uk.checkbox).toBeChecked();
   await page.reload();
   await expect((await firstChoice(page)).checkbox).toBeChecked();
-  await (await firstChoice(page)).checkbox.uncheck();
+  await (await firstChoice(page)).checkbox.locator('..').click();
   await page.goto('/ru/courses/demo-voice-room');
   await expect((await firstChoice(page)).checkbox).not.toBeChecked();
   expect(
@@ -68,7 +68,7 @@ test('course choices survive Russian/Ukrainian switching and ignore legacy globa
 test('a course selection stays separate from another course', async ({ page, request }) => {
   await page.goto('/ru/courses/demo-voice-room');
   const original = await firstChoice(page);
-  await original.checkbox.check();
+  await original.checkbox.locator('..').click();
   const sitemap = await request.get('/sitemap/ru.xml');
   expect(sitemap.ok()).toBe(true);
   const paths = [...(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/gu)]
@@ -88,7 +88,7 @@ test('a course selection stays separate from another course', async ({ page, req
   if (!other) return;
   expect(other.scope).not.toBe(original.scope);
   await expect(other.checkbox).not.toBeChecked();
-  await other.checkbox.check();
+  await other.checkbox.locator('..').click();
   await page.goto('/ru/courses/demo-voice-room');
   await expect((await firstChoice(page)).checkbox).toBeChecked();
 });
