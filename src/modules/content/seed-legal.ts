@@ -49,6 +49,7 @@ export async function seedLegalDocuments(payload: Payload, req?: PayloadRequest)
       depth: 0,
       limit: 1,
       locale: 'all',
+      draft: true,
       where: { key: { equals: key } },
     });
     const previous = existing.docs[0];

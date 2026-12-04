@@ -47,6 +47,10 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     if (typeof id === 'number') {
       if (previous.document_version !== '2026-12-03' || previous.lawyer_review_required !== true)
         continue;
+      const activeDraft = await db.execute(
+        sql`SELECT v.id FROM _pages_v v JOIN pages p ON p.id=v.parent_id WHERE v.parent_id=${id} AND v.version__status='draft' AND (v.latest=true OR v.updated_at>p.updated_at) LIMIT 1`,
+      );
+      if (activeDraft.rows.length) continue;
       const localized = (
         await db.execute(
           sql`SELECT _locale, title, slug, body FROM pages_locales WHERE _parent_id=${id}`,
