@@ -11,6 +11,7 @@ import { forumLexicalBody } from '@/modules/forum/markdown';
 import { runForumAction } from '@/modules/forum/mutations';
 import { listThreads } from '@/modules/forum/queries';
 import { searchForum } from '@/modules/forum/search';
+import { averageReviewMinutes } from '@/modules/moderation/review-time';
 import { userFactory } from '@/testing/factories/identity';
 
 import { acceptFixtureRules, createTrustedForumHistory } from '../helpers/forum-trust';
@@ -402,9 +403,10 @@ describe('new-member safety journey', () => {
     });
     expect(own.thread).toMatchObject({
       moderationStatus: 'pending',
-      averageReviewMinutes: 60,
       body: input.body,
     });
+    expect(own.thread.averageReviewMinutes).toBeGreaterThanOrEqual(1);
+    expect(own.thread.averageReviewMinutes).toBe(await averageReviewMinutes(payload));
     await expect(
       readThread(payload, guest, { id: first.id ?? 0, locale: 'uk', sort: 'oldest' }),
     ).rejects.toMatchObject({ status: 404 });
@@ -458,4 +460,56 @@ describe('new-member safety journey', () => {
         .status,
     ).toBe('pending');
   }, 30000);
+});
+
+describe('review-time measurement on PostgreSQL', () => {
+  it('uses the first decision after the current revision and excludes older resolved subjects', async () => {
+    const clock = Date.parse('2001-02-02T00:00:00Z');
+    const minute = 60000;
+    for (const [index, submitted, edited, decisions] of [
+      [
+        0,
+        clock - 120 * minute,
+        clock - 60 * minute,
+        [clock - 110 * minute, clock - 55 * minute, clock - 30 * minute],
+      ],
+      [1, clock - 90 * minute, null, [clock - 81 * minute]],
+      [2, clock - 40 * 86400000, null, [clock - 39 * 86400000, clock - 20 * minute]],
+    ] as const) {
+      const target = keep(
+        'threads',
+        await payload.create({
+          collection: 'threads',
+          overrideAccess: true,
+          data: {
+            author: users[0]?.id ?? 0,
+            category,
+            title: `Время проверки ${index}`,
+            body: forumLexicalBody('Проверка времени'),
+            language: 'ru',
+            status: 'hidden',
+            createdAt: new Date(submitted).toISOString(),
+            ...(edited ? { editedAt: new Date(edited).toISOString() } : {}),
+          },
+        }),
+      );
+      for (const [position, decision] of decisions.entries())
+        keep(
+          'moderationActions',
+          await payload.create({
+            collection: 'moderationActions',
+            overrideAccess: true,
+            data: {
+              moderator: users[2]?.id ?? 0,
+              targetCollection: 'threads',
+              targetId: target.id,
+              action: position === 0 ? 'approve' : 'hide',
+              reason: 'Проверка расчёта времени',
+              createdAt: new Date(decision).toISOString(),
+            },
+          }),
+        );
+    }
+    expect(await averageReviewMinutes(payload, clock)).toBe(7);
+  });
 });

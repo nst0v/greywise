@@ -2,6 +2,7 @@ import 'server-only';
 
 import { sql } from '@payloadcms/db-postgres';
 
+import { averageReviewMinutes } from '@/modules/moderation/review-time';
 import { record, relationId } from '@/modules/public-content/sanitize';
 
 import { decodeCursor, encodeCursor } from './cursor';
@@ -59,8 +60,9 @@ export async function searchForum(
     req,
     threads.docs.map((thread) => relationId(thread.author) ?? 0),
   );
+  const reviewMinutes = await averageReviewMinutes(payload);
   return {
-    items: threads.docs.map((doc) => summary(record(doc), categories, authors)),
+    items: threads.docs.map((doc) => summary(record(doc), categories, authors, reviewMinutes)),
     nextCursor: result.rows.length > forumPageSize ? encodeCursor(scope, [ids.at(-1) ?? 0]) : null,
   };
 }

@@ -5,6 +5,7 @@ import { sql } from '@payloadcms/db-postgres';
 import { hasRole } from '@/access';
 import { portal } from '@/config/portal';
 import { AuthError } from '@/modules/auth/errors';
+import { averageReviewMinutes } from '@/modules/moderation/review-time';
 import { record, text, number, relationId } from '@/modules/public-content/sanitize';
 
 import { cursorWhere, decodeCursor, encodeCursor } from './cursor';
@@ -173,6 +174,7 @@ export function summary(
   doc: Record<string, unknown>,
   categories: ForumCategory[],
   authors: Map<number, ForumAuthor>,
+  reviewMinutes: number = portal.moderation.averageReviewMinutes,
 ): ForumThreadSummary {
   const category = categories.find((candidate) => candidate.id === relationId(doc.category));
   const authorId = relationId(doc.author) ?? 0;
@@ -180,7 +182,7 @@ export function summary(
     id: number(doc.id) ?? 0,
     title: text(doc.title),
     moderationStatus: doc.status === 'pending' || doc.status === 'hidden' ? doc.status : 'visible',
-    averageReviewMinutes: portal.moderation.averageReviewMinutes,
+    averageReviewMinutes: reviewMinutes,
     moderationReason: Array.isArray(doc.moderationReasons)
       ? text(record(doc.moderationReasons[0]).code)
       : undefined,
@@ -299,9 +301,10 @@ export async function listThreads(
     req,
     docs.flatMap((doc) => (relationId(doc.author) ? [relationId(doc.author) ?? 0] : [])),
   );
+  const reviewMinutes = await averageReviewMinutes(payload);
   const last = docs.at(-1);
   return {
-    items: docs.map((doc) => summary(record(doc), categories, authors)),
+    items: docs.map((doc) => summary(record(doc), categories, authors, reviewMinutes)),
     nextCursor:
       result.docs.length > forumPageSize && last
         ? encodeCursor(

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { sql } from '@payloadcms/db-postgres';
 
-import { portal } from '@/config/portal';
+import { averageReviewMinutes } from '@/modules/moderation/review-time';
 import { record, text, relationId } from '@/modules/public-content/sanitize';
 import { reactionTypes } from '@/modules/schema/community-constants';
 
@@ -125,7 +125,7 @@ export async function readThread(
     readCategories(payload, req, input.locale),
   ]);
   const docs = result.docs.slice(0, forumPageSize);
-  const [authors, reactions, followed, linked] = await Promise.all([
+  const [authors, reactions, followed, linked, reviewMinutes] = await Promise.all([
     readAuthors(payload, req, [
       relationId(thread.author) ?? 0,
       ...docs.map((post) => relationId(post.author) ?? 0),
@@ -145,13 +145,14 @@ export async function readThread(
         })
       : Promise.resolve({ totalDocs: 0 }),
     linkedContent(payload, req, thread, input.locale),
+    averageReviewMinutes(payload),
   ]);
   const raw = record(thread);
   const body = thread.deletedAt ? '' : text(raw.markdown) || forumBodyText(thread.body);
   const last = docs.at(-1);
   return {
     thread: {
-      ...summary(raw, categories, authors),
+      ...summary(raw, categories, authors, reviewMinutes),
       body,
       html: renderForumMarkdown(body),
       images: thread.deletedAt ? [] : forumImages(raw.images),
@@ -172,7 +173,7 @@ export async function readThread(
       return {
         id: post.id,
         moderationStatus: post.status,
-        averageReviewMinutes: portal.moderation.averageReviewMinutes,
+        averageReviewMinutes: reviewMinutes,
         moderationReason: Array.isArray(post.moderationReasons)
           ? text(record(post.moderationReasons[0]).code)
           : undefined,
