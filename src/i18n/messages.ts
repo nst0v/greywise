@@ -21,12 +21,14 @@ import type legal from '../../messages/ru/legal.json';
 import type music from '../../messages/ru/music.json';
 import type payments from '../../messages/ru/payments.json';
 import type safety from '../../messages/ru/safety.json';
+import type seo from '../../messages/ru/seo.json';
 import type shop from '../../messages/ru/shop.json';
 import type telegram from '../../messages/ru/telegram.json';
 import type vip from '../../messages/ru/vip.json';
 import type { createTranslator } from 'next-intl';
 
 type NamespaceMessages = {
+  seo: typeof seo;
   telegram: typeof telegram;
   safety: typeof safety;
   badges: typeof badges;
@@ -81,7 +83,7 @@ export async function getCatalog(
   const imported: unknown = await import(`../../messages/${locale}/common.json`);
   const common = (imported as { default: typeof ruCommon }).default;
   const sections = await Promise.all(
-    [...new Set<Namespace>(['safety', ...namespaces])].map(async (namespace) => {
+    [...new Set<Namespace>(['safety', 'seo', ...namespaces])].map(async (namespace) => {
       const section = await loadNamespace(locale, namespace);
       return [namespace, namespace === 'content' ? { ...common.content, ...section } : section];
     }),

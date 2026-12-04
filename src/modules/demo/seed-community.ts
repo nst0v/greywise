@@ -11,6 +11,7 @@ import { plainBody } from '@/modules/forum/content-threads';
 import { abstractVideo } from './assets';
 import { ruThreads } from './forum.ru';
 import { ukThreads } from './forum.uk';
+import { replyPersona } from './personas';
 import { demoTexts } from './seed-accounts';
 import { at, demoContext, demoDate } from './writer';
 
@@ -66,6 +67,7 @@ export async function seedCommunity(
   const pastEntries: number[] = [];
   const uploadIds: number[] = [];
   const entries: { id: number; author: number }[] = [];
+  const videoCursor = { ru: 0, uk: 0 };
   const wallCursor = { ru: 0, uk: 0 };
   const textCursor = { ru: 0, uk: 0 };
   for (let index = 0; index < 100; index++) {
@@ -99,7 +101,9 @@ export async function seedCommunity(
       ...copy.posts.map((post) => post[2].split('\n\n')[0] ?? post[2]),
     ];
     const videoTopics = demoThreads.filter((entry) => entry.locale === locale);
-    const caption = video ? at(videoTopics, index).thread[1] : at(captions, wallCursor[locale]++);
+    const caption = video
+      ? at(videoTopics, videoCursor[locale]++).thread[1]
+      : at(captions, wallCursor[locale]++);
     const prefix = `fans/processed/demo-${batch}/${index}`;
     const imageKey = `${prefix}/paper.webp`;
     const videoKey = `${prefix}/motion.mp4`;
@@ -272,7 +276,11 @@ export async function seedCommunity(
     let first: number | undefined;
     const replyList = replies.split(' | ');
     for (const [replyIndex, text] of replyList.entries()) {
-      const responder = at(pool, index + replyIndex * 7);
+      const persona = replyPersona(locale, index, replyIndex, category.isVipOnly ?? false, text);
+      const voices = pool.filter((fan) =>
+        persona.aliases.some((alias) => fan.nickname.startsWith(`${alias}_`)),
+      );
+      const responder = at(voices, index + replyIndex * 7);
       const reply = await writer.create('posts_forum', {
         thread: doc.id,
         author: responder.id,

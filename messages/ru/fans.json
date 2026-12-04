@@ -100,7 +100,7 @@
   "processingFailed": "Не удалось обработать файл. Попробуйте другую запись.",
   "canceled": "Отменён",
   "winnerBadgeTitle": "Победитель конкурса",
-  "shareAttribution": "Добавить «by @никнейм» на карточку",
+  "shareAttribution": "Добавить «автор: @никнейм» на карточку",
   "monthBadgeTitle": "Герой месяца",
   "notLinked": "Не связывать",
   "votesCount": "Голосов: {count}"

@@ -100,7 +100,7 @@
   "processingFailed": "Не вдалося обробити файл. Спробуйте інший запис.",
   "canceled": "Скасовано",
   "winnerBadgeTitle": "Переможець конкурсу",
-  "shareAttribution": "Додати «by @псевдонім» на картку",
+  "shareAttribution": "Додати «автор: @псевдонім» на картку",
   "monthBadgeTitle": "Герой місяця",
   "notLinked": "Без прив’язки",
   "votesCount": "Голосів: {count}"

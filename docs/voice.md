@@ -68,3 +68,75 @@ states do not invent deadlines. Remove vague praise and repeated words.
 Recheck a screen after translation for overflow, accidental three-part lists
 and punctuation density. Amounts, dates, places, availability and membership
 claims must come from the owning domain, not from these examples.
+
+## Evidence and provisional profile
+
+Status: **pending samples**. No artist source texts were supplied in
+`docs/voice-samples/`. The interface examples above are project copy, not evidence
+of the artist’s personal voice. Do not attribute them to greywiese. Keep published
+copy unchanged by automated suggestions. A clean audit only means that known
+patterns were not found.
+
+| Voice choice     | Neutral working rule                                                                                                                     | Evidence status |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| Address          | One person: «ты» / «ти» in the interface; preserve a fan’s own address in UGC. Staff/legal formality follows its context.                | pending samples |
+| Sentence length  | Mix a 2–6 word action with a longer explanation where useful; no artist-specific numeric target.                                         | pending samples |
+| Vocabulary       | Ordinary words about the actual action, song, place or error. Keep `greywiese` lowercase.                                                | pending samples |
+| Slang            | Do not invent artist slang. Fictional fan personas may use their documented colloquial vocabulary.                                       | pending samples |
+| Humor            | A small observation can be funny; do not make a visitor’s failure the joke.                                                              | pending samples |
+| Punctuation      | One idea per line; at most one exclamation per screen; avoid decorative dash chains.                                                     | pending samples |
+| Emoji            | No artist emoji until source texts show which ones and where. Fan habits may differ.                                                     | pending samples |
+| Openings         | Begin with the concrete event or next action. Do not open with a rhetorical question by default.                                         | pending samples |
+| Closings         | Stop when the thought ends. No automatic invitation, sign-off or promise.                                                                | pending samples |
+| Sensitive topics | Do not invent personal history, identities, health advice or promises of access and intimacy. Artist-specific boundaries remain unknown. | pending samples |
+
+## Provisional Russian editing pairs
+
+These are neutral suggestions for product behavior, **pending samples**, not
+quotations or an approved imitation of the artist. Use a proposed line only when
+its factual condition is true.
+
+| Intent                | Sounds closer to the working rules       | Avoid                                       |
+| --------------------- | ---------------------------------------- | ------------------------------------------- |
+| Play a song           | Включить песню                           | Погрузись в мир нашей музыки                |
+| Upload a drawing      | Добавь рисунок с телефона.               | Раскрой свой творческий потенциал.          |
+| No events             | Дату следующей встречи ещё не объявили.  | Незабываемые встречи уже на горизонте.      |
+| Failed save           | Текст не сохранился. Попробуй ещё раз.   | Упс, магия временно не сработала!           |
+| Confirmed save        | Сохранили черновик.                      | Твоя история стала частью нашей экосистемы. |
+| Account privacy       | Город виден, адрес мы не показываем.     | Твоя безопасность — наш главный приоритет.  |
+| Read a post           | Открыть заметку                          | Открой для себя уникальную историю          |
+| Recording practice    | Запиши один дубль и послушай его завтра. | Выведи свой голос на новый уровень.         |
+| Join a discussion     | Ответить в теме                          | Стань частью безграничного общения          |
+| Membership expiration | Доступ открыт до {date}.                 | Мы дарим тебе максимум возможностей.        |
+
+## Provisional Ukrainian editing pairs
+
+Written separately from the same product intentions. Status: **pending samples**.
+The wording still needs a Ukrainian editor and the artist’s approval.
+
+| Намір              | Ближче до робочих правил                     | Уникати                                        |
+| ------------------ | -------------------------------------------- | ---------------------------------------------- |
+| Увімкнути музику   | Послухати пісню                              | Занурся у світ неповторного звучання           |
+| Додати малюнок     | Обери малюнок у телефоні.                    | Розкрий свій творчий потенціал.                |
+| Немає подій        | Ще готуємо дату наступної зустрічі.          | На тебе чекають незабутні враження.            |
+| Збій збереження    | Не вдалося зберегти. Спробуй знову.          | Упс, магія на мить зникла!                     |
+| Чернетку збережено | Чернетка вже на місці.                       | Твоя історія поповнила нашу екосистему.        |
+| Приватність        | На мапі видно місто, без твоєї адреси.       | Твій комфорт для нас понад усе.                |
+| Прочитати допис    | До нотатки                                   | Відкрий для себе унікальну історію             |
+| Спробувати запис   | Залиши один дубль до завтра. Потім послухай. | Підніми свій голос на новий рівень.            |
+| Продовжити розмову | Написати в темі                              | Долучайся до безмежних можливостей спілкування |
+| Строк доступу      | Можна дивитися до {date}.                    | Отримай максимум від своєї участі.             |
+
+## Exceptions and review
+
+Brand terms and legal pages approved by counsel are exempt from style rules,
+not spelling or leftovers. Seeded legal drafts are not lawyer-reviewed evidence.
+Use justified, exact audit allowlist entries for exceptions; do not silence a whole
+language. An editor’s intentional warning applies to that text, rule and locale.
+Changing the text requires a fresh decision. Placeholder findings cannot be waived
+for publication.
+
+Each published claim must point to a number, a named source or a concrete example.
+Keep UI actions under six words when the action remains clear. Do not shorten a
+security explanation until its meaning becomes ambiguous. See `text-review.md`
+for the human review; passing automation cannot replace it.

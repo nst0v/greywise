@@ -6,7 +6,7 @@ import { getPayloadClient } from '@/lib/payload';
 import { lexicalText } from '@/testing/factories/content';
 import { userFactory } from '@/testing/factories/identity';
 
-import type { Payload } from 'payload';
+import type { Payload, Where } from 'payload';
 
 let payload: Payload;
 const ids: number[] = [];
@@ -16,9 +16,35 @@ beforeAll(async () => {
 }, 30000);
 afterAll(async () => {
   try {
-    for (const id of ids) await payload.delete({ collection: 'posts', id, overrideAccess: true });
+    const linked: Where[] = [];
+    if (ids.length)
+      linked.push({ and: [{ linkedCollection: { equals: 'posts' } }, { linkedId: { in: ids } }] });
+    if (artists.length) linked.push({ author: { in: artists } });
+    if (linked.length)
+      await payload.delete({
+        collection: 'threads',
+        overrideAccess: true,
+        context: { forumMutation: true },
+        depth: 0,
+        trash: true,
+        where: { or: linked },
+      });
+    for (const id of ids)
+      await payload.delete({
+        collection: 'posts',
+        id,
+        overrideAccess: true,
+        depth: 0,
+        trash: true,
+      });
     for (const id of artists)
-      await payload.delete({ collection: 'users', id, overrideAccess: true });
+      await payload.delete({
+        collection: 'users',
+        id,
+        overrideAccess: true,
+        depth: 0,
+        trash: true,
+      });
   } finally {
     await payload?.destroy();
   }

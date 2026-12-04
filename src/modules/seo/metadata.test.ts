@@ -3,15 +3,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/modules/settings/service', () => ({ getSiteSettings: vi.fn(async () => ({})) }));
 
 vi.mock('next-intl/server', () => ({
-  getTranslations: vi.fn(
-    async () => (key: string) =>
-      ({ title: 'Portal', description: 'Description', name: 'greywiese' })[key as 'title'],
-  ),
+  getTranslations: vi.fn(async ({ locale, namespace }: { locale: string; namespace: string }) => {
+    if (namespace === 'seo') {
+      const catalog = locale === 'uk' ? ukSeo : ruSeo;
+      return (key: string) => {
+        const [page, field] = key.split('.');
+        return catalog[page as keyof typeof catalog]?.[field as 'title' | 'description'];
+      };
+    }
+    return (key: string) =>
+      ({ title: 'Portal', description: 'Description', name: 'greywiese' })[key as 'title'];
+  }),
 }));
 
 import { GET as localeRobots } from '@/app/[locale]/robots.txt/route';
 import { GET as sitemapIndex } from '@/app/sitemap.xml/route';
 import { env } from '@/lib/env';
+import { getSiteSettings } from '@/modules/settings/service';
+
+import ruSeo from '../../../messages/ru/seo.json';
+import ukSeo from '../../../messages/uk/seo.json';
 
 import { languageAlternates, localizedMetadata, localizedUrl, pageJsonLd } from './metadata';
 import { localizedRobots, robotsPolicy } from './robots';
@@ -43,7 +54,7 @@ describe('localized discovery metadata', () => {
     });
   });
   it('uses localized defaults and does not invent missing alternates', async () => {
-    expect(await localizedMetadata({ locale: 'ru', pathname: '/' })).toMatchObject({
+    expect(await localizedMetadata({ locale: 'ru', pathname: '/unlisted' })).toMatchObject({
       title: 'Portal',
       description: 'Description',
     });
@@ -52,6 +63,47 @@ describe('localized discovery metadata', () => {
     expect(languageAlternates('/notatka', { uk: '/notatka' })['x-default']).toBe(
       localizedUrl('uk', '/notatka'),
     );
+  });
+  it('keeps artist-managed homepage title and description above the catalog fallback', async () => {
+    const settings = await getSiteSettings('ru');
+    vi.mocked(getSiteSettings).mockResolvedValueOnce({
+      ...settings,
+      siteTitle: 'Песни у окна',
+      siteDescription: 'Описание, которое команда сохранила в настройках.',
+    });
+    expect(await localizedMetadata({ locale: 'ru', pathname: '/' })).toMatchObject({
+      title: 'Песни у окна',
+      description: 'Описание, которое команда сохранила в настройках.',
+      openGraph: {
+        title: 'Песни у окна',
+        description: 'Описание, которое команда сохранила в настройках.',
+      },
+    });
+  });
+  it('uses handwritten descriptions and individual sharing titles for the twenty static pages', async () => {
+    const metadata = await localizedMetadata({
+      locale: 'uk',
+      pathname: '/fans/map',
+      title: 'Міста спільноти',
+      description: 'Повторюваний опис розділу',
+    });
+    expect(metadata).toMatchObject({
+      title: 'Міста спільноти',
+      description: ukSeo.cityMap.description,
+      openGraph: { title: ukSeo.cityMap.title, description: ukSeo.cityMap.description },
+    });
+    expect(
+      await localizedMetadata({
+        locale: 'ru',
+        pathname: '/journal/own-slug',
+        title: 'Запись',
+        description: 'Авторский текст',
+      }),
+    ).toMatchObject({
+      title: 'Запись',
+      description: 'Авторский текст',
+      openGraph: { title: 'Запись' },
+    });
   });
   it('escapes editorial script delimiters in JSON-LD', () => {
     const content = pageJsonLd({

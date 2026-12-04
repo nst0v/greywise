@@ -7,6 +7,8 @@ import { getPathname } from '@/i18n/navigation';
 import { env } from '@/lib/env';
 import { getSiteSettings } from '@/modules/settings/service';
 
+import { staticPageCopy } from './static-copy';
+
 import type { Metadata } from 'next';
 
 export type LocalePaths = Partial<Record<Locale, string>>;
@@ -46,8 +48,13 @@ export async function localizedMetadata({
 }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'site' });
   const settings = await getSiteSettings(locale);
-  const resolvedTitle = title ?? (settings.siteTitle || t('title'));
-  const resolvedDescription = description ?? (settings.siteDescription || t('description'));
+  const page = await staticPageCopy(locale, pathname);
+  const homeTitle = pathname === '/' ? settings.siteTitle : undefined;
+  const homeDescription = pathname === '/' ? settings.siteDescription : undefined;
+  const resolvedTitle = homeTitle || (title ?? page?.title ?? t('title'));
+  const resolvedDescription =
+    homeDescription ||
+    (page?.description ?? description ?? (settings.siteDescription || t('description')));
   const canonical = localizedUrl(locale, pathname);
   return {
     metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
@@ -56,7 +63,7 @@ export async function localizedMetadata({
     alternates: { canonical, languages: languageAlternates(pathname, alternates) },
     openGraph: {
       type: 'website',
-      title: resolvedTitle,
+      title: homeTitle || page?.title || resolvedTitle,
       description: resolvedDescription,
       url: canonical,
       locale: localeConfig[locale].og,

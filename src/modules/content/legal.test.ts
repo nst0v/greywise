@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ find: vi.fn() }));
 vi.mock('@/lib/payload', () => ({ getPayloadClient: async () => mocks }));
+vi.mock('@/modules/settings/service', () => ({ getSiteSettings: async () => ({}) }));
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }));
 
 import { legalMetadata } from './legal';

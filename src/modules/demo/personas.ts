@@ -89,3 +89,32 @@ export function fanIdentity(index: number) {
   const alias = persona.aliases[Math.floor(index / 35) % persona.aliases.length];
   return { locale, nickname: `${alias}_${index + 1}`, persona: persona.key };
 }
+
+export function replyPersona(
+  locale: Locale,
+  threadIndex: number,
+  replyIndex: number,
+  vipOnly = false,
+  text = '',
+) {
+  const eligible = vipOnly
+    ? new Set(Array.from({ length: 25 }, (_, index) => fanIdentity(index).persona))
+    : undefined;
+  const pool = personas.filter(
+    (persona) => persona.locale === locale && (!eligible || eligible.has(persona.key)),
+  );
+  const emojiVoice = /[♥❤]/u.test(text)
+    ? locale === 'ru'
+      ? 'tea'
+      : 'lamp'
+    : /:\)/u.test(text)
+      ? locale === 'ru'
+        ? 'paint'
+        : 'clay'
+      : undefined;
+  const persona =
+    pool.find((entry) => entry.key === emojiVoice) ??
+    pool[(threadIndex + replyIndex) % pool.length];
+  if (!persona) throw new Error('Missing reply persona');
+  return persona;
+}

@@ -87,8 +87,7 @@ export async function seedContent(
       slug: `demo-video-${index + 1}`,
       provider: 'youtube',
       externalId: `demo-placeholder-${index + 1}`,
-      description: demoTexts[locale].videoNote,
-      transcript: plainBody(demoTexts[locale].videoNote),
+      description: at(demoTexts[locale].videoNotes, index),
       poster: at(art, index + 3),
       publishedAt: demoDate(now, 2 + index * 4),
     }));
@@ -139,7 +138,7 @@ export async function seedContent(
       countryCode: city.countryCode,
       timezone: city.timezone,
       venue: demoTexts[locale].venue,
-      description: plainBody(demoTexts[locale].eventNote),
+      description: plainBody(at(demoTexts[locale].eventNotes, index)),
       startsAt: demoDate(now, upcoming ? -10 - index * 12 : 5 + index * 7),
       status: upcoming ? 'scheduled' : 'completed',
       publishedAt: demoDate(now, 50),
@@ -201,8 +200,10 @@ export async function seedContent(
         ).map((title, number) => ({
           number: number + 1,
           title,
-          summary: copy.episodeSummary,
-          body: plainBody(copy.episodeSummary),
+          summary: at(
+            copy.episodeSummaries,
+            index === 0 ? number : index === 1 ? 9 + number : 12 + number,
+          ),
           cover: at(art, 40 + number),
           isFreePreview: number === 0,
           releaseDate: demoDate(now, -number * 3),
@@ -264,7 +265,6 @@ export async function seedContent(
       body.root.children.push(
         ...[
           { blockType: 'pullQuote', text: quote, attribution: copy.artist },
-          { blockType: 'callout', title: copy.noteTitle, text: copy.noteText },
           {
             blockType: 'gallery',
             images: [at(art, index + 16), at(art, index + 17), at(art, index + 18)],
@@ -304,7 +304,7 @@ export async function seedContent(
       title: at(demoTexts[locale].products, index),
       slug: `demo-object-${index + 1}`,
       category: productCategory.id,
-      description: plainBody(demoTexts[locale].productNote),
+      description: plainBody(at(demoTexts[locale].productNotes, index)),
       shippingInfo: demoTexts[locale].shipping,
       images: [at(art, index + 20), at(art, index + 21)],
       isActive: true,
