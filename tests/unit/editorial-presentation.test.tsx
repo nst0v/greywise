@@ -1,5 +1,6 @@
+import Loadable from 'next/dist/shared/lib/loadable.shared-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { EpisodeCard, PlanCard, PostCard } from '@/components/brand/cards';
 import { FilmStrip, FloatingReelCard } from '@/components/brand/reels';
@@ -9,12 +10,17 @@ import { contentCopy } from '@/modules/public-content/copy';
 
 vi.mock('@/components/features/content/CoursePlans', () => ({ CoursePlans: () => null }));
 
+beforeAll(async () => {
+  await Loadable.preloadAll();
+});
+
 const image = {
   src: '/api/media/file/editorial.jpg',
   alt: 'Руки на клавішах',
   focalPoint: { x: 23, y: 68 },
 };
 const copy = {
+  scope: 'pages:fixture',
   title: 'Тиха кімната',
   action: 'Відкрити',
   placeholder: 'Світлина',
@@ -92,6 +98,17 @@ describe('editorial presentation', () => {
   });
 
   it('lets a page list follow its H1 with H2 cards without changing nested section headings', () => {
+    expect(
+      renderToStaticMarkup(
+        <PlanCard
+          title={copy.title}
+          headingLevel={2}
+          features={[]}
+          price={copy.price}
+          actionLabel={copy.action}
+        />,
+      ),
+    ).toContain(`<h2>${copy.title}</h2>`);
     expect(renderToStaticMarkup(<PostCard title={copy.title} headingLevel={2} />)).toContain(
       `<h2>${copy.title}</h2>`,
     );
@@ -103,6 +120,7 @@ describe('editorial presentation', () => {
   it('renders only the first CMS hero as the page heading and preserves the illustrated wrapper', () => {
     const markup = renderToStaticMarkup(
       <PageBlocks
+        contentScope={copy.scope}
         locale="uk"
         reels={[{ title: copy.reelTitle, platform: copy.platform, poster: image }]}
         blocks={[

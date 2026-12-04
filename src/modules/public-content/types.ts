@@ -20,6 +20,7 @@ export type ContentImage = {
   focalPoint?: { x: number; y: number };
 };
 export type ContentLink = { label: string; href: string };
+export type ContentInterest = { id: string; text: string };
 export type ContentEpisode = {
   number: number;
   title: string;
@@ -81,7 +82,7 @@ export type PublicContent = {
   status?: string;
   episodes: ContentEpisode[];
   stats: { value: string; label: string }[];
-  audience: string[];
+  audience: ContentInterest[];
   outcomes: string[];
   tariffs: ContentTariff[];
   layout: unknown[];

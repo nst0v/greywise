@@ -8,6 +8,8 @@ import { isLocale } from '@/i18n/config';
 import { getPageLayout } from '@/modules/public-content/service';
 import { localizedMetadata, pageJsonLd } from '@/modules/seo/metadata';
 
+const contentScope = 'pages:about';
+
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -38,7 +40,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <StructuredData json={json} />
       <Breadcrumbs locale={locale} route="about" />
       {blocks.length ? (
-        <PageBlocks blocks={blocks} locale={locale} />
+        <PageBlocks blocks={blocks} locale={locale} contentScope={contentScope} />
       ) : (
         <>
           <h1>{t('title')}</h1>

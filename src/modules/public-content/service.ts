@@ -13,6 +13,7 @@ import { contentCopy } from './copy';
 import { contentPath, resolveContentRoute } from './paths';
 import {
   contentTariffs,
+  contentInterests,
   editorialBlocks,
   editorialDocument,
   lexicalText,
@@ -196,7 +197,7 @@ export function toPublicContent(
       isFreePreview: episode.isFreePreview === true,
     })),
     stats: rows(doc.stats).map((stat) => ({ value: text(stat.value), label: text(stat.label) })),
-    audience: rows(doc.audienceChecklist).map((row) => text(row.text)),
+    audience: contentInterests(doc.audienceChecklist),
     outcomes: rows(doc.outcomes).map((row) => text(row.text)),
     tariffs: contentTariffs(doc.tariffs),
     layout: unlocked ? editorialBlocks(doc.layout) : [],

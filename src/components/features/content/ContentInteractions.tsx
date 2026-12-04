@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from 'react';
 
+import { interestStorageKey, storedInterestIds } from '@/modules/public-content/interests';
+
 import type { ContentCopy } from '@/modules/public-content/copy';
+import type { ContentInterest } from '@/modules/public-content/types';
 
 const localTime = (value: string, locale: string, zone: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short', timeZone: zone }).format(
@@ -11,10 +14,12 @@ const localTime = (value: string, locale: string, zone: string) =>
 
 export function StoredInterests({
   items,
+  scope,
   title,
   copy,
 }: {
-  items: string[];
+  items: ContentInterest[];
+  scope: string;
   title: string;
   copy: ContentCopy;
 }) {
@@ -22,28 +27,30 @@ export function StoredInterests({
   const [saved, setSaved] = useState(false);
   useEffect(() => {
     try {
-      const value: unknown = JSON.parse(localStorage.getItem('greywiese-interests') ?? '[]');
-      if (Array.isArray(value))
-        setSelected(value.filter((entry): entry is string => typeof entry === 'string'));
+      setSelected(storedInterestIds(localStorage.getItem(interestStorageKey(scope)), items));
+      setSaved(false);
     } catch {
+      setSelected([]);
+      setSaved(false);
       /* Storage is optional in private browsing. */
     }
-  }, []);
+  }, [items, scope]);
   return (
-    <fieldset className="audience-checklist">
+    <fieldset className="audience-checklist" data-interest-scope={scope}>
       <legend>{title}</legend>
       {items.map((item) => (
-        <label key={item}>
+        <label key={item.id}>
           <input
             type="checkbox"
-            checked={selected.includes(item)}
+            value={item.id}
+            checked={selected.includes(item.id)}
             onChange={() => {
-              const next = selected.includes(item)
-                ? selected.filter((value) => value !== item)
-                : [...selected, item];
+              const next = selected.includes(item.id)
+                ? selected.filter((value) => value !== item.id)
+                : [...selected, item.id];
               setSelected(next);
               try {
-                localStorage.setItem('greywiese-interests', JSON.stringify(next));
+                localStorage.setItem(interestStorageKey(scope), JSON.stringify(next));
                 setSaved(true);
               } catch {
                 setSaved(false);
@@ -51,7 +58,7 @@ export function StoredInterests({
             }}
           />
           <span className="audience-checklist__marker" aria-hidden="true" />
-          <span>{item}</span>
+          <span>{item.text}</span>
         </label>
       ))}
       {saved ? <p role="status">{copy.audienceSaved}</p> : null}

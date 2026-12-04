@@ -722,7 +722,12 @@ async function CoursePage({
   return (
     <>
       {doc.layout.length ? (
-        <PageBlocks blocks={doc.layout} locale={locale} course={doc} />
+        <PageBlocks
+          blocks={doc.layout}
+          locale={locale}
+          course={doc}
+          contentScope={`${doc.collection}:${doc.id}`}
+        />
       ) : (
         <>
           {courseHero}
@@ -731,7 +736,12 @@ async function CoursePage({
           </SectionShell>
           {doc.audience.length ? (
             <SectionShell title={copy.audience} surface="ink">
-              <StoredInterests items={doc.audience} title={copy.audience} copy={copy} />
+              <StoredInterests
+                scope={`${doc.collection}:${doc.id}:audience`}
+                items={doc.audience}
+                title={copy.audience}
+                copy={copy}
+              />
             </SectionShell>
           ) : null}
           <SectionShell title={copy.program}>

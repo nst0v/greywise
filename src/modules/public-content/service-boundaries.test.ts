@@ -127,7 +127,7 @@ describe('public content projections', () => {
           },
         ],
         stats: [{ value: '12', label: 'Песен' }],
-        audienceChecklist: [{ text: 'Слушать' }],
+        audienceChecklist: [{ id: 'listen', text: 'Слушать' }],
         outcomes: [{ text: 'Спеть' }],
         faqItems: [{ question: 'Когда?', answer: body }],
         reels: [
@@ -143,6 +143,7 @@ describe('public content projections', () => {
       'uk',
     );
     expect(projected.subtitle).toBe('Попробовать голос');
+    expect(projected.audience).toEqual([{ id: 'listen', text: 'Слушать' }]);
     expect(projected.description).toContain('Текст для чтения');
     expect(projected.cover?.src).toBe('/api/media/file/public.webp');
     expect(projected.links).toEqual([{ label: 'home', href: '/music' }]);

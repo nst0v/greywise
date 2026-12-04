@@ -53,7 +53,7 @@ export default async function EditorialPage({ params }: PageProps) {
         <article lang={sourceLocale}>
           {!layout.some((block) => block.blockType === 'hero') && <h1>{page.title}</h1>}
           {layout.length ? (
-            <PageBlocks blocks={layout} locale={locale} />
+            <PageBlocks blocks={layout} locale={locale} contentScope={`pages:${page.id}`} />
           ) : (
             <RichText data={page.body} />
           )}

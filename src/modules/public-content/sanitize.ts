@@ -1,6 +1,6 @@
 import { currencies } from '@/i18n/config';
 
-import type { ContentImage, ContentTariff } from './types';
+import type { ContentImage, ContentInterest, ContentTariff } from './types';
 
 export function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -15,6 +15,13 @@ export function number(value: unknown): number | undefined {
 }
 export function rows(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value) ? value.map(record) : [];
+}
+export function contentInterests(value: unknown): ContentInterest[] {
+  return rows(value).flatMap((row) => {
+    const id = text(row.id);
+    const label = text(row.text);
+    return id && label ? [{ id, text: label }] : [];
+  });
 }
 export function relationId(value: unknown): number | undefined {
   return number(record(value).id) ?? number(value);
@@ -98,6 +105,7 @@ export function editorialBlocks(value: unknown): Record<string, unknown>[] {
   return rows(value).map((block) => {
     const kind = text(block.blockType);
     const result: Record<string, unknown> = { blockType: kind };
+    if (text(block.id)) result.id = text(block.id);
     for (const key of [
       'title',
       'text',
@@ -152,7 +160,8 @@ export function editorialBlocks(value: unknown): Record<string, unknown>[] {
           })),
         }));
     }
-    if (['audienceChecklist', 'columnList'].includes(kind))
+    if (kind === 'audienceChecklist') result.items = contentInterests(block.items);
+    if (kind === 'columnList')
       result.items = rows(block.items).map((row) => ({ text: text(row.text) }));
     if (kind === 'statsRow')
       result.items = rows(block.items).map((row) => ({
