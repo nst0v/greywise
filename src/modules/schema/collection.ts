@@ -5,6 +5,7 @@ import { auditImpersonatedChange, auditImpersonatedDelete } from '@/modules/admi
 import { canSeeAdminCollection } from '@/modules/admin-safety/navigation';
 import { invalidatePublishedContent, invalidateDeletedContent } from '@/modules/content/cache';
 import { enforceBilingualPublication } from '@/modules/content/editorial-policy';
+import { demoField, protectDemoMarker } from '@/modules/demo/marker';
 
 import { preserveCounters, protectCounters } from './counters';
 import { f } from './fields';
@@ -31,6 +32,7 @@ export function defineCollection({
   ...config
 }: CollectionConfig & { content?: boolean }): CollectionConfig {
   const fields = indexFields([
+    demoField,
     ...config.fields.map((field) =>
       content && field.type === 'select' && field.name === 'status'
         ? {
@@ -132,6 +134,7 @@ export function defineCollection({
     hooks: {
       ...config.hooks,
       beforeValidate: [
+        protectDemoMarker,
         ...(hasSlug ? [prepareSlug] : []),
         validateWrite(fields),
         protectCounters(fields),

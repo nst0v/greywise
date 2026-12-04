@@ -308,6 +308,7 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  demo?: boolean | null;
   totpSecret?: string | null;
   totpEnabled?: boolean | null;
   totpLastCounter?: number | null;
@@ -395,6 +396,7 @@ export interface User {
  */
 export interface Media {
   id: number;
+  demo?: boolean | null;
   uploadedBy?: (number | null) | User;
   caption?: string | null;
   blurhash?: string | null;
@@ -462,6 +464,7 @@ export interface Media {
  */
 export interface UserBadge {
   id: number;
+  demo?: boolean | null;
   badge: number | Badge;
   user: number | User;
   awardedAt: string;
@@ -479,6 +482,7 @@ export interface UserBadge {
  */
 export interface Badge {
   id: number;
+  demo?: boolean | null;
   code: string;
   title: string;
   description?: string | null;
@@ -504,6 +508,7 @@ export interface Badge {
  */
 export interface Thread {
   id: number;
+  demo?: boolean | null;
   moderationReasons?:
     | {
         [k: string]: unknown;
@@ -577,6 +582,7 @@ export interface Thread {
  */
 export interface ForumCategory {
   id: number;
+  demo?: boolean | null;
   isHidden?: boolean | null;
   slug: string;
   title: string;
@@ -602,6 +608,7 @@ export interface ForumCategory {
  */
 export interface PrivateMedia {
   id: number;
+  demo?: boolean | null;
   owner?: (number | null) | User;
   alt: string;
   blurhash?: string | null;
@@ -624,6 +631,7 @@ export interface PrivateMedia {
  */
 export interface BackupReport {
   id: number;
+  demo?: boolean | null;
   status: 'completed' | 'failed';
   completedAt: string;
   bytes?: number | null;
@@ -638,6 +646,7 @@ export interface BackupReport {
  */
 export interface AnalyticsDay {
   id: number;
+  demo?: boolean | null;
   visitorHash: string;
   date: string;
   locale: 'ru' | 'uk';
@@ -651,6 +660,7 @@ export interface AnalyticsDay {
  */
 export interface AnalyticsVisitor {
   id: number;
+  demo?: boolean | null;
   visitorHash: string;
   accountHash?: string | null;
   firstSeen: string;
@@ -667,6 +677,7 @@ export interface AnalyticsVisitor {
  */
 export interface BadgeEvent {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   key: string;
   type: string;
@@ -692,6 +703,7 @@ export interface BadgeEvent {
  */
 export interface SocialAccount {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   provider: 'telegram' | 'google' | 'vk';
   providerId: string;
@@ -704,6 +716,7 @@ export interface SocialAccount {
  */
 export interface AuthAuditLog {
   id: number;
+  demo?: boolean | null;
   user?: (number | null) | User;
   action: string;
   details?:
@@ -724,6 +737,7 @@ export interface AuthAuditLog {
  */
 export interface Album {
   id: number;
+  demo?: boolean | null;
   title: string;
   slug: string;
   description?: string | null;
@@ -752,6 +766,7 @@ export interface Album {
  */
 export interface Track {
   id: number;
+  demo?: boolean | null;
   album: number | Album;
   title: string;
   slug: string;
@@ -789,6 +804,7 @@ export interface Track {
  */
 export interface Video {
   id: number;
+  demo?: boolean | null;
   title: string;
   slug: string;
   description?: string | null;
@@ -833,6 +849,7 @@ export interface Video {
  */
 export interface GalleryAlbum {
   id: number;
+  demo?: boolean | null;
   title: string;
   slug: string;
   publishedAt?: string | null;
@@ -849,6 +866,7 @@ export interface GalleryAlbum {
  */
 export interface GalleryItem {
   id: number;
+  demo?: boolean | null;
   album: number | GalleryAlbum;
   photo:
     | {
@@ -876,6 +894,7 @@ export interface GalleryItem {
  */
 export interface Event {
   id: number;
+  demo?: boolean | null;
   title: string;
   slug: string;
   description?: {
@@ -918,6 +937,7 @@ export interface Event {
  */
 export interface EventAttendance {
   id: number;
+  demo?: boolean | null;
   event: number | Event;
   user: number | User;
   type: 'going' | 'attended';
@@ -931,6 +951,7 @@ export interface EventAttendance {
  */
 export interface TicketCode {
   id: number;
+  demo?: boolean | null;
   event: number | Event;
   codeHash: string;
   claimedBy?: (number | null) | User;
@@ -944,6 +965,7 @@ export interface TicketCode {
  */
 export interface Post {
   id: number;
+  demo?: boolean | null;
   title: string;
   slug: string;
   subtitle?: string | null;
@@ -1005,6 +1027,7 @@ export interface Post {
  */
 export interface PostCategory {
   id: number;
+  demo?: boolean | null;
   title: string;
   slug: string;
   publishedAt?: string | null;
@@ -1021,6 +1044,7 @@ export interface PostCategory {
  */
 export interface News {
   id: number;
+  demo?: boolean | null;
   title: string;
   slug: string;
   body: {
@@ -1053,6 +1077,7 @@ export interface News {
  */
 export interface Page {
   id: number;
+  demo?: boolean | null;
   documentVersion?: string | null;
   lawyerReviewRequired?: boolean | null;
   /**
@@ -1266,6 +1291,7 @@ export interface Page {
  */
 export interface Course {
   id: number;
+  demo?: boolean | null;
   title: string;
   slug: string;
   legacyUrl?: string | null;
@@ -1608,6 +1634,7 @@ export interface Course {
  */
 export interface Faq {
   id: number;
+  demo?: boolean | null;
   question: string;
   answer: {
     root: {
@@ -1640,6 +1667,7 @@ export interface Faq {
  */
 export interface Reel {
   id: number;
+  demo?: boolean | null;
   platform: 'instagram' | 'tiktok' | 'youtube' | 'vk';
   kind: 'reel' | 'story' | 'clip';
   title: string;
@@ -1685,6 +1713,7 @@ export interface Reel {
  */
 export interface FanUpload {
   id: number;
+  demo?: boolean | null;
   moderationReasons?:
     | {
         [k: string]: unknown;
@@ -1752,6 +1781,7 @@ export interface FanUpload {
  */
 export interface Contest {
   id: number;
+  demo?: boolean | null;
   slug: string;
   title: string;
   rules: {
@@ -1793,6 +1823,7 @@ export interface Contest {
  */
 export interface Plan {
   id: number;
+  demo?: boolean | null;
   code: string;
   name: string;
   tagline?: string | null;
@@ -1820,6 +1851,7 @@ export interface Plan {
  */
 export interface Redirect {
   id: number;
+  demo?: boolean | null;
   fromPath: string;
   toPath: string;
   locale: 'ru' | 'uk';
@@ -1833,6 +1865,7 @@ export interface Redirect {
  */
 export interface CourseWaitlist {
   id: number;
+  demo?: boolean | null;
   course: number | Course;
   email: string;
   userId?: (number | null) | User;
@@ -1846,6 +1879,7 @@ export interface CourseWaitlist {
  */
 export interface CourseEnrollment {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   payment?: (number | null) | Payment;
   course: number | Course;
@@ -1862,6 +1896,7 @@ export interface CourseEnrollment {
  */
 export interface Payment {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   subscription?: (number | null) | Subscription;
   order?: (number | null) | Order;
@@ -1894,6 +1929,7 @@ export interface Payment {
  */
 export interface Subscription {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   plan: number | Plan;
   status: 'pending' | 'active' | 'pastDue' | 'canceled' | 'expired';
@@ -1923,6 +1959,7 @@ export interface Subscription {
  */
 export interface Order {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   cart?: (number | null) | Cart;
   locale?: ('ru' | 'uk') | null;
@@ -1980,6 +2017,7 @@ export interface Order {
  */
 export interface Cart {
   id: number;
+  demo?: boolean | null;
   user?: (number | null) | User;
   token: string;
   currency: 'EUR' | 'RUB' | 'UAH';
@@ -2001,6 +2039,7 @@ export interface Cart {
  */
 export interface Product {
   id: number;
+  demo?: boolean | null;
   category: number | ProductCategory;
   title: string;
   slug: string;
@@ -2064,6 +2103,7 @@ export interface Product {
  */
 export interface ProductCategory {
   id: number;
+  demo?: boolean | null;
   title: string;
   slug: string;
   publishedAt?: string | null;
@@ -2080,6 +2120,7 @@ export interface ProductCategory {
  */
 export interface PromoCode {
   id: number;
+  demo?: boolean | null;
   code: string;
   type: 'percent' | 'amount';
   value: number;
@@ -2098,6 +2139,7 @@ export interface PromoCode {
  */
 export interface GiftSubscription {
   id: number;
+  demo?: boolean | null;
   code: string;
   payment?: (number | null) | Payment;
   subscription?: (number | null) | Subscription;
@@ -2116,6 +2158,7 @@ export interface GiftSubscription {
  */
 export interface WebhookEvent {
   id: number;
+  demo?: boolean | null;
   provider: 'fake' | 'yookassa' | 'stripe' | 'genericUa';
   eventId: string;
   payload:
@@ -2149,6 +2192,7 @@ export interface WebhookEvent {
  */
 export interface StockReservation {
   id: number;
+  demo?: boolean | null;
   sku: string;
   cart: number | Cart;
   order?: (number | null) | Order;
@@ -2164,6 +2208,7 @@ export interface StockReservation {
  */
 export interface ShopInterest {
   id: number;
+  demo?: boolean | null;
   product: number | Product;
   sku?: string | null;
   user?: (number | null) | User;
@@ -2182,6 +2227,7 @@ export interface ShopInterest {
  */
 export interface StockAdjustment {
   id: number;
+  demo?: boolean | null;
   product: number | Product;
   sku: string;
   delta: number;
@@ -2198,6 +2244,7 @@ export interface StockAdjustment {
  */
 export interface AdRequest {
   id: number;
+  demo?: boolean | null;
   locale: 'ru' | 'uk';
   deliveryReceipts?:
     | {
@@ -2222,6 +2269,7 @@ export interface AdRequest {
  */
 export interface PageView {
   id: number;
+  demo?: boolean | null;
   date: string;
   path: string;
   locale: 'ru' | 'uk';
@@ -2239,6 +2287,7 @@ export interface PageView {
  */
 export interface ShortLink {
   id: number;
+  demo?: boolean | null;
   slug: string;
   targetPath: string;
   localizedTarget?: string | null;
@@ -2252,6 +2301,7 @@ export interface ShortLink {
  */
 export interface PostsForum {
   id: number;
+  demo?: boolean | null;
   moderationReasons?:
     | {
         [k: string]: unknown;
@@ -2300,6 +2350,7 @@ export interface PostsForum {
  */
 export interface PostRevision {
   id: number;
+  demo?: boolean | null;
   post?: (number | null) | PostsForum;
   thread?: (number | null) | Thread;
   markdown?: string | null;
@@ -2327,6 +2378,7 @@ export interface PostRevision {
  */
 export interface Reaction {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   targetCollection:
     | 'users'
@@ -2351,6 +2403,7 @@ export interface Reaction {
  */
 export interface ThreadSubscription {
   id: number;
+  demo?: boolean | null;
   thread: number | Thread;
   user: number | User;
   updatedAt: string;
@@ -2362,6 +2415,7 @@ export interface ThreadSubscription {
  */
 export interface Mention {
   id: number;
+  demo?: boolean | null;
   post: number | PostsForum;
   mentionedUser: number | User;
   updatedAt: string;
@@ -2373,6 +2427,7 @@ export interface Mention {
  */
 export interface Favorite {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   targetCollection:
     | 'users'
@@ -2396,6 +2451,7 @@ export interface Favorite {
  */
 export interface UploadSession {
   id: number;
+  demo?: boolean | null;
   owner: number | User;
   key: string;
   uploadId: string;
@@ -2414,6 +2470,7 @@ export interface UploadSession {
  */
 export interface ContestVote {
   id: number;
+  demo?: boolean | null;
   contest: number | Contest;
   upload: number | FanUpload;
   user: number | User;
@@ -2426,6 +2483,7 @@ export interface ContestVote {
  */
 export interface FanOfMonth {
   id: number;
+  demo?: boolean | null;
   month: string;
   user: number | User;
   note?: string | null;
@@ -2438,6 +2496,7 @@ export interface FanOfMonth {
  */
 export interface XpEvent {
   id: number;
+  demo?: boolean | null;
   eventKey?: string | null;
   occurredAt?: string | null;
   revokedAt?: string | null;
@@ -2483,6 +2542,7 @@ export interface XpEvent {
  */
 export interface Report {
   id: number;
+  demo?: boolean | null;
   locale: 'ru' | 'uk';
   priorityRank?: number | null;
   resolution?: string | null;
@@ -2515,6 +2575,7 @@ export interface Report {
  */
 export interface ModerationAction {
   id: number;
+  demo?: boolean | null;
   previousState?:
     | {
         [k: string]: unknown;
@@ -2555,6 +2616,7 @@ export interface ModerationAction {
  */
 export interface ModerationTemplate {
   id: number;
+  demo?: boolean | null;
   title: string;
   body: string;
   updatedAt: string;
@@ -2566,6 +2628,7 @@ export interface ModerationTemplate {
  */
 export interface PrivateDataView {
   id: number;
+  demo?: boolean | null;
   moderator: number | User;
   targetUser: number | User;
   purpose: string;
@@ -2578,6 +2641,7 @@ export interface PrivateDataView {
  */
 export interface CopyrightNotice {
   id: number;
+  demo?: boolean | null;
   reference: string;
   kind: 'notice' | 'counter';
   originalNotice?: (number | null) | CopyrightNotice;
@@ -2602,6 +2666,7 @@ export interface CopyrightNotice {
  */
 export interface Appeal {
   id: number;
+  demo?: boolean | null;
   locale?: ('ru' | 'uk') | null;
   resolution?: string | null;
   decidedAt?: string | null;
@@ -2619,6 +2684,7 @@ export interface Appeal {
  */
 export interface WordFilter {
   id: number;
+  demo?: boolean | null;
   locale: 'ru' | 'uk' | 'any';
   pattern: string;
   kind: 'word' | 'phrase' | 'regex';
@@ -2644,6 +2710,7 @@ export interface WordFilter {
  */
 export interface NotificationPref {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   channel: 'inApp' | 'email' | 'telegram';
   type:
@@ -2681,6 +2748,7 @@ export interface NotificationPref {
  */
 export interface Notification {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   type:
     | 'reply'
@@ -2726,6 +2794,7 @@ export interface Notification {
  */
 export interface NotificationDelivery {
   id: number;
+  demo?: boolean | null;
   user?: (number | null) | User;
   locale?: ('ru' | 'uk') | null;
   attempts?: number | null;
@@ -2746,6 +2815,7 @@ export interface NotificationDelivery {
  */
 export interface TelegramLink {
   id: number;
+  demo?: boolean | null;
   user: number | User;
   chatId: string;
   linkedAt?: string | null;
@@ -2761,6 +2831,7 @@ export interface TelegramLink {
  */
 export interface Announcement {
   id: number;
+  demo?: boolean | null;
   title: string;
   body: {
     root: {
@@ -3322,6 +3393,7 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  demo?: T;
   totpSecret?: T;
   totpEnabled?: T;
   totpLastCounter?: T;
@@ -3400,6 +3472,7 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "backupReports_select".
  */
 export interface BackupReportsSelect<T extends boolean = true> {
+  demo?: T;
   status?: T;
   completedAt?: T;
   bytes?: T;
@@ -3413,6 +3486,7 @@ export interface BackupReportsSelect<T extends boolean = true> {
  * via the `definition` "analyticsDays_select".
  */
 export interface AnalyticsDaysSelect<T extends boolean = true> {
+  demo?: T;
   visitorHash?: T;
   date?: T;
   locale?: T;
@@ -3425,6 +3499,7 @@ export interface AnalyticsDaysSelect<T extends boolean = true> {
  * via the `definition` "analyticsVisitors_select".
  */
 export interface AnalyticsVisitorsSelect<T extends boolean = true> {
+  demo?: T;
   visitorHash?: T;
   accountHash?: T;
   firstSeen?: T;
@@ -3440,6 +3515,7 @@ export interface AnalyticsVisitorsSelect<T extends boolean = true> {
  * via the `definition` "badgeEvents_select".
  */
 export interface BadgeEventsSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   key?: T;
   type?: T;
@@ -3456,6 +3532,7 @@ export interface BadgeEventsSelect<T extends boolean = true> {
  * via the `definition` "socialAccounts_select".
  */
 export interface SocialAccountsSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   provider?: T;
   providerId?: T;
@@ -3467,6 +3544,7 @@ export interface SocialAccountsSelect<T extends boolean = true> {
  * via the `definition` "authAuditLogs_select".
  */
 export interface AuthAuditLogsSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   action?: T;
   details?: T;
@@ -3478,6 +3556,7 @@ export interface AuthAuditLogsSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  demo?: T;
   uploadedBy?: T;
   caption?: T;
   blurhash?: T;
@@ -3556,6 +3635,7 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "privateMedia_select".
  */
 export interface PrivateMediaSelect<T extends boolean = true> {
+  demo?: T;
   owner?: T;
   alt?: T;
   blurhash?: T;
@@ -3577,6 +3657,7 @@ export interface PrivateMediaSelect<T extends boolean = true> {
  * via the `definition` "albums_select".
  */
 export interface AlbumsSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   slug?: T;
   description?: T;
@@ -3604,6 +3685,7 @@ export interface AlbumsSelect<T extends boolean = true> {
  * via the `definition` "tracks_select".
  */
 export interface TracksSelect<T extends boolean = true> {
+  demo?: T;
   album?: T;
   title?: T;
   slug?: T;
@@ -3626,6 +3708,7 @@ export interface TracksSelect<T extends boolean = true> {
  * via the `definition` "videos_select".
  */
 export interface VideosSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   slug?: T;
   description?: T;
@@ -3655,6 +3738,7 @@ export interface VideosSelect<T extends boolean = true> {
  * via the `definition` "galleryAlbums_select".
  */
 export interface GalleryAlbumsSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   slug?: T;
   publishedAt?: T;
@@ -3670,6 +3754,7 @@ export interface GalleryAlbumsSelect<T extends boolean = true> {
  * via the `definition` "galleryItems_select".
  */
 export interface GalleryItemsSelect<T extends boolean = true> {
+  demo?: T;
   album?: T;
   photo?: T;
   caption?: T;
@@ -3688,6 +3773,7 @@ export interface GalleryItemsSelect<T extends boolean = true> {
  * via the `definition` "events_select".
  */
 export interface EventsSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   slug?: T;
   description?: T;
@@ -3715,6 +3801,7 @@ export interface EventsSelect<T extends boolean = true> {
  * via the `definition` "eventAttendance_select".
  */
 export interface EventAttendanceSelect<T extends boolean = true> {
+  demo?: T;
   event?: T;
   user?: T;
   type?: T;
@@ -3727,6 +3814,7 @@ export interface EventAttendanceSelect<T extends boolean = true> {
  * via the `definition` "ticketCodes_select".
  */
 export interface TicketCodesSelect<T extends boolean = true> {
+  demo?: T;
   event?: T;
   codeHash?: T;
   claimedBy?: T;
@@ -3739,6 +3827,7 @@ export interface TicketCodesSelect<T extends boolean = true> {
  * via the `definition` "posts_select".
  */
 export interface PostsSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   slug?: T;
   subtitle?: T;
@@ -3779,6 +3868,7 @@ export interface PostsSelect<T extends boolean = true> {
  * via the `definition` "postCategories_select".
  */
 export interface PostCategoriesSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   slug?: T;
   publishedAt?: T;
@@ -3794,6 +3884,7 @@ export interface PostCategoriesSelect<T extends boolean = true> {
  * via the `definition` "news_select".
  */
 export interface NewsSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   slug?: T;
   body?: T;
@@ -3811,6 +3902,7 @@ export interface NewsSelect<T extends boolean = true> {
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
+  demo?: T;
   documentVersion?: T;
   lawyerReviewRequired?: T;
   key?: T;
@@ -4012,6 +4104,7 @@ export interface PagesSelect<T extends boolean = true> {
  * via the `definition` "faqs_select".
  */
 export interface FaqsSelect<T extends boolean = true> {
+  demo?: T;
   question?: T;
   answer?: T;
   group?: T;
@@ -4029,6 +4122,7 @@ export interface FaqsSelect<T extends boolean = true> {
  * via the `definition` "redirects_select".
  */
 export interface RedirectsSelect<T extends boolean = true> {
+  demo?: T;
   fromPath?: T;
   toPath?: T;
   locale?: T;
@@ -4041,6 +4135,7 @@ export interface RedirectsSelect<T extends boolean = true> {
  * via the `definition` "reels_select".
  */
 export interface ReelsSelect<T extends boolean = true> {
+  demo?: T;
   platform?: T;
   kind?: T;
   title?: T;
@@ -4065,6 +4160,7 @@ export interface ReelsSelect<T extends boolean = true> {
  * via the `definition` "courses_select".
  */
 export interface CoursesSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   slug?: T;
   legacyUrl?: T;
@@ -4382,6 +4478,7 @@ export interface CoursesSelect<T extends boolean = true> {
  * via the `definition` "courseWaitlist_select".
  */
 export interface CourseWaitlistSelect<T extends boolean = true> {
+  demo?: T;
   course?: T;
   email?: T;
   userId?: T;
@@ -4394,6 +4491,7 @@ export interface CourseWaitlistSelect<T extends boolean = true> {
  * via the `definition` "courseEnrollments_select".
  */
 export interface CourseEnrollmentsSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   payment?: T;
   course?: T;
@@ -4409,6 +4507,7 @@ export interface CourseEnrollmentsSelect<T extends boolean = true> {
  * via the `definition` "plans_select".
  */
 export interface PlansSelect<T extends boolean = true> {
+  demo?: T;
   code?: T;
   name?: T;
   tagline?: T;
@@ -4437,6 +4536,7 @@ export interface PlansSelect<T extends boolean = true> {
  * via the `definition` "subscriptions_select".
  */
 export interface SubscriptionsSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   plan?: T;
   status?: T;
@@ -4465,6 +4565,7 @@ export interface SubscriptionsSelect<T extends boolean = true> {
  * via the `definition` "payments_select".
  */
 export interface PaymentsSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   subscription?: T;
   order?: T;
@@ -4488,6 +4589,7 @@ export interface PaymentsSelect<T extends boolean = true> {
  * via the `definition` "promoCodes_select".
  */
 export interface PromoCodesSelect<T extends boolean = true> {
+  demo?: T;
   code?: T;
   type?: T;
   value?: T;
@@ -4505,6 +4607,7 @@ export interface PromoCodesSelect<T extends boolean = true> {
  * via the `definition` "giftSubscriptions_select".
  */
 export interface GiftSubscriptionsSelect<T extends boolean = true> {
+  demo?: T;
   code?: T;
   payment?: T;
   subscription?: T;
@@ -4522,6 +4625,7 @@ export interface GiftSubscriptionsSelect<T extends boolean = true> {
  * via the `definition` "webhookEvents_select".
  */
 export interface WebhookEventsSelect<T extends boolean = true> {
+  demo?: T;
   provider?: T;
   eventId?: T;
   payload?: T;
@@ -4538,6 +4642,7 @@ export interface WebhookEventsSelect<T extends boolean = true> {
  * via the `definition` "productCategories_select".
  */
 export interface ProductCategoriesSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   slug?: T;
   publishedAt?: T;
@@ -4553,6 +4658,7 @@ export interface ProductCategoriesSelect<T extends boolean = true> {
  * via the `definition` "products_select".
  */
 export interface ProductsSelect<T extends boolean = true> {
+  demo?: T;
   category?: T;
   title?: T;
   slug?: T;
@@ -4605,6 +4711,7 @@ export interface ProductsSelect<T extends boolean = true> {
  * via the `definition` "carts_select".
  */
 export interface CartsSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   token?: T;
   currency?: T;
@@ -4625,6 +4732,7 @@ export interface CartsSelect<T extends boolean = true> {
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   cart?: T;
   locale?: T;
@@ -4667,6 +4775,7 @@ export interface OrdersSelect<T extends boolean = true> {
  * via the `definition` "stockReservations_select".
  */
 export interface StockReservationsSelect<T extends boolean = true> {
+  demo?: T;
   sku?: T;
   cart?: T;
   order?: T;
@@ -4681,6 +4790,7 @@ export interface StockReservationsSelect<T extends boolean = true> {
  * via the `definition` "shopInterests_select".
  */
 export interface ShopInterestsSelect<T extends boolean = true> {
+  demo?: T;
   product?: T;
   sku?: T;
   user?: T;
@@ -4698,6 +4808,7 @@ export interface ShopInterestsSelect<T extends boolean = true> {
  * via the `definition` "stockAdjustments_select".
  */
 export interface StockAdjustmentsSelect<T extends boolean = true> {
+  demo?: T;
   product?: T;
   sku?: T;
   delta?: T;
@@ -4713,6 +4824,7 @@ export interface StockAdjustmentsSelect<T extends boolean = true> {
  * via the `definition` "adRequests_select".
  */
 export interface AdRequestsSelect<T extends boolean = true> {
+  demo?: T;
   locale?: T;
   deliveryReceipts?: T;
   company?: T;
@@ -4728,6 +4840,7 @@ export interface AdRequestsSelect<T extends boolean = true> {
  * via the `definition` "pageViews_select".
  */
 export interface PageViewsSelect<T extends boolean = true> {
+  demo?: T;
   date?: T;
   path?: T;
   locale?: T;
@@ -4744,6 +4857,7 @@ export interface PageViewsSelect<T extends boolean = true> {
  * via the `definition` "shortLinks_select".
  */
 export interface ShortLinksSelect<T extends boolean = true> {
+  demo?: T;
   slug?: T;
   targetPath?: T;
   localizedTarget?: T;
@@ -4756,6 +4870,7 @@ export interface ShortLinksSelect<T extends boolean = true> {
  * via the `definition` "forumCategories_select".
  */
 export interface ForumCategoriesSelect<T extends boolean = true> {
+  demo?: T;
   isHidden?: T;
   slug?: T;
   title?: T;
@@ -4780,6 +4895,7 @@ export interface ForumCategoriesSelect<T extends boolean = true> {
  * via the `definition` "threads_select".
  */
 export interface ThreadsSelect<T extends boolean = true> {
+  demo?: T;
   moderationReasons?: T;
   moderationPriority?: T;
   moderationFingerprint?: T;
@@ -4816,6 +4932,7 @@ export interface ThreadsSelect<T extends boolean = true> {
  * via the `definition` "posts_forum_select".
  */
 export interface PostsForumSelect<T extends boolean = true> {
+  demo?: T;
   moderationReasons?: T;
   moderationPriority?: T;
   moderationFingerprint?: T;
@@ -4841,6 +4958,7 @@ export interface PostsForumSelect<T extends boolean = true> {
  * via the `definition` "postRevisions_select".
  */
 export interface PostRevisionsSelect<T extends boolean = true> {
+  demo?: T;
   post?: T;
   thread?: T;
   markdown?: T;
@@ -4853,6 +4971,7 @@ export interface PostRevisionsSelect<T extends boolean = true> {
  * via the `definition` "reactions_select".
  */
 export interface ReactionsSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   targetCollection?: T;
   targetId?: T;
@@ -4865,6 +4984,7 @@ export interface ReactionsSelect<T extends boolean = true> {
  * via the `definition` "threadSubscriptions_select".
  */
 export interface ThreadSubscriptionsSelect<T extends boolean = true> {
+  demo?: T;
   thread?: T;
   user?: T;
   updatedAt?: T;
@@ -4875,6 +4995,7 @@ export interface ThreadSubscriptionsSelect<T extends boolean = true> {
  * via the `definition` "mentions_select".
  */
 export interface MentionsSelect<T extends boolean = true> {
+  demo?: T;
   post?: T;
   mentionedUser?: T;
   updatedAt?: T;
@@ -4885,6 +5006,7 @@ export interface MentionsSelect<T extends boolean = true> {
  * via the `definition` "favorites_select".
  */
 export interface FavoritesSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   targetCollection?: T;
   targetId?: T;
@@ -4896,6 +5018,7 @@ export interface FavoritesSelect<T extends boolean = true> {
  * via the `definition` "fanUploads_select".
  */
 export interface FanUploadsSelect<T extends boolean = true> {
+  demo?: T;
   moderationReasons?: T;
   moderationPriority?: T;
   moderationFingerprint?: T;
@@ -4946,6 +5069,7 @@ export interface FanUploadsSelect<T extends boolean = true> {
  * via the `definition` "uploadSessions_select".
  */
 export interface UploadSessionsSelect<T extends boolean = true> {
+  demo?: T;
   owner?: T;
   key?: T;
   uploadId?: T;
@@ -4963,6 +5087,7 @@ export interface UploadSessionsSelect<T extends boolean = true> {
  * via the `definition` "contests_select".
  */
 export interface ContestsSelect<T extends boolean = true> {
+  demo?: T;
   slug?: T;
   title?: T;
   rules?: T;
@@ -4989,6 +5114,7 @@ export interface ContestsSelect<T extends boolean = true> {
  * via the `definition` "contestVotes_select".
  */
 export interface ContestVotesSelect<T extends boolean = true> {
+  demo?: T;
   contest?: T;
   upload?: T;
   user?: T;
@@ -5000,6 +5126,7 @@ export interface ContestVotesSelect<T extends boolean = true> {
  * via the `definition` "fanOfMonth_select".
  */
 export interface FanOfMonthSelect<T extends boolean = true> {
+  demo?: T;
   month?: T;
   user?: T;
   note?: T;
@@ -5011,6 +5138,7 @@ export interface FanOfMonthSelect<T extends boolean = true> {
  * via the `definition` "badges_select".
  */
 export interface BadgesSelect<T extends boolean = true> {
+  demo?: T;
   code?: T;
   title?: T;
   description?: T;
@@ -5027,6 +5155,7 @@ export interface BadgesSelect<T extends boolean = true> {
  * via the `definition` "userBadges_select".
  */
 export interface UserBadgesSelect<T extends boolean = true> {
+  demo?: T;
   badge?: T;
   user?: T;
   awardedAt?: T;
@@ -5043,6 +5172,7 @@ export interface UserBadgesSelect<T extends boolean = true> {
  * via the `definition` "xpEvents_select".
  */
 export interface XpEventsSelect<T extends boolean = true> {
+  demo?: T;
   eventKey?: T;
   occurredAt?: T;
   revokedAt?: T;
@@ -5059,6 +5189,7 @@ export interface XpEventsSelect<T extends boolean = true> {
  * via the `definition` "reports_select".
  */
 export interface ReportsSelect<T extends boolean = true> {
+  demo?: T;
   locale?: T;
   priorityRank?: T;
   resolution?: T;
@@ -5079,6 +5210,7 @@ export interface ReportsSelect<T extends boolean = true> {
  * via the `definition` "moderationActions_select".
  */
 export interface ModerationActionsSelect<T extends boolean = true> {
+  demo?: T;
   previousState?: T;
   report?: T;
   moderator?: T;
@@ -5096,6 +5228,7 @@ export interface ModerationActionsSelect<T extends boolean = true> {
  * via the `definition` "moderationTemplates_select".
  */
 export interface ModerationTemplatesSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   body?: T;
   updatedAt?: T;
@@ -5106,6 +5239,7 @@ export interface ModerationTemplatesSelect<T extends boolean = true> {
  * via the `definition` "privateDataViews_select".
  */
 export interface PrivateDataViewsSelect<T extends boolean = true> {
+  demo?: T;
   moderator?: T;
   targetUser?: T;
   purpose?: T;
@@ -5117,6 +5251,7 @@ export interface PrivateDataViewsSelect<T extends boolean = true> {
  * via the `definition` "copyrightNotices_select".
  */
 export interface CopyrightNoticesSelect<T extends boolean = true> {
+  demo?: T;
   reference?: T;
   kind?: T;
   originalNotice?: T;
@@ -5140,6 +5275,7 @@ export interface CopyrightNoticesSelect<T extends boolean = true> {
  * via the `definition` "appeals_select".
  */
 export interface AppealsSelect<T extends boolean = true> {
+  demo?: T;
   locale?: T;
   resolution?: T;
   decidedAt?: T;
@@ -5156,6 +5292,7 @@ export interface AppealsSelect<T extends boolean = true> {
  * via the `definition` "wordFilters_select".
  */
 export interface WordFiltersSelect<T extends boolean = true> {
+  demo?: T;
   locale?: T;
   pattern?: T;
   kind?: T;
@@ -5169,6 +5306,7 @@ export interface WordFiltersSelect<T extends boolean = true> {
  * via the `definition` "notificationPrefs_select".
  */
 export interface NotificationPrefsSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   channel?: T;
   type?: T;
@@ -5184,6 +5322,7 @@ export interface NotificationPrefsSelect<T extends boolean = true> {
  * via the `definition` "notifications_select".
  */
 export interface NotificationsSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   type?: T;
   payload?: T;
@@ -5199,6 +5338,7 @@ export interface NotificationsSelect<T extends boolean = true> {
  * via the `definition` "notificationDeliveries_select".
  */
 export interface NotificationDeliveriesSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   locale?: T;
   attempts?: T;
@@ -5218,6 +5358,7 @@ export interface NotificationDeliveriesSelect<T extends boolean = true> {
  * via the `definition` "telegramLinks_select".
  */
 export interface TelegramLinksSelect<T extends boolean = true> {
+  demo?: T;
   user?: T;
   chatId?: T;
   linkedAt?: T;
@@ -5232,6 +5373,7 @@ export interface TelegramLinksSelect<T extends boolean = true> {
  * via the `definition` "announcements_select".
  */
 export interface AnnouncementsSelect<T extends boolean = true> {
+  demo?: T;
   title?: T;
   body?: T;
   startsAt?: T;

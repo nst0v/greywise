@@ -4,6 +4,7 @@ import * as migration_20261202_223536_site_settings from './20261202_223536_site
 import * as migration_20261203_001029_complete_portal_model from './20261203_001029_complete_portal_model';
 import * as migration_20261203_001030_portal_indexes from './20261203_001030_portal_indexes';
 import * as migration_20261203_001031_editorial_trash_compat from './20261203_001031_editorial_trash_compat';
+import * as migration_20261203_001032_demo_marker_compat from './20261203_001032_demo_marker_compat';
 import * as migration_20261203_154345_fan_identity from './20261203_154345_fan_identity';
 import * as migration_20261203_154451_avatar_ownership from './20261203_154451_avatar_ownership';
 import * as migration_20261203_154500_auth_setup from './20261203_154500_auth_setup';
@@ -30,6 +31,7 @@ import * as migration_20261204_065125_safety_appeal_delivery from './20261204_06
 import * as migration_20261204_081422_shop_merch from './20261204_081422_shop_merch';
 import * as migration_20261204_090717_notifications from './20261204_090717_notifications';
 import * as migration_20261204_100217_artist_control_center from './20261204_100217_artist_control_center';
+import * as migration_20261204_123913_presentation_demo from './20261204_123913_presentation_demo';
 
 export const migrations = [
   {
@@ -61,6 +63,11 @@ export const migrations = [
     up: migration_20261203_001031_editorial_trash_compat.up,
     down: migration_20261203_001031_editorial_trash_compat.down,
     name: '20261203_001031_editorial_trash_compat',
+  },
+  {
+    up: migration_20261203_001032_demo_marker_compat.up,
+    down: migration_20261203_001032_demo_marker_compat.down,
+    name: '20261203_001032_demo_marker_compat',
   },
   {
     up: migration_20261203_154345_fan_identity.up,
@@ -191,5 +198,10 @@ export const migrations = [
     up: migration_20261204_100217_artist_control_center.up,
     down: migration_20261204_100217_artist_control_center.down,
     name: '20261204_100217_artist_control_center',
+  },
+  {
+    up: migration_20261204_123913_presentation_demo.up,
+    down: migration_20261204_123913_presentation_demo.down,
+    name: '20261204_123913_presentation_demo',
   },
 ];
