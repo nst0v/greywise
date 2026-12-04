@@ -32,6 +32,8 @@ Access control on every collection and endpoint (deny by default); Zod on every 
 UX AND DESIGN LAW
 Mobile-first (design at 390 px, then scale up); 44 px minimum touch targets; every screen has loading, empty and error states; no layout shift; WCAG AA contrast; respect prefers-reduced-motion. The visual language lives in src/styles/tokens.css (Prompt 3). Never invent colors, radii or fonts outside tokens. Forbidden 'AI slop': purple-blue gradients, neon glows, glassmorphism outside the mini-player, Inter or Poppins, emoji as icons, stock 3D art, centered 'Welcome to' heroes, grids of identical shadowed cards, lorem ipsum, gradient text, bouncy animations.
 
+«COPY LAW»: Concrete over abstract; short sentences mixed with longer ones; one idea per line; active verbs; no marketing superlatives; no triads by default; at most one exclamation mark per screen; emojis only where the artist uses them; write ru and uk independently from the same intent, never word for word; every claim needs a number, a name or an example; keep UI strings under six words where possible. Artist-specific choices remain pending samples until supported by real texts. Automated checks flag patterns; the artist decides. Never apply automated rewrites to published copy.
+
 INTERNATIONALIZATION LAW (details in Prompt 2)
 Two locales: ru (default) and uk. No hardcoded user-visible string anywhere (React, emails, bot, validation, enums, admin labels). Every admin-managed content field is localized. Ukrainian text must be genuine Ukrainian; the letters ы, э, ъ, ё must never appear in uk files.
 

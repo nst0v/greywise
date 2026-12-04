@@ -29,7 +29,7 @@
     "generate:importmap": "payload generate:importmap",
     "i18n:check": "tsx scripts/i18n-check.ts",
     "i18n:generate": "tsx scripts/generate-i18n.ts",
-    "ci": "pnpm lint && pnpm design:check && pnpm typecheck && pnpm test && pnpm build",
+    "ci": "pnpm lint && pnpm text:audit && pnpm design:check && pnpm typecheck && pnpm test && pnpm build",
     "design:check": "tsx scripts/design-check.ts",
     "test:design": "playwright test --config playwright.design.config.ts",
     "db:seed:demo": "pnpm demo:reset",
@@ -47,7 +47,10 @@
     "test:analytics": "vitest run --maxWorkers=1 src/modules/analytics tests/integration/analytics.test.ts src/modules/legal/analytics-consent.test.ts tests/unit/portal-redirects.test.ts",
     "test:e2e:admin": "playwright test --config playwright.admin.config.ts",
     "demo:reset": "PAYLOAD_JOBS_AUTORUN=false node --loader ./tests/helpers/server-only-loader.mjs --import tsx scripts/demo.ts reset",
-    "demo:purge": "PAYLOAD_JOBS_AUTORUN=false node --loader ./tests/helpers/server-only-loader.mjs --import tsx scripts/demo.ts purge"
+    "demo:purge": "PAYLOAD_JOBS_AUTORUN=false node --loader ./tests/helpers/server-only-loader.mjs --import tsx scripts/demo.ts purge",
+    "text:audit": "tsx scripts/text-audit.ts",
+    "test:text": "vitest run --maxWorkers=1 src/modules/text-audit",
+    "test:e2e:text": "playwright test --config playwright.text.config.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1000.0",

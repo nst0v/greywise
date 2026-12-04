@@ -6,6 +6,8 @@ import { canSeeAdminCollection } from '@/modules/admin-safety/navigation';
 import { invalidatePublishedContent, invalidateDeletedContent } from '@/modules/content/cache';
 import { enforceBilingualPublication } from '@/modules/content/editorial-policy';
 import { demoField, protectDemoMarker } from '@/modules/demo/marker';
+import { withTextChecks } from '@/modules/text-audit/admin-fields';
+import { enforceTextPublication } from '@/modules/text-audit/admin-policy';
 
 import { preserveCounters, protectCounters } from './counters';
 import { f } from './fields';
@@ -31,31 +33,33 @@ export function defineCollection({
   content = false,
   ...config
 }: CollectionConfig & { content?: boolean }): CollectionConfig {
-  const fields = indexFields([
-    demoField,
-    ...config.fields.map((field) =>
-      content && field.type === 'select' && field.name === 'status'
-        ? {
-            ...field,
-            enumName: ({ tableName }: { tableName?: string }) =>
-              `${tableName ?? config.slug}_business_status`,
-          }
-        : field,
-    ),
-    ...(content && !config.fields.some((field) => 'name' in field && field.name === 'publishedAt')
-      ? [f.date('publishedAt', ['Опубликовано', 'Опубліковано'])]
-      : []),
-    ...(content && !config.fields.some((field) => 'name' in field && field.name === 'minLevel')
-      ? [f.number('minLevel', ['Уровень доступа', 'Рівень доступу'], { min: 0, defaultValue: 0 })]
-      : []),
-    ...(content
-      ? [
-          f.checkbox('singleLanguage', ['Материал на одном языке', 'Матеріал однією мовою'], {
-            defaultValue: false,
-          }),
-        ]
-      : []),
-  ]);
+  const fields = withTextChecks(
+    indexFields([
+      demoField,
+      ...config.fields.map((field) =>
+        content && field.type === 'select' && field.name === 'status'
+          ? {
+              ...field,
+              enumName: ({ tableName }: { tableName?: string }) =>
+                `${tableName ?? config.slug}_business_status`,
+            }
+          : field,
+      ),
+      ...(content && !config.fields.some((field) => 'name' in field && field.name === 'publishedAt')
+        ? [f.date('publishedAt', ['Опубликовано', 'Опубліковано'])]
+        : []),
+      ...(content && !config.fields.some((field) => 'name' in field && field.name === 'minLevel')
+        ? [f.number('minLevel', ['Уровень доступа', 'Рівень доступу'], { min: 0, defaultValue: 0 })]
+        : []),
+      ...(content
+        ? [
+            f.checkbox('singleLanguage', ['Материал на одном языке', 'Матеріал однією мовою'], {
+              defaultValue: false,
+            }),
+          ]
+        : []),
+    ]),
+  );
   const hasSlug = fields.some(
     (field) => 'name' in field && field.name === 'slug' && 'localized' in field && field.localized,
   );
@@ -144,6 +148,7 @@ export function defineCollection({
         preserveCounters(fields),
         ...(config.hooks?.beforeChange ?? []),
         ...(content ? [enforceBilingualPublication] : []),
+        enforceTextPublication(fields),
       ],
       afterChange: [
         ...(config.hooks?.afterChange ?? []),

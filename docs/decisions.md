@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12-04 — Voice and text review
+
+- Artist samples are absent: address (ты/вы, ти/ви), sentence range, vocabulary/slang, humor, punctuation, emoji habits, openings/closings and avoided topics are **pending samples**. The comparison pairs and suggested alternatives are provisional neutral editorial guidance, never attributed to the artist. No outside text is imported as an authentic sample.
+- Reuse TypeScript's installed parser for committed source literals and the same pure rules in CLI/admin. Style signals warn; placeholders/untranslated markers block publication on the server. Drafts remain editable. Intentional choices require a reason and apply only to the exact field text in the editor's existing Payload preferences.
+- Add Hunspell as an operating-system development/CI tool (`hunspell`, `hunspell-ru`, `hunspell-uk`), not an application dependency. Missing dictionaries fail the audit. Native dictionaries handle inflections; custom vocabulary requires an explanation per word. The workspace has no passwordless sudo, so local verification uses the same Ubuntu packages extracted under ignored `.local/text-tools/`; CI installs system packages.
+- Scan committed bilingual catalogs, source delivery strings/admin labels/seed literals, and explicitly supplied JSON exports; never connect the audit to production content or rewrite records. Export instructions preserve locale and Lexical text nodes. Identical translated phrases and rhythm checks need human context. Legal style exemptions require a recorded lawyer review; spelling/leftovers remain checked.
+- CI runs `pnpm text:audit`; the generated screen report retains warnings for review and `--suggest` adds provisional alternatives without changing copy. Human blind scoring and reading screens aloud remain external acceptance steps until an artist/editor records real results.
+- Seed legal templates containing missing operator/contact markers remain drafts. Publish the bilingual community rules only when both resolved texts contain no leftovers; preserve edited owner documents. This removes automatic publication of incomplete legal data without inventing requisites.
+- Demo repetition checks cover authored fixture passages and persona replies, with explicit counts and vocabulary ratios. Reused functional notices/alt labels in generated records are not a claim that the full rendered database corpus passes a unique-prose threshold. Existing records are not rewritten; new demo copy takes effect on an explicitly requested reset.
+- Preserve artist-edited homepage title/description from Settings above the handwritten SEO fallback. Keep twenty independent descriptions at 120–155 characters and distinct Open Graph titles. Use per-locale cursors for actual demo video captions; mixed author ordering must not repeat source topics.
+
 ## 2026-12-04 — Respectful notification delivery
 
 - Reuse the existing notification collections, React Email, domain events and Payload Jobs; add no dependency. Keep legacy enum values and task handlers so queued order/payment work reaches the shared delivery service. Import legacy completed-channel flags into terminal delivery receipts before retrying.

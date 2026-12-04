@@ -49,6 +49,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Install Russian and Ukrainian spelling dictionaries
+        run: sudo apt-get update -qq && sudo apt-get install -y hunspell hunspell-ru hunspell-uk
       - name: Start storage and SMTP dependencies
         run: |
           docker compose up -d --wait minio mailpit
@@ -59,7 +61,10 @@ jobs:
         if: always()
         with:
           name: unit-coverage
-          path: coverage/
+          path: |
+            coverage/
+            docs/text-audit-report.md
+            docs/text-blind-review.md
           retention-days: 7
 
   playwright:

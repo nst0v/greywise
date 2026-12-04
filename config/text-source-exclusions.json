@@ -1,0 +1,14 @@
+[
+  {
+    "file": "src/config/font-coverage.ts",
+    "reason": "A shared font glyph inventory deliberately includes both alphabets. It is a font test sample, never translated prose."
+  },
+  {
+    "file": "src/modules/moderation/text.ts",
+    "reason": "The moderation parser contains confusable characters and regex fragments, not interface copy. Reader-facing moderation messages are scanned separately."
+  },
+  {
+    "file": "src/modules/moderation/seed.ts",
+    "reason": "Seeded abuse-detection patterns deliberately include misspellings and harmful phrases; they are matching data, not editorial text or admin labels."
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "file": "src/modules/demo/forum.ru.ts",
+    "key": "ruThreads:13:5.reply.9",
+    "rule": "spelling.hunspell",
+    "text": "сохранила. потмо сравним с настоящей записью",
+    "reason": "One deliberate transposition in a fictional fan reply, preserving a small share of typos. It is not artist copy or a general spelling exception."
+  },
+  {
+    "file": "src/modules/demo/forum.uk.ts",
+    "key": "ukThreads:30:5.reply.7",
+    "rule": "spelling.hunspell",
+    "text": "серветка одразу виявила характер, я вже двічи її розгортала",
+    "reason": "One deliberate missing consonant in a fictional fan reply, preserving persona imperfection. It is not added to the artist dictionary or accepted in any other field."
+  }
+]

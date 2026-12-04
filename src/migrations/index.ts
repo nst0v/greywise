@@ -32,6 +32,7 @@ import * as migration_20261204_081422_shop_merch from './20261204_081422_shop_me
 import * as migration_20261204_090717_notifications from './20261204_090717_notifications';
 import * as migration_20261204_100217_artist_control_center from './20261204_100217_artist_control_center';
 import * as migration_20261204_123913_presentation_demo from './20261204_123913_presentation_demo';
+import * as migration_20261204_170000_legal_text_publication from './20261204_170000_legal_text_publication';
 
 export const migrations = [
   {
@@ -203,5 +204,10 @@ export const migrations = [
     up: migration_20261204_123913_presentation_demo.up,
     down: migration_20261204_123913_presentation_demo.down,
     name: '20261204_123913_presentation_demo',
+  },
+  {
+    up: migration_20261204_170000_legal_text_publication.up,
+    down: migration_20261204_170000_legal_text_publication.down,
+    name: '20261204_170000_legal_text_publication',
   },
 ];

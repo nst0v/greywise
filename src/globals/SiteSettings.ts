@@ -2,12 +2,14 @@ import { APIError, type GlobalConfig } from 'payload';
 
 import { features } from '@/config/features';
 import { f } from '@/modules/schema/fields';
+import { withTextChecks } from '@/modules/text-audit/admin-fields';
+import { enforceGlobalTextPublication } from '@/modules/text-audit/admin-policy';
 
 import { adminLabels, getAdminMessages } from '../i18n/admin';
 import { canEditSiteSettings, editSiteSettings } from '../modules/settings/access';
 import { siteSettingsWriteSchema } from '../modules/settings/validation';
 
-export const SiteSettings: GlobalConfig = {
+const siteSettings: GlobalConfig = {
   slug: 'site-settings',
   admin: {
     hidden: ({ user }) => !canEditSiteSettings(user),
@@ -167,4 +169,16 @@ export const SiteSettings: GlobalConfig = {
       label: adminLabels((messages) => messages.settings.telegramUrl),
     },
   ],
+};
+
+export const SiteSettings: GlobalConfig = {
+  ...siteSettings,
+  fields: withTextChecks(siteSettings.fields),
+  hooks: {
+    ...siteSettings.hooks,
+    beforeChange: [
+      ...(siteSettings.hooks?.beforeChange ?? []),
+      enforceGlobalTextPublication(siteSettings.fields),
+    ],
+  },
 };

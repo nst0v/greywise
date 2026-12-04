@@ -33,6 +33,14 @@ describe('legal drafts', () => {
     for (const { key } of legalDocuments)
       expect(saved.some((args) => args.includes(`"key":"${key}"`))).toBe(true);
     expect(update.mock.calls.filter(([args]) => args.locale === 'uk')).toHaveLength(6);
+    const publications = update.mock.calls.filter(([args]) => args.data._status === 'published');
+    expect(publications).toHaveLength(1);
+    expect(publications[0]?.[0]).toMatchObject({
+      data: { status: 'published', _status: 'published' },
+    });
+    const publishedDraft = create.mock.calls.find(([args]) => args.data.key === 'community-rules');
+    expect(publishedDraft?.[0].data.body.root.children[0].children[0].text).toContain('Ты можешь');
+    expect(create.mock.calls.every(([args]) => args.data._status === 'draft')).toBe(true);
   });
   it('preserves reviewed pages and artist edits, including a changed title', async () => {
     for (const document of [

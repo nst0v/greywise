@@ -1,0 +1,317 @@
+[
+  {
+    "file": "messages/ru/auth.json",
+    "key": "forgotPassword",
+    "original": "Не помнишь пароль?",
+    "alternatives": ["Восстановить пароль", "Вернуть доступ к профилю"]
+  },
+  {
+    "file": "messages/ru/auth.json",
+    "key": "interestsTitle",
+    "original": "Что тебе близко?",
+    "alternatives": ["Выбери темы для ленты", "Покажи, что тебе интересно"]
+  },
+  {
+    "file": "messages/ru/auth.json",
+    "key": "nickname",
+    "original": "Как тебя называть?",
+    "alternatives": ["Имя для профиля", "Имя, которое увидят участники"]
+  },
+  {
+    "file": "messages/uk/auth.json",
+    "key": "forgotPassword",
+    "original": "Не пам’ятаєш пароль?",
+    "alternatives": ["Відновити доступ до профілю", "Задати новий пароль"]
+  },
+  {
+    "file": "messages/uk/auth.json",
+    "key": "interestsTitle",
+    "original": "Що тобі відгукується?",
+    "alternatives": ["Обери теми для своєї стрічки", "Познач те, що хочеш читати"]
+  },
+  {
+    "file": "messages/uk/auth.json",
+    "key": "nickname",
+    "original": "Як до тебе звертатися?",
+    "alternatives": ["Твоє ім’я на порталі", "Ім’я для розмов у спільноті"]
+  },
+  {
+    "file": "messages/ru/design.json",
+    "key": "ask",
+    "original": "Что хочется узнать?",
+    "alternatives": ["Напиши свой вопрос", "Оставь вопрос команде"]
+  },
+  {
+    "file": "messages/ru/design.json",
+    "key": "help",
+    "original": "Зачем это нужно?",
+    "alternatives": ["Об этом шаге", "Почитать пояснение"]
+  },
+  {
+    "file": "messages/ru/design.json",
+    "key": "messagePlaceholder",
+    "original": "С какой песни всё началось?",
+    "alternatives": ["Напиши название первой песни", "Вспомни песню, с которой всё началось"]
+  },
+  {
+    "file": "messages/ru/design.json",
+    "key": "name",
+    "original": "Как к тебе обращаться?",
+    "alternatives": ["Имя для общения", "Напиши, как тебя звать"]
+  },
+  {
+    "file": "messages/ru/design.json",
+    "key": "question1",
+    "original": "Мне обязательно снимать себя?",
+    "alternatives": ["Можно обойтись без камеры", "Участие без съёмки лица"]
+  },
+  {
+    "file": "messages/ru/design.json",
+    "key": "question2",
+    "original": "А если я только начинаю?",
+    "alternatives": ["Начать без опыта", "О первом шаге"]
+  },
+  {
+    "file": "messages/ru/design.json",
+    "key": "question3",
+    "original": "Куда написать свой вопрос?",
+    "alternatives": ["Задать вопрос команде", "Куда обратиться за ответом"]
+  },
+  {
+    "file": "messages/ru/design.json",
+    "key": "thread",
+    "original": "Какая песня остаётся с тобой?",
+    "alternatives": ["Песня, которую берёшь с собой", "Назови песню, к которой возвращаешься"]
+  },
+  {
+    "file": "messages/uk/design.json",
+    "key": "ask",
+    "original": "Про що хочеш запитати?",
+    "alternatives": ["Залиши своє запитання", "Напиши, про що хочеш дізнатися"]
+  },
+  {
+    "file": "messages/uk/design.json",
+    "key": "help",
+    "original": "Навіщо це потрібно?",
+    "alternatives": ["Пояснення до цього кроку", "Прочитати підказку"]
+  },
+  {
+    "file": "messages/uk/design.json",
+    "key": "messagePlaceholder",
+    "original": "З якої пісні все почалося?",
+    "alternatives": ["Пригадай першу пісню greywiese", "Розкажи, з якої пісні почалося знайомство"]
+  },
+  {
+    "file": "messages/uk/design.json",
+    "key": "name",
+    "original": "Як до тебе звертатися?",
+    "alternatives": ["Твоє ім’я в розмові", "Напиши, як тебе називати"]
+  },
+  {
+    "file": "messages/uk/design.json",
+    "key": "question1",
+    "original": "Чи обов’язково знімати себе?",
+    "alternatives": ["Можна долучитися без камери", "Знімати обличчя необов’язково"]
+  },
+  {
+    "file": "messages/uk/design.json",
+    "key": "question2",
+    "original": "А якщо я лише починаю?",
+    "alternatives": ["Почати без досвіду", "Про першу спробу"]
+  },
+  {
+    "file": "messages/uk/design.json",
+    "key": "question3",
+    "original": "Де поставити своє запитання?",
+    "alternatives": ["Звернутися до команди", "Де залишити запитання"]
+  },
+  {
+    "file": "messages/uk/design.json",
+    "key": "thread",
+    "original": "Яка пісня залишається з тобою?",
+    "alternatives": ["Пісня, до якої повертаєшся", "Поділися піснею, що лишилася поруч"]
+  },
+  {
+    "file": "messages/ru/forum.json",
+    "key": "deleteConfirm",
+    "original": "Удалить сообщение? Ответы других участников останутся.",
+    "alternatives": [
+      "Твоё сообщение будет удалено. Чужие ответы останутся.",
+      "Подтверди удаление сообщения. Ответы других участников сохранятся."
+    ]
+  },
+  {
+    "file": "messages/ru/forum.json",
+    "key": "threadTitle",
+    "original": "О чём поговорим?",
+    "alternatives": ["Дай разговору название", "Название твоей темы"]
+  },
+  {
+    "file": "messages/ru/forum.json",
+    "key": "top",
+    "original": "Лучшие за неделю",
+    "alternatives": ["Темы недели", "Разговоры с откликом за неделю"]
+  },
+  {
+    "file": "messages/uk/forum.json",
+    "key": "deleteConfirm",
+    "original": "Видалити повідомлення? Відповіді інших учасників залишаться.",
+    "alternatives": [
+      "Твоє повідомлення буде видалено. Відповіді інших залишаться.",
+      "Підтвердь видалення повідомлення. Чужі відповіді збережуться."
+    ]
+  },
+  {
+    "file": "messages/uk/forum.json",
+    "key": "threadTitle",
+    "original": "Про що поговоримо?",
+    "alternatives": ["Дай назву своїй темі", "Назва розмови"]
+  },
+  {
+    "file": "messages/uk/forum.json",
+    "key": "top",
+    "original": "Найкращі за тиждень",
+    "alternatives": ["Розмови тижня", "Теми, на які відгукнулися"]
+  },
+  {
+    "file": "messages/ru/payments.json",
+    "key": "faqAccessQuestion",
+    "original": "Когда откроется доступ?",
+    "alternatives": ["Доступ после оплаты", "Начало оплаченного доступа"]
+  },
+  {
+    "file": "messages/ru/payments.json",
+    "key": "faqCancelQuestion",
+    "original": "Можно остановить подписку?",
+    "alternatives": ["Остановить продление", "Отмена следующей оплаты"]
+  },
+  {
+    "file": "messages/ru/payments.json",
+    "key": "faqCurrencyQuestion",
+    "original": "Можно выбрать валюту?",
+    "alternatives": ["Выбрать валюту оплаты", "В какой валюте проходит оплата"]
+  },
+  {
+    "file": "messages/ru/payments.json",
+    "key": "faqYearQuestion",
+    "original": "Как устроена оплата за год?",
+    "alternatives": ["Один платёж за год", "Оплата двенадцати месяцев"]
+  },
+  {
+    "file": "messages/ru/payments.json",
+    "key": "retentionTitle",
+    "original": "Хочется сделать передышку?",
+    "alternatives": ["Можно взять паузу", "Выбери, как быть с подпиской"]
+  },
+  {
+    "file": "messages/uk/payments.json",
+    "key": "faqAccessQuestion",
+    "original": "Коли з’явиться доступ?",
+    "alternatives": ["Доступ після підтвердження оплати", "Початок оплаченого періоду"]
+  },
+  {
+    "file": "messages/uk/payments.json",
+    "key": "faqCancelQuestion",
+    "original": "Чи можна зупинити підписку?",
+    "alternatives": ["Зупинити наступне продовження", "Відмовитися від наступного платежу"]
+  },
+  {
+    "file": "messages/uk/payments.json",
+    "key": "faqCurrencyQuestion",
+    "original": "Чи можна обрати валюту?",
+    "alternatives": ["Валюта твоєї оплати", "Обрати валюту перед оплатою"]
+  },
+  {
+    "file": "messages/uk/payments.json",
+    "key": "faqYearQuestion",
+    "original": "Як працює річна оплата?",
+    "alternatives": ["Рік одним платежем", "Оплата за дванадцять місяців"]
+  },
+  {
+    "file": "messages/uk/payments.json",
+    "key": "retentionTitle",
+    "original": "Хочеться перепочити?",
+    "alternatives": ["Можна перепочити", "Обери, що робити з підпискою"]
+  },
+  {
+    "file": "messages/ru/safety.json",
+    "key": "appealNote",
+    "original": "Что нужно учесть при пересмотре?",
+    "alternatives": ["Добавь детали для повторной проверки", "Поясни, что стоит проверить ещё раз"]
+  },
+  {
+    "file": "messages/ru/safety.json",
+    "key": "reason",
+    "original": "Что произошло?",
+    "alternatives": ["Опиши, что случилось", "Причина обращения"]
+  },
+  {
+    "file": "messages/uk/safety.json",
+    "key": "appealNote",
+    "original": "Що варто врахувати під час перегляду?",
+    "alternatives": ["Додай деталі для повторного розгляду", "Поясни, що варто перевірити ще раз"]
+  },
+  {
+    "file": "messages/uk/safety.json",
+    "key": "reason",
+    "original": "Що сталося?",
+    "alternatives": ["Опиши ситуацію", "Причина звернення"]
+  },
+  {
+    "file": "messages/ru/telegram.json",
+    "key": "help",
+    "original": "Здесь можно настроить сообщения с портала. /language — язык, /settings — темы сообщений, /stop — выключить Telegram. Для привязки открой профиль на портале.",
+    "alternatives": [
+      "Выбери язык через /language, а темы через /settings. Чтобы выключить Telegram, отправь /stop. Для привязки открой профиль на портале.",
+      "Команда /language меняет язык. В /settings можно выбрать сообщения, а /stop отключит их. Подключить Telegram можно в профиле портала."
+    ]
+  },
+  {
+    "file": "messages/ru/telegram.json",
+    "key": "language",
+    "original": "На каком языке тебе писать?",
+    "alternatives": ["Выбери язык сообщений", "На этом языке будут приходить сообщения"]
+  },
+  {
+    "file": "messages/uk/telegram.json",
+    "key": "help",
+    "original": "Тут можна обрати повідомлення з порталу. /language — мова, /settings — теми, /stop — вимкнути Telegram. Для підключення відкрий свій профіль на порталі.",
+    "alternatives": [
+      "/language змінює мову. Теми повідомлень обери через /settings. Щоб вимкнути Telegram, надішли /stop. Підключити його можна у профілі порталу.",
+      "Обери мову командою /language. У /settings налаштуй повідомлення, а /stop вимкне їх. Для підключення Telegram відкрий профіль на порталі."
+    ]
+  },
+  {
+    "file": "messages/uk/telegram.json",
+    "key": "language",
+    "original": "Якою мовою тобі писати?",
+    "alternatives": ["Обери мову повідомлень", "Цією мовою надходитимуть повідомлення"]
+  },
+  {
+    "file": "messages/uk/seo.json",
+    "key": "events.description",
+    "original": "Зустрічі greywiese в афіші: місто, сцена й час початку. Перед поїздкою відкрий сторінку події, перевір адресу та прочитай умови відвідування.",
+    "alternatives": [
+      "В афіші greywiese зібрано майбутні зустрічі. Відкрий подію перед поїздкою: на її сторінці знайдеш місце проведення й умови входу.",
+      "Плануй зустріч із greywiese за афішею. На сторінці кожної події перевір місце й час початку, а також умови відвідування перед поїздкою."
+    ]
+  },
+  {
+    "file": "src/modules/notifications/copy.ts",
+    "key": "notificationCopy.ru.types.video.title:24:23",
+    "original": "Посмотрим вместе?",
+    "alternatives": ["Давай включим видео", "Видео уже здесь"]
+  },
+  {
+    "file": "src/modules/notifications/copy.ts",
+    "key": "notificationCopy.ru.unsubscribeTitle:9:23",
+    "original": "Отключить этот тип писем?",
+    "alternatives": ["Больше не получать такие письма", "Выключить эти письма"]
+  },
+  {
+    "file": "src/modules/notifications/copy.ts",
+    "key": "notificationCopy.uk.unsubscribeTitle:84:23",
+    "original": "Вимкнути цей тип листів?",
+    "alternatives": ["Відмовитися від таких листів", "Вимкнути ці листи"]
+  }
+]

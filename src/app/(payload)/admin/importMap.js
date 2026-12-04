@@ -1,4 +1,5 @@
 import { LocaleCoverageCell as LocaleCoverageCell_a56f62c741c6dedfb42d8e60a48c97eb } from '../../../components/admin/LocaleCoverageCell'
+import { TextCheck as TextCheck_admin } from '../../../components/admin/TextCheck'
 import { EditorLocaleTabs as EditorLocaleTabs_abbcd2b85d20260bab17b82598acf8de } from '../../../components/admin/EditorLocaleTabs'
 import { CopyRuToUk as CopyRuToUk_4875a6c35b3129613d343809d1cde4f0 } from '../../../components/admin/CopyRuToUk'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -44,6 +45,7 @@ import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc056
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/components/admin/TextCheck#TextCheck": TextCheck_admin,
   "/components/admin/LocaleCoverageCell#LocaleCoverageCell": LocaleCoverageCell_a56f62c741c6dedfb42d8e60a48c97eb,
   "/components/admin/EditorLocaleTabs#EditorLocaleTabs": EditorLocaleTabs_abbcd2b85d20260bab17b82598acf8de,
   "/components/admin/CopyRuToUk#CopyRuToUk": CopyRuToUk_4875a6c35b3129613d343809d1cde4f0,

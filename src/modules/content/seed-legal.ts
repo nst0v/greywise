@@ -6,6 +6,7 @@ import ru from '../../../messages/ru/legal.json';
 import uk from '../../../messages/uk/legal.json';
 import { portal } from '../../config/portal';
 import { locales } from '../../i18n/config';
+import { auditText, isLeftoverFinding } from '../text-audit/rules';
 
 import { legalDocuments, legalValues } from './legal-registry';
 
@@ -95,6 +96,7 @@ export async function seedLegalDocuments(payload: Payload, req?: PayloadRequest)
       if (!untouched) continue;
     }
     let id: number | undefined = previous?.id;
+    let readyToPublish = true;
     for (const locale of locales) {
       const t = createTranslator({
         locale,
@@ -118,6 +120,8 @@ export async function seedLegalDocuments(payload: Payload, req?: PayloadRequest)
         }),
         agePolicy: () => ({ title: t('agePolicy.title'), body: t('agePolicy.body', legalValues) }),
       }[section]();
+      if ([copy.title, copy.body].some((text) => auditText(text, locale).some(isLeftoverFinding)))
+        readyToPublish = false;
       const data = {
         key,
         title: copy.title,
@@ -169,7 +173,7 @@ export async function seedLegalDocuments(payload: Payload, req?: PayloadRequest)
           })
         ).id;
     }
-    if (id)
+    if (id && readyToPublish)
       await payload.update({
         collection: 'pages',
         id,

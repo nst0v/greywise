@@ -1,0 +1,578 @@
+{
+  "ru": [
+    {
+      "word": "админка",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "алматы",
+      "reason": "Established city name or hyphenated city-name component in the privacy-preserving city centroid catalog; no address or personal location is implied."
+    },
+    {
+      "word": "аудиофайл",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "бану",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "беруши",
+      "reason": "Valid Russian spelling/inflection missing from the installed dictionary; checked in its concrete UI or hearing-protection context."
+    },
+    {
+      "word": "видеовставка",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "видеовставки",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "видеокарточка",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "видеоурок",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "видеофайл",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "вконтакте",
+      "reason": "Exact published brand spelling (VK, Yandex, CDEK, YooKassa, Nova Poshta); brands keep their own language in the interface."
+    },
+    {
+      "word": "гендер",
+      "reason": "Inclusive community safety vocabulary; retaining these precise terms avoids weakening the existing safety rules."
+    },
+    {
+      "word": "гендерную",
+      "reason": "Inclusive community safety vocabulary; retaining these precise terms avoids weakening the existing safety rules."
+    },
+    {
+      "word": "д",
+      "reason": "Standard compact unit label in upload-size, countdown or order UI; the associated numeric amount is rendered separately."
+    },
+    {
+      "word": "демо",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демодневнике",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демозаписи",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демозапись",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демоистории",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демоистория",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демокурса",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демолисте",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демомакет",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демомодели",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демомодель",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демообсуждение",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демопортала",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демопортале",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "деморазбор",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "деморелиза",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демосерию",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демосерия",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демостраница",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демосцена",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демосцене",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демосцены",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демосюжет",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демотреке",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "демоэскиз",
+      "reason": "Explicit fictional-demo compound and its used inflection; identifies simulated presentation material rather than claiming real artist output."
+    },
+    {
+      "word": "ивано",
+      "reason": "Established city name or hyphenated city-name component in the privacy-preserving city centroid catalog; no address or personal location is implied."
+    },
+    {
+      "word": "идемпотентности",
+      "reason": "Technical administration terminology for authentication, integrity, payment retries and redirects; explicit concepts the artist can inspect."
+    },
+    {
+      "word": "использований",
+      "reason": "Valid Russian spelling/inflection missing from the installed dictionary; checked in its concrete UI or hearing-protection context."
+    },
+    {
+      "word": "каверы",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "лгбтк",
+      "reason": "Inclusive community safety vocabulary; retaining these precise terms avoids weakening the existing safety rules."
+    },
+    {
+      "word": "лонгслив",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "мб",
+      "reason": "Standard compact unit label in upload-size, countdown or order UI; the associated numeric amount is rendered separately."
+    },
+    {
+      "word": "медиа",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "медиакит",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "медиатеке",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "медиафайл",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "медиафайлы",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "мерч",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "мерча",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "мерчем",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "мерчу",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "модерации",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "модерацию",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "модерация",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "некомфортно",
+      "reason": "Valid Russian spelling/inflection missing from the installed dictionary; checked in its concrete UI or hearing-protection context."
+    },
+    {
+      "word": "ненормативная",
+      "reason": "Inclusive community safety vocabulary; retaining these precise terms avoids weakening the existing safety rules."
+    },
+    {
+      "word": "непереведённые",
+      "reason": "Valid Russian spelling/inflection missing from the installed dictionary; checked in its concrete UI or hearing-protection context."
+    },
+    {
+      "word": "никнейм",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "никнейме",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "перенаправление",
+      "reason": "Technical administration terminology for authentication, integrity, payment retries and redirects; explicit concepts the artist can inspect."
+    },
+    {
+      "word": "перенаправления",
+      "reason": "Technical administration terminology for authentication, integrity, payment retries and redirects; explicit concepts the artist can inspect."
+    },
+    {
+      "word": "помаши",
+      "reason": "Valid Russian spelling/inflection missing from the installed dictionary; checked in its concrete UI or hearing-protection context."
+    },
+    {
+      "word": "пошта",
+      "reason": "Exact published brand spelling (VK, Yandex, CDEK, YooKassa, Nova Poshta); brands keep their own language in the interface."
+    },
+    {
+      "word": "превью",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "предзаказ",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "предпросмотр",
+      "reason": "Established editorial/media interface vocabulary; keep these recognizable file and preview terms instead of dictionary-era circumlocutions."
+    },
+    {
+      "word": "премодерацию",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "промокод",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "промокоды",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "рилс",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "сдэк",
+      "reason": "Exact published brand spelling (VK, Yandex, CDEK, YooKassa, Nova Poshta); brands keep their own language in the interface."
+    },
+    {
+      "word": "сексуализации",
+      "reason": "Inclusive community safety vocabulary; retaining these precise terms avoids weakening the existing safety rules."
+    },
+    {
+      "word": "сексуализация",
+      "reason": "Inclusive community safety vocabulary; retaining these precise terms avoids weakening the existing safety rules."
+    },
+    {
+      "word": "сексуализирует",
+      "reason": "Inclusive community safety vocabulary; retaining these precise terms avoids weakening the existing safety rules."
+    },
+    {
+      "word": "сменки",
+      "reason": "Colloquial Russian fan reply about a bag for spare shoes; an ordinary inflection of сменка, retained to preserve this fictional fan voice."
+    },
+    {
+      "word": "сторис",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "суперфан",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "токен",
+      "reason": "Technical administration terminology for authentication, integrity, payment retries and redirects; explicit concepts the artist can inspect."
+    },
+    {
+      "word": "токена",
+      "reason": "Technical administration terminology for authentication, integrity, payment retries and redirects; explicit concepts the artist can inspect."
+    },
+    {
+      "word": "трекеров",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "уведомлён",
+      "reason": "Valid Russian spelling/inflection missing from the installed dictionary; checked in its concrete UI or hearing-protection context."
+    },
+    {
+      "word": "українська",
+      "reason": "Language-switch autonym; the Ukrainian language option intentionally names itself in Ukrainian."
+    },
+    {
+      "word": "фан",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "фанатские",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "франковск",
+      "reason": "Established city name or hyphenated city-name component in the privacy-preserving city centroid catalog; no address or personal location is implied."
+    },
+    {
+      "word": "хеш",
+      "reason": "Technical administration terminology for authentication, integrity, payment retries and redirects; explicit concepts the artist can inspect."
+    },
+    {
+      "word": "хеша",
+      "reason": "Technical administration terminology for authentication, integrity, payment retries and redirects; explicit concepts the artist can inspect."
+    },
+    {
+      "word": "ч",
+      "reason": "Compact hours unit in the countdown; its associated numeric hours value is rendered separately."
+    },
+    {
+      "word": "шейкер",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "шоппер",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "шоппера",
+      "reason": "Concrete merchandise and publishing product names already present in the portal; each term describes an actual interface concept."
+    },
+    {
+      "word": "шт",
+      "reason": "Standard compact unit label in upload-size, countdown or order UI; the associated numeric amount is rendered separately."
+    },
+    {
+      "word": "эдиты",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "эмодзи",
+      "reason": "Community and music terminology used by existing portal features; valid inflected forms are intentional, not English translation leftovers."
+    },
+    {
+      "word": "юkassa",
+      "reason": "Exact published brand spelling (VK, Yandex, CDEK, YooKassa, Nova Poshta); brands keep their own language in the interface."
+    },
+    {
+      "word": "яндекс",
+      "reason": "Exact published brand spelling (VK, Yandex, CDEK, YooKassa, Nova Poshta); brands keep their own language in the interface."
+    },
+    {
+      "word": "єє",
+      "reason": "Paired upper/lower Ukrainian glyph specimens on the design-system font page, deliberately displayed as letters rather than words."
+    },
+    {
+      "word": "іі",
+      "reason": "Paired upper/lower Ukrainian glyph specimens on the design-system font page, deliberately displayed as letters rather than words."
+    },
+    {
+      "word": "її",
+      "reason": "Paired upper/lower Ukrainian glyph specimens on the design-system font page, deliberately displayed as letters rather than words."
+    },
+    {
+      "word": "ґґ",
+      "reason": "Paired upper/lower Ukrainian glyph specimens on the design-system font page, deliberately displayed as letters rather than words."
+    }
+  ],
+  "uk": [
+    {
+      "word": "д",
+      "reason": "Standard compact unit label in upload-size, countdown or order UI; the associated numeric amount is rendered separately."
+    },
+    {
+      "word": "демовідео",
+      "reason": "Fictional presentation compound and its used inflection; labels demo material explicitly rather than attributing it to the artist."
+    },
+    {
+      "word": "демозустріч",
+      "reason": "Fictional presentation compound and its used inflection; labels demo material explicitly rather than attributing it to the artist."
+    },
+    {
+      "word": "демопорталу",
+      "reason": "Fictional presentation compound and its used inflection; labels demo material explicitly rather than attributing it to the artist."
+    },
+    {
+      "word": "деморозгляд",
+      "reason": "Fictional presentation compound and its used inflection; labels demo material explicitly rather than attributing it to the artist."
+    },
+    {
+      "word": "демосерію",
+      "reason": "Fictional presentation compound and its used inflection; labels demo material explicitly rather than attributing it to the artist."
+    },
+    {
+      "word": "демосерія",
+      "reason": "Fictional presentation compound and its used inflection; labels demo material explicitly rather than attributing it to the artist."
+    },
+    {
+      "word": "демосерії",
+      "reason": "Fictional presentation compound and its used inflection; labels demo material explicitly rather than attributing it to the artist."
+    },
+    {
+      "word": "демосторінка",
+      "reason": "Fictional presentation compound and its used inflection; labels demo material explicitly rather than attributing it to the artist."
+    },
+    {
+      "word": "демосцени",
+      "reason": "Fictional presentation compound and its used inflection; labels demo material explicitly rather than attributing it to the artist."
+    },
+    {
+      "word": "демотовар",
+      "reason": "Fictional presentation compound and its used inflection; labels demo material explicitly rather than attributing it to the artist."
+    },
+    {
+      "word": "доставка",
+      "reason": "Current Ukrainian logistics/media vocabulary in concrete delivery and camera UI; older Hunspell entries omit these forms."
+    },
+    {
+      "word": "доставки",
+      "reason": "Current Ukrainian logistics/media vocabulary in concrete delivery and camera UI; older Hunspell entries omit these forms."
+    },
+    {
+      "word": "доставку",
+      "reason": "Current Ukrainian logistics/media vocabulary in concrete delivery and camera UI; older Hunspell entries omit these forms."
+    },
+    {
+      "word": "зйомки",
+      "reason": "Current Ukrainian logistics/media vocabulary in concrete delivery and camera UI; older Hunspell entries omit these forms."
+    },
+    {
+      "word": "лонгслів",
+      "reason": "Music/community product vocabulary and its inflection, written in Ukrainian; refers to actual portal media and merchandise."
+    },
+    {
+      "word": "мб",
+      "reason": "Standard compact unit label in upload-size, countdown or order UI; the associated numeric amount is rendered separately."
+    },
+    {
+      "word": "медіакіт",
+      "reason": "Music/community product vocabulary and its inflection, written in Ukrainian; refers to actual portal media and merchandise."
+    },
+    {
+      "word": "мерч",
+      "reason": "Music/community product vocabulary and its inflection, written in Ukrainian; refers to actual portal media and merchandise."
+    },
+    {
+      "word": "мерчу",
+      "reason": "Music/community product vocabulary and its inflection, written in Ukrainian; refers to actual portal media and merchandise."
+    },
+    {
+      "word": "мініплеєр",
+      "reason": "Music/community product vocabulary and its inflection, written in Ukrainian; refers to actual portal media and merchandise."
+    },
+    {
+      "word": "плейліста",
+      "reason": "Music/community product vocabulary and its inflection, written in Ukrainian; refers to actual portal media and merchandise."
+    },
+    {
+      "word": "почта",
+      "reason": "Exact brand spelling of existing shipping/payment providers; preserves provider identity rather than translating a company name."
+    },
+    {
+      "word": "прев’ю",
+      "reason": "Current Ukrainian logistics/media vocabulary in concrete delivery and camera UI; older Hunspell entries omit these forms."
+    },
+    {
+      "word": "россии",
+      "reason": "Exact brand spelling of existing shipping/payment providers; preserves provider identity rather than translating a company name."
+    },
+    {
+      "word": "русский",
+      "reason": "Language-switch autonym; people locate their own language by its own name, independently of the current UI locale."
+    },
+    {
+      "word": "рілс",
+      "reason": "Music/community product vocabulary and its inflection, written in Ukrainian; refers to actual portal media and merchandise."
+    },
+    {
+      "word": "санкт",
+      "reason": "Hyphenated proper city-name component in the fixed centroid catalog, deliberately retained as part of the place name."
+    },
+    {
+      "word": "сдек",
+      "reason": "Exact brand spelling of existing shipping/payment providers; preserves provider identity rather than translating a company name."
+    },
+    {
+      "word": "спойлер",
+      "reason": "Music/community product vocabulary and its inflection, written in Ukrainian; refers to actual portal media and merchandise."
+    },
+    {
+      "word": "сторіз",
+      "reason": "Music/community product vocabulary and its inflection, written in Ukrainian; refers to actual portal media and merchandise."
+    },
+    {
+      "word": "фанарт",
+      "reason": "Music/community product vocabulary and its inflection, written in Ukrainian; refers to actual portal media and merchandise."
+    },
+    {
+      "word": "шт",
+      "reason": "Standard compact unit label in upload-size, countdown or order UI; the associated numeric amount is rendered separately."
+    },
+    {
+      "word": "юkassa",
+      "reason": "Exact brand spelling of existing shipping/payment providers; preserves provider identity rather than translating a company name."
+    },
+    {
+      "word": "єє",
+      "reason": "Paired upper/lower Ukrainian glyph specimens on the design-system font page, deliberately displayed as letters rather than words."
+    },
+    {
+      "word": "івано",
+      "reason": "Hyphenated proper city-name component in the fixed centroid catalog, deliberately retained as part of the place name."
+    },
+    {
+      "word": "іі",
+      "reason": "Paired upper/lower Ukrainian glyph specimens on the design-system font page, deliberately displayed as letters rather than words."
+    },
+    {
+      "word": "її",
+      "reason": "Paired upper/lower Ukrainian glyph specimens on the design-system font page, deliberately displayed as letters rather than words."
+    },
+    {
+      "word": "ґґ",
+      "reason": "Paired upper/lower Ukrainian glyph specimens on the design-system font page, deliberately displayed as letters rather than words."
+    }
+  ]
+}
