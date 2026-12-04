@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { EpisodeCard, PlanCard, PostCard } from '@/components/brand/cards';
 import { FilmStrip, FloatingReelCard } from '@/components/brand/reels';
 import { PageBlocks } from '@/components/features/content/PageBlocks';
+import { EditorialBlock } from '@/components/features/content/RichText';
+import { contentCopy } from '@/modules/public-content/copy';
 
 vi.mock('@/components/features/content/CoursePlans', () => ({ CoursePlans: () => null }));
 
@@ -22,6 +24,8 @@ const copy = {
   platform: 'instagram',
 };
 const hero = 'hero';
+const callout = 'callout';
+const locale = 'uk';
 
 describe('editorial presentation', () => {
   it('keeps the editor’s crop and description through every photographic composition', () => {
@@ -75,6 +79,18 @@ describe('editorial presentation', () => {
     expect(sample).toContain(copy.placeholder);
   });
 
+  it('keeps a top-level editorial callout directly below the page heading at H2', () => {
+    const markup = renderToStaticMarkup(
+      <EditorialBlock
+        value={{ blockType: callout, title: copy.title, text: copy.action }}
+        locale="uk"
+        copy={contentCopy(locale)}
+      />,
+    );
+    expect(markup).toContain(`<h2>${copy.title}</h2>`);
+    expect(markup).not.toContain('<h3');
+  });
+
   it('lets a page list follow its H1 with H2 cards without changing nested section headings', () => {
     expect(renderToStaticMarkup(<PostCard title={copy.title} headingLevel={2} />)).toContain(
       `<h2>${copy.title}</h2>`,
@@ -88,7 +104,7 @@ describe('editorial presentation', () => {
     const markup = renderToStaticMarkup(
       <PageBlocks
         locale="uk"
-        reels={[{ title: copy.reelTitle, platform: copy.platform }]}
+        reels={[{ title: copy.reelTitle, platform: copy.platform, poster: image }]}
         blocks={[
           { blockType: hero, title: copy.title, text: copy.action, image },
           { blockType: hero, title: copy.secondTitle },
@@ -101,6 +117,11 @@ describe('editorial presentation', () => {
     expect(markup).toContain(`<h3>${copy.reelTitle}</h3>`);
     expect(markup).toContain('portal-hero--illustrated');
     expect(markup).toContain('portal-hero__heading');
+    expect(markup).toContain(`</h1></div>`);
+    expect(markup).toContain(`class="section-intro">${copy.action}</p>`);
+    const [firstHeroMarkup, nextHeroMarkup] = markup.split('</section>');
+    expect(firstHeroMarkup).not.toContain('loading="lazy"');
+    expect(nextHeroMarkup).toContain('loading="lazy"');
     expect(markup).toContain('object-position:23% 68%');
   });
 });

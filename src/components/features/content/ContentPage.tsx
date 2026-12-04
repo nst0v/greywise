@@ -709,11 +709,11 @@ async function CoursePage({
         <p className="brand-overline">{copy.sections.courses}</p>
         <div className="portal-hero__heading">
           <h1 className="brand-title">{doc.title}</h1>
-          <p className="section-intro">{doc.description}</p>
         </div>
         {doc.cover ? (
           <ArtistImage {...doc.cover} placeholderLabel={doc.title} aspect="16:9" priority />
         ) : null}
+        <p className="section-intro">{doc.description}</p>
         {doc.durationLabel ? <Annotation>{doc.durationLabel}</Annotation> : null}
         {doc.reels.length ? (
           <ReelsField label={copy.latest}>

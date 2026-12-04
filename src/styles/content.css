@@ -153,6 +153,10 @@
   border-radius: var(--radius-card);
   margin-block: var(--space-8);
 }
+.content-callout > h2 {
+  font-size: var(--text-h3);
+  margin-top: 0;
+}
 .content-pullquote {
   padding: var(--space-10) 0;
   text-align: center;

@@ -51,7 +51,7 @@ export function EditorialBlock({
   if (kind === 'callout')
     return (
       <aside className="content-callout surface-peach">
-        {text(block.title) ? <h3>{text(block.title)}</h3> : null}
+        {text(block.title) ? <h2>{text(block.title)}</h2> : null}
         <p>{text(block.text)}</p>
       </aside>
     );

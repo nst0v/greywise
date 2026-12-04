@@ -83,7 +83,6 @@ export function PageBlocks({
               <div className="section-shell__inner">
                 <div className="portal-hero__heading">
                   <Heading className="brand-title">{title || course?.title || copy.hero}</Heading>
-                  {body ? <p className="section-intro">{body}</p> : null}
                 </div>
                 {image ? (
                   <ArtistImage
@@ -93,6 +92,7 @@ export function PageBlocks({
                     priority={index === firstHero}
                   />
                 ) : null}
+                {body ? <p className="section-intro">{body}</p> : null}
                 {(course?.reels ?? reels).length ? (
                   <ReelsField label={copy.latest}>
                     {(course?.reels ?? reels).map((reel, reelIndex) => (
@@ -100,6 +100,7 @@ export function PageBlocks({
                         key={reelIndex}
                         title={reel.title}
                         headingLevel={index === firstHero ? 2 : 3}
+                        priority={index === firstHero && reelIndex === 0}
                         platform={reel.platform}
                         placeholder={reel.title}
                         href={reel.url}
