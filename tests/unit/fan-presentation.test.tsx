@@ -46,7 +46,9 @@ const work: FanItem = {
 
 function render(children: ReactNode, client = new QueryClient()) {
   return renderToStaticMarkup(
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    <NextIntlClientProvider locale="ru" messages={{}} timeZone="UTC">
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 
