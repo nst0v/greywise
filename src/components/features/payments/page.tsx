@@ -62,6 +62,8 @@ export async function PaymentPage({
     notFound();
   setRequestLocale(locale);
   const payments = await loadNamespace(locale, 'payments');
+  const shop = await loadNamespace(locale, 'shop');
+  const shopCheckoutEnabled = isEnabled('shopCheckout');
   const t = await getTranslations({ locale, namespace: 'payments' });
   const requestHeaders = new Headers(await headers());
   const query = (await searchParams) ?? {};
@@ -162,6 +164,13 @@ export async function PaymentPage({
           </p>
           <RefreshStatus />
           <div className="content-actions">
+            {shopCheckoutEnabled && payment.order ? (
+              <PillButton
+                href={`/${locale}/shop/orders/${typeof payment.order === 'number' ? payment.order : payment.order.id}`}
+              >
+                {shop.openOrder}
+              </PillButton>
+            ) : null}
             <PillButton href={`/${locale}/account/billing`}>{t('billing')}</PillButton>
             <PillButton href={`/${locale}/account/courses`} variant="outline">
               {t('myCourses')}
