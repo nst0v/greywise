@@ -5,6 +5,7 @@ import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { BadgeChips } from '@/components/features/badges/BadgeChips';
+import { LocalDate } from '@/components/ui/local-date';
 
 import styles from './forum.module.css';
 import { ReviewNotice } from './review-notice';
@@ -12,11 +13,6 @@ import { ReviewNotice } from './review-notice';
 import type { Locale } from '@/i18n/config';
 import type { ForumThreadSummary } from '@/modules/forum/types';
 
-export function forumDate(value: string, locale: string) {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(value),
-  );
-}
 export function threadHref(id: number, locale: Locale) {
   return `/${locale}/community/t/${id}-discussion`;
 }
@@ -59,9 +55,7 @@ export function ThreadRow({ thread, locale }: { thread: ForumThreadSummary; loca
         <span>{t('replies', { count: thread.repliesCount })}</span>
         <span>{t('reactions', { count: thread.reactionsCount })}</span>
         <span>{t('views', { count: thread.viewsCount })}</span>
-        <time dateTime={thread.lastPostAt ?? thread.createdAt}>
-          {forumDate(thread.lastPostAt ?? thread.createdAt, locale)}
-        </time>
+        <LocalDate value={thread.lastPostAt ?? thread.createdAt} locale={locale} />
       </div>
     </li>
   );

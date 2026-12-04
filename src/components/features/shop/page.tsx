@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { Annotation } from '@/components/brand';
 import { RichText } from '@/components/features/content/RichText';
+import { LocalDate } from '@/components/ui/local-date';
 import { PillButton } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
 import { currencies, isLocale } from '@/i18n/config';
@@ -23,7 +24,6 @@ import {
 import { Cart } from './cart';
 import { Catalog, ProductTile } from './catalog';
 import { ShopCheckout } from './checkout';
-import { LocalDate } from './local-date';
 import { Order } from './order';
 import { Product } from './product';
 import styles from './shop.module.css';
@@ -152,7 +152,7 @@ export async function ShopPage({
           ))}
         </ul>
         {!result.orders.length ? <p>{t('noOrders')}</p> : null}
-        <nav className={styles.actions}>
+        <nav className={styles.actions} aria-label={t('orders')}>
           {page > 1 ? (
             <PillButton href={`/${locale}/shop/orders?page=${page - 1}`} variant="outline">
               {t('previous')}
@@ -196,7 +196,7 @@ export async function ShopPage({
   return (
     <NextIntlClientProvider messages={{ shop }}>
       <main id="main-content" className={styles.page}>
-        <nav className={styles.topnav}>
+        <nav className={styles.topnav} aria-label={t('catalog')}>
           <PillButton href={`/${locale}/shop`} variant="outline">
             {mode === 'catalog' ? t('catalog') : t('back')}
           </PillButton>

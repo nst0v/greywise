@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
+import { LocalDate } from '@/components/ui/local-date';
 import { ArtistImage } from '@/components/ui/media';
 import { Dialog, Select } from '@/components/ui/overlays';
 import { PillButton } from '@/components/ui/primitives';
@@ -16,7 +17,6 @@ import { postShopAction } from './api';
 import { DropCountdown } from './countdown';
 import { Interest } from './interest';
 import { shopError } from './labels';
-import { LocalDate } from './local-date';
 import styles from './shop.module.css';
 
 import type { Currency, Locale } from '@/i18n/config';

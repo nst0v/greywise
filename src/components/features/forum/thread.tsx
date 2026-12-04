@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { BadgeChips } from '@/components/features/badges/BadgeChips';
 import { SafetyPreferenceButton } from '@/components/features/safety/tools';
+import { LocalDate } from '@/components/ui/local-date';
 
 import { postForum, readForum } from './api';
 import { Composer } from './composer';
@@ -19,7 +20,6 @@ import { Moderation } from './moderation';
 import { PostActions } from './post-actions';
 import { Reactions } from './reactions';
 import { ReviewNotice } from './review-notice';
-import { forumDate } from './thread-row';
 
 import type { Locale } from '@/i18n/config';
 import type { ForumPost, ForumPostSort, ForumThreadPage, ForumViewer } from '@/modules/forum/types';
@@ -86,7 +86,7 @@ function PostBranch({
         <strong>{`@${post.author.nickname}`}</strong>
         <BadgeChips badges={post.author.badges} />
         {post.isOfficial ? <span className={styles.label}>{t('official')}</span> : null}
-        <time dateTime={post.createdAt}>{forumDate(post.createdAt, locale)}</time>
+        <LocalDate value={post.createdAt} locale={locale} />
         {post.editedAt && !post.deletedAt ? <span>{t('edited')}</span> : null}
       </div>
       <PostBody post={post} />
@@ -296,7 +296,7 @@ export function ForumThreadView({
         <div className={styles.meta}>
           <strong>{`@${thread.author.nickname}`}</strong>
           <BadgeChips badges={thread.author.badges} />
-          <time dateTime={thread.createdAt}>{forumDate(thread.createdAt, locale)}</time>
+          <LocalDate value={thread.createdAt} locale={locale} />
           {thread.editedAt ? <span>{t('edited')}</span> : null}
         </div>
         <PostBody post={thread} />

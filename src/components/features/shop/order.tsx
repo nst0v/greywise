@@ -1,9 +1,9 @@
+import { LocalDate } from '@/components/ui/local-date';
 import { PillButton } from '@/components/ui/primitives';
 
 import { formatMoney } from '../payments/format';
 
 import { CancelOrder, RefreshOrder } from './actions';
-import { LocalDate } from './local-date';
 import styles from './shop.module.css';
 
 import type { Locale } from '@/i18n/config';

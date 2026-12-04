@@ -15,13 +15,15 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { LocalDate } from '@/components/ui/local-date';
+
 import { readForum } from './api';
 import { Composer } from './composer';
 import { ForumEmpty, ForumError, ForumLoading } from './feedback';
 import styles from './forum.module.css';
 import { useNextPage, useScrollRestoration } from './hooks';
 import { useForumLabels } from './labels';
-import { forumDate, ThreadRow } from './thread-row';
+import { ThreadRow } from './thread-row';
 
 import type { Locale } from '@/i18n/config';
 import type {
@@ -149,7 +151,7 @@ export function ForumList({
                 {item.lastPostAt ? (
                   <>
                     <span>{t('lastActivity')}</span>
-                    <time dateTime={item.lastPostAt}>{forumDate(item.lastPostAt, locale)}</time>
+                    <LocalDate value={item.lastPostAt} locale={locale} />
                   </>
                 ) : (
                   t('noActivity')

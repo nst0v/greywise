@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { isEditor, isStaff } from '@/access';
 import { DemoNotice } from '@/components/features/DemoNotice';
-import { LocalDate } from '@/components/features/shop/local-date';
+import { LocalDate } from '@/components/ui/local-date';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { env } from '@/lib/env';
 import { adminCenterCopy } from '@/modules/admin-center/copy';
