@@ -105,6 +105,17 @@ describe('localized discovery metadata', () => {
       openGraph: { title: 'Запись' },
     });
   });
+  it('publishes install metadata and a locale-specific image for the page type', async () => {
+    const metadata = await localizedMetadata({ locale: 'uk', pathname: '/shop/a-shirt' });
+    const image = localizedUrl('uk', '/share/shop');
+    expect(metadata).toMatchObject({
+      manifest: '/manifest.webmanifest?locale=uk',
+      appleWebApp: { capable: true },
+      icons: { icon: '/favicon.ico', apple: '/icons/apple-touch-icon.png' },
+      openGraph: { images: [{ url: image, width: 1200, height: 630 }] },
+      twitter: { card: 'summary_large_image', images: [image] },
+    });
+  });
   it('escapes editorial script delimiters in JSON-LD', () => {
     const content = pageJsonLd({
       locale: 'uk',

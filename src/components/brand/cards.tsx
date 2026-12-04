@@ -6,7 +6,10 @@ import { Tooltip } from '@/components/ui/tooltip';
 import { isPageHref } from '@/modules/i18n/path';
 
 import type { Surface } from './compositions';
+import type { ArtistImageProps } from '@/components/ui/media';
 import type { ReactNode } from 'react';
+
+type CardImage = Pick<ArtistImageProps, 'src' | 'alt' | 'focalPoint' | 'blurhash'>;
 
 const nativeLink = 'a';
 export function PlanCard({
@@ -22,6 +25,7 @@ export function PlanCard({
   variant = 'paper',
   imageLabel,
   imageSrc,
+  image,
   href,
 }: {
   title: string;
@@ -36,11 +40,18 @@ export function PlanCard({
   variant?: Extract<Surface, 'paper' | 'peach' | 'olive'>;
   imageLabel: string;
   imageSrc?: string;
+  image?: CardImage;
   href?: string;
 }) {
   return (
     <article className={`plan-card surface-${variant}`}>
-      <ArtistImage src={imageSrc} alt={title} placeholderLabel={imageLabel} aspect="16:9" />
+      <ArtistImage
+        src={imageSrc}
+        alt={title}
+        {...image}
+        placeholderLabel={imageLabel}
+        aspect="16:9"
+      />
       <div className="plan-card__body">
         <h3>{title}</h3>
         {seatsLabel && <BadgeChip>{seatsLabel}</BadgeChip>}
@@ -100,6 +111,7 @@ export function EpisodeCard({
   actionLabel,
   imageLabel,
   imageSrc,
+  image,
 }: {
   title: string;
   summary: string;
@@ -109,11 +121,18 @@ export function EpisodeCard({
   actionLabel: string;
   imageLabel: string;
   imageSrc?: string;
+  image?: CardImage;
 }) {
   return (
     <article className="episode-card">
       <div className="episode-card__image">
-        <ArtistImage src={imageSrc} alt={title} placeholderLabel={imageLabel} aspect="4:5" />
+        <ArtistImage
+          src={imageSrc}
+          alt={title}
+          {...image}
+          placeholderLabel={imageLabel}
+          aspect="4:5"
+        />
         <time dateTime={dateTime || undefined} className="date-pill">
           {date}
         </time>
@@ -171,6 +190,8 @@ type ContentCardProps = {
   actionLabel?: string;
   imageLabel?: string;
   imageSrc?: string;
+  image?: CardImage;
+  headingLevel?: 2 | 3;
   meta?: string;
   children?: ReactNode;
 };
@@ -182,23 +203,27 @@ function ContentCard({
   actionLabel,
   imageLabel,
   imageSrc,
+  image,
+  headingLevel = 3,
   meta,
   children,
   kind,
 }: ContentCardProps & { kind: string }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <article className={`content-card content-card--${kind}`}>
-      {(imageLabel || imageSrc) && (
+      {(imageLabel || imageSrc || image) && (
         <ArtistImage
           src={imageSrc}
           alt={title}
+          {...image}
           placeholderLabel={imageLabel ?? title}
           aspect={kind === 'post' ? '16:9' : '4:5'}
         />
       )}
       <div className="content-card__body">
         {meta && <p className="brand-overline">{meta}</p>}
-        <h3>{title}</h3>
+        <Heading>{title}</Heading>
         {description && <p>{description}</p>}
         {children}
         {actionLabel && (

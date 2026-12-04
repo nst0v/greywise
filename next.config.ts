@@ -28,6 +28,9 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
   },
   outputFileTracingIncludes: {
+    '/manifest.webmanifest': ['./public/fonts/GolosText-OG.ttf', './src/styles/tokens.css'],
+    '/offline/[locale]': ['./src/styles/tokens.css'],
+    '/[locale]/share/[type]': ['./public/fonts/GolosText-OG.ttf', './src/styles/tokens.css'],
     '/api/shop/[action]': ['./public/fonts/GolosText-OG.ttf'],
     '/[locale]/fans/card/[nickname]': [
       './public/fonts/GolosText-OG.ttf',

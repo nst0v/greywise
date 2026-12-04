@@ -446,6 +446,7 @@ describe('public home and sitemap source filtering', () => {
       '/api/media/file/fallback.webp',
     ]);
     expect(film.map((item) => item.caption)).toEqual(['Світло', 'Подпись', 'Світло']);
+    expect(film[0]?.image).toMatchObject({ focalPoint: { x: 20, y: 40 }, alt: 'Світло' });
     expect(JSON.stringify(film)).not.toContain('private-original');
   });
   it('keeps privileged reels off the homepage and formats the same public counts independently', async () => {

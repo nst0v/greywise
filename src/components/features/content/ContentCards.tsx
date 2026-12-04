@@ -14,11 +14,14 @@ export function ContentCards({
   docs,
   locale,
   copy,
+  headingLevel = 3,
 }: {
   docs: PublicContent[];
   locale: Locale;
   copy: ContentCopy;
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <div
       className={`content-grid ${docs[0]?.collection === 'posts' ? 'content-grid--editorial' : ''}`}
@@ -29,7 +32,8 @@ export function ContentCards({
           description: doc.description,
           href: `/${locale}${doc.pathname}`,
           actionLabel: copy.read,
-          imageSrc: doc.cover?.src,
+          image: doc.cover,
+          headingLevel,
           imageLabel: doc.cover?.alt || undefined,
           meta: doc.category?.title,
         };
@@ -58,9 +62,9 @@ export function ContentCards({
                 priority={index === 0}
               />
             ) : null}
-            <h2>
+            <Heading>
               <NextLink href={`/${locale}${doc.pathname}`}>{doc.title}</NextLink>
-            </h2>
+            </Heading>
             {doc.releaseDate ? (
               <time dateTime={doc.releaseDate}>{formatContentDate(doc.releaseDate, locale)}</time>
             ) : null}

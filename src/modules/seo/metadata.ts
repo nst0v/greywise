@@ -7,6 +7,7 @@ import { getPathname } from '@/i18n/navigation';
 import { env } from '@/lib/env';
 import { getSiteSettings } from '@/modules/settings/service';
 
+import { shareType } from './share-type';
 import { staticPageCopy } from './static-copy';
 
 import type { Metadata } from 'next';
@@ -56,10 +57,21 @@ export async function localizedMetadata({
     homeDescription ||
     (page?.description ?? description ?? (settings.siteDescription || t('description')));
   const canonical = localizedUrl(locale, pathname);
+  const shareImage = localizedUrl(locale, `/share/${shareType(pathname)}`);
   return {
     metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
     title: resolvedTitle,
     description: resolvedDescription,
+    manifest: `/manifest.webmanifest?locale=${locale}`,
+    applicationName: t('name'),
+    appleWebApp: { capable: true, title: t('name'), statusBarStyle: 'default' },
+    icons: { icon: '/favicon.ico', apple: '/icons/apple-touch-icon.png' },
+    twitter: {
+      card: 'summary_large_image',
+      title: resolvedTitle,
+      description: resolvedDescription,
+      images: [shareImage],
+    },
     alternates: { canonical, languages: languageAlternates(pathname, alternates) },
     openGraph: {
       type: 'website',
@@ -71,6 +83,7 @@ export async function localizedMetadata({
         .filter((candidate) => candidate !== locale)
         .map((candidate) => localeConfig[candidate].og),
       siteName: t('name'),
+      images: [{ url: shareImage, width: 1200, height: 630, alt: resolvedTitle }],
     },
     robots: { index: true, follow: true },
   };

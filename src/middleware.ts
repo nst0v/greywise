@@ -164,5 +164,7 @@ async function routeRequest(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|fonts/).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|icons/|fonts/|sw\\.js$|manifest\\.webmanifest$|offline/).*)',
+  ],
 };

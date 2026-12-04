@@ -22,10 +22,13 @@ import { StoredInterests } from './ContentInteractions';
 import { CoursePlans } from './CoursePlans';
 import { EditorialBlock, safeBlockImage } from './RichText';
 
+import type { ArtistImageProps } from '@/components/ui/media';
 import type { Locale } from '@/i18n/config';
 import type { PublicContent } from '@/modules/public-content/types';
 
 const artistName = 'greywiese';
+const pageHeading = 'h1';
+const sectionHeading = 'h2';
 const formatEpisodeDate = (value: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
 const formatPlanPrice = (amount: number, locale: Locale) =>
@@ -47,15 +50,21 @@ export function PageBlocks({
   course?: PublicContent;
   liveStats?: { value: string; label: string }[];
   latestItems?: PublicContent[];
-  filmItems?: { src?: string; caption: string; placeholder: string }[];
+  filmItems?: {
+    src?: string;
+    caption: string;
+    placeholder: string;
+    image?: Pick<ArtistImageProps, 'src' | 'alt' | 'focalPoint' | 'blurhash'>;
+  }[];
   reels?: {
     title: string;
     platform: string;
     url?: string;
-    poster?: { src: string; alt: string };
+    poster?: Pick<ArtistImageProps, 'src' | 'alt' | 'focalPoint' | 'blurhash'>;
   }[];
 }) {
   const copy = contentCopy(locale);
+  const firstHero = blocks.findIndex((block) => record(block).blockType === 'hero');
   return (
     <>
       {blocks.map((input, index) => {
@@ -66,11 +75,16 @@ export function PageBlocks({
         let content;
         if (kind === 'hero') {
           const image = safeBlockImage(block.image);
+          const Heading = index === firstHero ? pageHeading : sectionHeading;
           content = (
-            <section className="section-shell portal-hero surface-paper">
+            <section
+              className={`section-shell portal-hero surface-paper${image ? ' portal-hero--illustrated' : ''}`}
+            >
               <div className="section-shell__inner">
-                <h1 className="brand-title">{title || course?.title || copy.hero}</h1>
-                {body ? <p className="section-intro">{body}</p> : null}
+                <div className="portal-hero__heading">
+                  <Heading className="brand-title">{title || course?.title || copy.hero}</Heading>
+                  {body ? <p className="section-intro">{body}</p> : null}
+                </div>
                 {image ? (
                   <ArtistImage {...image} placeholderLabel={image.alt} aspect="16:9" />
                 ) : null}
@@ -83,7 +97,7 @@ export function PageBlocks({
                         platform={reel.platform}
                         placeholder={reel.title}
                         href={reel.url}
-                        imageSrc={reel.poster?.src}
+                        image={reel.poster}
                       />
                     ))}
                   </ReelsField>
@@ -142,9 +156,7 @@ export function PageBlocks({
                     ? filmItems
                     : rows(block.images).flatMap((input) => {
                         const image = safeBlockImage(input);
-                        return image
-                          ? [{ caption: image.alt, placeholder: image.alt, src: image.src }]
-                          : [];
+                        return image ? [{ caption: image.alt, placeholder: image.alt, image }] : [];
                       })
                 }
               />
@@ -163,7 +175,7 @@ export function PageBlocks({
                       title={text(reel.title)}
                       platform={text(reel.platform)}
                       placeholder={text(reel.title)}
-                      imageSrc={poster?.src}
+                      image={poster}
                       href={publicHref(reel.url)}
                     />
                   );
@@ -219,7 +231,7 @@ export function PageBlocks({
                     date={item.publishedAt ? formatEpisodeDate(item.publishedAt, locale) : ''}
                     dateTime={item.publishedAt}
                     imageLabel={item.cover?.alt ?? item.title}
-                    imageSrc={item.cover?.src}
+                    image={item.cover}
                     href={`/${locale}${item.pathname}`}
                     actionLabel={copy.read}
                   />

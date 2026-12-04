@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 
+import { portalFonts } from '@/config/fonts';
 import { getCommonMessages } from '@/i18n/common';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 
@@ -25,7 +26,7 @@ export default function GlobalError({
   const messages = getCommonMessages(locale);
 
   return (
-    <html lang={locale}>
+    <html className={portalFonts} lang={locale}>
       <body>
         <main className="fallback-shell" id="main-content">
           <h1>{messages.error.title}</h1>

@@ -9,12 +9,27 @@ import { portalFonts } from '@/config/fonts';
 import { isLocale, locales } from '@/i18n/config';
 import { getClientMessages, type Catalog } from '@/i18n/messages';
 import { localizedMetadata } from '@/modules/seo/metadata';
+import { ogAssets } from '@/modules/seo/og-assets';
 
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '@/styles/globals.css';
 
 type LayoutProps = { children: ReactNode; params: Promise<{ locale: string }> };
+
+export async function generateViewport(): Promise<Viewport> {
+  const brand = await ogAssets();
+  return {
+    width: 'device-width',
+    initialScale: 1,
+    viewportFit: 'cover',
+    colorScheme: 'light dark',
+    themeColor: [
+      { media: '(prefers-color-scheme: light)', color: brand.paper },
+      { media: '(prefers-color-scheme: dark)', color: brand.ink },
+    ],
+  };
+}
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));

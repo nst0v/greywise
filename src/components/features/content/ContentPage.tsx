@@ -222,7 +222,7 @@ export async function ContentRoutePage({
             calendar && route.collection === 'events' ? (
               <EventsCalendar events={list.docs} locale={locale} />
             ) : (
-              <ContentCards docs={list.docs} locale={locale} copy={copy} />
+              <ContentCards docs={list.docs} locale={locale} copy={copy} headingLevel={2} />
             )
           ) : (
             <p className="content-empty">{copy.empty}</p>
@@ -405,10 +405,12 @@ export async function ContentRoutePage({
           <h1 className="brand-title">{doc.title}</h1>
           {doc.subtitle ? <p className="content-subtitle">{doc.subtitle}</p> : null}
           {doc.description ? <p className="section-intro">{doc.description}</p> : null}
-          {doc.readingTime ? <p>{`${doc.readingTime} ${copy.minutes}`}</p> : null}
-          {doc.publishedAt ? (
-            <time dateTime={doc.publishedAt}>{formatDate(doc.publishedAt, locale)}</time>
-          ) : null}
+          <div className="content-detail__meta">
+            {doc.readingTime ? <span>{`${doc.readingTime} ${copy.minutes}`}</span> : null}
+            {doc.publishedAt ? (
+              <time dateTime={doc.publishedAt}>{formatDate(doc.publishedAt, locale)}</time>
+            ) : null}
+          </div>
           {doc.cover ? (
             <ArtistImage
               {...doc.cover}
@@ -671,7 +673,7 @@ async function EventPage({
             items={reports.docs.flatMap((report) => {
               const image = publicImage(report.poster ?? report.media);
               return image
-                ? [{ src: image.src, caption: report.caption ?? '', placeholder: image.alt }]
+                ? [{ image, caption: report.caption ?? '', placeholder: image.alt }]
                 : [];
             })}
           />
@@ -698,11 +700,18 @@ async function CoursePage({
     );
   const available = doc.status === 'available';
   const courseHero = (
-    <section className="section-shell portal-hero surface-paper">
+    <section
+      className={`section-shell portal-hero surface-paper${doc.cover ? ' portal-hero--illustrated' : ''}`}
+    >
       <div className="section-shell__inner">
         <p className="brand-overline">{copy.sections.courses}</p>
-        <h1 className="brand-title">{doc.title}</h1>
-        <p className="section-intro">{doc.description}</p>
+        <div className="portal-hero__heading">
+          <h1 className="brand-title">{doc.title}</h1>
+          <p className="section-intro">{doc.description}</p>
+        </div>
+        {doc.cover ? (
+          <ArtistImage {...doc.cover} placeholderLabel={doc.title} aspect="16:9" priority />
+        ) : null}
         {doc.durationLabel ? <Annotation>{doc.durationLabel}</Annotation> : null}
         {doc.reels.length ? (
           <ReelsField label={copy.latest}>
@@ -713,7 +722,7 @@ async function CoursePage({
                 platform={reel.platform}
                 placeholder={reel.title}
                 href={reel.url}
-                imageSrc={reel.poster?.src}
+                image={reel.poster}
               />
             ))}
           </ReelsField>
@@ -747,7 +756,7 @@ async function CoursePage({
                 episode.cover
                   ? [
                       {
-                        src: episode.cover.src,
+                        image: episode.cover,
                         caption: episode.title,
                         placeholder: episode.cover.alt,
                       },
@@ -772,7 +781,7 @@ async function CoursePage({
                       : String(episode.number)
                   }
                   dateTime={episode.releaseDate}
-                  imageSrc={episode.cover?.src}
+                  image={episode.cover}
                   imageLabel={episode.cover?.alt ?? episode.title}
                   href={`/${locale}/learn/${encodeURIComponent(doc.slug)}/${episode.number}`}
                   actionLabel={copy.read}

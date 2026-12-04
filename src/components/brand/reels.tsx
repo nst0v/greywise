@@ -4,6 +4,7 @@ import NextLink from 'next/link';
 import { ArtistImage } from '@/components/ui/media';
 import { isPageHref } from '@/modules/i18n/path';
 
+import type { ArtistImageProps } from '@/components/ui/media';
 import type { ReactNode } from 'react';
 
 export function FloatingReelCard({
@@ -14,6 +15,7 @@ export function FloatingReelCard({
   likes,
   href,
   imageSrc,
+  image,
   action,
 }: {
   title: string;
@@ -23,12 +25,19 @@ export function FloatingReelCard({
   likes?: string;
   href?: string;
   imageSrc?: string;
+  image?: Pick<ArtistImageProps, 'src' | 'alt' | 'focalPoint' | 'blurhash'>;
   action?: ReactNode;
 }) {
   const ReelLink = href && isPageHref(href) ? NextLink : 'a';
   const content = (
     <>
-      <ArtistImage src={imageSrc} alt={title} placeholderLabel={placeholder} aspect="9:16" />
+      <ArtistImage
+        src={imageSrc}
+        alt={title}
+        {...image}
+        placeholderLabel={placeholder}
+        aspect="9:16"
+      />
       <div className="reel-card__copy">
         <span className="reel-platform">{platform}</span>
         <h3>{title}</h3>
@@ -62,7 +71,12 @@ export function FilmStrip({
   label,
   orientation = 'horizontal',
 }: {
-  items: readonly { caption: string; placeholder: string; src?: string }[];
+  items: readonly {
+    caption: string;
+    placeholder: string;
+    src?: string;
+    image?: Pick<ArtistImageProps, 'src' | 'alt' | 'focalPoint' | 'blurhash'>;
+  }[];
   label: string;
   orientation?: 'horizontal' | 'vertical';
 }) {
@@ -74,6 +88,7 @@ export function FilmStrip({
             <ArtistImage
               src={item.src}
               alt={item.caption}
+              {...item.image}
               placeholderLabel={item.placeholder}
               aspect="4:5"
             />

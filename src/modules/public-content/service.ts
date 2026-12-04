@@ -516,14 +516,14 @@ export async function getHomeFilm(locale: Locale) {
   const fanPhotos = fans.docs.flatMap((doc) => {
     const image = publicImage(doc.poster ?? doc.media);
     return image
-      ? [{ src: image.src, caption: doc.caption ?? image.alt, placeholder: image.alt }]
+      ? [{ src: image.src, image, caption: doc.caption ?? image.alt, placeholder: image.alt }]
       : [];
   });
   const artistPhotos = artist.docs.flatMap((doc) => {
     if (doc.photo.relationTo !== 'media') return [];
     const image = publicImage(doc.photo.value);
     return image
-      ? [{ src: image.src, caption: doc.caption ?? image.alt, placeholder: image.alt }]
+      ? [{ src: image.src, image, caption: doc.caption ?? image.alt, placeholder: image.alt }]
       : [];
   });
   return [...artistPhotos, ...fanPhotos];
