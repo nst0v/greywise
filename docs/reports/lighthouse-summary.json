@@ -1,0 +1,54 @@
+{
+  "startedAt": "2026-12-04T22:26:00.411Z",
+  "finishedAt": "2026-12-04T22:26:25.631Z",
+  "exitStatus": 1,
+  "runCount": 1,
+  "runsByUrl": {
+    "http://localhost:3001/ru": 1
+  },
+  "note": "TBT is a lab blocking-time metric, not INP. Values are measured audits; this summary does not infer a passing budget from configuration.",
+  "runs": [
+    {
+      "source": "lhr-1796423183356-618035.json",
+      "url": "http://localhost:3001/ru",
+      "requestedUrl": "http://localhost:3001/ru",
+      "fetchedAt": "2026-12-04T22:26:08.312Z",
+      "lighthouseVersion": "13.6.0",
+      "scores": {
+        "performance": 0.4,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "metrics": {
+        "lcpMs": 7299.164999999999,
+        "cls": 0,
+        "tbtMs": 4232.4834999999985,
+        "scriptTransferBytes": 299253
+      },
+      "settings": {
+        "formFactor": "mobile",
+        "throttlingMethod": "simulate",
+        "throttling": {
+          "rttMs": 150,
+          "throughputKbps": 1638.4,
+          "requestLatencyMs": 562.5,
+          "downloadThroughputKbps": 1474.5600000000002,
+          "uploadThroughputKbps": 675,
+          "cpuSlowdownMultiplier": 4
+        },
+        "screenEmulation": {
+          "mobile": true,
+          "width": 390,
+          "height": 844,
+          "deviceScaleFactor": 1,
+          "disabled": false
+        }
+      },
+      "runtimeError": null,
+      "warnings": [],
+      "auditErrors": {}
+    }
+  ],
+  "reportErrors": []
+}

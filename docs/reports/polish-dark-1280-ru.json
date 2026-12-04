@@ -1,0 +1,1968 @@
+{
+  "measuredAt": "2026-12-04T22:48:43.207Z",
+  "pages": 98,
+  "evidence": [
+    {
+      "path": "/ru",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/videos",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/videos",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/videos",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/videos",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/cam",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/cam",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/cam",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/cam",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/contests",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/contests",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/contests",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/contests",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/leaderboard",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/leaderboard",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/leaderboard",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/leaderboard",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/map",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/map",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/map",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/map",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/badges",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/badges",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/badges",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/badges",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/of-the-month",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/of-the-month",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/of-the-month",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/of-the-month",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/community",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/community",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/community",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/community",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/events",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/events",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/events",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/events",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/shop",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/shop",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/shop",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/shop",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/vip",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/vip",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/vip",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/vip",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/about",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/about",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/about",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/about",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/press",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/press",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/press",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/press",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/faq",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/faq",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/faq",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/faq",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/rules",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/rules",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/rules",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/rules",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/privacy",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/privacy",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/privacy",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/privacy",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/terms",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/terms",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/terms",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/terms",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/cookies",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/cookies",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/cookies",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/cookies",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/copyright",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/copyright",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/copyright",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/legal/copyright",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/search",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/search",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/search",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/search",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/login",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/login",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/login",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/login",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/register",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/register",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/register",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/register",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/forgot",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/forgot",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/forgot",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/forgot",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/reset",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/reset",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/reset",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/reset",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/verify",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/verify",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/verify",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/auth/verify",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/help",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/help",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/help",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/help",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/page-ru-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/page-ru-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/page-ru-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/page-ru-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/page-uk-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/page-uk-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/page-uk-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/page-uk-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/personal-data-consent",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/personal-data-consent",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/personal-data-consent",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/personal-data-consent",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/community-rules",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/community-rules",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/community-rules",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/community-rules",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/terms",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/terms",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/terms",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/terms",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/cookies",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/cookies",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/cookies",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/cookies",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/copyright",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/copyright",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/copyright",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/copyright",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/age-policy",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/age-policy",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/age-policy",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/age-policy",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/demo-home",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/demo-home",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/demo-home",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/pages/demo-home",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/album-ru-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/album-ru-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/album-ru-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/album-ru-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-6",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-6",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-6",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-6",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-5",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-5",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-5",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-5",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-4",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-4",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-4",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-4",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-3",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-3",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-3",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-3",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-2",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-2",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-2",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-2",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-2/demo-track-2-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-6",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-6",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-6",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-6",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-5",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-5",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-5",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-5",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-4",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-4",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-4",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-4",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-3",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-3",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-3",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-3",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-2",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-2",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-2",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-2",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/demo-album-1/demo-track-1-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/album-ru-1/track-ru-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/album-ru-1/track-ru-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/album-ru-1/track-ru-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/music/album-ru-1/track-ru-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/forum-video-1796411511810",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/forum-video-1796411511810",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/forum-video-1796411511810",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/forum-video-1796411511810",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-8",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-8",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-8",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-8",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-7",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-7",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-7",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-7",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-6",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-6",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-6",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-6",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-5",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-5",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-5",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-5",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-4",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-4",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-4",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-4",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-3",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-3",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-3",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-3",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-2",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-2",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-2",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-2",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/demo-video-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/video-ru-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/video-ru-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/video-ru-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/watch/video-ru-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/demo-gallery-2",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/demo-gallery-2",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/demo-gallery-2",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/demo-gallery-2",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/demo-gallery-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/demo-gallery-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/demo-gallery-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/demo-gallery-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/gallery-ru-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/gallery-ru-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/gallery-ru-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/fans/gallery/gallery-ru-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-6",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-6",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-6",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-6",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-5",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-5",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-5",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-5",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-4",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-4",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-4",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-4",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-3",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-3",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-3",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-3",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-2",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-2",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-2",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-2",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/demo-evening-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/event-ru-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/event-ru-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/event-ru-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/events/event-ru-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-5",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-5",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-5",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-5",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-4",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-4",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-4",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-4",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-3",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-3",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-3",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-3",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-2",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-2",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-2",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-2",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/demo-news-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/news-ru-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/news-ru-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/news-ru-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/news/news-ru-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-8",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-8",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-8",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-8",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-7",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-7",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-7",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-7",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-6",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-6",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-6",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-6",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-5",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-5",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-5",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-5",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-4",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-4",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-4",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-4",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-3",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-3",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-3",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-3",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-2",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-2",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-2",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-2",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/demo-notebook-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/pismo-admin-phone-928a0fb4-91bb-4de6-af14-92d845c50e70",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/pismo-admin-phone-928a0fb4-91bb-4de6-af14-92d845c50e70",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/pismo-admin-phone-928a0fb4-91bb-4de6-af14-92d845c50e70",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/pismo-admin-phone-928a0fb4-91bb-4de6-af14-92d845c50e70",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/post-ru-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/post-ru-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/post-ru-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/journal/post-ru-1",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-course-3",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-course-3",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-course-3",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-course-3",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-course-2",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-course-2",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-course-2",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-course-2",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-voice-room",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-voice-room",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-voice-room",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/demo-voice-room",
+      "width": 1280,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/course-ru-1",
+      "width": 360,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/course-ru-1",
+      "width": 390,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/course-ru-1",
+      "width": 768,
+      "issues": []
+    },
+    {
+      "path": "/ru/courses/course-ru-1",
+      "width": 1280,
+      "issues": []
+    }
+  ],
+  "accessibility": [],
+  "consoleErrors": []
+}

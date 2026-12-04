@@ -1,0 +1,82 @@
+[
+  {
+    "locale": "ru",
+    "type": "home",
+    "pathname": "/ru"
+  },
+  {
+    "locale": "ru",
+    "type": "post",
+    "pathname": "/ru/journal/demo-notebook-1"
+  },
+  {
+    "locale": "ru",
+    "type": "course",
+    "pathname": "/ru/courses/demo-voice-room"
+  },
+  {
+    "locale": "ru",
+    "type": "music",
+    "pathname": "/ru/music"
+  },
+  {
+    "locale": "ru",
+    "type": "pricing",
+    "pathname": "/ru/pricing"
+  },
+  {
+    "locale": "ru",
+    "type": "shop",
+    "pathname": "/ru/shop"
+  },
+  {
+    "locale": "ru",
+    "type": "thread",
+    "pathname": "/ru/community/t/761-discussion"
+  },
+  {
+    "locale": "ru",
+    "type": "product",
+    "pathname": "/ru/shop/p/demo-object-12"
+  },
+  {
+    "locale": "uk",
+    "type": "home",
+    "pathname": "/uk"
+  },
+  {
+    "locale": "uk",
+    "type": "post",
+    "pathname": "/uk/journal/demo-notebook-1"
+  },
+  {
+    "locale": "uk",
+    "type": "course",
+    "pathname": "/uk/courses/demo-voice-room"
+  },
+  {
+    "locale": "uk",
+    "type": "music",
+    "pathname": "/uk/music"
+  },
+  {
+    "locale": "uk",
+    "type": "pricing",
+    "pathname": "/uk/pricing"
+  },
+  {
+    "locale": "uk",
+    "type": "shop",
+    "pathname": "/uk/shop"
+  },
+  {
+    "locale": "uk",
+    "type": "thread",
+    "pathname": "/uk/community/t/761-discussion"
+  },
+  {
+    "locale": "uk",
+    "type": "product",
+    "pathname": "/uk/shop/p/demo-object-12"
+  }
+]
