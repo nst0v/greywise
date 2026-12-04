@@ -11,6 +11,10 @@ describe('legal route metadata', () => {
   it.each([
     ['community-rules', '/rules'],
     ['personal-data-consent', '/legal/privacy'],
+    ['terms', '/legal/terms'],
+    ['cookies', '/legal/cookies'],
+    ['copyright', '/legal/copyright'],
+    ['age-policy', '/legal/age'],
   ] as const)('uses the %s document title and its own localized canonical', async (key, path) => {
     mocks.find.mockResolvedValue({ docs: [{ title: 'Документ', seoDescription: 'Умови участі' }] });
     const metadata = await legalMetadata(key, 'uk');

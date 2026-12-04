@@ -5,6 +5,12 @@ import { useEffect, useRef, useState } from 'react';
 
 import { routePath } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
+import {
+  analyticsAllowed,
+  analyticsConsentValue,
+  consentStorageKey,
+  readAnalyticsConsent,
+} from '@/modules/legal/analytics-consent';
 
 export function CookieNotice() {
   const locale = useLocale();
@@ -14,20 +20,39 @@ export function CookieNotice() {
 
   useEffect(() => {
     try {
-      setDismissed(localStorage.getItem('greywiese:cookie-notice') === 'dismissed');
+      setDismissed(readAnalyticsConsent(localStorage.getItem(consentStorageKey)) !== null);
     } catch {
       setDismissed(false);
     }
   }, []);
 
-  function dismiss() {
+  function choose(analytics: boolean) {
     setDismissed(true);
+    const value = analyticsConsentValue(analytics);
+    let stored = false;
     try {
-      localStorage.setItem('greywiese:cookie-notice', 'dismissed');
+      localStorage.setItem(consentStorageKey, value);
+      stored = true;
     } catch {
-      // The notice can still be dismissed for this page view.
+      /* The choice lasts for this page view when browser storage is unavailable. */
     }
+    window.dispatchEvent(
+      new CustomEvent('greywiese:consent-change', {
+        detail: { analytics: analyticsAllowed(stored ? value : null) },
+      }),
+    );
+    settings.current?.close();
   }
+  const choices = (
+    <>
+      <button className="text-button" onClick={() => choose(false)} type="button">
+        {t('requiredOnly')}
+      </button>
+      <button className="text-button" onClick={() => choose(true)} type="button">
+        {t('acceptAnalytics')}
+      </button>
+    </>
+  );
 
   return (
     <>
@@ -47,7 +72,8 @@ export function CookieNotice() {
         ref={settings}
       >
         <p>{t('description')}</p>
-        <p>{t('requiredOnly')}</p>
+        <p>{t('optional')}</p>
+        {choices}
         <Link href={routePath('cookies', locale)}>{t('policy')}</Link>
         <button className="text-button" onClick={() => settings.current?.close()} type="button">
           {t('close')}
@@ -55,10 +81,9 @@ export function CookieNotice() {
       </dialog>
       <div className="cookie-notice" hidden={dismissed}>
         <p>{t('description')}</p>
+        <p>{t('optional')}</p>
         <Link href={routePath('privacy', locale)}>{t('details')}</Link>
-        <button className="text-button" onClick={dismiss} type="button">
-          {t('dismiss')}
-        </button>
+        {choices}
       </div>
     </>
   );

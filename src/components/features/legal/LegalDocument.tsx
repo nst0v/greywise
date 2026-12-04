@@ -7,13 +7,14 @@ import { getLegalDocument, legalPaths } from '@/modules/content/legal';
 import { pageJsonLd } from '@/modules/seo/metadata';
 
 import type { Locale } from '@/i18n/config';
+import type { LegalDocumentKey } from '@/modules/content/legal-registry';
 
 export async function LegalDocument({
   locale,
   document,
 }: {
   locale: Locale;
-  document: 'personal-data-consent' | 'community-rules';
+  document: LegalDocumentKey;
 }) {
   const page = await getLegalDocument(document, locale);
   if (!page) notFound();
