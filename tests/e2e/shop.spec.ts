@@ -84,6 +84,7 @@ for (const [locale, copy] of [
     await page
       .getByRole('button', { name: copy.comingSoon, exact: true })
       .filter({ visible: true })
+      .first()
       .click();
     await page
       .getByRole('textbox', { name: copy.email, exact: true })
