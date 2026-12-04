@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('payload', () => ({
+  createLocalReq: vi.fn(async ({ user, req }) => ({ ...req, user, context: {} })),
+}));
+
+import { publishBilingualPost } from './publication';
+import { batchCaptionSchema, moveReel, quickPublicationSchema, reelOrderSchema } from './schema';
+
+import type { User } from '@/payload-types';
+import type { Payload } from 'payload';
+
+const artist = { id: 8, roles: ['artist'] } as User;
+const input = {
+  collection: 'posts',
+  ru: { title: 'Вечер рядом', body: 'Новая песня.' },
+  uk: { title: 'Вечір поруч', body: 'Нова пісня.' },
+};
+const fixture = () => ({
+  db: {
+    beginTransaction: vi.fn(async () => 1),
+    commitTransaction: vi.fn(),
+    rollbackTransaction: vi.fn(),
+  },
+  create: vi.fn(async () => ({ id: 42 })),
+  update: vi.fn(async () => ({ id: 42 })),
+});
+let payload: ReturnType<typeof fixture>;
+beforeEach(() => {
+  payload = fixture();
+});
+
+describe('phone publishing and reel ordering', () => {
+  it('requires both independently supplied translations and rejects duplicate reel ids', () => {
+    expect(quickPublicationSchema.safeParse(input).success).toBe(true);
+    expect(
+      quickPublicationSchema.safeParse({ ...input, uk: { ...input.uk, body: '' } }).success,
+    ).toBe(false);
+    expect(reelOrderSchema.safeParse({ ids: [1, 1] }).success).toBe(false);
+    expect(batchCaptionSchema.safeParse({ ru: 'Подпись', uk: '' }).success).toBe(false);
+  });
+  it('moves a reel without mutating the source and handles boundary presses', () => {
+    const source = [1, 2, 3];
+    expect(moveReel(source, 0, 2)).toEqual([2, 3, 1]);
+    expect(moveReel(source, 1, -1)).toEqual(source);
+    expect(source).toEqual([1, 2, 3]);
+  });
+  it('saves both drafts before publishing once inside one transaction', async () => {
+    await expect(
+      publishBilingualPost(payload as unknown as Payload, artist, input),
+    ).resolves.toEqual({ ok: true, id: 42 });
+    expect(payload.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        locale: 'ru',
+        draft: true,
+        overrideAccess: false,
+        data: expect.objectContaining({ author: 8, _status: 'draft' }),
+      }),
+    );
+    expect(payload.update.mock.calls).toHaveLength(2);
+    expect(payload.update).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        locale: 'uk',
+        draft: true,
+        data: expect.objectContaining({ title: input.uk.title }),
+      }),
+    );
+    expect(payload.update).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        locale: 'ru',
+        data: expect.objectContaining({ _status: 'published' }),
+      }),
+    );
+    expect(payload.db.commitTransaction).toHaveBeenCalledWith(1);
+  });
+  it('rejects moderator publishing before any write', async () => {
+    await expect(
+      publishBilingualPost(
+        payload as unknown as Payload,
+        { id: 9, roles: ['moderator'] } as User,
+        input,
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(payload.db.beginTransaction).not.toHaveBeenCalled();
+  });
+  it('rolls back both languages when publication fails', async () => {
+    payload.update.mockRejectedValueOnce(new Error('save failed'));
+    await expect(
+      publishBilingualPost(payload as unknown as Payload, artist, input),
+    ).rejects.toThrow('save failed');
+    expect(payload.db.rollbackTransaction).toHaveBeenCalledWith(1);
+    expect(payload.db.commitTransaction).not.toHaveBeenCalled();
+  });
+});

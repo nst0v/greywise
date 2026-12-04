@@ -35,7 +35,7 @@ export async function awardWeeklyCommenter(payload: Payload, now = new Date()) {
     const result = await db.execute(sql`SELECT p.author_id AS id,count(*)::int AS replies,
       array_agg(p.id ORDER BY p.id) AS "postIds",array_agg(DISTINCT p.thread_id) AS "threadIds"
       FROM posts_forum p JOIN threads t ON t.id=p.thread_id JOIN users u ON u.id=p.author_id
-      JOIN forum_categories c ON c.id=t.category_id
+      JOIN forum_categories c ON c.id=t.category_id AND c.deleted_at IS NULL
       WHERE p.created_at>=${week.start} AND p.created_at<${week.end}
         AND p.status='visible' AND p.deleted_at IS NULL AND t.status='visible' AND t.deleted_at IS NULL AND coalesce(t.linked_published,true)=true
         AND c._status='published' AND u.deleted_at IS NULL AND u.banned_at IS NULL AND u.anonymized_at IS NULL

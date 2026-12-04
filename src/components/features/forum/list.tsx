@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import NextLink from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -67,7 +68,8 @@ export function ForumList({
   const labels = useForumLabels();
   const [filter, setFilter] = useState<ForumListFilter>('new');
   const [language, setLanguage] = useState('');
-  const [composing, setComposing] = useState(false);
+  const search = useSearchParams();
+  const [composing, setComposing] = useState(search.get('compose') === '1');
   const categories = useQuery({
     queryKey: ['forum', 'categories', locale],
     initialData: initialCategories,

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { isStaff } from '@/access';
 import { locales } from '@/i18n/config';
 import { getPayloadClient } from '@/lib/payload';
+import { editorialBlocks } from '@/modules/public-content/sanitize';
 
 import type { Locale } from '@/i18n/config';
 import type { Page } from '@/payload-types';
@@ -23,6 +24,7 @@ const snapshotSchema = z.object({
       )
       .nullish(),
   ),
+  layout: z.partialRecord(z.enum(locales), z.array(z.unknown()).nullish()).nullish(),
   seoTitle: localizedText.nullish(),
   seoDescription: localizedText.nullish(),
   status: z.enum(['draft', 'published']),
@@ -30,7 +32,12 @@ const snapshotSchema = z.object({
   updatedAt: z.string(),
 });
 
-export type PublicPage = { page: Page; sourceLocale: Locale; alternates: Record<Locale, string> };
+export type PublicPage = {
+  page: Page;
+  layout: Record<string, unknown>[];
+  sourceLocale: Locale;
+  alternates: Record<Locale, string>;
+};
 
 export function resolvePageSnapshot(
   input: unknown,
@@ -67,6 +74,7 @@ export function resolvePageSnapshot(
       seoTitle: data.seoTitle?.[sourceLocale],
       seoDescription: data.seoDescription?.[sourceLocale],
     },
+    layout: editorialBlocks(data.layout?.[sourceLocale]),
     sourceLocale,
     alternates,
   };
@@ -113,7 +121,7 @@ export const getPublicPage = cache(
       user,
       fallbackLocale: false,
       overrideAccess: false,
-      depth: 0,
+      depth: 2,
     });
     return resolvePageSnapshot(document, locale, draft);
   },

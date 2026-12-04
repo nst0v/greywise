@@ -252,7 +252,7 @@ export async function deliverShopInterest(payload: Payload, interestId: number) 
 export async function queueDueShopInterests(payload: Payload) {
   if (!isEnabled('shopCheckout') || !isEnabled('shop')) return;
   const result = await payload.db.drizzle
-    .execute(sql`SELECT i.id FROM shop_interests i JOIN products p ON p.id=i.product_id
+    .execute(sql`SELECT i.id FROM shop_interests i JOIN products p ON p.id=i.product_id AND p.deleted_at IS NULL
     LEFT JOIN users u ON u.id=i.user_id
     LEFT JOIN LATERAL (SELECT max(pl.level) AS level FROM subscriptions s JOIN plans pl ON pl.id=s.plan_id
       WHERE s.user_id=i.user_id AND pl.is_active=true AND s.current_period_start<=now()

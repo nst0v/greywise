@@ -1,6 +1,8 @@
 import { isStaff, staffOnly } from '@/access';
 import { env } from '@/lib/env';
 import { emitChange, emitDelete } from '@/lib/events';
+import { auditImpersonatedChange, auditImpersonatedDelete } from '@/modules/admin-safety/audit';
+import { canSeeAdminCollection } from '@/modules/admin-safety/navigation';
 import { invalidatePublishedContent, invalidateDeletedContent } from '@/modules/content/cache';
 import { enforceBilingualPublication } from '@/modules/content/editorial-policy';
 
@@ -55,10 +57,37 @@ export function defineCollection({
   const hasSlug = fields.some(
     (field) => 'name' in field && field.name === 'slug' && 'localized' in field && field.localized,
   );
+  const localized = fields.some((field) => 'localized' in field && field.localized);
+  const originalHidden = config.admin?.hidden;
+  const admin: NonNullable<CollectionConfig['admin']> = {
+    ...config.admin,
+    hidden: (args) =>
+      !canSeeAdminCollection(args.user, config.slug) ||
+      (typeof originalHidden === 'function' ? originalHidden(args) : originalHidden === true),
+    listSearchableFields:
+      config.admin?.listSearchableFields ??
+      fields.flatMap((field) => ('name' in field && field.type === 'text' ? [field.name] : [])),
+    ...(localized
+      ? {
+          components: {
+            ...config.admin?.components,
+            edit: {
+              ...config.admin?.components?.edit,
+              beforeDocumentControls: [
+                '/components/admin/EditorLocaleTabs#EditorLocaleTabs',
+                ...(config.admin?.components?.edit?.beforeDocumentControls ?? []),
+              ],
+            },
+          },
+        }
+      : {}),
+  };
   return {
     endpoints: content ? [] : false,
     timestamps: true,
     ...config,
+    admin,
+    ...(content ? { trash: true } : {}),
     ...(content &&
     [
       'pages',
@@ -74,7 +103,7 @@ export function defineCollection({
     ].includes(config.slug)
       ? {
           admin: {
-            ...config.admin,
+            ...admin,
             livePreview: {
               breakpoints: [
                 { label: '390 px', name: 'mobile', width: 390, height: 844 },
@@ -116,11 +145,13 @@ export function defineCollection({
       afterChange: [
         ...(config.hooks?.afterChange ?? []),
         emitChange,
+        auditImpersonatedChange,
         ...(content ? [invalidatePublishedContent] : []),
       ],
       afterDelete: [
         ...(config.hooks?.afterDelete ?? []),
         emitDelete,
+        auditImpersonatedDelete,
         ...(content ? [invalidateDeletedContent] : []),
       ],
     },

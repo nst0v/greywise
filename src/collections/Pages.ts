@@ -47,9 +47,9 @@ export const Pages = defineCollection({
   access: {
     read: contentAccess.read,
     readVersions: staffOnly,
-    create: staffOnly,
-    update: staffOnly,
-    delete: staffOnly,
+    create: contentAccess.create,
+    update: contentAccess.update,
+    delete: contentAccess.delete,
   },
   hooks: {
     beforeOperation: [preparePagePublication],
@@ -71,6 +71,12 @@ export const Pages = defineCollection({
       defaultValue: true,
     }),
     f.text('key', ['Ключ страницы', 'Ключ сторінки'], {
+      admin: {
+        description: {
+          ru: 'home — главная, about — об артисте. Остальные страницы доступны по своему адресу.',
+          uk: 'home — головна, about — про артиста. Інші сторінки відкриваються за власною адресою.',
+        },
+      },
       unique: true,
       defaultValue: () => crypto.randomUUID(),
     }),

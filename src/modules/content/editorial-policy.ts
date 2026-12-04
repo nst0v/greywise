@@ -91,6 +91,7 @@ export const enforceBilingualPublication: CollectionBeforeChangeHook = async ({
 }) => {
   const values: Record<string, unknown> = { ...originalDoc, ...data };
   if (
+    Boolean(values.deletedAt) ||
     values._status !== 'published' ||
     values.singleLanguage === true ||
     !req.locale ||
@@ -108,6 +109,7 @@ export const enforceBilingualPublication: CollectionBeforeChangeHook = async ({
               id: originalDoc.id,
               req: { ...req, locale: other },
               overrideAccess: true,
+              trash: true,
               draft: true,
               locale: other,
               fallbackLocale: false,

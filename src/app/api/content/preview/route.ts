@@ -52,6 +52,7 @@ export async function GET(request: Request) {
     const slug: unknown = 'slug' in doc ? doc.slug : '';
     let path = paths[collection];
     if (collection === 'pages' && 'key' in doc && doc.key === 'home') path = '';
+    else if (collection === 'pages' && 'key' in doc && doc.key === 'about') path = 'about';
     else if (collection === 'tracks' && 'album' in doc) {
       const albumId = typeof doc.album === 'number' ? doc.album : doc.album.id;
       const album = await payload.findByID({

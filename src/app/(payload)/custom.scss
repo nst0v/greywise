@@ -33,3 +33,126 @@ body {
     overflow-x: auto;
   }
 }
+
+.greywiese-admin-center {
+  width: 100%;
+  max-width: var(--content-width);
+  padding: var(--space-6) var(--page-gutter);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  font-size: var(--text-admin-body);
+  line-height: var(--leading-body);
+}
+
+.greywiese-admin-center h1,
+.greywiese-admin-center h2 {
+  font-family: var(--font-display);
+}
+
+.greywiese-admin-center header {
+  padding: var(--space-6);
+  background: var(--color-olive);
+  color: var(--color-cream);
+}
+
+.greywiese-admin-center section {
+  margin-block: var(--space-8);
+}
+
+.greywiese-admin-actions,
+.greywiese-admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+}
+
+.greywiese-admin-actions a,
+.greywiese-admin-editor-locales a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.greywiese-admin-stats > div {
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.greywiese-admin-stats dd {
+  margin: 0;
+  font-size: var(--text-h3);
+  font-family: var(--font-display);
+}
+
+.greywiese-admin-form {
+  max-width: var(--reading-width);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.greywiese-admin-form fieldset,
+.greywiese-admin-form label {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+
+.greywiese-admin-form input,
+.greywiese-admin-form textarea,
+.greywiese-admin-form select {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  color: var(--color-ink);
+  background: var(--color-film);
+  font-family: var(--font-ui);
+  font-size: var(--text-admin-body);
+}
+
+.greywiese-admin-form fieldset {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+}
+
+.greywiese-reels-order {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.greywiese-reels-order li {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.greywiese-admin-editor-locales {
+  padding-block: var(--space-3);
+}
+
+.greywiese-admin-editor-locales a[aria-current='page'] {
+  background: var(--color-olive);
+  color: var(--color-cream);
+}
+
+.greywiese-admin-center :is(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
+
+@media (max-width: 40rem) {
+  .greywiese-admin-center {
+    padding-inline: var(--space-4);
+  }
+  .greywiese-admin-center :is(button, a) {
+    min-height: var(--touch-target);
+  }
+}
+
+.greywiese-admin-center {
+  overflow-wrap: anywhere;
+}

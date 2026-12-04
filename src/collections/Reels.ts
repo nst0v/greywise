@@ -10,7 +10,11 @@ export const Reels = defineCollection({
     singular: { ru: 'Короткое видео', uk: 'Коротке відео' },
     plural: { ru: 'Короткие видео', uk: 'Короткі відео' },
   },
-  admin: { group: { ru: 'Музыка и видео', uk: 'Музика та відео' }, useAsTitle: 'title' },
+  admin: {
+    group: { ru: 'Музыка и видео', uk: 'Музика та відео' },
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'poster', 'views', 'likes', 'sort'],
+  },
   access: contentAccess,
   content: true,
   hooks: { beforeValidate: [validateContentWrite] },

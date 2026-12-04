@@ -26,7 +26,7 @@ export function registerForumListeners() {
         event.req,
         collection,
         Number(event.id),
-        event.operation === 'delete',
+        event.operation === 'delete' || Boolean(event.doc.deletedAt),
       );
     if (event.collection === 'albums') {
       const tracks = await event.req.payload.find({
@@ -46,7 +46,7 @@ export function registerForumListeners() {
           event.req,
           'tracks',
           track.id,
-          event.operation === 'delete',
+          event.operation === 'delete' || Boolean(event.doc.deletedAt),
         );
     }
     if (event.collection === 'threads' || event.collection === 'posts_forum')

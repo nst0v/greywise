@@ -88,7 +88,7 @@ export async function getShopAdminData(payload: Payload, user: User, locale: Loc
       sort: '-createdAt',
     }),
     payload.db.drizzle.execute(
-      sql`SELECT v.sku, v.stock, v.reserved, v._parent_id AS "productId" FROM products_variants v JOIN products p ON p.id=v._parent_id WHERE p.is_active=true AND v.stock-v.reserved<=3 ORDER BY v.stock-v.reserved, v.sku LIMIT 50`,
+      sql`SELECT v.sku, v.stock, v.reserved, v._parent_id AS "productId" FROM products_variants v JOIN products p ON p.id=v._parent_id WHERE p.deleted_at IS NULL AND p.is_active=true AND v.stock-v.reserved<=3 ORDER BY v.stock-v.reserved, v.sku LIMIT 50`,
     ),
   ]);
   return {

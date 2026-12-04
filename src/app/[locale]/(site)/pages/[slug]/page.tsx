@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { Breadcrumbs } from '@/components/features/Breadcrumbs';
+import { PageBlocks } from '@/components/features/content/PageBlocks';
 import { ContentLinks } from '@/components/features/ContentLinks';
 import { LocaleAlternatesProvider } from '@/components/features/LocaleAlternatesProvider';
 import { WhatNext } from '@/components/features/WhatNext';
@@ -37,7 +38,7 @@ export default async function EditorialPage({ params }: PageProps) {
   setRequestLocale(locale);
   const content = await getPublicPage(slug, locale, await headers());
   if (!content) notFound();
-  const { page, sourceLocale, alternates } = content;
+  const { page, sourceLocale, alternates, layout } = content;
   const t = await getTranslations('content');
   return (
     <LocaleAlternatesProvider alternates={alternates}>
@@ -49,8 +50,14 @@ export default async function EditorialPage({ params }: PageProps) {
           </p>
         )}
         <article lang={sourceLocale}>
-          <h1>{page.title}</h1>
-          <RichText data={page.body} />
+          {layout.length ? (
+            <PageBlocks blocks={layout} locale={locale} />
+          ) : (
+            <>
+              <h1>{page.title}</h1>
+              <RichText data={page.body} />
+            </>
+          )}
         </article>
         <ContentLinks locale={locale} />
         <WhatNext current="home" locale={locale} />

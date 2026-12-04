@@ -43,6 +43,7 @@ export const protectLinkedThread: CollectionBeforeChangeHook = async ({
     req,
     overrideAccess: true,
     depth: 0,
+    trash: true,
   });
   const gates = await linkedSourceGates(source, collection, req);
   return { ...data, ...gates };
@@ -127,11 +128,13 @@ export async function syncContentThread(
     collection: 'forumCategories',
     req,
     overrideAccess: true,
+    trash: true,
     locale: 'ru',
     depth: 0,
     limit: 1,
     where: { slug: { equals: categorySlugs[collection] } },
   });
+  if (category.docs[0]?.deletedAt) return null;
   if (!category.docs[0]) await seedForumCategories(payload, req);
   const categoryId =
     category.docs[0]?.id ??
@@ -203,6 +206,7 @@ async function linkedSourceGates(
     status?: string | null;
     isAdult?: boolean | null;
     publishedAt?: string | null;
+    deletedAt?: string | null;
     minLevel?: number | null;
     album?: number | { id: number } | null;
   },
@@ -211,15 +215,17 @@ async function linkedSourceGates(
 ) {
   let minLevel = source.minLevel ?? 0;
   let linkedPublished =
+    !source.deletedAt &&
     source._status === 'published' &&
     (!source.publishedAt || Date.parse(source.publishedAt) <= Date.now());
   if (collection === 'fanUploads')
-    linkedPublished = source.status === 'approved' && !source.isAdult;
+    linkedPublished = !source.deletedAt && source.status === 'approved' && !source.isAdult;
   if (collection === 'tracks') {
     if (!source.album) linkedPublished = false;
     else {
       const album = await req.payload.findByID({
         collection: 'albums',
+        trash: true,
         id: typeof source.album === 'number' ? source.album : source.album.id,
         req,
         overrideAccess: true,
@@ -228,6 +234,7 @@ async function linkedSourceGates(
       minLevel = Math.max(minLevel, album.minLevel ?? 0);
       linkedPublished =
         linkedPublished &&
+        !album.deletedAt &&
         album._status === 'published' &&
         album.isPublished === true &&
         (!album.publishedAt || Date.parse(album.publishedAt) <= Date.now());

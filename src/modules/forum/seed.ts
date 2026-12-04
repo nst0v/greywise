@@ -50,6 +50,7 @@ export async function seedForumCategories(payload: Payload, req?: PayloadRequest
     const existing = await payload.find({
       collection: 'forumCategories',
       req,
+      trash: true,
       locale: 'ru',
       overrideAccess: true,
       depth: 0,

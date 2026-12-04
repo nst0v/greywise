@@ -393,7 +393,7 @@ export async function getGalleryItems(
   };
 }
 
-export async function getHomeLayout(locale: Locale): Promise<unknown[]> {
+export async function getPageLayout(key: 'home' | 'about', locale: Locale): Promise<unknown[]> {
   const { payload, user } = await contentViewer();
   const draft = await editorialPreview();
   const result = await payload.find({
@@ -406,12 +406,14 @@ export async function getHomeLayout(locale: Locale): Promise<unknown[]> {
     depth: 2,
     limit: 1,
     where: {
-      and: [{ key: { equals: 'home' } }, ...(draft ? [] : [{ status: { equals: 'published' } }])],
+      and: [{ key: { equals: key } }, ...(draft ? [] : [{ status: { equals: 'published' } }])],
     },
     select: { layout: true },
   });
   return editorialBlocks(result.docs[0]?.layout);
 }
+
+export const getHomeLayout = (locale: Locale) => getPageLayout('home', locale);
 
 export async function listContentPaths(locale: Locale) {
   const payload = await getPayloadClient();

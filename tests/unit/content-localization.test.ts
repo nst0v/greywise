@@ -30,6 +30,19 @@ describe('localized editorial content', () => {
     const result = resolvePageSnapshot({ ...snapshot, body: { ru: body } }, 'uk');
     expect(result).toMatchObject({ sourceLocale: 'ru', page: { title: 'Письмо', slug: 'pismo' } });
   });
+  it('selects and sanitizes the same language for page-builder blocks', () => {
+    const result = resolvePageSnapshot(
+      {
+        ...snapshot,
+        layout: {
+          ru: [{ blockType: 'hero', title: 'Песня' }],
+          uk: [{ blockType: 'hero', title: 'Пісня', secret: 'private' }],
+        },
+      },
+      'uk',
+    );
+    expect(result?.layout).toEqual([{ blockType: 'hero', title: 'Пісня', image: undefined }]);
+  });
   it('never exposes drafts, invalid data or completely empty documents', () => {
     expect(resolvePageSnapshot({ ...snapshot, status: 'draft' }, 'ru')).toBeNull();
     expect(resolvePageSnapshot(null, 'ru')).toBeNull();

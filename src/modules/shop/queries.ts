@@ -108,7 +108,7 @@ export async function projectShopProducts(
 }
 
 function visibleSql(level: number) {
-  return sql`p.is_active=true AND p._status='published' AND (p.published_at IS NULL OR p.published_at<=now()) AND coalesce(p.min_level,0)<=${level}`;
+  return sql`p.deleted_at IS NULL AND p.is_active=true AND p._status='published' AND (p.published_at IS NULL OR p.published_at<=now()) AND coalesce(p.min_level,0)<=${level}`;
 }
 
 export async function getShopCatalog(

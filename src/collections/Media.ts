@@ -30,6 +30,7 @@ export const Media = defineCollection({
     f.rel('uploadedBy', ['Загрузил участник', 'Завантажив учасник'], 'users', {
       access: { create: () => false, update: () => false },
     }),
+    f.textarea('caption', ['Подпись', 'Підпис'], { localized: true, maxLength: 2000 }),
     f.text('blurhash', ['Размытое превью', 'Розмите прев’ю'], { admin: { readOnly: true } }),
     {
       name: 'language',
