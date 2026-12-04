@@ -28,16 +28,35 @@ export function Gallery({
   locks: ReactNode[];
   favoriteIds: number[];
 }) {
-  const [index, setIndex] = useState<number | null>(null);
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [failedIds, setFailedIds] = useState<number[]>([]);
   const [zoom, setZoom] = useState(1);
   const [panning, setPanning] = useState({ x: 0, y: 0 });
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const focusFallback = useRef<HTMLElement | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const start = useRef<{ x: number; y: number; distance: number } | null>(null);
-  const accessible = items.filter((item) => item.gate === 'open' || item.gate === 'granted');
-  const active = index === null ? undefined : accessible[index];
+  const accessible = items.filter(
+    (item) => (item.gate === 'open' || item.gate === 'granted') && !failedIds.includes(item.id),
+  );
+  const active = accessible.find((item) => item.id === activeId);
+  function imageFailed(id: number) {
+    setFailedIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
+    setActiveId((value) => (value === id ? null : value));
+  }
+  function imageReady(element: HTMLImageElement | null, id: number) {
+    // A cached failure can arrive before React attaches onError.
+    if (element?.complete && element.naturalWidth === 0) imageFailed(id);
+  }
   function navigate(direction: number) {
     if (!accessible.length) return;
-    setIndex((value) => ((value ?? 0) + direction + accessible.length) % accessible.length);
+    const position = Math.max(
+      0,
+      accessible.findIndex((item) => item.id === activeId),
+    );
+    setActiveId(
+      accessible[(position + direction + accessible.length) % accessible.length]?.id ?? null,
+    );
     setZoom(1);
     setPanning({ x: 0, y: 0 });
   }
@@ -49,6 +68,7 @@ export function Gallery({
           return (
             <figure
               key={item.id}
+              tabIndex={-1}
               style={
                 {
                   '--gallery-blur': `url("${blurhashPlaceholder(item.blurhash) ?? ''}")`,
@@ -60,27 +80,47 @@ export function Gallery({
                   : 'content-gallery__item content-gallery__item--locked'
               }
             >
-              {unlocked ? (
+              {failedIds.includes(item.id) ? (
+                <>
+                  <div
+                    className="content-gallery__missing"
+                    role="img"
+                    aria-label={copy.photoUnavailable}
+                  >
+                    {copy.photoUnavailable}
+                  </div>
+                  {!unlocked && locks[itemIndex]}
+                </>
+              ) : unlocked ? (
                 <button
                   type="button"
                   aria-label={item.title || copy.photo}
-                  onClick={() => {
-                    setIndex(accessible.findIndex((photo) => photo.id === item.id));
+                  onClick={(event) => {
+                    opener.current = event.currentTarget;
+                    focusFallback.current = event.currentTarget.closest('figure');
+                    setActiveId(item.id);
                     setZoom(1);
+                    setPanning({ x: 0, y: 0 });
+                    pointers.current.clear();
+                    start.current = null;
                   }}
                 >
                   <img
+                    ref={(element) => imageReady(element, item.id)}
                     src={`/api/media/gallery/${item.id}`}
                     alt={item.title || copy.photo}
                     loading="lazy"
+                    onError={() => imageFailed(item.id)}
                   />
                 </button>
               ) : (
                 <>
                   <img
+                    ref={(element) => imageReady(element, item.id)}
                     src={`/api/media/gallery/${item.id}/preview`}
                     alt={item.title || copy.photo}
                     loading="lazy"
+                    onError={() => imageFailed(item.id)}
                   />
                   {locks[itemIndex]}
                 </>
@@ -106,13 +146,18 @@ export function Gallery({
       <Dialog.Root
         open={active !== undefined}
         onOpenChange={(value) => {
-          if (!value) setIndex(null);
+          if (!value) setActiveId(null);
         }}
       >
         <Dialog.Portal>
           <Dialog.Overlay className="brand-overlay" />
           <Dialog.Content
             className="content-lightbox"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const target = opener.current?.isConnected ? opener.current : focusFallback.current;
+              target?.focus();
+            }}
             onKeyDown={(event) => {
               if (event.key === 'ArrowRight') navigate(1);
               if (event.key === 'ArrowLeft') navigate(-1);
@@ -174,7 +219,9 @@ export function Gallery({
                 aria-label={copy.photo}
               >
                 <img
+                  ref={(element) => imageReady(element, active.id)}
                   src={`/api/media/gallery/${active.id}`}
+                  onError={() => imageFailed(active.id)}
                   alt={active.title || copy.photo}
                   style={{ transform: `translate(${panning.x}px, ${panning.y}px) scale(${zoom})` }}
                 />
