@@ -42,6 +42,9 @@ export function ThreadRow({ thread, locale }: { thread: ForumThreadSummary; loca
           {thread.category.title}
         </NextLink>
       </div>
+      {thread.moderationStatus && thread.moderationStatus !== 'visible' ? (
+        <p role="status">{t('awaitingReview', { minutes: thread.averageReviewMinutes ?? 60 })}</p>
+      ) : null}
       <h2>
         <NextLink href={threadHref(thread.id, locale)}>{thread.title}</NextLink>
       </h2>

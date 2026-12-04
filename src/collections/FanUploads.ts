@@ -5,6 +5,8 @@ import {
   readModerationField,
 } from '@/modules/community/access';
 import { validateCommunityWrite } from '@/modules/community/validation';
+import { moderationFields } from '@/modules/moderation/fields';
+import { checkCommunityContent } from '@/modules/moderation/hooks';
 import { defineCollection } from '@/modules/schema/collection';
 import {
   communityOptions,
@@ -51,8 +53,9 @@ export const FanUploads = defineCollection({
       (req.context.fanMutation === true && req.user ? { author: { equals: req.user.id } } : false),
   },
 
-  hooks: { beforeValidate: [validateCommunityWrite] },
+  hooks: { beforeValidate: [validateCommunityWrite], beforeChange: [checkCommunityContent] },
   fields: [
+    ...moderationFields,
     f.rel('author', ['Автор', 'Автор'], 'users', {
       required: true,
       access: { update: () => false },

@@ -178,6 +178,7 @@ export async function syncContentThread(
     depth: 0,
     data: {
       category: categoryId,
+      status: 'visible',
       author: authorId,
       title,
       markdown: title,

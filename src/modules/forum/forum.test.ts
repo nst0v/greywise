@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { authorizeForumThread } from './authorize';
 import { forumLexicalBody, renderForumMarkdown, sanitizeForumHtml } from './markdown';
-import { ModerationPipeline } from './moderation';
 import {
   canDeleteForumPost,
   canEditForumPost,
@@ -180,57 +179,6 @@ describe('forum trust boundaries', () => {
     });
   });
 });
-describe('ModerationPipeline hook', () => {
-  const context = (filters: Record<string, unknown>[]) => ({
-    payload: {
-      find: vi.fn().mockResolvedValue({ docs: filters, hasNextPage: false }),
-    } as unknown as Payload,
-    req: {} as PayloadRequest,
-  });
-  const input = {
-    body: 'Поговорим о песне',
-    language: 'ru' as const,
-    author: { shadowBannedAt: null },
-  };
-  it('publishes ordinary replies and queues shadow-banned replies', async () => {
-    await expect(ModerationPipeline.check(input, context([]))).resolves.toEqual({
-      status: 'visible',
-    });
-    await expect(
-      ModerationPipeline.check(
-        { ...input, author: { shadowBannedAt: new Date(now).toISOString() } },
-        context([]),
-      ),
-    ).resolves.toEqual({ status: 'pending' });
-  });
-  it('blocks exact prohibited words, queues review phrases and avoids unsafe regex execution', async () => {
-    await expect(
-      ModerationPipeline.check(
-        input,
-        context([{ pattern: 'песне', kind: 'word', severity: 'block' }]),
-      ),
-    ).rejects.toMatchObject({ code: 'forbidden' });
-    await expect(
-      ModerationPipeline.check(
-        input,
-        context([{ pattern: 'о песне', kind: 'phrase', severity: 'review' }]),
-      ),
-    ).resolves.toEqual({ status: 'pending' });
-    await expect(
-      ModerationPipeline.check(
-        input,
-        context([{ pattern: '(a+)+$', kind: 'regex', severity: 'block' }]),
-      ),
-    ).resolves.toEqual({ status: 'pending' });
-    await expect(
-      ModerationPipeline.check(
-        input,
-        context([{ pattern: 'пес', kind: 'word', severity: 'block' }]),
-      ),
-    ).resolves.toEqual({ status: 'visible' });
-  });
-});
-
 describe('forum linked track authorization', () => {
   it('rechecks the album with viewer access before exposing a linked track thread', async () => {
     const findByID = vi

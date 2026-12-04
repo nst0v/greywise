@@ -1,6 +1,8 @@
 import { isAdmin } from '@/access';
 import { protectedCommunityField, readForumPosts } from '@/modules/community/access';
 import { validateCommunityWrite } from '@/modules/community/validation';
+import { moderationFields } from '@/modules/moderation/fields';
+import { checkCommunityContent } from '@/modules/moderation/hooks';
 import { defineCollection } from '@/modules/schema/collection';
 import { communityOptions, forumPostStatuses } from '@/modules/schema/community-constants';
 import { f } from '@/modules/schema/fields';
@@ -23,8 +25,9 @@ export const PostsForum = defineCollection({
     delete: ({ req }) => isAdmin(req.user),
   },
 
-  hooks: { beforeValidate: [validateCommunityWrite] },
+  hooks: { beforeValidate: [validateCommunityWrite], beforeChange: [checkCommunityContent] },
   fields: [
+    ...moderationFields,
     f.rel('thread', ['Тема', 'Тема'], 'threads', { required: true }),
     f.rel('author', ['Автор', 'Автор'], 'users', { required: true }),
     f.rel('parent', ['Ответ на сообщение', 'Відповідь на повідомлення'], 'posts_forum'),

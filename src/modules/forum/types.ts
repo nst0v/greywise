@@ -29,6 +29,8 @@ export type ForumViewer = {
   isArtist: boolean;
 };
 export type ForumThreadSummary = {
+  moderationStatus?: 'visible' | 'pending' | 'hidden';
+  averageReviewMinutes?: number;
   id: number;
   title: string;
   category: { id: number; slug: string; title: string };
@@ -55,6 +57,8 @@ export type ForumThread = ForumThreadSummary & {
   linkedContent: ForumLinkedContent | null;
 };
 export type ForumPost = {
+  moderationStatus?: 'visible' | 'pending' | 'hidden';
+  averageReviewMinutes?: number;
   id: number;
   parent: number | null;
   depth: number;

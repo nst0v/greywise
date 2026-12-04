@@ -10,6 +10,8 @@ import { issueSession } from '@/modules/auth/sessions';
 import { seedForumCategories } from '@/modules/forum/seed';
 import { userFactory } from '@/testing/factories/identity';
 
+import { acceptFixtureRules, createTrustedForumHistory } from './forum-trust';
+
 const fixtureSchema = z.object({
   users: z.array(z.object({ id: z.number(), nickname: z.string(), cookie: z.string() })).length(3),
   video: z.object({ id: z.number(), thread: z.number() }),
@@ -46,6 +48,7 @@ try {
           onboardingCompletedAt: new Date().toISOString(),
         },
       });
+      await acceptFixtureRules(payload, user.id);
       users.push({
         id: user.id,
         nickname: user.nickname,
@@ -60,6 +63,11 @@ try {
       });
     }
     const marker = `forum-e2e-${randomUUID()}`;
+    await createTrustedForumHistory(
+      payload,
+      users.map((user) => user.id),
+      marker,
+    );
     const artist = await payload.findByID({ collection: 'users', id: users[2]?.id ?? 0, depth: 0 });
     const req = await createLocalReq({ user: artist }, payload);
     const video = await payload.create({
@@ -145,6 +153,11 @@ try {
       collection: 'privateMedia',
       overrideAccess: true,
       where: { owner: { in: ids } },
+    });
+    await payload.delete({
+      collection: 'forumCategories',
+      overrideAccess: true,
+      where: { slug: { equals: `trust-${fixture.marker}` } },
     });
     await payload.delete({ collection: 'users', overrideAccess: true, where: { id: { in: ids } } });
   }

@@ -3,6 +3,7 @@ import 'server-only';
 import { sql } from '@payloadcms/db-postgres';
 
 import { hasRole } from '@/access';
+import { portal } from '@/config/portal';
 import { AuthError } from '@/modules/auth/errors';
 import { record, text, number, relationId } from '@/modules/public-content/sanitize';
 
@@ -178,6 +179,8 @@ export function summary(
   return {
     id: number(doc.id) ?? 0,
     title: text(doc.title),
+    moderationStatus: doc.status === 'pending' || doc.status === 'hidden' ? doc.status : 'visible',
+    averageReviewMinutes: portal.moderation.averageReviewMinutes,
     category: { id: category?.id ?? 0, slug: category?.slug ?? '', title: category?.title ?? '' },
     author: authors.get(authorId) ?? { id: authorId, nickname: '', isArtist: false },
     language: text(doc.language),
@@ -207,6 +210,7 @@ export function threadOrder(filter: ForumListFilter): CursorOrder[] {
   ];
 }
 export const threadSelect = {
+  status: true,
   title: true,
   category: true,
   author: true,

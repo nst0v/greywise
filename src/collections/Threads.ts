@@ -2,11 +2,14 @@ import { isAdmin } from '@/access';
 import { protectedCommunityField, readThreads } from '@/modules/community/access';
 import { validateCommunityWrite } from '@/modules/community/validation';
 import { protectLinkedThread } from '@/modules/forum/content-threads';
+import { moderationFields } from '@/modules/moderation/fields';
+import { checkCommunityContent } from '@/modules/moderation/hooks';
 import { defineCollection } from '@/modules/schema/collection';
 import {
   communityOptions,
   communityLanguages,
   communityTargets,
+  forumPostStatuses,
 } from '@/modules/schema/community-constants';
 import { f } from '@/modules/schema/fields';
 
@@ -24,12 +27,22 @@ export const Threads = defineCollection({
       isAdmin(req.user) || (Boolean(req.user) && req.context?.forumMutation === true),
     delete: ({ req }) => isAdmin(req.user),
   },
-  hooks: { beforeValidate: [validateCommunityWrite], beforeChange: [protectLinkedThread] },
+  hooks: {
+    beforeValidate: [validateCommunityWrite],
+    beforeChange: [protectLinkedThread, checkCommunityContent],
+  },
   indexes: [
     { fields: ['category', 'isPinned', 'lastPostAt'] },
     { fields: ['linkedCollection', 'linkedId'], unique: true },
   ],
   fields: [
+    ...moderationFields,
+    f.select('status', ['Видимость', 'Видимість'], forumPostStatuses, {
+      options: communityOptions(forumPostStatuses),
+      required: true,
+      defaultValue: 'visible',
+      access: protectedCommunityField,
+    }),
     f.rel('category', ['Раздел', 'Розділ'], 'forumCategories', { required: true }),
     f.rel('author', ['Автор', 'Автор'], 'users', { required: true }),
     f.text('title', ['Заголовок', 'Заголовок'], { required: true, maxLength: 200 }),

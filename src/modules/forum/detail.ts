@@ -2,6 +2,7 @@ import 'server-only';
 
 import { sql } from '@payloadcms/db-postgres';
 
+import { portal } from '@/config/portal';
 import { record, text, relationId } from '@/modules/public-content/sanitize';
 import { reactionTypes } from '@/modules/schema/community-constants';
 
@@ -170,6 +171,8 @@ export async function readThread(
       const body = post.deletedAt ? '' : text(source.markdown) || forumBodyText(post.body);
       return {
         id: post.id,
+        moderationStatus: post.status,
+        averageReviewMinutes: portal.moderation.averageReviewMinutes,
         parent: relationId(post.parent) ?? null,
         depth: post.depth,
         body,

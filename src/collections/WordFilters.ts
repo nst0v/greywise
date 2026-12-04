@@ -4,7 +4,7 @@ import { defineCollection } from '@/modules/schema/collection';
 import {
   communityOptions,
   filterLocales,
-  reportReasons,
+  wordFilterCategories,
   wordFilterKinds,
   wordFilterSeverities,
 } from '@/modules/schema/community-constants';
@@ -35,10 +35,10 @@ export const WordFilters = defineCollection({
     f.select('severity', ['Действие', 'Дія'], wordFilterSeverities, {
       options: communityOptions(wordFilterSeverities),
       required: true,
-      defaultValue: 'review',
+      defaultValue: 'flag',
     }),
-    f.select('category', ['Категория', 'Категорія'], reportReasons, {
-      options: communityOptions(reportReasons),
+    f.select('category', ['Категория', 'Категорія'], wordFilterCategories, {
+      options: communityOptions(wordFilterCategories),
       required: true,
     }),
   ],

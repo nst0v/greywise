@@ -1,5 +1,6 @@
 import { sql } from '@payloadcms/db-postgres';
 
+import { assertCommunityRules } from '@/modules/account/safety';
 import { AuthError } from '@/modules/auth/errors';
 
 import { authorizeForumThread } from './authorize';
@@ -39,11 +40,17 @@ async function checkPost(
   context: ForumWriteContext,
   body: string,
   language: 'ru' | 'uk' | 'other',
+  images: readonly unknown[] = [],
+  exclude?: { collection: 'threads' | 'posts_forum'; id: number },
 ) {
   if (!canWriteForum(context.user)) throw new AuthError('forbidden', 403);
+  await assertCommunityRules(context.payload, context.req, context.user);
   renderForumMarkdown(body);
   await checkForumPostRate(context.user);
-  return ModerationPipeline.check({ body, language, author: context.user }, context);
+  return ModerationPipeline.check(
+    { body, language, author: context.user, images, exclude },
+    context,
+  );
 }
 export async function createThread(
   context: ForumWriteContext,
@@ -59,8 +66,13 @@ export async function createThread(
     depth: 0,
   });
   await assertForumImages(context, data.images);
-  const moderation = await checkPost(context, `${data.title}\n${data.body}`, data.language);
-  if (moderation.status !== 'visible') throw new AuthError('forbidden', 403);
+  const moderation = await checkPost(
+    context,
+    `${data.title}\n${data.body}`,
+    data.language,
+    data.images,
+  );
+  req.context.moderationChecked = true;
   const thread = await payload.create({
     collection: 'threads',
     req,
@@ -75,6 +87,7 @@ export async function createThread(
       language: data.language,
       images: data.images,
       isOfficial: canPostOfficially(user),
+      ...moderation,
     },
   });
   return { ok: true, id: thread.id, url: `/${data.locale}/community/t/${thread.id}-discussion` };
@@ -113,7 +126,8 @@ export async function reply(
     placement = replyPlacement(parent);
   }
   await assertForumImages(context, data.images);
-  const moderation = await checkPost(context, data.body, thread.language);
+  const moderation = await checkPost(context, data.body, thread.language, data.images);
+  req.context.moderationChecked = true;
   const post = await payload.create({
     collection: 'posts_forum',
     req,
@@ -126,7 +140,7 @@ export async function reply(
       markdown: data.body,
       images: data.images,
       ...placement,
-      status: moderation.status,
+      ...moderation,
     },
   });
   return { ok: true, id: post.id };
@@ -182,8 +196,13 @@ export async function editPost(
           relationId((target.doc as PostsForum).thread),
           data.locale,
         );
-  const moderation = await checkPost(context, data.body, (thread as Thread).language);
-  if (moderation.status !== 'visible') throw new AuthError('forbidden', 403);
+  const moderation = await checkPost(
+    context,
+    data.body,
+    (thread as Thread).language,
+    data.images ?? target.doc.images ?? [],
+    { collection: target.collection, id: target.doc.id },
+  );
   await payload.create({
     collection: 'postRevisions',
     req,
@@ -195,6 +214,7 @@ export async function editPost(
       markdown: target.doc.markdown,
     },
   });
+  req.context.moderationChecked = true;
   await payload.update({
     collection: target.collection,
     id: target.doc.id,
@@ -205,6 +225,7 @@ export async function editPost(
       body: forumLexicalBody(data.body),
       markdown: data.body,
       editedAt: new Date().toISOString(),
+      ...moderation,
       ...(data.images ? { images: data.images } : {}),
     },
   });

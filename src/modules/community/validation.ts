@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { getAdminMessages } from '@/i18n/admin';
 import { canVoteInContest, validContestTransition } from '@/modules/fan-creations/contest-policy';
+import { safeFilterRegex } from '@/modules/moderation/text';
 
 import type { CollectionBeforeValidateHook, PayloadRequest } from 'payload';
 
@@ -54,11 +55,7 @@ export const validateCommunityWrite: CollectionBeforeValidateHook = async ({
     values.kind === 'regex' &&
     typeof values.pattern === 'string'
   ) {
-    try {
-      new RegExp(values.pattern, 'iu');
-    } catch {
-      invalid(req);
-    }
+    if (!safeFilterRegex(values.pattern)) invalid(req);
   }
   if (collection.slug === 'contests' || collection.slug === 'announcements') {
     const start = typeof values.startsAt === 'string' ? Date.parse(values.startsAt) : NaN;

@@ -85,7 +85,7 @@ async function updateActivity(event: DomainEvent) {
     sql`UPDATE threads t SET last_post_at=greatest(t.created_at,(SELECT max(p.created_at) FROM posts_forum p WHERE p.thread_id=t.id AND p.status='visible' AND p.deleted_at IS NULL)) WHERE t.id=${threadId}`,
   );
   await db.execute(
-    sql`UPDATE forum_categories c SET last_post_at=(SELECT max(coalesce(t.last_post_at,t.created_at)) FROM threads t WHERE t.category_id=c.id AND t.deleted_at IS NULL) WHERE c.id IN (SELECT category_id FROM threads WHERE id=${threadId})`,
+    sql`UPDATE forum_categories c SET last_post_at=(SELECT max(coalesce(t.last_post_at,t.created_at)) FROM threads t WHERE t.category_id=c.id AND t.deleted_at IS NULL AND t.status='visible') WHERE c.id IN (SELECT category_id FROM threads WHERE id=${threadId})`,
   );
   await recomputeHotScores(event.req.payload, new Date(), event.req, threadId);
 }

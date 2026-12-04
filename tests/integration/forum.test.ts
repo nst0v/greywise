@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
+import { getReadyRedis } from '@/lib/redis';
 import { issueSession } from '@/modules/auth/sessions';
 import { readThread } from '@/modules/forum/detail';
 import { handleForumGet, handleForumPost } from '@/modules/forum/http';
@@ -11,6 +12,8 @@ import { runForumAction } from '@/modules/forum/mutations';
 import { listThreads } from '@/modules/forum/queries';
 import { searchForum } from '@/modules/forum/search';
 import { userFactory } from '@/testing/factories/identity';
+
+import { acceptFixtureRules, createTrustedForumHistory } from '../helpers/forum-trust';
 
 import type { User } from '@/payload-types';
 import type { CollectionSlug, Payload, PayloadRequest } from 'payload';
@@ -21,6 +24,7 @@ const created: { collection: CollectionSlug; id: number }[] = [];
 const users: User[] = [];
 const headers: Headers[] = [];
 let category = 0;
+let historyCategory = 0;
 let thread = 0;
 let parent = 0;
 let guest: PayloadRequest;
@@ -50,12 +54,18 @@ beforeAll(async () => {
         },
       }),
     );
+    await acceptFixtureRules(payload, user.id);
     users.push(user);
     const session = await issueSession(payload, user, false, new Headers());
     headers.push(
       new Headers({ cookie: session.cookie.split(';')[0] ?? '', origin: env.NEXT_PUBLIC_SITE_URL }),
     );
   }
+  historyCategory = await createTrustedForumHistory(
+    payload,
+    users.map((user) => user.id),
+    String(run),
+  );
   guest = await createLocalReq({}, payload);
   category = keep(
     'forumCategories',
@@ -75,7 +85,7 @@ beforeAll(async () => {
   ).id;
   const first = await runForumAction(
     'createThread',
-    { category, title: `Форум ${run}`, body: 'Слушаем песни вместе', language: 'ru' },
+    { category, title: `Форум ${run.toString(36)}`, body: 'Слушаем песни вместе', language: 'ru' },
     actor(0),
   );
   thread = first.id ?? 0;
@@ -142,6 +152,12 @@ afterAll(async () => {
           ],
         },
       });
+      if (historyCategory)
+        await payload.delete({
+          collection: 'forumCategories',
+          id: historyCategory,
+          overrideAccess: true,
+        });
       for (const row of [...created].reverse()) {
         if (row.collection === 'threads') continue;
         await payload.delete({ ...row, overrideAccess: true });
@@ -222,8 +238,8 @@ describe('forum on PostgreSQL with three identities', () => {
   }, 30000);
   it('returns Russian and Ukrainian matches including inflected Russian words', async () => {
     for (const [language, title] of [
-      ['ru', `Созвездие ${run}`],
-      ['uk', `Сузір’я ${run}`],
+      ['ru', `Созвездие ${run.toString(36)}`],
+      ['uk', `Сузір’я ${run.toString(36)}`],
     ] as const) {
       const result = await runForumAction(
         'createThread',
@@ -270,6 +286,7 @@ describe('forum on PostgreSQL with three identities', () => {
             title: `Запись ${index}`,
             body: forumLexicalBody('Проверка пагинации'),
             language: 'ru',
+            status: 'visible',
             isPinned: index === 0,
           },
         }),
@@ -335,5 +352,110 @@ describe('forum on PostgreSQL with three identities', () => {
       'reply',
     );
     expect(rejected.status).toBe(403);
+  }, 30000);
+});
+
+describe('new-member safety journey', () => {
+  it('requires current rules, hides unsafe text and keeps first posts private; only human approvals grant trust', async () => {
+    const member = keep(
+      'users',
+      await payload.create({
+        collection: 'users',
+        overrideAccess: true,
+        disableVerificationEmail: true,
+        context: { skipPasswordBreachCheck: true },
+        data: {
+          ...userFactory('uk', (run + 5) % 1_000_000_000),
+          createdAt: new Date(Date.now() - 12 * 3600000).toISOString(),
+        },
+      }),
+    );
+    users.push(member);
+    const session = await issueSession(payload, member, false, new Headers());
+    const authorHeaders = new Headers({
+      cookie: session.cookie.split(';')[0] ?? '',
+      origin: env.NEXT_PUBLIC_SITE_URL,
+    });
+    const input = {
+      category,
+      title: 'Поговоримо разом',
+      body: 'Спасибо, ця пісня поруч',
+      language: 'other',
+      locale: 'uk',
+    };
+    await expect(runForumAction('createThread', input, authorHeaders)).rejects.toMatchObject({
+      code: 'rulesRequired',
+      status: 409,
+    });
+    await acceptFixtureRules(payload, member.id);
+    const first = await runForumAction('createThread', input, authorHeaders);
+    const ownReq = await createLocalReq(
+      {
+        user: await payload.findByID({ collection: 'users', id: member.id, overrideAccess: true }),
+      },
+      payload,
+    );
+    const own = await readThread(payload, ownReq, {
+      id: first.id ?? 0,
+      locale: 'uk',
+      sort: 'oldest',
+    });
+    expect(own.thread).toMatchObject({
+      moderationStatus: 'pending',
+      averageReviewMinutes: 60,
+      body: input.body,
+    });
+    await expect(
+      readThread(payload, guest, { id: first.id ?? 0, locale: 'uk', sort: 'oldest' }),
+    ).rejects.toMatchObject({ status: 404 });
+    const hateful = await runForumAction(
+      'createThread',
+      { ...input, title: 'Проверка границы', body: 'Геїв треба вбивати' },
+      authorHeaders,
+    );
+    expect(
+      await payload.findByID({ collection: 'threads', id: hateful.id ?? 0, overrideAccess: true }),
+    ).toMatchObject({ status: 'hidden', moderationPriority: 1 });
+    await expect(
+      runForumAction('createThread', { ...input, title: 'Третя поспіль' }, authorHeaders),
+    ).rejects.toMatchObject({ code: 'rateLimit', status: 429 });
+    expect(
+      (await payload.findByID({ collection: 'users', id: member.id, overrideAccess: true }))
+        .bannedAt,
+    ).toBeFalsy();
+    await (await getReadyRedis()).del(`forum:posts:${member.id}`);
+    keep('forumCategories', {
+      id: await createTrustedForumHistory(payload, [member.id], `safety-${run}`),
+    });
+    await payload.update({
+      collection: 'users',
+      id: member.id,
+      overrideAccess: true,
+      data: { createdAt: new Date(Date.now() - 4 * 86400000).toISOString() },
+    });
+    const trusted = await runForumAction(
+      'createThread',
+      { ...input, title: 'Посилання на пісню', body: 'Слухаю https://example.invalid/song' },
+      authorHeaders,
+    );
+    expect(
+      (await payload.findByID({ collection: 'threads', id: trusted.id ?? 0, overrideAccess: true }))
+        .status,
+    ).toBe('visible');
+    await payload.update({
+      collection: 'users',
+      id: member.id,
+      overrideAccess: true,
+      data: { trustRevokedAt: new Date().toISOString() },
+    });
+    const revoked = await runForumAction(
+      'createThread',
+      { ...input, title: 'Повернення до перевірки', body: 'Я знову тут' },
+      authorHeaders,
+    );
+    expect(
+      (await payload.findByID({ collection: 'threads', id: revoked.id ?? 0, overrideAccess: true }))
+        .status,
+    ).toBe('pending');
   }, 30000);
 });

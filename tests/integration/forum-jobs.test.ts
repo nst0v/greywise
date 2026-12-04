@@ -91,6 +91,7 @@ async function thread() {
         title: 'Голос рядом',
         body: plainBody('Голос рядом'),
         language: 'ru',
+        status: 'visible',
       },
     }),
   );

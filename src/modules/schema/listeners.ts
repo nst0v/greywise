@@ -34,7 +34,7 @@ export function registerDomainListeners(): void {
         [after, 1],
       ] as const) {
         const id = relationId(doc?.category);
-        if (doc && !doc.deletedAt && id)
+        if (doc && !doc.deletedAt && (!doc.status || doc.status === 'visible') && id)
           await changeCounter(event.req, 'forumCategories', id, 'threadsCount', delta);
       }
       const oldCategory = relationId(before?.category);

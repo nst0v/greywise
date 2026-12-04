@@ -5,6 +5,7 @@ import { createLocalReq } from 'payload';
 
 import { syncContentThread } from '@/modules/forum/content-threads';
 import { ModerationPipeline } from '@/modules/forum/moderation';
+import { imageModerator } from '@/modules/moderation/image';
 import { relationId } from '@/modules/public-content/sanitize';
 
 import { hashDistance, processFanImage, validFanMagic } from './image';
@@ -210,6 +211,7 @@ export async function processFanUpload(payload: Payload, uploadId: number, sessi
             body: `${upload.caption ?? ''}\n${upload.textBody ?? ''}`,
             language: upload.language,
             author,
+            exclude: { collection: 'fanUploads', id: upload.id },
           },
           { payload, req },
         );
@@ -245,8 +247,17 @@ export async function processFanUpload(payload: Payload, uploadId: number, sessi
         rejected.totalDocs === 0 &&
         !author.shadowBannedAt &&
         !author.bannedAt;
+      const imageVerdict =
+        upload.kind === 'text'
+          ? 'clear'
+          : await imageModerator.check({ collection: 'fanUploads', id: upload.id });
       const status =
-        trusted && scan === 'clean' && moderation.status === 'visible' && !upload.isAdult
+        trusted &&
+        !author.trustRevokedAt &&
+        imageVerdict === 'clear' &&
+        scan === 'clean' &&
+        moderation.status === 'visible' &&
+        !upload.isAdult
           ? 'approved'
           : 'pending';
       await payload.update({
@@ -257,6 +268,9 @@ export async function processFanUpload(payload: Payload, uploadId: number, sessi
         depth: 0,
         data: {
           ...processed,
+          moderationReasons: moderation.moderationReasons,
+          moderationPriority: moderation.moderationPriority,
+          moderationFingerprint: moderation.moderationFingerprint,
           processingStatus: 'ready',
           status,
           approvedAt: status === 'approved' ? new Date().toISOString() : undefined,

@@ -10,6 +10,8 @@ import { runForumAction, uploadForumImage } from '@/modules/forum/mutations';
 import { runForumRead } from '@/modules/forum/read';
 import { userFactory } from '@/testing/factories/identity';
 
+import { acceptFixtureRules } from '../helpers/forum-trust';
+
 import type { User } from '@/payload-types';
 import type { Payload } from 'payload';
 
@@ -48,6 +50,7 @@ beforeAll(async () => {
         createdAt: new Date(Date.now() - 172800000).toISOString(),
       },
     });
+    await acceptFixtureRules(payload, user.id);
     users.push(user);
     const session = await issueSession(payload, user, false, new Headers());
     actors.push(
@@ -80,6 +83,8 @@ beforeAll(async () => {
         body: forumLexicalBody(title),
         markdown: title,
         language: 'ru',
+        status: 'visible',
+        moderationApprovedAt: new Date().toISOString(),
       },
     });
     threads.push(thread.id);
@@ -354,6 +359,12 @@ describe('forum moderation on PostgreSQL', () => {
     );
     if (!result.id) throw new Error('Missing fixture');
     threads.push(result.id);
+    await payload.update({
+      collection: 'threads',
+      id: result.id,
+      overrideAccess: true,
+      data: { status: 'visible', moderationApprovedAt: new Date().toISOString() },
+    });
     const publicImage = await deliverForumImage(request(first.url), String(first.id));
     expect(publicImage.status).toBe(200);
     await publicImage.arrayBuffer();
@@ -364,6 +375,12 @@ describe('forum moderation on PostgreSQL', () => {
       { thread: result.id, body: 'Вернула свой кадр', images: [first.id] },
       actor(0),
     );
+    await payload.update({
+      collection: 'threads',
+      id: result.id,
+      overrideAccess: true,
+      data: { status: 'visible', moderationApprovedAt: new Date().toISOString() },
+    });
     const restored = await deliverForumImage(request(first.url), String(first.id));
     expect(restored.status).toBe(200);
     await restored.arrayBuffer();
