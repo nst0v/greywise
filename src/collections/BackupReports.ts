@@ -4,6 +4,7 @@ import { f } from '@/modules/schema/fields';
 
 export const BackupReports = defineCollection({
   slug: 'backupReports',
+  endpoints: [],
   labels: {
     singular: { ru: 'Отчёт о резервной копии', uk: 'Звіт про резервну копію' },
     plural: { ru: 'Резервные копии', uk: 'Резервні копії' },

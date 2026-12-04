@@ -8,7 +8,7 @@ export const AnalyticsDays = defineCollection({
     singular: { ru: 'День активности', uk: 'День активності' },
     plural: { ru: 'Активность по дням', uk: 'Активність за днями' },
   },
-  admin: { hidden: true },
+  admin: { hidden: true, group: { ru: 'Статистика', uk: 'Статистика' } },
   access: { create: deny, read: editorsOnly, update: deny, delete: deny },
   indexes: [{ fields: ['visitorHash', 'date', 'locale'], unique: true }],
   fields: [

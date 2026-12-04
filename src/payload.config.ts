@@ -15,6 +15,8 @@ import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
 import { accountTasks, registerAccountListeners } from './modules/account/jobs';
 import { retentionTasks } from './modules/account/retention-jobs';
+import { advertisingTasks, registerAdvertisingListeners } from './modules/advertising/jobs';
+import { analyticsTasks, registerAnalyticsListeners } from './modules/analytics/jobs';
 import { installSessionGuard } from './modules/auth/strategy';
 import { registerBadgeListeners } from './modules/badges/events';
 import { badgeTasks } from './modules/badges/jobs';
@@ -44,6 +46,8 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 export default buildConfig({
   onInit: (payload) => {
     registerDomainListeners();
+    registerAdvertisingListeners();
+    registerAnalyticsListeners();
     registerNotificationDeliveryListeners();
     registerNotificationProducers();
     registerShopListeners();
@@ -65,8 +69,17 @@ export default buildConfig({
         '/components/admin/AdminLanguagePreference#AdminLanguagePreference',
         '/components/admin/ModerationNav#ModerationNav',
         '/components/admin/ShopNav#ShopNav',
+        '/components/admin/SecurityNav#SecurityNav',
+        '/components/admin/AnalyticsNav#AnalyticsNav',
       ],
       views: {
+        analytics: {
+          Component: '/components/admin/AnalyticsView#AnalyticsView',
+          path: '/analytics',
+        },
+        dashboard: { Component: '/components/admin/AdminDashboard#AdminDashboard' },
+        center: { Component: '/components/admin/CenterView#CenterView', path: '/center/:action' },
+        support: { Component: '/components/admin/SecurityView#SecurityView', path: '/support' },
         shop: {
           Component: '/components/admin/ShopView#ShopView',
           path: '/shop',
@@ -109,6 +122,10 @@ export default buildConfig({
       base: { service: 'greywiese-payload' },
       redact: [
         'password',
+        'totpSecret',
+        'totpRecoveryHashes',
+        '*.totpSecret',
+        '*.totpRecoveryHashes',
         'token',
         'secret',
         'authorization',
@@ -165,6 +182,8 @@ export default buildConfig({
     autoRun: [{ cron: '* * * * *', limit: 25, queue: 'default' }],
     tasks: [
       ...notificationTasks,
+      ...advertisingTasks,
+      ...analyticsTasks,
       ...notificationProducerTasks,
       ...paymentTasks,
       ...shopTasks,

@@ -44,7 +44,26 @@ export async function deleteFactoryGraph(payload: Payload, refs: Record<string, 
     });
   for (const collection of [...factoryOrder].reverse()) {
     const id = refs[collection];
-    if (id !== undefined) await payload.delete({ collection, id, overrideAccess: true, depth: 0 });
+    if (id === undefined) continue;
+    if (collection === 'users') {
+      await payload.delete({
+        collection: 'threads',
+        overrideAccess: true,
+        context: { forumMutation: true },
+        where: { author: { equals: id } },
+      });
+      await payload.delete({
+        collection: 'notificationDeliveries',
+        overrideAccess: true,
+        where: { user: { equals: id } },
+      });
+      await payload.delete({
+        collection: 'notifications',
+        overrideAccess: true,
+        where: { user: { equals: id } },
+      });
+    }
+    await payload.delete({ collection, id, overrideAccess: true, depth: 0, trash: true });
   }
 }
 
@@ -73,7 +92,7 @@ export async function createFactoryGraph(
         collection,
         locale,
         overrideAccess: true,
-        context: { skipPasswordBreachCheck: true },
+        context: { skipPasswordBreachCheck: true, skipAdLeadNotification: true },
         disableVerificationEmail: true,
         depth: 0,
         data: validated as RequiredDataFromCollectionSlug<FactoryCollection>,

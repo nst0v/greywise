@@ -143,6 +143,7 @@ export const commerceFactories: Record<string, CommerceFactory> = {
     reason: locale === 'ru' ? 'Проверка учёта склада' : 'Перевірка складського обліку',
   }),
   adRequests: (locale, index) => ({
+    locale,
     company: locale === 'ru' ? `Пример студии ${index}` : `Приклад студії ${index}`,
     contactName: locale === 'ru' ? 'Демонстрационная команда' : 'Демонстраційна команда',
     email: `demo-studio-${locale}-${index}@example.invalid`,

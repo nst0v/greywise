@@ -1,6 +1,10 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/modules/settings/edge-policy', () => ({
+  fetchSitePolicy: async () => ({ features: { music: true }, maintenanceMode: false }),
+}));
+
 vi.mock('@/modules/migration/redirects', () => ({
   resolveLegacyRedirect: vi.fn(async () => null),
 }));
@@ -55,8 +59,8 @@ describe('runtime legacy URL routing', () => {
     expect(destination.searchParams.get('utm_source')).toBe('instagram');
     expect(resolveLegacyRedirect).toHaveBeenLastCalledWith('/?p=42');
   });
-  it('forwards apex/www roots and source query keys without an internal parameter collision', () => {
-    const response = middleware(
+  it('forwards apex/www roots and source query keys without an internal parameter collision', async () => {
+    const response = await middleware(
       new NextRequest('http://localhost:3000/?p=42&pathname=original', {
         headers: { host: 'www.greywiese.blog' },
       }),
@@ -68,8 +72,8 @@ describe('runtime legacy URL routing', () => {
       '/?p=42&pathname=original',
     );
   });
-  it('overwrites a forged source-path header on ordinary requests', () => {
-    const response = middleware(
+  it('overwrites a forged source-path header on ordinary requests', async () => {
+    const response = await middleware(
       new NextRequest('http://localhost:3000/ru/music', {
         headers: { 'x-legacy-source-path': '/admin' },
       }),

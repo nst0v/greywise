@@ -187,7 +187,7 @@ export const communityFactories: Record<string, Factory> = {
     title: pick(locale, 'Первый разговор', 'Перша розмова'),
     description: pick(locale, 'За первый ответ в сообществе.', 'За першу відповідь у спільноті.'),
     rarity: 'common',
-    criteria: { type: 'forumPost', count: 1 },
+    criteria: { type: 'counter', event: 'ReplyCreated', threshold: 1 },
     isSecret: false,
     isActive: true,
   }),

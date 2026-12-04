@@ -12,6 +12,7 @@ const editorRoles: readonly Role[] = ['artist', 'admin'];
 const policyGroups = {
   users: ['users'],
   audit: ['authAuditLogs', 'privateDataViews'],
+  editorLedger: ['backupReports', 'analyticsVisitors', 'analyticsDays'],
   media: ['media'],
   admin: ['promoCodes', 'webhookEvents', 'pageViews', 'notificationDeliveries'],
   editors: [
@@ -23,6 +24,7 @@ const policyGroups = {
     'courseWaitlist',
   ],
   content: [
+    'pages',
     'albums',
     'tracks',
     'videos',
@@ -40,7 +42,7 @@ const policyGroups = {
     'contests',
     'announcements',
   ],
-  staffContent: ['pages'],
+
   publicEditors: ['forumCategories', 'badges', 'plans'],
   publicStaff: ['fanUploads'],
   forum: ['threads', 'posts_forum'],
@@ -138,7 +140,7 @@ describe('schema collection contract', () => {
   it('registers every requested collection exactly once with an independent access expectation', () => {
     const expected = Object.values(policyGroups).flat();
     const actual = portalCollections.map(({ slug }) => slug);
-    expect(expected).toHaveLength(68);
+    expect(expected).toHaveLength(71);
     expect(new Set(actual).size).toBe(actual.length);
     expect(actual.sort()).toEqual([...expected].sort());
   });
@@ -297,6 +299,10 @@ describe('schema collection contract', () => {
         collection.versions ||
         [
           'users',
+          'authAuditLogs',
+          'backupReports',
+          'shortLinks',
+          'adRequests',
           'media',
           'privateMedia',
           'fanUploads',
@@ -322,7 +328,13 @@ describe('schema collection contract', () => {
 
 function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'update' | 'delete') {
   if (group === 'copyright') return operation === 'update' && editorRoles.includes(role);
-  if (group === 'audit' || group === 'shopLedger' || group === 'shopOrders') return false;
+  if (
+    group === 'audit' ||
+    group === 'editorLedger' ||
+    group === 'shopLedger' ||
+    group === 'shopOrders'
+  )
+    return false;
   if (group === 'owner') return false;
   if (group === 'users') return operation === 'update' || role === 'admin';
   if (group === 'admin') return role === 'admin';
@@ -347,7 +359,8 @@ function expectedRead(group: PolicyGroup, role: Role | null): 'owner' | 'public'
     return role && editorRoles.includes(role) ? true : role ? 'owner' : false;
   if (group === 'media') return true;
   if (group === 'admin') return role === 'admin';
-  if (group === 'editors') return role !== null && editorRoles.includes(role);
+  if (group === 'editors' || group === 'editorLedger')
+    return role !== null && editorRoles.includes(role);
   if (group === 'staff' || group === 'appendOnly' || group === 'revisions')
     return role !== null && staffRoles.includes(role);
   if (group === 'enrollments')
@@ -386,7 +399,7 @@ describe.each(portalCollections.map((collection) => [collection.slug, collection
       else if (read === 'public') {
         expect(result).toBeTypeOf('object');
         expect(Object.keys(result)).not.toHaveLength(0);
-        if ((group === 'content' && slug !== 'announcements') || group === 'staffContent') {
+        if (group === 'content' && slug !== 'announcements') {
           const serialized = JSON.stringify(result);
           expect(serialized).toContain('"_status"');
           expect(serialized).toContain('"publishedAt"');

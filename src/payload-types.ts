@@ -68,6 +68,9 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    backupReports: BackupReport;
+    analyticsDays: AnalyticsDay;
+    analyticsVisitors: AnalyticsVisitor;
     badgeEvents: BadgeEvent;
     socialAccounts: SocialAccount;
     authAuditLogs: AuthAuditLog;
@@ -144,6 +147,9 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    backupReports: BackupReportsSelect<false> | BackupReportsSelect<true>;
+    analyticsDays: AnalyticsDaysSelect<false> | AnalyticsDaysSelect<true>;
+    analyticsVisitors: AnalyticsVisitorsSelect<false> | AnalyticsVisitorsSelect<true>;
     badgeEvents: BadgeEventsSelect<false> | BadgeEventsSelect<true>;
     socialAccounts: SocialAccountsSelect<false> | SocialAccountsSelect<true>;
     authAuditLogs: AuthAuditLogsSelect<false> | AuthAuditLogsSelect<true>;
@@ -238,6 +244,9 @@ export interface Config {
     tasks: {
       'notification-deliver': TaskNotificationDeliver;
       'notification-recover': TaskNotificationRecover;
+      'advertising-lead': TaskAdvertisingLead;
+      'analytics-conversion': TaskAnalyticsConversion;
+      'analytics-retention': TaskAnalyticsRetention;
       'notification-publication': TaskNotificationPublication;
       'notification-schedule': TaskNotificationSchedule;
       expireSubscriptions: TaskExpireSubscriptions;
@@ -299,6 +308,18 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  totpSecret?: string | null;
+  totpEnabled?: boolean | null;
+  totpLastCounter?: number | null;
+  totpRecoveryHashes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   nickname: string;
   name?: string | null;
   telegramId?: string | null;
@@ -375,6 +396,7 @@ export interface User {
 export interface Media {
   id: number;
   uploadedBy?: (number | null) | User;
+  caption?: string | null;
   blurhash?: string | null;
   language?: ('ru' | 'uk' | 'other') | null;
   availableLocales?: ('ru' | 'uk')[] | null;
@@ -571,6 +593,7 @@ export interface ForumCategory {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -594,6 +617,49 @@ export interface PrivateMedia {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "backupReports".
+ */
+export interface BackupReport {
+  id: number;
+  status: 'completed' | 'failed';
+  completedAt: string;
+  bytes?: number | null;
+  checksum?: string | null;
+  restoreTestedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analyticsDays".
+ */
+export interface AnalyticsDay {
+  id: number;
+  visitorHash: string;
+  date: string;
+  locale: 'ru' | 'uk';
+  country: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analyticsVisitors".
+ */
+export interface AnalyticsVisitor {
+  id: number;
+  visitorHash: string;
+  accountHash?: string | null;
+  firstSeen: string;
+  lastSeen: string;
+  registeredAt?: string | null;
+  vipAt?: string | null;
+  courseAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -677,6 +743,7 @@ export interface Album {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -713,6 +780,7 @@ export interface Track {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -756,6 +824,7 @@ export interface Video {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -771,6 +840,7 @@ export interface GalleryAlbum {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -797,6 +867,7 @@ export interface GalleryItem {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -838,6 +909,7 @@ export interface Event {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -924,6 +996,7 @@ export interface Post {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -939,6 +1012,7 @@ export interface PostCategory {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -970,6 +1044,7 @@ export interface News {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -980,6 +1055,9 @@ export interface Page {
   id: number;
   documentVersion?: string | null;
   lawyerReviewRequired?: boolean | null;
+  /**
+   * home — главная, about — об артисте. Остальные страницы доступны по своему адресу.
+   */
   key?: string | null;
   layout?:
     | (
@@ -1179,6 +1257,7 @@ export interface Page {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -1520,6 +1599,7 @@ export interface Course {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -1551,6 +1631,7 @@ export interface Faq {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -1595,6 +1676,7 @@ export interface Reel {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -1702,6 +1784,7 @@ export interface Contest {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -1972,6 +2055,7 @@ export interface Product {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -1987,6 +2071,7 @@ export interface ProductCategory {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -2113,11 +2198,21 @@ export interface StockAdjustment {
  */
 export interface AdRequest {
   id: number;
+  locale: 'ru' | 'uk';
+  deliveryReceipts?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   company: string;
   contactName: string;
   email: string;
   message: string;
-  status: 'new' | 'reviewing' | 'accepted' | 'declined' | 'closed';
+  status: 'new' | 'replied' | 'reviewing' | 'accepted' | 'declined' | 'closed';
   updatedAt: string;
   createdAt: string;
 }
@@ -2146,6 +2241,7 @@ export interface ShortLink {
   id: number;
   slug: string;
   targetPath: string;
+  localizedTarget?: string | null;
   clicks?: number | null;
   updatedAt: string;
   createdAt: string;
@@ -2694,6 +2790,7 @@ export interface Announcement {
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
+  deletedAt?: string | null;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -2769,6 +2866,9 @@ export interface PayloadJob {
           | 'inline'
           | 'notification-deliver'
           | 'notification-recover'
+          | 'advertising-lead'
+          | 'analytics-conversion'
+          | 'analytics-retention'
           | 'notification-publication'
           | 'notification-schedule'
           | 'expireSubscriptions'
@@ -2835,6 +2935,9 @@ export interface PayloadJob {
         | 'inline'
         | 'notification-deliver'
         | 'notification-recover'
+        | 'advertising-lead'
+        | 'analytics-conversion'
+        | 'analytics-retention'
         | 'notification-publication'
         | 'notification-schedule'
         | 'expireSubscriptions'
@@ -2891,6 +2994,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'backupReports';
+        value: number | BackupReport;
+      } | null)
+    | ({
+        relationTo: 'analyticsDays';
+        value: number | AnalyticsDay;
+      } | null)
+    | ({
+        relationTo: 'analyticsVisitors';
+        value: number | AnalyticsVisitor;
       } | null)
     | ({
         relationTo: 'badgeEvents';
@@ -3207,6 +3322,10 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  totpSecret?: T;
+  totpEnabled?: T;
+  totpLastCounter?: T;
+  totpRecoveryHashes?: T;
   nickname?: T;
   name?: T;
   telegramId?: T;
@@ -3278,6 +3397,46 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "backupReports_select".
+ */
+export interface BackupReportsSelect<T extends boolean = true> {
+  status?: T;
+  completedAt?: T;
+  bytes?: T;
+  checksum?: T;
+  restoreTestedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analyticsDays_select".
+ */
+export interface AnalyticsDaysSelect<T extends boolean = true> {
+  visitorHash?: T;
+  date?: T;
+  locale?: T;
+  country?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analyticsVisitors_select".
+ */
+export interface AnalyticsVisitorsSelect<T extends boolean = true> {
+  visitorHash?: T;
+  accountHash?: T;
+  firstSeen?: T;
+  lastSeen?: T;
+  registeredAt?: T;
+  vipAt?: T;
+  courseAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "badgeEvents_select".
  */
 export interface BadgeEventsSelect<T extends boolean = true> {
@@ -3320,6 +3479,7 @@ export interface AuthAuditLogsSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   uploadedBy?: T;
+  caption?: T;
   blurhash?: T;
   language?: T;
   availableLocales?: T;
@@ -3436,6 +3596,7 @@ export interface AlbumsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3457,6 +3618,7 @@ export interface TracksSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3485,6 +3647,7 @@ export interface VideosSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3499,6 +3662,7 @@ export interface GalleryAlbumsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3516,6 +3680,7 @@ export interface GalleryItemsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3542,6 +3707,7 @@ export interface EventsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3605,6 +3771,7 @@ export interface PostsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3619,6 +3786,7 @@ export interface PostCategoriesSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3635,6 +3803,7 @@ export interface NewsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3835,6 +4004,7 @@ export interface PagesSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3851,6 +4021,7 @@ export interface FaqsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -3886,6 +4057,7 @@ export interface ReelsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4202,6 +4374,7 @@ export interface CoursesSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4372,6 +4545,7 @@ export interface ProductCategoriesSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4423,6 +4597,7 @@ export interface ProductsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4538,6 +4713,8 @@ export interface StockAdjustmentsSelect<T extends boolean = true> {
  * via the `definition` "adRequests_select".
  */
 export interface AdRequestsSelect<T extends boolean = true> {
+  locale?: T;
+  deliveryReceipts?: T;
   company?: T;
   contactName?: T;
   email?: T;
@@ -4569,6 +4746,7 @@ export interface PageViewsSelect<T extends boolean = true> {
 export interface ShortLinksSelect<T extends boolean = true> {
   slug?: T;
   targetPath?: T;
+  localizedTarget?: T;
   clicks?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4594,6 +4772,7 @@ export interface ForumCategoriesSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -4802,6 +4981,7 @@ export interface ContestsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -5067,6 +5247,7 @@ export interface AnnouncementsSelect<T extends boolean = true> {
   singleLanguage?: T;
   updatedAt?: T;
   createdAt?: T;
+  deletedAt?: T;
   _status?: T;
 }
 /**
@@ -5147,6 +5328,29 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface SiteSetting {
   id: number;
+  /**
+   * Сайт покажет страницу паузы. Админка и вход останутся доступны.
+   */
+  maintenanceMode?: boolean | null;
+  maintenanceMessage?: string | null;
+  audienceDescription?: string | null;
+  adFormats?:
+    | {
+        title: string;
+        description?: string | null;
+        amount: number;
+        currency: 'EUR' | 'RUB' | 'UAH';
+        id?: string | null;
+      }[]
+    | null;
+  adCases?:
+    | {
+        title: string;
+        body: string;
+        placeholder?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   siteTitle?: string | null;
   siteDescription?: string | null;
   socialLinks?:
@@ -5191,6 +5395,9 @@ export interface SiteSetting {
           | 'realtime'
           | 'demoTour'
           | 'authVk';
+        /**
+         * Отключение скроет раздел и закроет его адреса. Данные и купленный доступ сохраняются. Недоступные в сборке функции включаются при развёртывании.
+         */
         enabled?: boolean | null;
         id?: string | null;
       }[]
@@ -5224,6 +5431,26 @@ export interface PayloadJobsStat {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
+  maintenanceMode?: T;
+  maintenanceMessage?: T;
+  audienceDescription?: T;
+  adFormats?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        amount?: T;
+        currency?: T;
+        id?: T;
+      };
+  adCases?:
+    | T
+    | {
+        title?: T;
+        body?: T;
+        placeholder?: T;
+        id?: T;
+      };
   siteTitle?: T;
   siteDescription?: T;
   socialLinks?:
@@ -5297,6 +5524,37 @@ export interface TaskNotificationDeliver {
  * via the `definition` "TaskNotification-recover".
  */
 export interface TaskNotificationRecover {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskAdvertising-lead".
+ */
+export interface TaskAdvertisingLead {
+  input: {
+    leadId: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskAnalytics-conversion".
+ */
+export interface TaskAnalyticsConversion {
+  input: {
+    paymentId?: number | null;
+    userId?: number | null;
+    visitorHash?: string | null;
+    createdAt?: string | null;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskAnalytics-retention".
+ */
+export interface TaskAnalyticsRetention {
   input?: unknown;
   output?: unknown;
 }

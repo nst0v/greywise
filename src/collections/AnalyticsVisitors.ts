@@ -8,7 +8,7 @@ export const AnalyticsVisitors = defineCollection({
     singular: { ru: 'Участник статистики', uk: 'Учасник статистики' },
     plural: { ru: 'Участники статистики', uk: 'Учасники статистики' },
   },
-  admin: { hidden: true },
+  admin: { hidden: true, group: { ru: 'Статистика', uk: 'Статистика' } },
   access: { create: deny, read: editorsOnly, update: deny, delete: deny },
   fields: [
     f.text('visitorHash', ['Анонимный ключ', 'Анонімний ключ'], { required: true, unique: true }),
