@@ -49,19 +49,36 @@ export async function seedLegalDocuments(payload: Payload, req?: PayloadRequest)
       depth: 0,
       limit: 1,
       locale: 'all',
-      draft: true,
+      draft: false,
       where: { key: { equals: key } },
     });
     const previous = existing.docs[0];
     if (previous) {
       if (!previous.lawyerReviewRequired || previous.documentVersion !== '2026-12-03') continue;
-      const localizedBody: unknown = previous.body;
+      const latest =
+        (await payload.findByID({
+          collection: 'pages',
+          id: previous.id,
+          req,
+          overrideAccess: true,
+          locale: 'all',
+          depth: 0,
+          draft: true,
+          disableErrors: true,
+        })) ?? previous;
+      if (
+        latest.key !== key ||
+        !latest.lawyerReviewRequired ||
+        latest.documentVersion !== '2026-12-03'
+      )
+        continue;
+      const localizedBody: unknown = latest.body;
       if (!localizedBody || typeof localizedBody !== 'object') continue;
       const untouched = locales.every((locale) => {
         const body: unknown = Reflect.get(localizedBody, locale);
         const text = seedText(body);
-        const titles: unknown = previous.title;
-        const slugs: unknown = previous.slug;
+        const titles: unknown = latest.title;
+        const slugs: unknown = latest.slug;
         const title: unknown =
           titles && typeof titles === 'object' ? Reflect.get(titles, locale) : titles;
         const slug: unknown =

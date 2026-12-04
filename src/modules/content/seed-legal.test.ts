@@ -9,11 +9,13 @@ import { seedLegalDocuments } from './seed-legal';
 import type { Payload } from 'payload';
 
 const find = vi.fn();
+const findByID = vi.fn();
 const create = vi.fn();
 const update = vi.fn();
-const payload = { find, create, update } as unknown as Payload;
+const payload = { find, findByID, create, update } as unknown as Payload;
 beforeEach(() => {
   find.mockReset().mockResolvedValue({ docs: [], totalDocs: 0 });
+  findByID.mockReset().mockResolvedValue(null);
   create.mockReset().mockResolvedValue({ id: 1 });
   update.mockReset().mockResolvedValue({ id: 1 });
 });
@@ -56,6 +58,7 @@ describe('legal drafts', () => {
         docs: [
           {
             id: 17,
+            key,
             title: { ru: ru.rules.title, uk: uk.rules.title },
             slug: { ru: key, uk: key },
             documentVersion: '2026-12-03',
@@ -76,4 +79,62 @@ describe('legal drafts', () => {
     );
     expect(create).toHaveBeenCalledTimes(5);
   });
+  it('finds SQL-seeded canonical identities without versions and remains idempotent', async () => {
+    find.mockImplementation(async ({ draft, where }) => ({
+      docs: draft
+        ? []
+        : [
+            {
+              id: 17,
+              key: where.key.equals,
+              documentVersion: '2026-12-04',
+              lawyerReviewRequired: true,
+            },
+          ],
+      totalDocs: draft ? 0 : 1,
+    }));
+    await seedLegalDocuments(payload);
+    await seedLegalDocuments(payload);
+    expect(create).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+    expect(findByID).not.toHaveBeenCalled();
+    expect(find).toHaveBeenCalledTimes(12);
+    for (const [args] of find.mock.calls) expect(args).toMatchObject({ draft: false });
+  });
+  it.each([
+    { key: 'owner-edited-key' },
+    { documentVersion: 'owner-version' },
+    { lawyerReviewRequired: false },
+    { body: { ru: { root: { children: [] } }, uk: { root: { children: [] } } } },
+    { title: { ru: 'Авторские правила', uk: 'Авторські правила' } },
+  ])(
+    'preserves operator drafts by canonical identity even when identifying fields change',
+    async (changes) => {
+      const paragraph = (text: string) => ({ root: { children: [{ children: [{ text }] }] } });
+      const original = {
+        id: 17,
+        key: 'community-rules',
+        title: { ru: ru.rules.title, uk: uk.rules.title },
+        slug: { ru: 'community-rules', uk: 'community-rules' },
+        documentVersion: '2026-12-03',
+        lawyerReviewRequired: true,
+        body: { ru: paragraph(ru.rules.body), uk: paragraph(uk.rules.body) },
+      };
+      find.mockImplementation(async ({ where }) => ({
+        docs: [
+          where.key.equals === 'community-rules'
+            ? original
+            : { id: 18, key: where.key.equals, documentVersion: '2026-12-04' },
+        ],
+        totalDocs: 1,
+      }));
+      findByID.mockResolvedValue({ ...original, ...changes });
+      await seedLegalDocuments(payload);
+      expect(create).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+      expect(findByID).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 17, draft: true, disableErrors: true }),
+      );
+    },
+  );
 });
