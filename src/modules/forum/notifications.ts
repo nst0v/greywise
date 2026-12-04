@@ -1,6 +1,8 @@
 import { sql } from '@payloadcms/db-postgres';
 import { createLocalReq } from 'payload';
 
+import { blocksUser, safetyIds } from '@/modules/account/safety-policy';
+
 import type { PostsForum, Thread, User } from '@/payload-types';
 import type { PostgresAdapter } from '@payloadcms/db-postgres';
 import type { Payload } from 'payload';
@@ -147,7 +149,14 @@ export async function notifyForum(
       overrideAccess: true,
       depth: 0,
     });
-    if (user.bannedAt || user.deletedAt || user.anonymizedAt) continue;
+    if (
+      user.bannedAt ||
+      user.deletedAt ||
+      user.anonymizedAt ||
+      blocksUser(user, actor) ||
+      safetyIds(user.mutedThreads).includes(thread.id)
+    )
+      continue;
     const viewerReq = await createLocalReq({ user }, payload);
     const visible = await payload.find({
       collection: 'threads',
@@ -188,8 +197,26 @@ async function storeNotification(
     const session = payload.db.sessions?.[String(transactionID)];
     if (!session) throw new Error('Forum notification transaction unavailable.');
     const db = session.db as Pick<PostgresAdapter['drizzle'], 'execute'>;
+    await db.execute(sql`SELECT id FROM users WHERE id=${user.id} FOR UPDATE`);
     await db.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${data.dedupeKey}))`);
     const req = await createLocalReq({ req: { transactionID } }, payload);
+    const recipient = await payload.findByID({
+      collection: 'users',
+      id: user.id,
+      req,
+      overrideAccess: true,
+      depth: 0,
+    });
+    if (
+      recipient.bannedAt ||
+      recipient.deletedAt ||
+      recipient.anonymizedAt ||
+      blocksUser(recipient, data.actor) ||
+      safetyIds(recipient.mutedThreads).includes(data.thread)
+    ) {
+      await payload.db.commitTransaction(transactionID);
+      return;
+    }
     const preference = await payload.find({
       collection: 'notificationPrefs',
       req,
@@ -223,7 +250,7 @@ async function storeNotification(
             postId: data.post ?? null,
             actorId: data.actor,
             milestone: data.threshold || null,
-            locale: user.locale,
+            locale: recipient.locale,
           },
         },
       });

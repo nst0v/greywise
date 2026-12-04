@@ -175,7 +175,7 @@ export async function getLeaderboard(locale: Locale, period: 'weekly' | 'allTime
   const result = await payload.db.drizzle.execute(sql`
     SELECT u.id, u.nickname, u.privacy_public_profile AS "publicProfile", coalesce(sum(x.amount),0)::int AS xp
     FROM users u JOIN xp_events x ON x.user_id=u.id AND x.revoked_at IS NULL ${periodFilter}
-    WHERE coalesce(u.privacy_leaderboard_opt_out,false)=false AND u.deleted_at IS NULL AND u.banned_at IS NULL AND u.anonymized_at IS NULL
+    WHERE coalesce(u.privacy_hide_activity,false)=false AND coalesce(u.privacy_leaderboard_opt_out,false)=false AND u.deleted_at IS NULL AND u.banned_at IS NULL AND u.anonymized_at IS NULL
     GROUP BY u.id HAVING sum(x.amount)>0 ORDER BY xp DESC,u.member_number ASC LIMIT 50
   `);
   return leaderboardRow

@@ -37,6 +37,7 @@ export const reportReasons = [
   'hate',
   'sexual',
   'copyright',
+  'privacy',
   'other',
 ] as const;
 export const reportStatuses = ['pending', 'reviewing', 'resolved', 'dismissed'] as const;
@@ -49,11 +50,27 @@ export const moderationActionTypes = [
   'hide',
   'restore',
   'unban',
+  'approve',
+  'delete',
+  'revokeTrust',
 ] as const;
 export const appealStatuses = ['pending', 'approved', 'rejected'] as const;
 export const filterLocales = ['ru', 'uk', 'any'] as const;
 export const wordFilterKinds = ['word', 'phrase', 'regex'] as const;
-export const wordFilterSeverities = ['review', 'block'] as const;
+export const wordFilterSeverities = ['review', 'block', 'flag', 'hide'] as const;
+export const wordFilterCategories = [
+  'hate',
+  'slurs',
+  'threats',
+  'sexual',
+  'spam',
+  'scam',
+  'drugs',
+  'doxxing',
+  'harassment',
+  'copyright',
+  'other',
+] as const;
 export const notificationChannels = ['inApp', 'email', 'telegram'] as const;
 export const notificationTypes = [
   'reply',
@@ -71,6 +88,7 @@ export const notificationTypes = [
 export const deliveryStatuses = ['pending', 'sent', 'failed', 'skipped'] as const;
 export const announcementAudiences = ['all', 'fans', 'vip', 'staff'] as const;
 export const communityTargets = [
+  'users',
   'news',
   'galleryItems',
   'threads',
@@ -134,6 +152,11 @@ const labels: Record<string, readonly [string, string]> = {
   hate: ['Ненависть', 'Мова ворожнечі'],
   sexual: ['Нежелательный интимный контент', 'Небажаний інтимний вміст'],
   copyright: ['Авторские права', 'Авторські права'],
+  privacy: ['Личные данные', 'Особисті дані'],
+  users: ['Профили', 'Профілі'],
+  approve: ['Одобрить', 'Схвалити'],
+  delete: ['Удалить', 'Видалити'],
+  revokeTrust: ['Отозвать доверие', 'Відкликати довіру'],
   reviewing: ['Рассматривается', 'Розглядається'],
   resolved: ['Решено', 'Вирішено'],
   dismissed: ['Без мер', 'Без заходів'],
@@ -153,6 +176,12 @@ const labels: Record<string, readonly [string, string]> = {
   phrase: ['Фраза', 'Фраза'],
   regex: ['Регулярное выражение', 'Регулярний вираз'],
   review: ['Проверить', 'Перевірити'],
+  flag: ['Отправить на проверку', 'Надіслати на перевірку'],
+  slurs: ['Оскорбления по признаку личности', 'Образи через належність до групи'],
+  threats: ['Угрозы', 'Погрози'],
+  scam: ['Мошенничество', 'Шахрайство'],
+  drugs: ['Наркотики', 'Наркотики'],
+  doxxing: ['Раскрытие личных данных', 'Розголошення особистих даних'],
   block: ['Остановить', 'Зупинити'],
   inApp: ['На портале', 'На порталі'],
   email: ['Электронная почта', 'Електронна пошта'],

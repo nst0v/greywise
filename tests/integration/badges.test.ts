@@ -204,6 +204,7 @@ describe('transactional badge engine', () => {
       collection: 'threads',
       overrideAccess: true,
       data: {
+        status: 'visible',
         category: category.id,
         author: user(0),
         title: `Разговор ${run}`,
@@ -324,6 +325,7 @@ describe('transactional badge engine', () => {
       overrideAccess: true,
       context: { badgesInternal: true },
       data: {
+        status: 'visible',
         category: category.id,
         author: user(3),
         title: `Неделя ${run}`,

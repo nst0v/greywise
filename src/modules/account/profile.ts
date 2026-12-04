@@ -10,6 +10,7 @@ import { getLevel } from '@/modules/badges/levels';
 import { fanMediaUrl } from '@/modules/fan-uploads/token';
 
 import { nicknameSchema, nicknameSuggestions } from './policies';
+import { blocksUser } from './safety-policy';
 
 import type { Locale } from '@/i18n/config';
 import type { Media, User, UserBadge } from '@/payload-types';
@@ -101,6 +102,7 @@ export async function getAccountSettings(headers: Headers) {
       avatarUrl: imageUrl(profile.avatar),
       privacy: {
         publicProfile: profile.privacy?.publicProfile ?? false,
+        hideActivity: profile.privacy?.hideActivity ?? false,
         showBadges: profile.privacy?.showBadges ?? false,
         showUploads: profile.privacy?.showUploads ?? false,
         showCity: profile.privacy?.showCity ?? false,
@@ -171,20 +173,25 @@ export async function getPublicProfile(
     },
   });
   const user = result.docs[0];
-  if (!user) return null;
+  if (!user || (viewer && blocksUser(viewer, user.id))) return null;
+  const hideActivity = Boolean(user.privacy?.hideActivity);
   const [posts, reactions, uploads, badges] = await Promise.all([
-    payload.count({
-      collection: 'posts_forum',
-      overrideAccess: false,
-      req,
-      where: { author: { equals: user.id } },
-    }),
-    payload.count({
-      collection: 'reactions',
-      overrideAccess: true,
-      where: { user: { equals: user.id } },
-    }),
-    user.privacy?.showUploads
+    hideActivity
+      ? Promise.resolve({ totalDocs: 0 })
+      : payload.count({
+          collection: 'posts_forum',
+          overrideAccess: false,
+          req,
+          where: { author: { equals: user.id } },
+        }),
+    hideActivity
+      ? Promise.resolve({ totalDocs: 0 })
+      : payload.count({
+          collection: 'reactions',
+          overrideAccess: true,
+          where: { user: { equals: user.id } },
+        }),
+    user.privacy?.showUploads && !hideActivity
       ? payload.find({
           collection: 'fanUploads',
           overrideAccess: false,
@@ -204,7 +211,7 @@ export async function getPublicProfile(
           where: { author: { equals: user.id } },
         })
       : null,
-    user.privacy?.showBadges && user.pinnedBadges?.length
+    user.privacy?.showBadges && !hideActivity && user.pinnedBadges?.length
       ? payload.find({
           collection: 'userBadges',
           overrideAccess: true,
@@ -223,6 +230,8 @@ export async function getPublicProfile(
       : null,
   ]);
   return {
+    id: user.id,
+    hideActivity,
     nickname: user.nickname,
     memberNumber: user.memberNumber ?? null,
     memberSince: user.createdAt,
@@ -232,8 +241,8 @@ export async function getPublicProfile(
     stats: {
       posts: posts.totalDocs,
       reactions: reactions.totalDocs,
-      xp: user.xp ?? 0,
-      level: getLevel(user.xp ?? 0).level,
+      xp: hideActivity ? 0 : (user.xp ?? 0),
+      level: hideActivity ? 1 : getLevel(user.xp ?? 0).level,
     },
     badges: (user.pinnedBadges ?? []).flatMap((pinned) => {
       const award = badges?.docs.find((candidate) => candidate.id === relationId(pinned));

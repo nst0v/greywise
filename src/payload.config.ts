@@ -14,6 +14,7 @@ import { defaultLocale, localeConfig, locales } from './i18n/config';
 import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
 import { accountTasks, registerAccountListeners } from './modules/account/jobs';
+import { retentionTasks } from './modules/account/retention-jobs';
 import { installSessionGuard } from './modules/auth/strategy';
 import { registerBadgeListeners } from './modules/badges/events';
 import { badgeTasks } from './modules/badges/jobs';
@@ -24,7 +25,9 @@ import { registerForumListeners } from './modules/forum/events';
 import { forumTasks } from './modules/forum/jobs';
 import { hasAdminRole } from './modules/identity/policies';
 import { registerSubscriptionListener } from './modules/identity/subscriptions';
+import { moderationTasks, registerModerationListeners } from './modules/moderation/jobs';
 import { paymentTasks } from './modules/payments/jobs';
+import { registerSafetyListeners, safetyTasks } from './modules/safety/jobs';
 import { registerDomainListeners } from './modules/schema/listeners';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -34,6 +37,8 @@ export default buildConfig({
     registerDomainListeners();
     registerBadgeListeners();
     registerForumListeners();
+    registerModerationListeners();
+    registerSafetyListeners();
     registerFanContestListeners();
     registerFanUploadListeners();
     registerSubscriptionListener();
@@ -44,7 +49,16 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: dirname },
     components: {
-      afterNavLinks: ['/components/admin/AdminLanguagePreference#AdminLanguagePreference'],
+      afterNavLinks: [
+        '/components/admin/AdminLanguagePreference#AdminLanguagePreference',
+        '/components/admin/ModerationNav#ModerationNav',
+      ],
+      views: {
+        moderation: {
+          Component: '/components/admin/ModerationView#ModerationView',
+          path: '/moderation',
+        },
+      },
     },
   },
   routes: { admin: '/admin' },
@@ -76,7 +90,39 @@ export default buildConfig({
     options: {
       level: 'info',
       base: { service: 'greywiese-payload' },
-      redact: ['password', 'token', 'secret', 'authorization', 'cookie'],
+      redact: [
+        'password',
+        'token',
+        'secret',
+        'authorization',
+        'cookie',
+        'email',
+        'phone',
+        'address',
+        'body',
+        'payload',
+        '*.email',
+        '*.phone',
+        '*.password',
+        '*.token',
+        '*.secret',
+        '*.body',
+        '*.payload',
+        'input',
+        'job.input',
+        'job.log',
+        'job.taskStatus',
+        'job.error',
+      ],
+      serializers: {
+        err: (error: unknown) => ({
+          type: error instanceof Error ? error.name : 'Error',
+          code:
+            error && typeof error === 'object' && typeof Reflect.get(error, 'code') === 'string'
+              ? Reflect.get(error, 'code')
+              : undefined,
+        }),
+      },
     },
   },
   email: nodemailerAdapter({
@@ -103,6 +149,9 @@ export default buildConfig({
     tasks: [
       ...paymentTasks,
       ...accountTasks,
+      ...retentionTasks,
+      ...moderationTasks,
+      ...safetyTasks,
       ...forumTasks,
       ...fanUploadTasks,
       ...fanContestTasks,

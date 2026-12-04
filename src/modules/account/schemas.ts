@@ -7,6 +7,7 @@ import { interests, nicknameSchema, timezoneSchema } from './policies';
 const privacySchema = z
   .object({
     publicProfile: z.boolean(),
+    hideActivity: z.boolean().optional(),
     showBadges: z.boolean(),
     showUploads: z.boolean(),
     showCity: z.boolean(),

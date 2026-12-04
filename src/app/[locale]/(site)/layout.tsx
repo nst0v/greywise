@@ -2,6 +2,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 
 import { BadgeRuntime } from '@/components/features/badges/BadgeRuntime';
+import { SafetyLink } from '@/components/features/safety/tools';
 import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';
@@ -20,6 +21,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   return (
     <>
       {children}
+      {isLocale(locale) && <SafetyLink locale={locale} />}
       {rewards}
     </>
   );

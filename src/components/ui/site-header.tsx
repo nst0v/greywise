@@ -36,6 +36,8 @@ export async function SiteHeader({
     href: routePath(id, locale),
     label: labels[id],
   }));
+  items.push({ href: '/help', label: t('safety.help') });
+  if (isRouteEnabled('account')) items.push({ href: '/account/safety', label: t('safety.center') });
   const more = navigationGroups.more.filter(isRouteEnabled);
   const accountEnabled = isRouteEnabled('account');
   const musicEnabled = isRouteEnabled('music');
@@ -81,6 +83,7 @@ export async function SiteHeader({
                     {labels[id]}
                   </Link>
                 ))}
+                <Link href="/help">{t('safety.help')}</Link>
               </div>
             </details>
           ) : null}

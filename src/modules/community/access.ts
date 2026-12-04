@@ -1,5 +1,6 @@
 import { getEntitlementLevel, isAdmin, isOwner, isStaff } from '@/access';
 import { isEnabled } from '@/config/features';
+import { blockedAuthorConstraints } from '@/modules/account/safety-policy';
 
 import type { Access, PayloadRequest, Where } from 'payload';
 
@@ -34,6 +35,13 @@ export const readForumCategories: Access = async ({ req }) =>
 async function threadConstraints(req: PayloadRequest, prefix: string): Promise<Where[]> {
   const level = await getEntitlementLevel(req);
   return [
+    ...blockedAuthorConstraints(req, `${prefix}author`),
+    {
+      or: [
+        { [`${prefix}status`]: { equals: 'visible' } },
+        ...(req.user ? [{ [`${prefix}author`]: { equals: req.user.id } }] : []),
+      ],
+    },
     { [`${prefix}linkedPublished`]: { not_equals: false } },
     {
       or: [
@@ -83,7 +91,16 @@ export const readForumPosts: Access = async ({ req }) => {
     ...disabledSourceConstraints('thread.'),
     ...(isStaff(req.user)
       ? []
-      : [{ status: { equals: 'visible' } }, ...(await threadConstraints(req, 'thread.'))]),
+      : [
+          ...blockedAuthorConstraints(req),
+          {
+            or: [
+              { status: { equals: 'visible' } },
+              ...(req.user ? [{ author: { equals: req.user.id } }] : []),
+            ],
+          },
+          ...(await threadConstraints(req, 'thread.')),
+        ]),
   ];
   return and.length ? { and } : true;
 };
@@ -94,7 +111,9 @@ export const readFanUploads: Access = ({ req }): boolean | Where => {
     { and: [{ status: { equals: 'approved' } }, { isAdult: { not_equals: true } }] },
     ...(req.user ? [{ author: { equals: req.user.id } }] : []),
   ];
-  return { and: [{ deletedAt: { exists: false } }, { or: visible }] };
+  return {
+    and: [...blockedAuthorConstraints(req), { deletedAt: { exists: false } }, { or: visible }],
+  };
 };
 
 export const readBadges: Access = ({ req }) => {

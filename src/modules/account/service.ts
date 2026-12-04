@@ -11,6 +11,7 @@ import { notificationTypes } from '@/modules/schema/community-constants';
 import { prepareAvatar } from './avatar';
 import { canDisconnect } from './policies';
 import { loginMethods } from './profile';
+import { unsafeProfileText } from './profile-safety';
 import { onboardingSchema, profileSchema, providerSchema } from './schemas';
 
 import type { Locale } from '@/i18n/config';
@@ -215,6 +216,7 @@ export async function updateProfile(headers: Headers, input: unknown) {
   return lockAccount(headers, async ({ payload, user, req }) => {
     const { notificationPreferences, pinnedBadges, adultConfirmed, ...data } = parsed.data;
     await ensureNickname(payload, user, req, data.nickname);
+    if (await unsafeProfileText(payload, req, data, user)) throw new AccountError('unsafe_profile');
     if (pinnedBadges?.length) {
       const owned = await payload.find({
         collection: 'userBadges',

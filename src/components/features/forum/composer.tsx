@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
+import { RulesAcceptance, useSafetyState } from '@/components/features/safety/tools';
 import { renderForumMarkdown } from '@/modules/forum/markdown';
 
 import { postForum, readForum, uploadForum } from './api';
@@ -54,6 +55,7 @@ export function Composer({
   const fileRef = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState(mode.kind === 'edit' ? mode.body : '');
   const [title, setTitle] = useState('');
+  const safety = useSafetyState();
   const [category, setCategory] = useState(
     mode.kind === 'new' ? String(mode.category ?? mode.categories[0]?.id ?? '') : '',
   );
@@ -203,6 +205,7 @@ export function Composer({
           : t('reply');
   return (
     <ForumSheet open={open} onOpenChange={onOpenChange} title={heading}>
+      <RulesAcceptance locale={locale} />
       <form className={styles.form} onSubmit={submit}>
         {mode.kind === 'new' ? (
           <>
@@ -414,6 +417,7 @@ export function Composer({
           type="submit"
           disabled={
             save.isPending ||
+            safety.data?.rulesAccepted === false ||
             upload.isPending ||
             !body.trim() ||
             (mode.kind === 'new' && !title.trim())

@@ -3,17 +3,20 @@ import { Appeals } from './Appeals';
 import { Badges } from './Badges';
 import { Contests } from './Contests';
 import { ContestVotes } from './ContestVotes';
+import { CopyrightNotices } from './CopyrightNotices';
 import { FanOfMonth } from './FanOfMonth';
 import { FanUploads } from './FanUploads';
 import { Favorites } from './Favorites';
 import { ForumCategories } from './ForumCategories';
 import { Mentions } from './Mentions';
 import { ModerationActions } from './ModerationActions';
+import { ModerationTemplates } from './ModerationTemplates';
 import { NotificationDeliveries } from './NotificationDeliveries';
 import { NotificationPrefs } from './NotificationPrefs';
 import { Notifications } from './Notifications';
 import { PostRevisions } from './PostRevisions';
 import { PostsForum } from './PostsForum';
+import { PrivateDataViews } from './PrivateDataViews';
 import { Reactions } from './Reactions';
 import { Reports } from './Reports';
 import { TelegramLinks } from './TelegramLinks';
@@ -43,6 +46,9 @@ export const communityCollections = [
   XpEvents,
   Reports,
   ModerationActions,
+  ModerationTemplates,
+  PrivateDataViews,
+  CopyrightNotices,
   Appeals,
   WordFilters,
   NotificationPrefs,

@@ -22,6 +22,10 @@ import * as migration_20261203_221240_rewards_catalog from './20261203_221240_re
 import * as migration_20261203_223551_xp_event_subject_keys from './20261203_223551_xp_event_subject_keys';
 import * as migration_20261204_000001_reward_purchase_sequence from './20261204_000001_reward_purchase_sequence';
 import * as migration_20261204_000002_ticket_claim_unique from './20261204_000002_ticket_claim_unique';
+import * as migration_20261204_064452_community_safety from './20261204_064452_community_safety';
+import * as migration_20261204_064453_legal_drafts from './20261204_064453_legal_drafts';
+import * as migration_20261204_064454_safety_catalog from './20261204_064454_safety_catalog';
+import * as migration_20261204_065125_safety_appeal_delivery from './20261204_065125_safety_appeal_delivery';
 
 export const migrations = [
   {
@@ -143,5 +147,25 @@ export const migrations = [
     up: migration_20261204_000002_ticket_claim_unique.up,
     down: migration_20261204_000002_ticket_claim_unique.down,
     name: '20261204_000002_ticket_claim_unique',
+  },
+  {
+    up: migration_20261204_064452_community_safety.up,
+    down: migration_20261204_064452_community_safety.down,
+    name: '20261204_064452_community_safety',
+  },
+  {
+    up: migration_20261204_064453_legal_drafts.up,
+    down: migration_20261204_064453_legal_drafts.down,
+    name: '20261204_064453_legal_drafts',
+  },
+  {
+    up: migration_20261204_064454_safety_catalog.up,
+    down: migration_20261204_064454_safety_catalog.down,
+    name: '20261204_064454_safety_catalog',
+  },
+  {
+    up: migration_20261204_065125_safety_appeal_delivery.up,
+    down: migration_20261204_065125_safety_appeal_delivery.down,
+    name: '20261204_065125_safety_appeal_delivery',
   },
 ];

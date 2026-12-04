@@ -10,6 +10,9 @@ export function RequestFeedback({ error, success }: { error?: Error | null; succ
   let text = t('errors.unavailable');
   if (error instanceof AccountRequestError) {
     switch (error.code) {
+      case 'unsafe_profile':
+        text = t('errors.unsafeProfile');
+        break;
       case 'validation':
       case 'invalid_input':
         text = t('errors.validation');
@@ -49,6 +52,7 @@ export function RequestFeedback({ error, success }: { error?: Error | null; succ
       case 'nickname_taken':
         text = t('errors.nicknameTaken');
         break;
+      case 'rulesRequired':
       case 'consent_required':
         text = t('errors.consentRequired');
         break;

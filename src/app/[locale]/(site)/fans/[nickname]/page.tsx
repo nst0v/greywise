@@ -9,6 +9,7 @@ import styles from '@/components/features/auth/auth.module.css';
 import { BadgeArt } from '@/components/features/badges/BadgeArt';
 import { LevelAvatar, LevelProgress } from '@/components/features/badges/Level';
 import { FansPage } from '@/components/features/fans/FansPage';
+import { ReportButton, SafetyPreferenceButton } from '@/components/features/safety/tools';
 import { SkeletonPage } from '@/components/features/SkeletonPage';
 import { BadgeChip } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
@@ -86,6 +87,7 @@ export default async function FanProfilePage({
   });
   const fanCardLabel = badgeT('fanCard');
   const fanCopy = (await getCatalog(locale, ['fans'])).fans;
+  const profileTarget = 'users';
   const stats = [
     [t('posts'), profile.stats.posts],
     [t('reactions'), profile.stats.reactions],
@@ -100,6 +102,10 @@ export default async function FanProfilePage({
         xp={profile.stats.xp}
       />
       <h1>{profile.nickname}</h1>
+      <div className={styles.actions}>
+        <ReportButton collection={profileTarget} id={profile.id} locale={locale} />
+        <SafetyPreferenceButton kind="block" id={profile.id} locale={locale} />
+      </div>
       <p>{memberSince}</p>
       {profile.memberNumber !== null && <p>{memberNumber}</p>}
       <LevelProgress xp={profile.stats.xp} t={badgeT} />
@@ -120,14 +126,16 @@ export default async function FanProfilePage({
           </BadgeChip>
         ))}
       </div>
-      <dl className={styles.stats}>
-        {stats.map(([label, count]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{new Intl.NumberFormat(locale).format(count)}</dd>
-          </div>
-        ))}
-      </dl>
+      {!profile.hideActivity && (
+        <dl className={styles.stats}>
+          {stats.map(([label, count]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{new Intl.NumberFormat(locale).format(count)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <section className={styles.section} aria-labelledby="uploads-title">
         <h2 id="uploads-title">{t('uploadsTitle')}</h2>
         <NextLink className="pill-button pill-button--outline" href={`/${locale}/fans/mine`}>

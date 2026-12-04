@@ -20,11 +20,13 @@ import type forum from '../../messages/ru/forum.json';
 import type legal from '../../messages/ru/legal.json';
 import type music from '../../messages/ru/music.json';
 import type payments from '../../messages/ru/payments.json';
+import type safety from '../../messages/ru/safety.json';
 import type shop from '../../messages/ru/shop.json';
 import type vip from '../../messages/ru/vip.json';
 import type { createTranslator } from 'next-intl';
 
 type NamespaceMessages = {
+  safety: typeof safety;
   badges: typeof badges;
   fans: typeof fans;
   fanCam: typeof fanCam;
@@ -77,7 +79,7 @@ export async function getCatalog(
   const imported: unknown = await import(`../../messages/${locale}/common.json`);
   const common = (imported as { default: typeof ruCommon }).default;
   const sections = await Promise.all(
-    namespaces.map(async (namespace) => {
+    [...new Set<Namespace>(['safety', ...namespaces])].map(async (namespace) => {
       const section = await loadNamespace(locale, namespace);
       return [namespace, namespace === 'content' ? { ...common.content, ...section } : section];
     }),
@@ -119,5 +121,6 @@ export function getClientMessages(messages: Catalog) {
     player: messages.player,
     content: messages.content,
     errors: messages.errors,
+    safety: messages.safety,
   };
 }

@@ -13,6 +13,7 @@ import { readBoundedBody, RequestBodyError } from '@/modules/security/request-bo
 
 import { verifyExportLink } from './export-token';
 import { checkNickname, getAccountSettings } from './profile';
+import { acceptRules, safetyState, setSafetyPreference } from './safety';
 import { emptyActionSchema } from './schemas';
 import {
   AccountError,
@@ -35,6 +36,7 @@ function errorResponse(error: unknown) {
 export async function handleAccountGet(request: Request, action: string): Promise<Response> {
   try {
     const url = new URL(request.url);
+    if (action === 'safety') return response(await safetyState(request.headers));
     if (action === 'nickname') {
       const limit = await checkWriteRateLimit(request.headers);
       if (!limit.allowed)
@@ -112,6 +114,11 @@ export async function handleAccountPost(request: Request, action: string): Promi
     const body = await readBoundedBody(request, 16_384);
     const input: unknown = JSON.parse(new TextDecoder().decode(body));
     switch (action) {
+      case 'accept-rules':
+        return response(await acceptRules(request.headers, input));
+      case 'block':
+      case 'mute-thread':
+        return response(await setSafetyPreference(request.headers, input, action));
       case 'onboarding':
         return response(await finishOnboarding(request.headers, input));
       case 'profile':

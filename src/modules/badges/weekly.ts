@@ -37,7 +37,7 @@ export async function awardWeeklyCommenter(payload: Payload, now = new Date()) {
       FROM posts_forum p JOIN threads t ON t.id=p.thread_id JOIN users u ON u.id=p.author_id
       JOIN forum_categories c ON c.id=t.category_id
       WHERE p.created_at>=${week.start} AND p.created_at<${week.end}
-        AND p.status='visible' AND p.deleted_at IS NULL AND t.deleted_at IS NULL AND coalesce(t.linked_published,true)=true
+        AND p.status='visible' AND p.deleted_at IS NULL AND t.status='visible' AND t.deleted_at IS NULL AND coalesce(t.linked_published,true)=true
         AND c._status='published' AND u.deleted_at IS NULL AND u.banned_at IS NULL AND u.anonymized_at IS NULL
       GROUP BY p.author_id,u.member_number ORDER BY replies DESC,u.member_number ASC NULLS LAST,p.author_id ASC LIMIT 1`);
     const winner = z

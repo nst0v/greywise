@@ -4,12 +4,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { reportReasons } from '@/modules/schema/community-constants';
+import { ReportButton, SafetyPreferenceButton } from '@/components/features/safety/tools';
 
 import { postForum } from './api';
 import { Composer } from './composer';
 import styles from './forum.module.css';
-import { useForumLabels } from './labels';
 import { ForumSheet } from './sheet';
 
 import type { Locale } from '@/i18n/config';
@@ -31,13 +30,10 @@ export function PostActions({
   canReply: boolean;
 }) {
   const t = useTranslations('forum');
-  const labels = useForumLabels();
   const client = useQueryClient();
   const [reply, setReply] = useState(false);
   const [edit, setEdit] = useState(false);
-  const [report, setReport] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [reason, setReason] = useState<string>('spam');
   const [details, setDetails] = useState('');
   const [staffAction, setStaffAction] = useState<'warn' | 'mute' | null>(null);
   const mutation = useMutation({
@@ -70,9 +66,10 @@ export function PostActions({
           </button>
         ) : null}
         {viewer.id && !own && !item.deletedAt ? (
-          <button className={styles.button} type="button" onClick={() => setReport(true)}>
-            {t('report')}
-          </button>
+          <>
+            <ReportButton collection={collection} id={item.id} locale={locale} />
+            <SafetyPreferenceButton kind="block" id={item.author.id} locale={locale} />
+          </>
         ) : null}
         {viewer.canModerate && !own ? (
           <>
@@ -128,45 +125,6 @@ export function PostActions({
           {t('delete')}
         </button>
         {mutation.isError ? <p role="alert">{t('errorBody')}</p> : null}
-      </ForumSheet>
-      <ForumSheet open={report} onOpenChange={setReport} title={t('report')}>
-        {mutation.isSuccess ? (
-          <p role="status">{t('reportSent')}</p>
-        ) : (
-          <form
-            className={styles.form}
-            onSubmit={(event) => {
-              event.preventDefault();
-              mutation.mutate({
-                action: 'report',
-                input: { collection, id: item.id, reason, details },
-              });
-            }}
-          >
-            <label className={styles.field}>
-              {t('reportReason')}
-              <select value={reason} onChange={(event) => setReason(event.target.value)}>
-                {reportReasons.map((value) => (
-                  <option value={value} key={value}>
-                    {labels.reportReasons[value]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.field}>
-              {t('reportDetails')}
-              <textarea
-                value={details}
-                maxLength={4000}
-                onChange={(event) => setDetails(event.target.value)}
-              />
-            </label>
-            <button className={styles.button} type="submit" disabled={mutation.isPending}>
-              {t('send')}
-            </button>
-            {mutation.isError ? <p role="alert">{t('errorBody')}</p> : null}
-          </form>
-        )}
       </ForumSheet>
       <ForumSheet
         open={staffAction !== null}

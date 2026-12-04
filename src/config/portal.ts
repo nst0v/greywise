@@ -10,6 +10,7 @@ export const portal = {
   },
   retention: { pendingUploadDays: 7, webhookPayloadDays: 90 },
   legal: {
+    appealLinkHours: 24,
     entity: '[LEGAL_ENTITY]',
     contact: '[LEGAL_CONTACT]',
     storageLocation: '[STORAGE_LOCATION]',

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 
 import { BadgeChips } from '@/components/features/badges/BadgeChips';
+import { SafetyPreferenceButton } from '@/components/features/safety/tools';
 
 import { postForum, readForum } from './api';
 import { Composer } from './composer';
@@ -17,6 +18,7 @@ import { useForumLabels } from './labels';
 import { Moderation } from './moderation';
 import { PostActions } from './post-actions';
 import { Reactions } from './reactions';
+import { ReviewNotice } from './review-notice';
 import { forumDate } from './thread-row';
 
 import type { Locale } from '@/i18n/config';
@@ -32,6 +34,11 @@ function PostBody({ post }: { post: ForumPost | ForumThreadPage['thread'] }) {
   if (post.deletedAt) return <p>{t('deleted')}</p>;
   return (
     <>
+      <ReviewNotice
+        status={post.moderationStatus}
+        reason={post.moderationReason}
+        minutes={post.averageReviewMinutes}
+      />
       {'quote' in post && post.quote ? (
         <blockquote className={styles.quote}>{post.quote}</blockquote>
       ) : null}
@@ -207,7 +214,11 @@ export function ForumThreadView({
   if (query.isPending) return <ForumLoading />;
   if (query.isError || !data) return <ForumError retry={query.refetch} />;
   const { thread, viewer } = data;
-  const canReply = viewer.canPost && !thread.isLocked && !thread.deletedAt;
+  const canReply =
+    viewer.canPost &&
+    !thread.isLocked &&
+    !thread.deletedAt &&
+    (!thread.moderationStatus || thread.moderationStatus === 'visible');
   const newCount = sseConnected ? liveCount : (activity.data?.count ?? 0);
   function jumpNew() {
     setSort('newest');
@@ -275,6 +286,7 @@ export function ForumThreadView({
             {thread.following ? t('unfollow') : t('follow')}
           </button>
         ) : null}
+        {viewer.id && <SafetyPreferenceButton kind="mute-thread" id={id} locale={locale} />}
         <Moderation thread={thread} viewer={viewer} locale={locale} />
       </div>
       {follow.isError ? <p role="alert">{t('errorBody')}</p> : null}

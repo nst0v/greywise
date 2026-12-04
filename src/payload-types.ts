@@ -123,6 +123,9 @@ export interface Config {
     xpEvents: XpEvent;
     reports: Report;
     moderationActions: ModerationAction;
+    moderationTemplates: ModerationTemplate;
+    privateDataViews: PrivateDataView;
+    copyrightNotices: CopyrightNotice;
     appeals: Appeal;
     wordFilters: WordFilter;
     notificationPrefs: NotificationPref;
@@ -194,6 +197,9 @@ export interface Config {
     xpEvents: XpEventsSelect<false> | XpEventsSelect<true>;
     reports: ReportsSelect<false> | ReportsSelect<true>;
     moderationActions: ModerationActionsSelect<false> | ModerationActionsSelect<true>;
+    moderationTemplates: ModerationTemplatesSelect<false> | ModerationTemplatesSelect<true>;
+    privateDataViews: PrivateDataViewsSelect<false> | PrivateDataViewsSelect<true>;
+    copyrightNotices: CopyrightNoticesSelect<false> | CopyrightNoticesSelect<true>;
     appeals: AppealsSelect<false> | AppealsSelect<true>;
     wordFilters: WordFiltersSelect<false> | WordFiltersSelect<true>;
     notificationPrefs: NotificationPrefsSelect<false> | NotificationPrefsSelect<true>;
@@ -235,6 +241,9 @@ export interface Config {
       'account-anonymize': TaskAccountAnonymize;
       'account-export': TaskAccountExport;
       'account-export-cleanup': TaskAccountExportCleanup;
+      'privacy-retention': TaskPrivacyRetention;
+      'moderation-heavy': TaskModerationHeavy;
+      'safety-appeal-link': TaskSafetyAppealLink;
       'forum-hot-scores': TaskForumHotScores;
       'forum-notification': TaskForumNotification;
       'fan-upload-process': TaskFanUploadProcess;
@@ -306,9 +315,13 @@ export interface User {
   bannedAt?: string | null;
   bannedReason?: string | null;
   shadowBannedAt?: string | null;
+  trustRevokedAt?: string | null;
+  blockedUsers?: (number | User)[] | null;
+  mutedThreads?: (number | Thread)[] | null;
   mutedUntil?: string | null;
   privacy?: {
     publicProfile?: boolean | null;
+    hideActivity?: boolean | null;
     showBadges?: boolean | null;
     showUploads?: boolean | null;
     showCity?: boolean | null;
@@ -454,6 +467,125 @@ export interface Badge {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "threads".
+ */
+export interface Thread {
+  id: number;
+  moderationReasons?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  moderationPriority?: number | null;
+  moderationFingerprint?: string | null;
+  moderationApprovedAt?: string | null;
+  status: 'visible' | 'pending' | 'hidden';
+  category: number | ForumCategory;
+  author: number | User;
+  title: string;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  markdown?: string | null;
+  images?: (number | PrivateMedia)[] | null;
+  editedAt?: string | null;
+  minLevel?: number | null;
+  isVipOnly?: boolean | null;
+  isAdult?: boolean | null;
+  linkedPublished?: boolean | null;
+  language: 'ru' | 'uk' | 'other';
+  isPinned?: boolean | null;
+  isLocked?: boolean | null;
+  isOfficial?: boolean | null;
+  linkedCollection?:
+    | (
+        | 'users'
+        | 'news'
+        | 'galleryItems'
+        | 'threads'
+        | 'posts_forum'
+        | 'fanUploads'
+        | 'tracks'
+        | 'videos'
+        | 'posts'
+        | 'events'
+        | 'products'
+      )
+    | null;
+  linkedId?: number | null;
+  repliesCount?: number | null;
+  reactionsCount?: number | null;
+  viewsCount?: number | null;
+  hotScore?: number | null;
+  lastPostAt?: string | null;
+  deletedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "forumCategories".
+ */
+export interface ForumCategory {
+  id: number;
+  isHidden?: boolean | null;
+  slug: string;
+  title: string;
+  description?: string | null;
+  icon?: ('news' | 'music' | 'clips' | 'concerts' | 'art' | 'chat' | 'vip') | null;
+  isVipOnly?: boolean | null;
+  isAdult?: boolean | null;
+  sort?: number | null;
+  threadsCount?: number | null;
+  postsCount?: number | null;
+  lastPostAt?: string | null;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  singleLanguage?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "privateMedia".
+ */
+export interface PrivateMedia {
+  id: number;
+  owner?: (number | null) | User;
+  alt: string;
+  blurhash?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "badgeEvents".
  */
 export interface BadgeEvent {
@@ -508,28 +640,6 @@ export interface AuthAuditLog {
     | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "privateMedia".
- */
-export interface PrivateMedia {
-  id: number;
-  owner?: (number | null) | User;
-  alt: string;
-  blurhash?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -632,89 +742,6 @@ export interface Video {
     | null;
   thread?: (number | null) | Thread;
   publishedAt?: string | null;
-  singleLanguage?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "threads".
- */
-export interface Thread {
-  id: number;
-  category: number | ForumCategory;
-  author: number | User;
-  title: string;
-  body: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  };
-  markdown?: string | null;
-  images?: (number | PrivateMedia)[] | null;
-  editedAt?: string | null;
-  minLevel?: number | null;
-  isVipOnly?: boolean | null;
-  isAdult?: boolean | null;
-  linkedPublished?: boolean | null;
-  language: 'ru' | 'uk' | 'other';
-  isPinned?: boolean | null;
-  isLocked?: boolean | null;
-  isOfficial?: boolean | null;
-  linkedCollection?:
-    | (
-        | 'news'
-        | 'galleryItems'
-        | 'threads'
-        | 'posts_forum'
-        | 'fanUploads'
-        | 'tracks'
-        | 'videos'
-        | 'posts'
-        | 'events'
-        | 'products'
-      )
-    | null;
-  linkedId?: number | null;
-  repliesCount?: number | null;
-  reactionsCount?: number | null;
-  viewsCount?: number | null;
-  hotScore?: number | null;
-  lastPostAt?: string | null;
-  deletedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "forumCategories".
- */
-export interface ForumCategory {
-  id: number;
-  isHidden?: boolean | null;
-  slug: string;
-  title: string;
-  description?: string | null;
-  icon?: ('news' | 'music' | 'clips' | 'concerts' | 'art' | 'chat' | 'vip') | null;
-  isVipOnly?: boolean | null;
-  isAdult?: boolean | null;
-  sort?: number | null;
-  threadsCount?: number | null;
-  postsCount?: number | null;
-  lastPostAt?: string | null;
-  publishedAt?: string | null;
-  minLevel?: number | null;
   singleLanguage?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -1565,6 +1592,18 @@ export interface Reel {
  */
 export interface FanUpload {
   id: number;
+  moderationReasons?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  moderationPriority?: number | null;
+  moderationFingerprint?: string | null;
+  moderationApprovedAt?: string | null;
   author: number | User;
   kind: 'image' | 'video' | 'text';
   source: 'upload' | 'fanCam';
@@ -2041,6 +2080,18 @@ export interface ShortLink {
  */
 export interface PostsForum {
   id: number;
+  moderationReasons?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  moderationPriority?: number | null;
+  moderationFingerprint?: string | null;
+  moderationApprovedAt?: string | null;
   thread: number | Thread;
   author: number | User;
   parent?: (number | null) | PostsForum;
@@ -2106,6 +2157,7 @@ export interface Reaction {
   id: number;
   user: number | User;
   targetCollection:
+    | 'users'
     | 'news'
     | 'galleryItems'
     | 'threads'
@@ -2151,6 +2203,7 @@ export interface Favorite {
   id: number;
   user: number | User;
   targetCollection:
+    | 'users'
     | 'news'
     | 'galleryItems'
     | 'threads'
@@ -2235,6 +2288,7 @@ export interface XpEvent {
   amount: number;
   subjectCollection?:
     | (
+        | 'users'
         | 'news'
         | 'galleryItems'
         | 'threads'
@@ -2257,8 +2311,12 @@ export interface XpEvent {
  */
 export interface Report {
   id: number;
+  locale: 'ru' | 'uk';
+  priorityRank?: number | null;
+  resolution?: string | null;
   reporter: number | User;
   targetCollection:
+    | 'users'
     | 'news'
     | 'galleryItems'
     | 'threads'
@@ -2270,7 +2328,7 @@ export interface Report {
     | 'events'
     | 'products';
   targetId: number;
-  reason: 'spam' | 'harassment' | 'hate' | 'sexual' | 'copyright' | 'other';
+  reason: 'spam' | 'harassment' | 'hate' | 'sexual' | 'copyright' | 'privacy' | 'other';
   details?: string | null;
   status: 'pending' | 'reviewing' | 'resolved' | 'dismissed';
   handledBy?: (number | null) | User;
@@ -2285,10 +2343,21 @@ export interface Report {
  */
 export interface ModerationAction {
   id: number;
+  previousState?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  report?: (number | null) | Report;
   moderator: number | User;
   targetUser?: (number | null) | User;
   targetCollection?:
     | (
+        | 'users'
         | 'news'
         | 'galleryItems'
         | 'threads'
@@ -2302,9 +2371,56 @@ export interface ModerationAction {
       )
     | null;
   targetId?: number | null;
-  action: 'warn' | 'mute' | 'ban' | 'shadowBan' | 'hide' | 'restore' | 'unban';
+  action: 'warn' | 'mute' | 'ban' | 'shadowBan' | 'hide' | 'restore' | 'unban' | 'approve' | 'delete' | 'revokeTrust';
   reason: string;
   durationMinutes?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "moderationTemplates".
+ */
+export interface ModerationTemplate {
+  id: number;
+  title: string;
+  body: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "privateDataViews".
+ */
+export interface PrivateDataView {
+  id: number;
+  moderator: number | User;
+  targetUser: number | User;
+  purpose: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "copyrightNotices".
+ */
+export interface CopyrightNotice {
+  id: number;
+  reference: string;
+  kind: 'notice' | 'counter';
+  originalNotice?: (number | null) | CopyrightNotice;
+  claimant: string;
+  email: string;
+  contentUrl: string;
+  work: string;
+  explanation: string;
+  signature: string;
+  locale: 'ru' | 'uk';
+  status: 'pending' | 'reviewing' | 'removed' | 'dismissed' | 'counterPending' | 'restored' | 'upheld';
+  decision?: string | null;
+  authorNotifiedAt?: string | null;
+  claimantNotifiedAt?: string | null;
+  reviewDeadline?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2314,6 +2430,9 @@ export interface ModerationAction {
  */
 export interface Appeal {
   id: number;
+  locale?: ('ru' | 'uk') | null;
+  resolution?: string | null;
+  decidedAt?: string | null;
   user: number | User;
   action: number | ModerationAction;
   message: string;
@@ -2331,8 +2450,19 @@ export interface WordFilter {
   locale: 'ru' | 'uk' | 'any';
   pattern: string;
   kind: 'word' | 'phrase' | 'regex';
-  severity: 'review' | 'block';
-  category: 'spam' | 'harassment' | 'hate' | 'sexual' | 'copyright' | 'other';
+  severity: 'review' | 'block' | 'flag' | 'hide';
+  category:
+    | 'hate'
+    | 'slurs'
+    | 'threats'
+    | 'sexual'
+    | 'spam'
+    | 'scam'
+    | 'drugs'
+    | 'doxxing'
+    | 'harassment'
+    | 'copyright'
+    | 'other';
   updatedAt: string;
   createdAt: string;
 }
@@ -2536,6 +2666,9 @@ export interface PayloadJob {
           | 'account-anonymize'
           | 'account-export'
           | 'account-export-cleanup'
+          | 'privacy-retention'
+          | 'moderation-heavy'
+          | 'safety-appeal-link'
           | 'forum-hot-scores'
           | 'forum-notification'
           | 'fan-upload-process'
@@ -2592,6 +2725,9 @@ export interface PayloadJob {
         | 'account-anonymize'
         | 'account-export'
         | 'account-export-cleanup'
+        | 'privacy-retention'
+        | 'moderation-heavy'
+        | 'safety-appeal-link'
         | 'forum-hot-scores'
         | 'forum-notification'
         | 'fan-upload-process'
@@ -2853,6 +2989,18 @@ export interface PayloadLockedDocument {
         value: number | ModerationAction;
       } | null)
     | ({
+        relationTo: 'moderationTemplates';
+        value: number | ModerationTemplate;
+      } | null)
+    | ({
+        relationTo: 'privateDataViews';
+        value: number | PrivateDataView;
+      } | null)
+    | ({
+        relationTo: 'copyrightNotices';
+        value: number | CopyrightNotice;
+      } | null)
+    | ({
         relationTo: 'appeals';
         value: number | Appeal;
       } | null)
@@ -2954,11 +3102,15 @@ export interface UsersSelect<T extends boolean = true> {
   bannedAt?: T;
   bannedReason?: T;
   shadowBannedAt?: T;
+  trustRevokedAt?: T;
+  blockedUsers?: T;
+  mutedThreads?: T;
   mutedUntil?: T;
   privacy?:
     | T
     | {
         publicProfile?: T;
+        hideActivity?: T;
         showBadges?: T;
         showUploads?: T;
         showCity?: T;
@@ -4262,6 +4414,11 @@ export interface ForumCategoriesSelect<T extends boolean = true> {
  * via the `definition` "threads_select".
  */
 export interface ThreadsSelect<T extends boolean = true> {
+  moderationReasons?: T;
+  moderationPriority?: T;
+  moderationFingerprint?: T;
+  moderationApprovedAt?: T;
+  status?: T;
   category?: T;
   author?: T;
   title?: T;
@@ -4293,6 +4450,10 @@ export interface ThreadsSelect<T extends boolean = true> {
  * via the `definition` "posts_forum_select".
  */
 export interface PostsForumSelect<T extends boolean = true> {
+  moderationReasons?: T;
+  moderationPriority?: T;
+  moderationFingerprint?: T;
+  moderationApprovedAt?: T;
   thread?: T;
   author?: T;
   parent?: T;
@@ -4369,6 +4530,10 @@ export interface FavoritesSelect<T extends boolean = true> {
  * via the `definition` "fanUploads_select".
  */
 export interface FanUploadsSelect<T extends boolean = true> {
+  moderationReasons?: T;
+  moderationPriority?: T;
+  moderationFingerprint?: T;
+  moderationApprovedAt?: T;
   author?: T;
   kind?: T;
   source?: T;
@@ -4527,6 +4692,9 @@ export interface XpEventsSelect<T extends boolean = true> {
  * via the `definition` "reports_select".
  */
 export interface ReportsSelect<T extends boolean = true> {
+  locale?: T;
+  priorityRank?: T;
+  resolution?: T;
   reporter?: T;
   targetCollection?: T;
   targetId?: T;
@@ -4544,6 +4712,8 @@ export interface ReportsSelect<T extends boolean = true> {
  * via the `definition` "moderationActions_select".
  */
 export interface ModerationActionsSelect<T extends boolean = true> {
+  previousState?: T;
+  report?: T;
   moderator?: T;
   targetUser?: T;
   targetCollection?: T;
@@ -4556,9 +4726,56 @@ export interface ModerationActionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "moderationTemplates_select".
+ */
+export interface ModerationTemplatesSelect<T extends boolean = true> {
+  title?: T;
+  body?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "privateDataViews_select".
+ */
+export interface PrivateDataViewsSelect<T extends boolean = true> {
+  moderator?: T;
+  targetUser?: T;
+  purpose?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "copyrightNotices_select".
+ */
+export interface CopyrightNoticesSelect<T extends boolean = true> {
+  reference?: T;
+  kind?: T;
+  originalNotice?: T;
+  claimant?: T;
+  email?: T;
+  contentUrl?: T;
+  work?: T;
+  explanation?: T;
+  signature?: T;
+  locale?: T;
+  status?: T;
+  decision?: T;
+  authorNotifiedAt?: T;
+  claimantNotifiedAt?: T;
+  reviewDeadline?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "appeals_select".
  */
 export interface AppealsSelect<T extends boolean = true> {
+  locale?: T;
+  resolution?: T;
+  decidedAt?: T;
   user?: T;
   action?: T;
   message?: T;
@@ -4949,6 +5166,36 @@ export interface TaskAccountExport {
 export interface TaskAccountExportCleanup {
   input: {
     key: string;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskPrivacy-retention".
+ */
+export interface TaskPrivacyRetention {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskModeration-heavy".
+ */
+export interface TaskModerationHeavy {
+  input: {
+    collection: 'threads' | 'posts_forum';
+    recordId: number;
+    fingerprint: string;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSafety-appeal-link".
+ */
+export interface TaskSafetyAppealLink {
+  input: {
+    actionId: number;
   };
   output?: unknown;
 }

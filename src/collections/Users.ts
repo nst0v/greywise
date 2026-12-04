@@ -9,6 +9,7 @@ import {
 } from '@/modules/auth/hooks';
 import { telegramStrategy } from '@/modules/auth/strategy';
 import { assignMemberNumber, prepareUser } from '@/modules/identity/model';
+import { moderateProfileText } from '@/modules/identity/profile-safety-hook';
 import { protectVipRole } from '@/modules/identity/roles';
 import { defineCollection } from '@/modules/schema/collection';
 import { roles } from '@/modules/schema/constants';
@@ -26,6 +27,12 @@ const protectedField = {
   update: (({ req }) => isAdmin(req.user)) as FieldAccess,
 };
 const immutable = { create: () => false, update: () => false };
+const safetyField = {
+  ...protectedField,
+  update: (({ req }) =>
+    isAdmin(req.user) ||
+    (req.context.safetyMutation === true && hasStaffRole(req.user))) as FieldAccess,
+};
 const roleLabels = {
   fan: ['Участник', 'Учасник'],
   vip: ['VIP', 'VIP'],
@@ -36,7 +43,7 @@ const roleLabels = {
 export const Users: CollectionConfig = defineCollection({
   hooks: {
     beforeValidate: [prepareUser, validatePassword],
-    beforeChange: [assignMemberNumber, protectVipRole, rotatePasswordSessions],
+    beforeChange: [moderateProfileText, assignMemberNumber, protectVipRole, rotatePasswordSessions],
     beforeLogin: [beforeFanLogin],
     afterLogin: [afterFanLogin],
   },
@@ -59,9 +66,13 @@ export const Users: CollectionConfig = defineCollection({
   access: {
     admin: ({ req }) => hasStaffRole(req.user),
     create: adminsOnly,
-    read: adminOrSelf,
+    read: (args) =>
+      args.req.context.safetyMutation === true && hasStaffRole(args.req.user)
+        ? true
+        : adminOrSelf(args),
     update: (args) =>
-      args.req.context.forumModeration === true && hasStaffRole(args.req.user)
+      (args.req.context.forumModeration === true || args.req.context.safetyMutation === true) &&
+      hasStaffRole(args.req.user)
         ? true
         : adminOrSelf(args),
     delete: adminsOnly,
@@ -183,18 +194,33 @@ export const Users: CollectionConfig = defineCollection({
         update: ({ req }) => isAdmin(req.user) || req.context.authInternal === true,
       },
     }),
-    f.date('bannedAt', ['Заблокирован', 'Заблоковано'], { access: protectedField }),
+    f.date('bannedAt', ['Заблокирован', 'Заблоковано'], { access: safetyField }),
     f.textarea('bannedReason', ['Причина блокировки', 'Причина блокування'], {
-      access: protectedField,
+      access: safetyField,
     }),
     f.date('shadowBannedAt', ['Скрытая блокировка', 'Приховане блокування'], {
-      access: protectedField,
+      access: safetyField,
+    }),
+    f.date('trustRevokedAt', ['Доверие отозвано', 'Довіру відкликано'], {
+      access: safetyField,
+    }),
+    f.rel('blockedUsers', ['Заблокированные участники', 'Заблоковані учасники'], 'users', {
+      hasMany: true,
+      maxRows: 500,
+      access: immutable,
+    }),
+    f.rel('mutedThreads', ['Темы без уведомлений', 'Теми без сповіщень'], 'threads', {
+      hasMany: true,
+      maxRows: 500,
+      access: immutable,
     }),
     f.date('mutedUntil', ['Без сообщений до', 'Без повідомлень до'], {
       access: {
         ...protectedField,
         update: ({ req }) =>
-          isAdmin(req.user) || (req.context.forumModeration === true && hasStaffRole(req.user)),
+          isAdmin(req.user) ||
+          ((req.context.forumModeration === true || req.context.safetyMutation === true) &&
+            hasStaffRole(req.user)),
       },
     }),
     f.group(
@@ -202,6 +228,7 @@ export const Users: CollectionConfig = defineCollection({
       ['Приватность', 'Приватність'],
       [
         f.checkbox('publicProfile', ['Открытый профиль', 'Відкритий профіль']),
+        f.checkbox('hideActivity', ['Скрыть мою активность', 'Приховати мою активність']),
         f.checkbox('showBadges', ['Показывать значки', 'Показувати відзнаки']),
         f.checkbox('showUploads', ['Показывать работы', 'Показувати роботи']),
         f.checkbox('showCity', ['Показывать город', 'Показувати місто']),

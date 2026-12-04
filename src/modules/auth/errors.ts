@@ -1,5 +1,6 @@
 export type AuthErrorCode =
   | 'validation'
+  | 'rulesRequired'
   | 'credentials'
   | 'unverified'
   | 'breachedPassword'

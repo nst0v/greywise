@@ -33,6 +33,8 @@ export function AccountSettings({
   challenge?: string;
 }) {
   const t = useTranslations('auth');
+  const safety = useTranslations('safety');
+  const hideActivityLabel = safety('hideActivity');
   const format = useFormatter();
   const router = useRouter();
   const [nickname, setNickname] = useState(settings.user.nickname);
@@ -77,6 +79,7 @@ export function AccountSettings({
       timezone: form.get('timezone'),
       privacy: {
         publicProfile: form.get('publicProfile') === 'on',
+        hideActivity: form.get('hideActivity') === 'on',
         showBadges: form.get('showBadges') === 'on',
         showUploads: form.get('showUploads') === 'on',
         showCity: form.get('showCity') === 'on',
@@ -169,6 +172,11 @@ export function AccountSettings({
         </fieldset>
         <fieldset className={styles.section}>
           <legend>{t('privacyTitle')}</legend>
+          <Checkbox
+            name="hideActivity"
+            defaultChecked={settings.user.privacy.hideActivity}
+            label={hideActivityLabel}
+          />
           <Checkbox
             name="publicProfile"
             defaultChecked={settings.user.privacy.publicProfile}

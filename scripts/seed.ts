@@ -7,7 +7,9 @@ import { env } from '../src/lib/env';
 import { seedBadgeCatalog } from '../src/modules/badges/seed';
 import { seedLegalDocuments } from '../src/modules/content/seed-legal';
 import { seedForumCategories } from '../src/modules/forum/seed';
+import { seedModerationFilters } from '../src/modules/moderation/seed';
 import { seedPaymentPlans } from '../src/modules/payments/seed';
+import { seedModerationTemplates } from '../src/modules/safety/seed';
 import config from '../src/payload.config';
 import { userFactory } from '../src/testing/factories/identity';
 
@@ -51,6 +53,8 @@ try {
   await seedLegalDocuments(payload);
   await seedPaymentPlans(payload);
   await seedForumCategories(payload);
+  await seedModerationFilters(payload);
+  await seedModerationTemplates(payload);
   await seedBadgeCatalog(payload);
 } finally {
   await payload.destroy();

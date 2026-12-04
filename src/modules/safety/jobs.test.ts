@@ -23,10 +23,10 @@ beforeEach(() => {
 async function run(user: object) {
   findByID.mockResolvedValue(user);
   const task = safetyTasks[0];
-  if (!task?.handler) throw new Error('Missing safety task');
+  if (typeof task?.handler !== 'function') throw new Error('Missing safety task');
   const req = { payload: { find, findByID, sendEmail } } as unknown as PayloadRequest;
   return task.handler({ input: { actionId: 8 }, req } as Parameters<
-    NonNullable<TaskConfig['handler']>
+    Exclude<TaskConfig['handler'], string | undefined>
   >[0]);
 }
 it('emails an appeal-only link to a verified banned fan without restoring login', async () => {

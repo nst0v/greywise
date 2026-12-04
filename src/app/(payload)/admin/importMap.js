@@ -28,6 +28,8 @@ import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { CriteriaBuilder as CriteriaBuilder_9f6543e02c930aff81efb2f62d80d0f9 } from '../../../components/admin/CriteriaBuilder'
 import { BadgeAdminTools as BadgeAdminTools_6fc0d6822a8903e6fd252db32dfcac30 } from '../../../components/admin/BadgeAdmin'
 import { AdminLanguagePreference as AdminLanguagePreference_8a5203fb717c62f1a63b9c935de70aac } from '../../../components/admin/AdminLanguagePreference'
+import { ModerationNav as ModerationNav_cb2306cca62f0d848be0ca8176257932 } from '../../../components/admin/ModerationNav'
+import { ModerationView as ModerationView_0d51cd078589b45e4f536c71f4568db2 } from '../../../components/admin/ModerationView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -63,6 +65,8 @@ export const importMap = {
   "/components/admin/CriteriaBuilder#CriteriaBuilder": CriteriaBuilder_9f6543e02c930aff81efb2f62d80d0f9,
   "/components/admin/BadgeAdmin#BadgeAdminTools": BadgeAdminTools_6fc0d6822a8903e6fd252db32dfcac30,
   "/components/admin/AdminLanguagePreference#AdminLanguagePreference": AdminLanguagePreference_8a5203fb717c62f1a63b9c935de70aac,
+  "/components/admin/ModerationNav#ModerationNav": ModerationNav_cb2306cca62f0d848be0ca8176257932,
+  "/components/admin/ModerationView#ModerationView": ModerationView_0d51cd078589b45e4f536c71f4568db2,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

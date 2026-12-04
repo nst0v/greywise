@@ -11,7 +11,7 @@ import { ogAssets } from '@/modules/seo/og-assets';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ locale: string; nickname: string }> },
 ) {
   const parsed = z
@@ -19,7 +19,7 @@ export async function GET(
     .safeParse(await params);
   if (!parsed.success || !isEnabled('fans')) return new Response(null, { status: 404 });
   const { locale, nickname } = parsed.data;
-  const profile = await getPublicProfile(nickname, locale);
+  const profile = await getPublicProfile(nickname, locale, 1, request.headers);
   if (!profile) return new Response(null, { status: 404 });
   const brand = await ogAssets();
   const messages = await getCatalog(locale, ['badges']);
