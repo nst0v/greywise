@@ -13,8 +13,9 @@ import { accountRequest } from './api';
 import styles from './auth.module.css';
 import { AvatarEditor } from './avatar-editor';
 import { RequestFeedback } from './feedback';
+import { Interests } from './interests';
 import { NicknameField } from './nickname-field';
-import { Interests, LocalePreferences } from './preferences';
+import { LocalePreferences } from './preferences';
 
 import type { Currency, Locale } from '@/i18n/config';
 import type { FormEvent } from 'react';

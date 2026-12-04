@@ -2,10 +2,9 @@
 
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from 'radix-ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { Interests } from '@/components/features/auth/preferences';
+import { Interests } from '@/components/features/auth/interests';
 import { LocaleSwitcher } from '@/components/features/LocaleSwitcher';
 import { PillButton } from '@/components/ui/primitives';
 import { browserVisitState, interestDestination } from '@/modules/presentation/visits';
@@ -69,6 +68,13 @@ export function PresentationPanels({
   ];
   const stop = step !== null ? stops[step] : undefined;
   const modal = welcome || Boolean(stop);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (modal && !element.open) element.showModal();
+    else if (!modal && element.open) element.close();
+  }, [modal]);
   const firstPostHref = `/${locale}/${signedIn ? 'community?compose=1' : 'auth/login'}`;
   const title = stop?.title ?? t('welcomeTitle');
   const description = stop?.text ?? t('welcomeIntro');
@@ -78,80 +84,81 @@ export function PresentationPanels({
   }
   return (
     <>
-      <Dialog.Root
-        open={modal}
-        onOpenChange={(open) => {
-          if (!open) close();
+      <dialog
+        ref={dialog}
+        className={styles.sheet}
+        data-presentation-runtime
+        aria-labelledby="presentation-title"
+        aria-describedby="presentation-description"
+        onCancel={(event) => {
+          event.preventDefault();
+          close();
         }}
       >
-        <Dialog.Portal>
-          <Dialog.Overlay className={styles.overlay} data-presentation-runtime />
-          <Dialog.Content
-            className={styles.sheet}
-            data-presentation-runtime
-            aria-describedby="presentation-description"
-          >
-            {stop && step !== null && (
-              <p className={styles.progress} role="status">
-                {t('tourProgress', { current: step + 1, total: stops.length })}
-              </p>
+        {stop && step !== null && (
+          <p className={styles.progress} role="status">
+            {t('tourProgress', { current: step + 1, total: stops.length })}
+          </p>
+        )}
+        <h2 className={styles.title} id="presentation-title">
+          {title}
+        </h2>
+        <p id="presentation-description">{description}</p>
+        {welcome && !stop && (
+          <>
+            <Interests value={interests} onChange={setInterests} />
+            <p className={styles.note}>{t('welcomeNote')}</p>
+            <div className={styles.actions}>
+              <PillButton
+                href={`/${locale}${interestDestination(interests)}`}
+                onClick={() => onWelcomeClose(interests)}
+              >
+                {t('explore')}
+              </PillButton>
+              <PillButton variant="outline" onClick={close}>
+                {t('later')}
+              </PillButton>
+            </div>
+          </>
+        )}
+        {stop && step !== null && (
+          <>
+            {stop.href ? (
+              <PillButton
+                variant="outline"
+                href={stop.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {stop.label}
+              </PillButton>
+            ) : (
+              <LocaleSwitcher label={t('tourLanguageTitle')} />
             )}
-            <Dialog.Title className={styles.title}>{title}</Dialog.Title>
-            <Dialog.Description id="presentation-description">{description}</Dialog.Description>
-            {welcome && !stop && (
-              <>
-                <Interests value={interests} onChange={setInterests} />
-                <p className={styles.note}>{t('welcomeNote')}</p>
-                <div className={styles.actions}>
-                  <PillButton
-                    href={`/${locale}${interestDestination(interests)}`}
-                    onClick={() => onWelcomeClose(interests)}
-                  >
-                    {t('explore')}
-                  </PillButton>
-                  <PillButton variant="outline" onClick={close}>
-                    {t('later')}
-                  </PillButton>
-                </div>
-              </>
-            )}
-            {stop && step !== null && (
-              <>
-                {stop.href ? (
-                  <PillButton
-                    variant="outline"
-                    href={stop.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {stop.label}
-                  </PillButton>
-                ) : (
-                  <LocaleSwitcher label={t('tourLanguageTitle')} />
-                )}
-                <nav className={styles.actions} aria-label={t('tourLabel')}>
-                  {step > 0 && (
-                    <PillButton variant="outline" onClick={() => onTourMove(step - 1)}>
-                      {t('tourBack')}
-                    </PillButton>
-                  )}
-                  <PillButton
-                    onClick={() => onTourMove(step === stops.length - 1 ? null : step + 1)}
-                  >
-                    {step === stops.length - 1 ? t('tourFinish') : t('tourNext')}
-                  </PillButton>
-                  <button className="text-button" onClick={close} type="button">
-                    {t('tourSkip')}
-                  </button>
-                </nav>
-              </>
-            )}
-            <Dialog.Close className={`icon-button ${styles.close}`} aria-label={t('close')}>
-              <X aria-hidden="true" />
-            </Dialog.Close>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+            <nav className={styles.actions} aria-label={t('tourLabel')}>
+              {step > 0 && (
+                <PillButton variant="outline" onClick={() => onTourMove(step - 1)}>
+                  {t('tourBack')}
+                </PillButton>
+              )}
+              <PillButton onClick={() => onTourMove(step === stops.length - 1 ? null : step + 1)}>
+                {step === stops.length - 1 ? t('tourFinish') : t('tourNext')}
+              </PillButton>
+              <button className="text-button" onClick={close} type="button">
+                {t('tourSkip')}
+              </button>
+            </nav>
+          </>
+        )}
+        <button
+          type="button"
+          className={`icon-button ${styles.close}`}
+          aria-label={t('close')}
+          onClick={close}
+        >
+          <X aria-hidden="true" />
+        </button>
+      </dialog>
       {!modal && firstPost && (
         <aside className={styles.nudge} aria-labelledby="presentation-first-post">
           <h2 id="presentation-first-post">{t('firstPostTitle')}</h2>
