@@ -14,9 +14,10 @@ export async function safetyRequest<T>(path: string, input?: unknown): Promise<T
   const response = await fetch(
     path,
     input === undefined
-      ? undefined
+      ? { signal: AbortSignal.timeout(15000) }
       : {
           method: 'POST',
+          signal: AbortSignal.timeout(15000),
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(input),
         },

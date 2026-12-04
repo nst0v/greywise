@@ -99,7 +99,7 @@
     },
     {
       "token": "--touch-target",
-      "value": "2.75rem",
+      "value": "max(44px, 2.75rem)",
       "evidence": "min-height:44px"
     },
     {

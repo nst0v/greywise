@@ -64,6 +64,15 @@ test('moderator resolves ten reports from a phone in under three minutes', async
   await reports.first().getByRole('button', { name: 'Открыть контекст' }).click();
   await expect(page.getByText('Рядом в разговоре', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const targets = await page
+    .getByRole('main', { name: 'Бережная модерация' })
+    .locator('button, select, summary, a')
+    .evaluateAll((elements) =>
+      elements
+        .filter((element) => element.getBoundingClientRect().height > 0)
+        .every((element) => element.getBoundingClientRect().height >= 44),
+    );
+  expect(targets).toBe(true);
   for (const report of await reports.all()) await report.getByRole('checkbox').check();
   await page.getByLabel('Шаблон ответа').selectOption({ label: 'Травля и дискриминация' });
   await page.getByRole('button', { name: 'Скрыть', exact: true }).last().click();

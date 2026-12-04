@@ -37,6 +37,7 @@ async function request(action: string, input: object, post = false): Promise<unk
     {
       method: post ? 'POST' : 'GET',
       credentials: 'same-origin',
+      signal: AbortSignal.timeout(15000),
       cache: 'no-store',
       ...(post
         ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) }
@@ -166,8 +167,8 @@ export function ModerationConsole({
     }
   }
   return (
-    <main className={styles.main}>
-      <h1>{t.title}</h1>
+    <main className={styles.main} aria-labelledby="moderation-title">
+      <h1 id="moderation-title">{t.title}</h1>
       <p>{t.privacy}</p>
       <nav className={styles.row} aria-label={t.title}>
         {queueKinds.map((value) => (

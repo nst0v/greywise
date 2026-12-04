@@ -73,7 +73,8 @@
   --space-40: 10rem;
   --content-width: 80rem;
   --reading-width: 42.5rem;
-  --touch-target: 2.75rem;
+  --touch-target: max(44px, 2.75rem);
+  --text-admin-body: max(16px, 1rem);
   --text-display: clamp(3rem, 8vw, 7.5rem);
   --text-h2: clamp(2.25rem, 6vw, 4.5rem);
   --text-h3: clamp(1.5rem, 3vw, 2rem);

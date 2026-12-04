@@ -1,4 +1,5 @@
 .main {
+  font-size: var(--text-admin-body);
   padding: var(--space-4);
   max-width: var(--content-width);
   margin-inline: auto;
@@ -21,6 +22,11 @@
 }
 .main button:disabled {
   cursor: default;
+}
+.main a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
 }
 .main label {
   display: grid;

@@ -19,7 +19,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm dev',
-    url: new URL('/ru', env.NEXT_PUBLIC_SITE_URL).toString(),
+    url: new URL('/admin/login', env.NEXT_PUBLIC_SITE_URL).toString(),
     reuseExistingServer: true,
     timeout: 120000,
   },
