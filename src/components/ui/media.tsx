@@ -44,6 +44,7 @@ export function ArtistImage({
       {src ? (
         <Image
           src={src}
+          unoptimized={src.startsWith('/api/fans/media/')}
           alt={alt}
           fill
           sizes={sizes}

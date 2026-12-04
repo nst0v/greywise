@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { checkoutUrl, eventGoogleUrl, tableOfContents } from './editorial';
 import { contentPath, resolveContentRoute } from './paths';
-import { editorialBlocks, editorialDocument, publicHref, publicImage } from './sanitize';
+import {
+  contentTariffs,
+  editorialBlocks,
+  editorialDocument,
+  publicHref,
+  publicImage,
+} from './sanitize';
 
 vi.mock('next/cache', () => ({ unstable_cache: (callback: () => Promise<unknown>) => callback }));
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
@@ -20,6 +26,14 @@ const body = {
 };
 
 describe('public content boundaries', () => {
+  it('projects tariff artwork through the public image boundary', () => {
+    const tariffs = contentTariffs([
+      { name: 'Paper', photo: { id: 1, filename: 'cover.webp', alt: 'Paper' } },
+      { name: 'Private', photo: { id: 2, url: '/api/privateMedia/file/secret.webp' } },
+    ]);
+    expect(tariffs[0]?.photo?.src).toContain('cover.webp');
+    expect(tariffs[1]?.photo).toBeUndefined();
+  });
   it('resolves actual localized slugs, categories and lesson numbers', () => {
     expect(resolveContentRoute(['music', 'novyi-albom', 'pisnia'])).toEqual({
       collection: 'tracks',

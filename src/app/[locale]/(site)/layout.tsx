@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server';
 import { SupportBanner } from '@/components/admin/SupportBanner';
 import { AnalyticsRuntime } from '@/components/features/AnalyticsRuntime';
 import { BadgeRuntime } from '@/components/features/badges/BadgeRuntime';
+import { DemoNotice } from '@/components/features/DemoNotice';
 import { SafetyLink } from '@/components/features/safety/tools';
 import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
@@ -23,6 +24,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   return (
     <>
       {isLocale(locale) && <SupportBanner locale={locale} />}
+      {isLocale(locale) && <DemoNotice locale={locale} />}
       {children}
       {isLocale(locale) && <AnalyticsRuntime locale={locale} />}
       {isLocale(locale) && <SafetyLink locale={locale} />}

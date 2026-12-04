@@ -396,3 +396,13 @@
   min-height: var(--touch-target);
   font-size: var(--text-small);
 }
+
+.demo-notice {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-peach);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  text-align: center;
+}

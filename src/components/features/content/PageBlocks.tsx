@@ -67,7 +67,7 @@ export function PageBlocks({
         if (kind === 'hero') {
           const image = safeBlockImage(block.image);
           content = (
-            <section className="portal-hero surface-paper">
+            <section className="section-shell portal-hero surface-paper">
               <div className="section-shell__inner">
                 <h1 className="brand-title">{title || course?.title || copy.hero}</h1>
                 {body ? <p className="section-intro">{body}</p> : null}
@@ -117,7 +117,10 @@ export function PageBlocks({
           );
         else if (kind === 'statsRow')
           content = (
-            <SectionShell title={title || copy.program} surface="paper">
+            <SectionShell
+              title={title || (liveStats ? copy.manifesto : copy.program)}
+              surface="paper"
+            >
               <StatsRow
                 items={
                   liveStats ??

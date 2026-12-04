@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { isEditor, isStaff } from '@/access';
+import { DemoNotice } from '@/components/features/DemoNotice';
 import { LocalDate } from '@/components/features/shop/local-date';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { env } from '@/lib/env';
@@ -58,6 +59,7 @@ export async function AdminDashboard(props: AdminViewServerProps) {
   return (
     <DefaultTemplate {...props} req={req} visibleEntities={visibleEntities}>
       <main className="greywiese-admin-center" data-testid="admin-center">
+        <DemoNotice locale={locale} />
         <header>
           <h1>{copy.title}</h1>
           <p>{copy.intro}</p>

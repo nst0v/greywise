@@ -781,7 +781,7 @@ async function CoursePage({
     );
   const available = doc.status === 'available';
   const courseHero = (
-    <section className="portal-hero surface-paper">
+    <section className="section-shell portal-hero surface-paper">
       <div className="section-shell__inner">
         <p className="brand-overline">{copy.sections.courses}</p>
         <h1 className="brand-title">{doc.title}</h1>

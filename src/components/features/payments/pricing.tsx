@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { PlanCard } from '@/components/brand';
 import { currencies, type Currency, type Locale } from '@/i18n/config';
 
+import { formatMoney } from './format';
 import styles from './payments.module.css';
 
 import type { PlanView } from '@/modules/payments/queries';
@@ -22,8 +23,6 @@ export function Pricing({
   const t = useTranslations('payments');
   const [currency, setCurrency] = useState(initialCurrency);
   const [interval, setInterval] = useState<'month' | 'year'>('month');
-  const money = (amount: number, code: Currency) =>
-    new Intl.NumberFormat(locale, { style: 'currency', currency: code }).format(amount / 100);
   return (
     <>
       <div className={styles.controls}>
@@ -75,7 +74,7 @@ export function Pricing({
               const alternate = plan.prices.find(
                 (row) => row.currency === code && row.interval === interval,
               );
-              return alternate ? [money(alternate.amount, code)] : [];
+              return alternate ? [formatMoney(alternate.amount, code, locale)] : [];
             });
           const perks = [
             ...new Set(
@@ -98,7 +97,7 @@ export function Pricing({
                 }
                 price={
                   price
-                    ? `${money(price.amount, currency)} ${interval === 'month' ? t('perMonth') : t('perYear')}`
+                    ? `${formatMoney(price.amount, currency, locale)} ${interval === 'month' ? t('perMonth') : t('perYear')}`
                     : t('priceUnavailable')
                 }
                 alternativePrice={alternativePrices.join(' · ')}

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 
 import { isEditor } from '@/access';
+import { DemoNotice } from '@/components/features/DemoNotice';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { analyticsCopy } from '@/modules/analytics/copy';
 import { getAnalyticsReport } from '@/modules/analytics/report';
@@ -177,6 +178,7 @@ export function AnalyticsView(props: AdminViewServerProps) {
   return (
     <DefaultTemplate {...props} req={req} visibleEntities={visibleEntities}>
       <div className={styles.console}>
+        <DemoNotice locale={locale} />
         <h1>{t.title}</h1>
         <p>{t.privacy}</p>
         <form action="/admin/analytics" method="get" className={styles.form}>

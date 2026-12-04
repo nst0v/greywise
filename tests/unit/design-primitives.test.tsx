@@ -101,6 +101,17 @@ describe('visual primitives', () => {
     expect(markup).not.toContain('<audio');
     expect(markup).not.toContain('<video');
   });
+  it('delivers signed fan previews directly so their access checks run in the browser request', () => {
+    const markup = renderToStaticMarkup(
+      <ArtistImage
+        src="/api/fans/media/1?variant=poster&signature=fixture"
+        alt={copy.title}
+        placeholderLabel={copy.placeholder}
+      />,
+    );
+    expect(markup).toContain('src="/api/fans/media/1?variant=poster');
+    expect(markup).not.toContain('/_next/image');
+  });
 
   it('exposes an error announcement and valid stat definition semantics', () => {
     expect(

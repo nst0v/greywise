@@ -551,8 +551,8 @@ export async function getHomeReels(locale: Locale) {
     fallbackLocale: false,
     overrideAccess: false,
     depth: 1,
-    limit: 8,
-    sort: 'sort',
+    limit: 12,
+    sort: ['-demo', 'sort'],
     where: { isFeatured: { equals: true } },
     select: { title: true, platform: true, url: true, poster: true, minLevel: true },
   });

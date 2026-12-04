@@ -95,9 +95,7 @@ export async function FansPage({
         <svg className={styles.map} viewBox="0 0 360 180" role="img" aria-label={t('map')}>
           {cities.map((city) => (
             <a key={city.id} href={`/${locale}/fans/gallery?city=${city.id}`}>
-              <title>
-                {city.name}: {city.fansCount}
-              </title>
+              <title>{`${city.name}: ${city.fansCount}`}</title>
               <circle cx={city.lng + 180} cy={90 - city.lat} r={3} />
               <text x={city.lng + 184} y={90 - city.lat}>
                 {city.name}

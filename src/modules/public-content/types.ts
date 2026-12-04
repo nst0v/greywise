@@ -33,6 +33,7 @@ export type ContentEpisode = {
 export type ContentTariff = {
   id?: string;
   name: string;
+  photo?: ContentImage;
   style: 'paper' | 'peach' | 'olive';
   features: { text: string; tooltip?: string; included: boolean }[];
   prices: { currency: Currency; amount: number; vipAmount?: number }[];

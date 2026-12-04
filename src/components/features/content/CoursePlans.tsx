@@ -47,6 +47,7 @@ export async function CoursePlans({ doc, locale }: { doc: PublicContent; locale:
             <PlanCard
               key={index}
               title={tariff.name}
+              imageSrc={tariff.photo?.src}
               features={tariff.features.map((feature) => ({
                 label: feature.text,
                 included: feature.included,

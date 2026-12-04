@@ -65,6 +65,7 @@ export function contentTariffs(value: unknown): ContentTariff[] {
   return rows(value).map((row) => ({
     id: text(row.id) || undefined,
     name: text(row.name),
+    photo: publicImage(row.photo),
     style: row.style === 'peach' || row.style === 'olive' ? row.style : 'paper',
     features: rows(row.features).map((feature) => ({
       text: text(feature.text),
