@@ -31,6 +31,7 @@ export type ForumViewer = {
 export type ForumThreadSummary = {
   moderationStatus?: 'visible' | 'pending' | 'hidden';
   averageReviewMinutes?: number;
+  moderationReason?: string;
   id: number;
   title: string;
   category: { id: number; slug: string; title: string };
@@ -59,6 +60,7 @@ export type ForumThread = ForumThreadSummary & {
 export type ForumPost = {
   moderationStatus?: 'visible' | 'pending' | 'hidden';
   averageReviewMinutes?: number;
+  moderationReason?: string;
   id: number;
   parent: number | null;
   depth: number;

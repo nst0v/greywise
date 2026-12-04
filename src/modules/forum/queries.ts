@@ -107,7 +107,7 @@ export async function readAuthors(
     select: { nickname: true, roles: true, anonymizedAt: true, privacy: true, pinnedBadges: true },
   });
   const pinned = result.docs.flatMap((user) =>
-    user.privacy?.showBadges && !user.anonymizedAt
+    user.privacy?.showBadges && !user.privacy.hideActivity && !user.anonymizedAt
       ? (user.pinnedBadges ?? [])
           .slice(0, 2)
           .map(relationId)
@@ -151,7 +151,7 @@ export async function readAuthors(
         nickname: user.anonymizedAt ? '' : user.nickname,
         isArtist: !user.anonymizedAt && user.roles.includes('artist'),
         badges:
-          user.privacy?.showBadges && !user.anonymizedAt
+          user.privacy?.showBadges && !user.privacy.hideActivity && !user.anonymizedAt
             ? (user.pinnedBadges ?? []).slice(0, 2).flatMap((pinned) => {
                 const award = awards?.docs.find(
                   (candidate) =>
@@ -181,6 +181,9 @@ export function summary(
     title: text(doc.title),
     moderationStatus: doc.status === 'pending' || doc.status === 'hidden' ? doc.status : 'visible',
     averageReviewMinutes: portal.moderation.averageReviewMinutes,
+    moderationReason: Array.isArray(doc.moderationReasons)
+      ? text(record(doc.moderationReasons[0]).code)
+      : undefined,
     category: { id: category?.id ?? 0, slug: category?.slug ?? '', title: category?.title ?? '' },
     author: authors.get(authorId) ?? { id: authorId, nickname: '', isArtist: false },
     language: text(doc.language),
@@ -211,6 +214,7 @@ export function threadOrder(filter: ForumListFilter): CursorOrder[] {
 }
 export const threadSelect = {
   status: true,
+  moderationReasons: true,
   title: true,
   category: true,
   author: true,

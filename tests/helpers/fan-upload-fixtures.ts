@@ -15,6 +15,8 @@ import { forumLexicalBody } from '@/modules/forum/markdown';
 import { seedForumCategories } from '@/modules/forum/seed';
 import { userFactory } from '@/testing/factories/identity';
 
+import { acceptFixtureRules } from './forum-trust';
+
 const fixtureSchema = z.object({
   users: z.array(z.object({ id: z.number(), nickname: z.string(), cookie: z.string() })).length(3),
   contestId: z.number(),
@@ -51,6 +53,7 @@ try {
           onboardingCompletedAt: new Date().toISOString(),
         },
       });
+      await acceptFixtureRules(payload, user.id);
       users.push({
         id: user.id,
         nickname: user.nickname,

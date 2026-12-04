@@ -12,12 +12,16 @@ export const checkCommunityContent: CollectionBeforeChangeHook = async ({
 }) => {
   if (
     !req.user ||
-    req.context.moderationChecked === true ||
     req.context.forumModeration === true ||
     data.linkedId ||
-    originalDoc?.linkedId
+    originalDoc?.linkedId ||
+    data.deletedAt
   )
     return data;
+  if (req.context.moderationChecked === true) {
+    delete req.context.moderationChecked;
+    return data;
+  }
   if (
     operation === 'update' &&
     !['body', 'markdown', 'title', 'images', 'caption', 'textBody', 'externalUrl'].some(

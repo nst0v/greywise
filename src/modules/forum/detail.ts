@@ -173,6 +173,9 @@ export async function readThread(
         id: post.id,
         moderationStatus: post.status,
         averageReviewMinutes: portal.moderation.averageReviewMinutes,
+        moderationReason: Array.isArray(post.moderationReasons)
+          ? text(record(post.moderationReasons[0]).code)
+          : undefined,
         parent: relationId(post.parent) ?? null,
         depth: post.depth,
         body,

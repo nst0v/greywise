@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { runHeavyModeration } from './heavy';
 import { imageModerator } from './image';
-import { moderationTasks } from './jobs';
 
-import type { PayloadRequest } from 'payload';
+import type { Payload, PayloadRequest } from 'payload';
 
 vi.mock('payload', async (importOriginal) => {
   const actual = await importOriginal<typeof import('payload')>();
@@ -39,9 +39,7 @@ async function run(
   ctx: ReturnType<typeof context>,
   input: unknown = { collection: 'threads', recordId: 1, fingerprint },
 ) {
-  const handler = moderationTasks[0]?.handler;
-  if (typeof handler !== 'function') throw new Error('Missing moderation task.');
-  return handler({ input, req: { payload: ctx.payload } } as Parameters<typeof handler>[0]);
+  return runHeavyModeration(ctx.payload as unknown as Payload, input);
 }
 beforeEach(() => vi.restoreAllMocks());
 describe('asynchronous image moderation', () => {

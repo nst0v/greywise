@@ -229,7 +229,10 @@ export async function processFanUpload(payload: Payload, uploadId: number, sessi
         collection: 'moderationActions',
         req,
         overrideAccess: true,
-        where: { targetUser: { equals: author.id } },
+        where: {
+          targetUser: { equals: author.id },
+          action: { in: ['warn', 'mute', 'ban', 'shadowBan', 'hide', 'delete', 'revokeTrust'] },
+        },
       });
       const rejected = await payload.count({
         collection: 'fanUploads',

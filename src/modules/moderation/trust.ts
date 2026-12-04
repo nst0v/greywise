@@ -16,16 +16,16 @@ export async function getModerationTrust(
 ) {
   if (isStaff(author)) return { trusted: true, approvedPosts: 3, linksAllowed: true };
   let approvedPosts = 0;
-  for (const collection of ['threads', 'posts_forum'] as const) {
+  for (const collection of ['threads', 'posts_forum', 'fanUploads'] as const) {
     const count = await payload.count({
       collection,
       req,
       overrideAccess: true,
       where: {
         author: { equals: author.id },
-        status: { equals: 'visible' },
+        status: { equals: collection === 'fanUploads' ? 'approved' : 'visible' },
         deletedAt: { exists: false },
-        moderationApprovedAt: { exists: true },
+        ...(collection === 'fanUploads' ? {} : { moderationApprovedAt: { exists: true } }),
       },
     });
     approvedPosts += count.totalDocs;

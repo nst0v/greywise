@@ -18,6 +18,8 @@ import { deleteObject } from '@/modules/fan-uploads/storage';
 import { fanMediaUrl } from '@/modules/fan-uploads/token';
 import { userFactory } from '@/testing/factories/identity';
 
+import { acceptFixtureRules } from '../helpers/forum-trust';
+
 import type { User } from '@/payload-types';
 import type { Payload } from 'payload';
 
@@ -46,6 +48,7 @@ beforeAll(async () => {
         createdAt: new Date(Date.now() - (i === 2 ? 0 : 10 * 86400000)).toISOString(),
       },
     });
+    await acceptFixtureRules(payload, user.id);
     users.push(user);
     const session = await issueSession(payload, user, false, new Headers());
     actors.push(
@@ -431,7 +434,7 @@ describe('fan upload real pipeline', () => {
           author: author.id,
           kind: 'text',
           source: 'upload',
-          textBody: `Trusted fixture ${stamp} ${i}`,
+          textBody: `Trusted fixture ${stamp.toString(36)} ${i}`,
           caption: i === 2 ? 'А'.repeat(250) : `Trusted fixture ${i}`,
           language: 'uk',
           status: i < 3 ? 'approved' : 'rejected',
@@ -450,7 +453,7 @@ describe('fan upload real pipeline', () => {
         author: author.id,
         kind: 'text',
         source: 'upload',
-        textBody: `Manual fixture ${stamp}`,
+        textBody: `Manual fixture ${stamp.toString(36)}`,
         caption: 'Manual fixture',
         language: 'uk',
         status: 'pending',
@@ -482,18 +485,30 @@ describe('fan upload real pipeline', () => {
           author: author.id,
           kind: 'text',
           source: 'upload',
-          textBody: `Safe seed ${stamp} ${i}`,
+          textBody: `Safe seed ${stamp.toString(36)} ${i}`,
           language: 'uk',
           status: 'approved',
           processingStatus: 'ready',
         },
       });
       ids.push(upload.id);
+      await payload.create({
+        collection: 'moderationActions',
+        overrideAccess: true,
+        data: {
+          moderator: users[1]?.id ?? 0,
+          targetUser: author.id,
+          targetCollection: 'fanUploads',
+          targetId: upload.id,
+          action: 'approve',
+          reason: 'Роботу перевірено й схвалено',
+        },
+      });
     }
     const upload = await submitFanUpload(
       {
         kind: 'text',
-        textBody: `Our clean song ${stamp}`,
+        textBody: `Our clean song ${stamp.toString(36)}`,
         language: 'uk',
         rightsConfirmed: true,
         isAdult: false,

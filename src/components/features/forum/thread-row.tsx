@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { BadgeChips } from '@/components/features/badges/BadgeChips';
 
 import styles from './forum.module.css';
+import { ReviewNotice } from './review-notice';
 
 import type { Locale } from '@/i18n/config';
 import type { ForumThreadSummary } from '@/modules/forum/types';
@@ -42,9 +43,11 @@ export function ThreadRow({ thread, locale }: { thread: ForumThreadSummary; loca
           {thread.category.title}
         </NextLink>
       </div>
-      {thread.moderationStatus && thread.moderationStatus !== 'visible' ? (
-        <p role="status">{t('awaitingReview', { minutes: thread.averageReviewMinutes ?? 60 })}</p>
-      ) : null}
+      <ReviewNotice
+        status={thread.moderationStatus}
+        reason={thread.moderationReason}
+        minutes={thread.averageReviewMinutes}
+      />
       <h2>
         <NextLink href={threadHref(thread.id, locale)}>{thread.title}</NextLink>
       </h2>
