@@ -13,6 +13,7 @@ import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { commonMessages } from '@/i18n/generated-catalogs';
 import { loadNamespace } from '@/i18n/messages';
+import { canWriteForum } from '@/modules/forum/policy';
 import { contentViewer } from '@/modules/public-content/service';
 
 import type { ReactNode } from 'react';
@@ -63,6 +64,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
             locale={locale}
             demoTour={demoTourEnabled}
             signedIn={Boolean(viewer?.user)}
+            canOfferFirstPost={!viewer?.user || canWriteForum(viewer.user)}
           />
         </NextIntlClientProvider>
       )}

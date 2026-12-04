@@ -27,10 +27,12 @@ export function PresentationRuntime({
   locale,
   demoTour,
   signedIn,
+  canOfferFirstPost,
 }: {
   locale: Locale;
   demoTour: boolean;
   signedIn: boolean;
+  canOfferFirstPost: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -57,13 +59,14 @@ export function PresentationRuntime({
     setWelcome(home && !state.welcomed && requestedStep === null);
     setFirstPost(
       pathname === `/${locale}/community` &&
+        canOfferFirstPost &&
         !state.firstPostDismissed &&
         requestedStep === null &&
         new URLSearchParams(location.search).get('compose') !== '1',
     );
     if (requestedStep === 0 && pathname !== `/${locale}/fans`)
       router.replace(`/${locale}/fans?tour=1`);
-  }, [demoTour, locale, pathname, router]);
+  }, [canOfferFirstPost, demoTour, locale, pathname, router]);
 
   useEffect(() => {
     const restoreTour = () =>
