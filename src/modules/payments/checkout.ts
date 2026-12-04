@@ -77,6 +77,8 @@ export async function resolveProduct(
       tariffId: tariff.id ?? undefined,
     };
   }
+  if (!isEnabled('shopCheckout') || env.PAYMENTS_MODE !== 'test')
+    throw new PaymentError('disabled', 404);
   const order = await payload.findByID({
     collection: 'orders',
     id: input.productId,
@@ -91,6 +93,12 @@ export async function resolveProduct(
     order.currency !== input.currency
   )
     throw new PaymentError('conflict', 409);
+  if (
+    !order.cart ||
+    !order.reservationExpiresAt ||
+    Date.parse(order.reservationExpiresAt) <= Date.now()
+  )
+    throw new PaymentError('conflict', 409);
   const orderData = await quoteOrder(req, order);
   return { title: order.number, amount: orderData.total, orderData };
 }
@@ -99,6 +107,11 @@ export async function startCheckout(payload: Payload, user: User, raw: unknown) 
   const parsed = checkoutSchema.safeParse(raw);
   if (!parsed.success) throw new PaymentError('validation');
   const input = parsed.data;
+  if (
+    input.kind === 'order' &&
+    (!isEnabled('shop') || !isEnabled('shopCheckout') || env.PAYMENTS_MODE !== 'test')
+  )
+    throw new PaymentError('disabled', 404);
   const intentKey = createHash('sha256')
     .update(
       JSON.stringify([
@@ -165,6 +178,9 @@ export async function startCheckout(payload: Payload, user: User, raw: unknown) 
       baseAmount: amount,
       gift: input.gift,
       ...('tariffId' in product && product.tariffId ? { tariffId: product.tariffId } : {}),
+      ...('orderData' in product && product.orderData?.promo
+        ? { promoId: relationId(product.orderData.promo) }
+        : {}),
     };
     let subscriptionId: number | undefined;
     if (input.kind === 'subscription' && 'plan' in product && product.plan) {
@@ -295,7 +311,10 @@ export async function startCheckout(payload: Payload, user: User, raw: unknown) 
         amount,
         currency: input.currency,
         payload: metadata,
-        expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+        expiresAt:
+          'orderData' in product && product.orderData?.reservationExpiresAt
+            ? product.orderData.reservationExpiresAt
+            : new Date(Date.now() + 30 * 60_000).toISOString(),
       },
     });
   });
@@ -304,6 +323,11 @@ export async function startCheckout(payload: Payload, user: User, raw: unknown) 
 
 export async function openProviderCheckout(payload: Payload, user: User, payment: Payment) {
   const metadata = paymentMetadataSchema.parse(payment.payload);
+  if (
+    metadata.kind === 'order' &&
+    (!isEnabled('shop') || !isEnabled('shopCheckout') || env.PAYMENTS_MODE !== 'test')
+  )
+    throw new PaymentError('disabled', 404);
   const resultUrl = `${env.NEXT_PUBLIC_SITE_URL}/${metadata.locale}/checkout/${payment.status === 'succeeded' ? 'success' : payment.status === 'pending' ? 'pending' : 'failed'}?payment=${payment.id}`;
   if (payment.status !== 'pending')
     return { ok: true as const, paymentId: payment.id, url: resultUrl };

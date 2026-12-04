@@ -21,7 +21,7 @@ import { writeZip } from './zip';
 import type { ZipEntry } from './zip';
 import type { User } from '@/payload-types';
 import type { PostgresAdapter } from '@payloadcms/db-postgres';
-import type { CollectionSlug, Payload, PayloadRequest } from 'payload';
+import type { CollectionSlug, Payload, PayloadRequest, Where } from 'payload';
 
 const userInput = z.object({ userId: z.number().int().positive() });
 const deletionInput = userInput.extend({ deletedAt: z.iso.datetime() });
@@ -98,6 +98,12 @@ export async function anonymizeAccount(payload: Payload, input: unknown, now = D
         sql`UPDATE ${sql.identifier(table)} SET author_id=${placeholder.id} WHERE author_id=${userId}`,
       );
     }
+    await payload.delete({
+      collection: 'shopInterests',
+      overrideAccess: true,
+      req,
+      where: shopInterestOwnership(user),
+    });
     await payload.delete({
       collection: 'notificationDeliveries',
       overrideAccess: true,
@@ -230,9 +236,21 @@ const ownCollections: [CollectionSlug, string][] = [
   ['reports', 'reporter'],
   ['mentions', 'mentionedUser'],
   ['carts', 'user'],
+  ['shopInterests', 'user'],
   ['giftSubscriptions', 'buyer'],
   ['authAuditLogs', 'user'],
 ];
+export function shopInterestOwnership(
+  user: Pick<User, 'id' | 'email' | '_verified' | 'telegramId'>,
+): Where {
+  return {
+    or: [
+      { user: { equals: user.id } },
+      ...(user._verified && user.email ? [{ email: { equals: user.email } }] : []),
+      ...(user.telegramId ? [{ telegramId: { equals: user.telegramId } }] : []),
+    ],
+  };
+}
 const secretFields = new Set([
   'hash',
   'salt',
@@ -262,7 +280,10 @@ async function snapshotAccount(payload: Payload, user: User) {
         limit: 100,
         page,
         sort: 'id',
-        where: { [field]: { equals: user.id } },
+        where:
+          collection === 'shopInterests'
+            ? shopInterestOwnership(user)
+            : { [field]: { equals: user.id } },
       });
       docs.push(
         ...result.docs.map((doc) =>

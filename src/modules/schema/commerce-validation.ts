@@ -8,6 +8,11 @@ import type { CollectionBeforeValidateHook } from 'payload';
 const integerNames = new Set([
   'amount',
   'vipAmount',
+  'unitPrice',
+  'maxPerPerson',
+  'maxPerOrder',
+  'beforeStock',
+  'afterStock',
   'maxUses',
   'usedCount',
   'months',
@@ -75,6 +80,17 @@ export const commerceWriteSchema = z.record(z.string(), z.unknown()).superRefine
     !z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).safeParse(data.value).success
   ) {
     ctx.addIssue({ code: 'custom', path: ['value'], message: 'invalid_integer' });
+  }
+  if (
+    data.delta != null &&
+    !z
+      .number()
+      .int()
+      .safe()
+      .refine((value) => value !== 0)
+      .safeParse(data.delta).success
+  ) {
+    ctx.addIssue({ code: 'custom', path: ['delta'], message: 'invalid_stock_delta' });
   }
   if (data.type === 'percent' && typeof data.value === 'number' && data.value > 100) {
     ctx.addIssue({ code: 'custom', path: ['value'], message: 'invalid_percent' });

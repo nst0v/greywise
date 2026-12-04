@@ -142,6 +142,7 @@ export async function getOwnPayment(id: number, headers: Headers) {
       provider: true,
       subscription: true,
       course: true,
+      order: true,
       createdAt: true,
     },
   });

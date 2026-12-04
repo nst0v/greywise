@@ -23,6 +23,7 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
   },
   outputFileTracingIncludes: {
+    '/api/shop/[action]': ['./public/fonts/GolosText-OG.ttf'],
     '/[locale]/fans/card/[nickname]': [
       './public/fonts/GolosText-OG.ttf',
       './src/styles/tokens.css',

@@ -28,6 +28,7 @@ export const Carts = defineCollection({
       [
         f.rel('product', ['Товар', 'Товар'], 'products', { required: true }),
         f.text('sku', ['Артикул варианта', 'Артикул варіанта'], { required: true }),
+        f.number('unitPrice', ['Цена при добавлении', 'Ціна під час додавання'], { min: 0 }),
         f.number('qty', ['Количество', 'Кількість'], { required: true, min: 1 }),
       ],
     ),

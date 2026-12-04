@@ -11,16 +11,9 @@ const editorRoles: readonly Role[] = ['artist', 'admin'];
 
 const policyGroups = {
   users: ['users'],
-  audit: ['authAuditLogs'],
+  audit: ['authAuditLogs', 'privateDataViews'],
   media: ['media'],
-  admin: [
-    'promoCodes',
-    'webhookEvents',
-    'stockReservations',
-    'pageViews',
-    'ticketCodes',
-    'notificationDeliveries',
-  ],
+  admin: ['promoCodes', 'webhookEvents', 'pageViews', 'notificationDeliveries'],
   editors: [
     'privateMedia',
     'redirects',
@@ -51,11 +44,14 @@ const policyGroups = {
   publicEditors: ['forumCategories', 'badges', 'plans'],
   publicStaff: ['fanUploads'],
   forum: ['threads', 'posts_forum'],
-  staff: ['wordFilters'],
+  staff: ['wordFilters', 'moderationTemplates'],
   safety: ['reports', 'appeals'],
+  copyright: ['copyrightNotices'],
   appendOnly: ['moderationActions'],
   revisions: ['postRevisions'],
   enrollments: ['courseEnrollments'],
+  shopLedger: ['shopInterests', 'stockAdjustments', 'stockReservations', 'ticketCodes'],
+  shopOrders: ['orders'],
   owner: [
     'socialAccounts',
     'uploadSessions',
@@ -64,7 +60,6 @@ const policyGroups = {
     'payments',
     'giftSubscriptions',
     'carts',
-    'orders',
     'reactions',
     'threadSubscriptions',
     'mentions',
@@ -72,6 +67,7 @@ const policyGroups = {
     'contestVotes',
     'userBadges',
     'xpEvents',
+    'badgeEvents',
     'notificationPrefs',
     'notifications',
     'telegramLinks',
@@ -142,7 +138,7 @@ describe('schema collection contract', () => {
   it('registers every requested collection exactly once with an independent access expectation', () => {
     const expected = Object.values(policyGroups).flat();
     const actual = portalCollections.map(({ slug }) => slug);
-    expect(expected).toHaveLength(62);
+    expect(expected).toHaveLength(68);
     expect(new Set(actual).size).toBe(actual.length);
     expect(actual.sort()).toEqual([...expected].sort());
   });
@@ -244,7 +240,6 @@ describe('schema collection contract', () => {
       reactions: ['user', 'targetCollection', 'targetId', 'type'],
       contestVotes: ['contest', 'user'],
       userBadges: ['badge', 'user'],
-      xpEvents: ['user', 'type', 'subjectCollection', 'subjectId'],
       pageViews: [
         'date',
         'path',
@@ -267,6 +262,10 @@ describe('schema collection contract', () => {
         slug,
       ).toBe(true);
     }
+    const xpEvents = portalCollections.find(({ slug }) => slug === 'xpEvents');
+    expect(
+      xpEvents?.fields.find((field) => 'name' in field && field.name === 'eventKey'),
+    ).toMatchObject({ unique: true });
     const products = portalCollections.find(({ slug }) => slug === 'products');
     const sku =
       products && [...fieldsIn(products.fields)].find(({ path }) => path === 'variants.sku')?.field;
@@ -306,6 +305,11 @@ describe('schema collection contract', () => {
           'plans',
           'promoCodes',
           'webhookEvents',
+          'ticketCodes',
+          'moderationTemplates',
+          'copyrightNotices',
+          'badges',
+          'userBadges',
         ].includes(collection.slug)
       ) {
         expect(collection.endpoints).not.toBe(false);
@@ -317,7 +321,8 @@ describe('schema collection contract', () => {
 });
 
 function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'update' | 'delete') {
-  if (group === 'audit') return false;
+  if (group === 'copyright') return operation === 'update' && editorRoles.includes(role);
+  if (group === 'audit' || group === 'shopLedger' || group === 'shopOrders') return false;
   if (group === 'owner') return false;
   if (group === 'users') return operation === 'update' || role === 'admin';
   if (group === 'admin') return role === 'admin';
@@ -336,6 +341,10 @@ function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'upd
 
 function expectedRead(group: PolicyGroup, role: Role | null): 'owner' | 'public' | boolean {
   if (group === 'audit') return role === 'admin';
+  if (group === 'copyright') return role !== null && editorRoles.includes(role);
+  if (group === 'shopLedger') return role !== null && editorRoles.includes(role);
+  if (group === 'shopOrders')
+    return role && editorRoles.includes(role) ? true : role ? 'owner' : false;
   if (group === 'media') return true;
   if (group === 'admin') return role === 'admin';
   if (group === 'editors') return role !== null && editorRoles.includes(role);
@@ -359,11 +368,17 @@ describe.each(portalCollections.map((collection) => [collection.slug, collection
         const result = await check(collection.access?.[operation], req);
         if (group === 'users' && operation === 'update' && role !== 'admin')
           expect(result).toEqual({ id: { equals: 42 } });
+        else if (slug === 'appeals' && operation !== 'create') expect(result).toBe(false);
         else
           expect(result, `${slug}.${operation}.${role}`).toBe(writeAllowed(group, role, operation));
       }
       const result = await check(collection.access?.read, req);
-      const read = expectedRead(group, role);
+      const read =
+        slug === 'moderationActions'
+          ? role === 'admin'
+          : slug === 'userBadges' && editorRoles.includes(role)
+            ? true
+            : expectedRead(group, role);
       if (read === 'owner')
         expect(result).toEqual({
           [group === 'users' ? 'id' : (ownerFields[slug] ?? 'user')]: { equals: 42 },

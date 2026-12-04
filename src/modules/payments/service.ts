@@ -60,6 +60,8 @@ export async function simulatePayment(payload: Payload, user: User, input: unkno
     !payment.providerPaymentId
   )
     throw new PaymentError('missing', 404);
+  if (payment.order && (!isEnabled('shop') || !isEnabled('shopCheckout')))
+    throw new PaymentError('disabled', 404);
   const event = {
     eventId: `simulate_${payment.id}_${parsed.data.status}${parsed.data.eventId ? `_${parsed.data.eventId}` : ''}`,
     provider: 'fake' as const,

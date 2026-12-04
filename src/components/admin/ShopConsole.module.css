@@ -1,0 +1,72 @@
+.console {
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding: var(--space-6);
+  font-size: var(--text-admin-body);
+}
+.console section {
+  margin-block: var(--space-8);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.actions a,
+.order > a {
+  display: inline-flex;
+  min-height: var(--touch-target);
+  align-items: center;
+}
+.form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--reading-width);
+  margin-block: var(--space-4);
+}
+.form label {
+  display: grid;
+  gap: var(--space-2);
+}
+.form input,
+.form select,
+.form textarea,
+.form button {
+  min-height: var(--touch-target);
+  font: inherit;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-input);
+  padding: var(--space-3);
+}
+.form input,
+.form select,
+.form textarea {
+  color: var(--color-ink);
+  background: var(--color-film);
+  width: 100%;
+}
+.form button {
+  color: var(--color-on-olive);
+  background: var(--color-olive);
+  cursor: pointer;
+}
+.form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.form .consent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.consent input {
+  width: var(--touch-target);
+  flex-shrink: 0;
+}
+.order {
+  padding-block: var(--space-6);
+  border-bottom: 1px solid var(--color-line-strong);
+}
+.console a {
+  overflow-wrap: anywhere;
+}

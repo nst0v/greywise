@@ -125,6 +125,23 @@ export const commerceFactories: Record<string, CommerceFactory> = {
     qty: 1,
     expiresAt: '2030-02-01T00:00:00.000Z',
   }),
+  shopInterests: (locale, index, refs) => ({
+    product: reference(refs, 'products'),
+    user: reference(refs, 'users'),
+    email: `demo-shop-${locale}-${index}@example.invalid`,
+    key: `demo-shop-interest-${locale}-${index}`,
+    locale,
+    kind: 'showcase',
+  }),
+  stockAdjustments: (locale, index, refs) => ({
+    product: reference(refs, 'products'),
+    actor: reference(refs, 'users'),
+    sku: `DEMO-NOTEBOOK-${locale}-${index}`,
+    delta: 1,
+    beforeStock: 4,
+    afterStock: 5,
+    reason: locale === 'ru' ? 'Проверка учёта склада' : 'Перевірка складського обліку',
+  }),
   adRequests: (locale, index) => ({
     company: locale === 'ru' ? `Пример студии ${index}` : `Приклад студії ${index}`,
     contactName: locale === 'ru' ? 'Демонстрационная команда' : 'Демонстраційна команда',

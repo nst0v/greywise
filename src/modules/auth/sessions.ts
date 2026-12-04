@@ -136,6 +136,15 @@ export async function issueSession(
     await auditAuth(payload, fresh.id, 'login', {}, req);
     return { cookie: tokenCookie(payload, token, seconds, remember), token, exp };
   });
+  const { isEnabled } = await import('@/config/features');
+  if (isEnabled('shop') && isEnabled('shopCheckout')) {
+    const { readCartToken } = await import('@/modules/shop/token');
+    const token = readCartToken(headers);
+    if (token) {
+      const { mergeGuestCart } = await import('@/modules/shop/cart');
+      await mergeGuestCart(payload, user, token);
+    }
+  }
   return session;
 }
 

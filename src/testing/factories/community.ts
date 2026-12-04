@@ -35,6 +35,45 @@ const rich = (text: string) => ({
 });
 
 export const communityFactories: Record<string, Factory> = {
+  badgeEvents: (locale, index, refs) => ({
+    user: reference(refs, 'users'),
+    key: `demo-badge-event-${locale}-${index}`,
+    type: 'visit',
+    subjectCollection: 'users',
+    subjectId: String(reference(refs, 'users')),
+    occurredAt: at,
+    data: {},
+  }),
+  uploadSessions: (locale, index, refs) => ({
+    owner: reference(refs, 'users'),
+    key: `demo-session-${locale}-${index}`,
+    uploadId: `demo-storage-${index}`,
+    filename: 'example.webp',
+    mimeType: 'image/webp',
+    bytes: 100,
+    expiresAt: '2030-01-01T00:00:00.000Z',
+  }),
+  moderationTemplates: (locale, index) => ({
+    title: pick(locale, `Ответ ${index}`, `Відповідь ${index}`),
+    body: pick(locale, 'Мы прочитали ваше обращение.', 'Ми прочитали ваше звернення.'),
+  }),
+  privateDataViews: (_locale, _index, refs) => ({
+    moderator: reference(refs, 'users'),
+    targetUser: reference(refs, 'users'),
+    purpose: 'example-fixture',
+  }),
+  copyrightNotices: (locale, index) => ({
+    reference: `demo-copyright-${locale}-${index}`,
+    kind: 'notice',
+    claimant: pick(locale, 'Автор примера', 'Автор прикладу'),
+    email: `rights-${locale}-${index}@example.invalid`,
+    contentUrl: `https://example.invalid/${index}`,
+    work: pick(locale, 'Пример текста автора', 'Приклад авторського тексту'),
+    explanation: pick(locale, 'Проверка формы обращения', 'Перевірка форми звернення'),
+    signature: pick(locale, 'Автор примера', 'Автор прикладу'),
+    locale,
+    status: 'pending',
+  }),
   forumCategories: (locale, index) => ({
     slug: `slushaem-vmeste-${locale}-${index}`,
     title: pick(locale, 'Слушаем вместе', 'Слухаємо разом'),

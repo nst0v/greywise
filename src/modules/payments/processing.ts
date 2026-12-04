@@ -284,6 +284,16 @@ export async function processPaymentEvent(payload: Payload, eventId: number) {
             await applySubscriptionTransition(req, subscription, { type: 'refund', at: now });
           }
         }
+        if (meta.kind === 'order' && payment.order) {
+          const { settleOrderPayment } = await import('@/modules/shop/inventory');
+          const accepted = await settleOrderPayment(
+            req,
+            db,
+            relationId(payment.order),
+            refundOnly && event.status === 'succeeded' ? 'failed' : event.status,
+          );
+          if (event.status === 'succeeded' && !accepted) refundOnly = true;
+        }
         if (event.status === 'succeeded') meta.entitlementApplied = !refundOnly;
         await payload.update({
           collection: 'payments',
@@ -355,22 +365,6 @@ export async function processPaymentEvent(payload: Payload, eventId: number) {
             });
           Reflect.deleteProperty(req.context, `courseEnrollment:${courseId}`);
         }
-        if (meta.kind === 'order' && payment.order && !refundOnly)
-          await payload.update({
-            collection: 'orders',
-            id: relationId(payment.order),
-            req,
-            overrideAccess: true,
-            depth: 0,
-            data: {
-              status:
-                event.status === 'succeeded'
-                  ? 'paid'
-                  : event.status === 'refunded'
-                    ? 'refunded'
-                    : 'pending',
-            },
-          });
         if (meta.gift && !refundOnly) {
           let gift = (
             await payload.find({

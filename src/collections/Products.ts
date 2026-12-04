@@ -5,6 +5,7 @@ import { readProducts } from '@/modules/schema/commerce-access';
 import { commerceOptions } from '@/modules/schema/commerce-constants';
 import { validateCommerceWrite } from '@/modules/schema/commerce-validation';
 import { f } from '@/modules/schema/fields';
+import { preserveProductInventory } from '@/modules/shop/admin-guards';
 
 export const Products = defineCollection({
   slug: 'products',
@@ -12,12 +13,18 @@ export const Products = defineCollection({
   labels: { singular: { ru: 'Товар', uk: 'Товар' }, plural: { ru: 'Товары', uk: 'Товари' } },
   admin: { useAsTitle: 'title', group: { ru: 'Магазин', uk: 'Крамниця' } },
   access: { ...contentAccess, read: readProducts },
-  hooks: { beforeValidate: [validateCommerceWrite] },
+  hooks: { beforeValidate: [validateCommerceWrite], beforeChange: [preserveProductInventory] },
   fields: [
     f.rel('category', ['Категория', 'Категорія'], 'productCategories', { required: true }),
     f.title(),
     f.slug(),
     f.rich('description', ['Описание', 'Опис'], { localized: true }),
+    f.textarea('sizeGuide', ['Таблица размеров', 'Таблиця розмірів'], { localized: true }),
+    f.textarea('shippingInfo', ['О доставке', 'Про доставлення'], { localized: true }),
+    f.number('maxPerPerson', ['Лимит на человека', 'Ліміт для однієї людини'], {
+      min: 1,
+      defaultValue: 5,
+    }),
     f.rel('images', ['Фотографии', 'Світлини'], 'media', { hasMany: true }),
     f.checkbox('isActive', ['Доступен', 'Доступний'], { defaultValue: false }),
     f.checkbox('isDrop', ['Лимитированный выпуск', 'Обмежений випуск'], { defaultValue: false }),
@@ -45,6 +52,12 @@ export const Products = defineCollection({
       ['Варианты', 'Варіанти'],
       [
         f.text('sku', ['Артикул', 'Артикул'], { required: true, unique: true }),
+        f.text('size', ['Размер', 'Розмір']),
+        f.text('color', ['Цвет', 'Колір'], { localized: true }),
+        f.number('maxPerOrder', ['Лимит в заказе', 'Ліміт у замовленні'], {
+          min: 1,
+          defaultValue: 5,
+        }),
         f.array(
           'options',
           ['Параметры', 'Параметри'],
@@ -58,12 +71,14 @@ export const Products = defineCollection({
           required: true,
           defaultValue: 0,
           access: { read: ({ req }) => isStaff(req.user) },
+          admin: { readOnly: true },
         }),
         f.number('reserved', ['Зарезервировано', 'Зарезервовано'], {
           min: 0,
           required: true,
           defaultValue: 0,
           access: { read: ({ req }) => isStaff(req.user) },
+          admin: { readOnly: true },
         }),
       ],
       { required: true, minRows: 1 },

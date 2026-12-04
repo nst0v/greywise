@@ -6,6 +6,7 @@ export const features = {
   events: true,
   account: true,
   shop: true,
+  shopCheckout: false,
   forum: true,
   fanUploads: true,
   vip: true,

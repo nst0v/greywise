@@ -29,12 +29,14 @@ import { moderationTasks, registerModerationListeners } from './modules/moderati
 import { paymentTasks } from './modules/payments/jobs';
 import { registerSafetyListeners, safetyTasks } from './modules/safety/jobs';
 import { registerDomainListeners } from './modules/schema/listeners';
+import { registerShopListeners, shopTasks } from './modules/shop/jobs';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default buildConfig({
   onInit: (payload) => {
     registerDomainListeners();
+    registerShopListeners();
     registerBadgeListeners();
     registerForumListeners();
     registerModerationListeners();
@@ -52,8 +54,13 @@ export default buildConfig({
       afterNavLinks: [
         '/components/admin/AdminLanguagePreference#AdminLanguagePreference',
         '/components/admin/ModerationNav#ModerationNav',
+        '/components/admin/ShopNav#ShopNav',
       ],
       views: {
+        shop: {
+          Component: '/components/admin/ShopView#ShopView',
+          path: '/shop',
+        },
         moderation: {
           Component: '/components/admin/ModerationView#ModerationView',
           path: '/moderation',
@@ -148,6 +155,7 @@ export default buildConfig({
     autoRun: [{ cron: '* * * * *', limit: 25, queue: 'default' }],
     tasks: [
       ...paymentTasks,
+      ...shopTasks,
       ...accountTasks,
       ...retentionTasks,
       ...moderationTasks,

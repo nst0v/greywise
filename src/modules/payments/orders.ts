@@ -8,6 +8,17 @@ import type { Order, Product } from '@/payload-types';
 import type { PayloadRequest } from 'payload';
 
 export async function quoteOrder(req: PayloadRequest, order: Order) {
+  if (order.cart && order.reservationExpiresAt) {
+    if (Date.parse(order.reservationExpiresAt) <= Date.now())
+      throw new PaymentError('conflict', 409);
+    return {
+      items: order.items,
+      subtotal: order.subtotal,
+      total: order.total,
+      promo: order.promo,
+      reservationExpiresAt: order.reservationExpiresAt,
+    };
+  }
   const skus = order.items.map((item) => item.sku);
   const products: Product[] = [];
   for (let page = 1; ; page++) {

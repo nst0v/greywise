@@ -14,12 +14,21 @@ export const orderStatuses = [
   'pending',
   'paid',
   'packing',
+  'packed',
   'shipped',
   'completed',
+  'delivered',
   'canceled',
   'refunded',
 ] as const;
-export const shippingMethods = ['pickup', 'post', 'courier'] as const;
+export const shippingMethods = [
+  'pickup',
+  'post',
+  'courier',
+  'cdek',
+  'russianPost',
+  'novaPoshta',
+] as const;
 export const adRequestStatuses = ['new', 'reviewing', 'accepted', 'declined', 'closed'] as const;
 
 const labels: Record<string, readonly [string, string]> = {
@@ -42,6 +51,11 @@ const labels: Record<string, readonly [string, string]> = {
   processing: ['Обрабатывается', 'В обробці'],
   processed: ['Обработано', 'Оброблено'],
   paid: ['Оплачен', 'Сплачено'],
+  packed: ['Собран', 'Зібрано'],
+  delivered: ['Доставлен', 'Доставлено'],
+  cdek: ['СДЭК', 'СДЕК'],
+  russianPost: ['Почта России', 'Пошта Росії'],
+  novaPoshta: ['Новая почта', 'Нова пошта'],
   packing: ['Собирается', 'Комплектується'],
   shipped: ['Отправлен', 'Відправлено'],
   completed: ['Завершён', 'Завершено'],

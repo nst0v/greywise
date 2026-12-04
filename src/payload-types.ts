@@ -102,6 +102,8 @@ export interface Config {
     carts: Cart;
     orders: Order;
     stockReservations: StockReservation;
+    shopInterests: ShopInterest;
+    stockAdjustments: StockAdjustment;
     adRequests: AdRequest;
     pageViews: PageView;
     shortLinks: ShortLink;
@@ -176,6 +178,8 @@ export interface Config {
     carts: CartsSelect<false> | CartsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     stockReservations: StockReservationsSelect<false> | StockReservationsSelect<true>;
+    shopInterests: ShopInterestsSelect<false> | ShopInterestsSelect<true>;
+    stockAdjustments: StockAdjustmentsSelect<false> | StockAdjustmentsSelect<true>;
     adRequests: AdRequestsSelect<false> | AdRequestsSelect<true>;
     pageViews: PageViewsSelect<false> | PageViewsSelect<true>;
     shortLinks: ShortLinksSelect<false> | ShortLinksSelect<true>;
@@ -238,6 +242,9 @@ export interface Config {
       'payment-renewal': TaskPaymentRenewal;
       'payment-refund': TaskPaymentRefund;
       'payment-message': TaskPaymentMessage;
+      'shop-maintenance': TaskShopMaintenance;
+      'shop-order-message': TaskShopOrderMessage;
+      'shop-interest-message': TaskShopInterestMessage;
       'account-anonymize': TaskAccountAnonymize;
       'account-export': TaskAccountExport;
       'account-export-cleanup': TaskAccountExportCleanup;
@@ -1830,14 +1837,36 @@ export interface Subscription {
 export interface Order {
   id: number;
   user: number | User;
+  cart?: (number | null) | Cart;
+  locale?: ('ru' | 'uk') | null;
+  contact?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  promo?: (number | null) | PromoCode;
+  reservationExpiresAt?: string | null;
+  trackingNumber?: string | null;
+  stockSettled?: boolean | null;
+  timeline?:
+    | {
+        status: string;
+        at: string;
+        id?: string | null;
+      }[]
+    | null;
   number: string;
-  status: 'pending' | 'paid' | 'packing' | 'shipped' | 'completed' | 'canceled' | 'refunded';
+  status: 'pending' | 'paid' | 'packing' | 'packed' | 'shipped' | 'completed' | 'delivered' | 'canceled' | 'refunded';
   currency: 'EUR' | 'RUB' | 'UAH';
   subtotal: number;
   discount: number;
   shippingCost: number;
   total: number;
-  shippingMethod: 'pickup' | 'post' | 'courier';
+  shippingMethod: 'pickup' | 'post' | 'courier' | 'cdek' | 'russianPost' | 'novaPoshta';
   address?:
     | {
         [k: string]: unknown;
@@ -1857,6 +1886,104 @@ export interface Order {
   }[];
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "carts".
+ */
+export interface Cart {
+  id: number;
+  user?: (number | null) | User;
+  token: string;
+  currency: 'EUR' | 'RUB' | 'UAH';
+  items?:
+    | {
+        product: number | Product;
+        sku: string;
+        unitPrice?: number | null;
+        qty: number;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: number;
+  category: number | ProductCategory;
+  title: string;
+  slug: string;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  sizeGuide?: string | null;
+  shippingInfo?: string | null;
+  maxPerPerson?: number | null;
+  images?: (number | Media)[] | null;
+  isActive?: boolean | null;
+  isDrop?: boolean | null;
+  dropAt?: string | null;
+  isPreorder?: boolean | null;
+  vipEarlyAccessMinutes?: number | null;
+  prices: {
+    currency: 'EUR' | 'RUB' | 'UAH';
+    amount: number;
+    vipAmount?: number | null;
+    id?: string | null;
+  }[];
+  variants: {
+    sku: string;
+    size?: string | null;
+    color?: string | null;
+    maxPerOrder?: number | null;
+    options?:
+      | {
+          name: string;
+          value: string;
+          id?: string | null;
+        }[]
+      | null;
+    stock: number;
+    reserved: number;
+    id?: string | null;
+  }[];
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  singleLanguage?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productCategories".
+ */
+export interface ProductCategory {
+  id: number;
+  title: string;
+  slug: string;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  singleLanguage?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1929,105 +2056,50 @@ export interface WebhookEvent {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "productCategories".
- */
-export interface ProductCategory {
-  id: number;
-  title: string;
-  slug: string;
-  publishedAt?: string | null;
-  minLevel?: number | null;
-  singleLanguage?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "products".
- */
-export interface Product {
-  id: number;
-  category: number | ProductCategory;
-  title: string;
-  slug: string;
-  description?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  images?: (number | Media)[] | null;
-  isActive?: boolean | null;
-  isDrop?: boolean | null;
-  dropAt?: string | null;
-  isPreorder?: boolean | null;
-  vipEarlyAccessMinutes?: number | null;
-  prices: {
-    currency: 'EUR' | 'RUB' | 'UAH';
-    amount: number;
-    vipAmount?: number | null;
-    id?: string | null;
-  }[];
-  variants: {
-    sku: string;
-    options?:
-      | {
-          name: string;
-          value: string;
-          id?: string | null;
-        }[]
-      | null;
-    stock: number;
-    reserved: number;
-    id?: string | null;
-  }[];
-  publishedAt?: string | null;
-  minLevel?: number | null;
-  singleLanguage?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "carts".
- */
-export interface Cart {
-  id: number;
-  user?: (number | null) | User;
-  token: string;
-  currency: 'EUR' | 'RUB' | 'UAH';
-  items?:
-    | {
-        product: number | Product;
-        sku: string;
-        qty: number;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "stockReservations".
  */
 export interface StockReservation {
   id: number;
   sku: string;
   cart: number | Cart;
+  order?: (number | null) | Order;
+  state?: ('active' | 'consumed' | 'released') | null;
   qty: number;
   expiresAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shopInterests".
+ */
+export interface ShopInterest {
+  id: number;
+  product: number | Product;
+  sku?: string | null;
+  user?: (number | null) | User;
+  email?: string | null;
+  telegramId?: string | null;
+  key: string;
+  locale: 'ru' | 'uk';
+  kind: 'drop' | 'restock' | 'showcase';
+  notifiedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stockAdjustments".
+ */
+export interface StockAdjustment {
+  id: number;
+  product: number | Product;
+  sku: string;
+  delta: number;
+  reason: string;
+  actor: number | User;
+  beforeStock: number;
+  afterStock: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -2663,6 +2735,9 @@ export interface PayloadJob {
           | 'payment-renewal'
           | 'payment-refund'
           | 'payment-message'
+          | 'shop-maintenance'
+          | 'shop-order-message'
+          | 'shop-interest-message'
           | 'account-anonymize'
           | 'account-export'
           | 'account-export-cleanup'
@@ -2722,6 +2797,9 @@ export interface PayloadJob {
         | 'payment-renewal'
         | 'payment-refund'
         | 'payment-message'
+        | 'shop-maintenance'
+        | 'shop-order-message'
+        | 'shop-interest-message'
         | 'account-anonymize'
         | 'account-export'
         | 'account-export-cleanup'
@@ -2903,6 +2981,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'stockReservations';
         value: number | StockReservation;
+      } | null)
+    | ({
+        relationTo: 'shopInterests';
+        value: number | ShopInterest;
+      } | null)
+    | ({
+        relationTo: 'stockAdjustments';
+        value: number | StockAdjustment;
       } | null)
     | ({
         relationTo: 'adRequests';
@@ -4251,6 +4337,9 @@ export interface ProductsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   description?: T;
+  sizeGuide?: T;
+  shippingInfo?: T;
+  maxPerPerson?: T;
   images?: T;
   isActive?: T;
   isDrop?: T;
@@ -4269,6 +4358,9 @@ export interface ProductsSelect<T extends boolean = true> {
     | T
     | {
         sku?: T;
+        size?: T;
+        color?: T;
+        maxPerOrder?: T;
         options?:
           | T
           | {
@@ -4300,6 +4392,7 @@ export interface CartsSelect<T extends boolean = true> {
     | {
         product?: T;
         sku?: T;
+        unitPrice?: T;
         qty?: T;
         id?: T;
       };
@@ -4312,6 +4405,20 @@ export interface CartsSelect<T extends boolean = true> {
  */
 export interface OrdersSelect<T extends boolean = true> {
   user?: T;
+  cart?: T;
+  locale?: T;
+  contact?: T;
+  promo?: T;
+  reservationExpiresAt?: T;
+  trackingNumber?: T;
+  stockSettled?: T;
+  timeline?:
+    | T
+    | {
+        status?: T;
+        at?: T;
+        id?: T;
+      };
   number?: T;
   status?: T;
   currency?: T;
@@ -4341,8 +4448,42 @@ export interface OrdersSelect<T extends boolean = true> {
 export interface StockReservationsSelect<T extends boolean = true> {
   sku?: T;
   cart?: T;
+  order?: T;
+  state?: T;
   qty?: T;
   expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shopInterests_select".
+ */
+export interface ShopInterestsSelect<T extends boolean = true> {
+  product?: T;
+  sku?: T;
+  user?: T;
+  email?: T;
+  telegramId?: T;
+  key?: T;
+  locale?: T;
+  kind?: T;
+  notifiedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stockAdjustments_select".
+ */
+export interface StockAdjustmentsSelect<T extends boolean = true> {
+  product?: T;
+  sku?: T;
+  delta?: T;
+  reason?: T;
+  actor?: T;
+  beforeStock?: T;
+  afterStock?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5135,6 +5276,34 @@ export interface TaskPaymentRefund {
 export interface TaskPaymentMessage {
   input: {
     notificationId: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskShop-maintenance".
+ */
+export interface TaskShopMaintenance {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskShop-order-message".
+ */
+export interface TaskShopOrderMessage {
+  input: {
+    notificationId: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskShop-interest-message".
+ */
+export interface TaskShopInterestMessage {
+  input: {
+    interestId: number;
   };
   output?: unknown;
 }

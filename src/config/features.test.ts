@@ -21,7 +21,7 @@ describe('portal skeleton feature flags', () => {
     expect(isEnabled(feature)).toBe(true);
   });
 
-  it.each<Feature>(['giftSubscriptions', 'realtime', 'demoTour', 'authVk'])(
+  it.each<Feature>(['shopCheckout', 'giftSubscriptions', 'realtime', 'demoTour', 'authVk'])(
     'keeps the unimplemented %s capability disabled',
     (feature) => {
       expect(isEnabled(feature)).toBe(false);

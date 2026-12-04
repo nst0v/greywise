@@ -144,14 +144,14 @@ export const routes = {
     feature: 'shop',
     kind: 'detail',
   },
-  cart: { pattern: '/cart', parent: 'shop', feature: 'shop', kind: 'utility' },
-  checkout: { pattern: '/checkout', parent: 'cart', feature: 'shop', kind: 'utility' },
-  orders: { pattern: '/orders', parent: 'account', feature: 'shop', kind: 'list' },
+  cart: { pattern: '/shop/cart', parent: 'shop', feature: 'shopCheckout', kind: 'utility' },
+  checkout: { pattern: '/shop/checkout', parent: 'cart', feature: 'shopCheckout', kind: 'utility' },
+  orders: { pattern: '/shop/orders', parent: 'account', feature: 'shopCheckout', kind: 'list' },
   order: {
-    pattern: '/orders/[number]',
-    sample: { ru: '/orders/preview', uk: '/orders/preview' },
+    pattern: '/shop/orders/[id]',
+    sample: { ru: '/shop/orders/preview', uk: '/shop/orders/preview' },
     parent: 'orders',
-    feature: 'shop',
+    feature: 'shopCheckout',
     kind: 'utility',
   },
   vip: { pattern: '/vip', feature: 'vip', kind: 'list' },
@@ -203,7 +203,11 @@ export function routeParent(id: RouteId): RouteId | undefined {
 export function isRouteEnabled(id: RouteId): boolean {
   const route = definitions[id];
   const parent = routeParent(id);
-  return (!route.feature || isEnabled(route.feature)) && (!parent || isRouteEnabled(parent));
+  return (
+    (!route.feature || isEnabled(route.feature)) &&
+    (route.feature !== 'shopCheckout' || isEnabled('shop')) &&
+    (!parent || isRouteEnabled(parent))
+  );
 }
 
 export function resolveRoute(pathname: string, locale: Locale): RouteId | undefined {

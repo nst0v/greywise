@@ -23,7 +23,7 @@ export const paymentMetadataSchema = z.object({
   interval: z.enum(['month', 'year']),
   title: z.string(),
   locale: z.enum(locales),
-  baseAmount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  baseAmount: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   gift: z.boolean(),
   entitlementApplied: z.boolean().optional(),
   promoId: z.number().int().positive().optional(),

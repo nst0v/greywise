@@ -1,4 +1,4 @@
-import { ownerAccess } from '@/access';
+import { isEditor, ownerAccess } from '@/access';
 import { currencies } from '@/i18n/config';
 import { defineCollection } from '@/modules/schema/collection';
 import {
@@ -8,6 +8,7 @@ import {
 } from '@/modules/schema/commerce-constants';
 import { validateCommerceWrite } from '@/modules/schema/commerce-validation';
 import { f } from '@/modules/schema/fields';
+import { protectOrderUpdate } from '@/modules/shop/admin-guards';
 
 export const Orders = defineCollection({
   slug: 'orders',
@@ -16,10 +17,38 @@ export const Orders = defineCollection({
     plural: { ru: 'Заказы', uk: 'Замовлення' },
   },
   admin: { useAsTitle: 'number', group: { ru: 'Магазин', uk: 'Крамниця' } },
-  access: ownerAccess('user'),
-  hooks: { beforeValidate: [validateCommerceWrite] },
+  access: {
+    ...ownerAccess('user'),
+    read: (args) => isEditor(args.req.user) || ownerAccess('user').read?.(args) || false,
+  },
+  hooks: { beforeValidate: [validateCommerceWrite], beforeChange: [protectOrderUpdate] },
   fields: [
     f.rel('user', ['Участник', 'Учасник'], 'users', { required: true }),
+    f.rel('cart', ['Корзина', 'Кошик'], 'carts'),
+    f.select('locale', ['Язык', 'Мова'], ['ru', 'uk'], {
+      defaultValue: 'ru',
+      options: [
+        { value: 'ru', label: { ru: 'Русский', uk: 'Російська' } },
+        { value: 'uk', label: { ru: 'Украинский', uk: 'Українська' } },
+      ],
+    }),
+    f.json('contact', ['Контакт для доставки', 'Контакт для доставлення']),
+    f.rel('promo', ['Промокод', 'Промокод'], 'promoCodes'),
+    f.date('reservationExpiresAt', ['Резерв до', 'Резерв до']),
+    f.text('trackingNumber', ['Номер отправления', 'Номер відправлення']),
+    f.checkbox('stockSettled', ['Склад списан', 'Товар списано'], {
+      defaultValue: false,
+      admin: { readOnly: true },
+    }),
+    f.array(
+      'timeline',
+      ['История заказа', 'Історія замовлення'],
+      [
+        f.text('status', ['Статус', 'Стан'], { required: true }),
+        f.date('at', ['Время', 'Час'], { required: true }),
+      ],
+      { admin: { readOnly: true } },
+    ),
     f.text('number', ['Номер заказа', 'Номер замовлення'], { required: true, unique: true }),
     f.select('status', ['Статус', 'Статус'], orderStatuses, {
       required: true,

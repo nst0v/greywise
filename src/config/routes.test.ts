@@ -29,7 +29,7 @@ describe('portal route registry', () => {
     expect(new Set(paths).size).toBe(routeIds.length);
     expect(publicRoutePaths(locale)).toEqual(
       routeIds
-        .filter((id) => id !== 'account' && !routes[id].pattern.includes('['))
+        .filter((id) => isRouteEnabled(id) && id !== 'account' && !routes[id].pattern.includes('['))
         .map((id) => routePath(id, locale)),
     );
     for (const path of publicRoutePaths(locale)) {
@@ -39,7 +39,7 @@ describe('portal route registry', () => {
       const path = routePath(id, locale);
       expect(path.startsWith('/')).toBe(true);
       expect(path).not.toMatch(/[\[\]?#]/u);
-      expect(resolveRoute(path, locale)).toBe(id);
+      expect(resolveRoute(path, locale)).toBe(isRouteEnabled(id) ? id : undefined);
     }
   });
 
@@ -88,7 +88,7 @@ describe('portal route registry', () => {
       const parent = routeParent(id);
       if (parent) {
         expect(routeIds).toContain(parent);
-        expect(routeChildren(parent)).toContain(id);
+        if (isRouteEnabled(id)) expect(routeChildren(parent)).toContain(id);
       }
     }
   });

@@ -18,6 +18,19 @@ export async function reservePromo(
   currency: Currency,
   planId?: number,
 ) {
+  const promo = await quotePromo(req, code, amount, currency, planId, db);
+  await changeCounter(req, 'promoCodes', promo.promoId, 'usedCount', 1);
+  return promo;
+}
+
+export async function quotePromo(
+  req: PayloadRequest,
+  code: string,
+  amount: number,
+  currency: Currency,
+  planId?: number,
+  db?: Pick<PostgresAdapter['drizzle'], 'execute'>,
+) {
   const found = await req.payload.find({
     collection: 'promoCodes',
     req,
@@ -28,7 +41,7 @@ export async function reservePromo(
   });
   const id = found.docs[0]?.id;
   if (!id || found.docs.length > 1) throw new PaymentError('promo');
-  await db.execute(sql`SELECT id FROM promo_codes WHERE id=${id} FOR UPDATE`);
+  if (db) await db.execute(sql`SELECT id FROM promo_codes WHERE id=${id} FOR UPDATE`);
   const promo = await req.payload.findByID({
     collection: 'promoCodes',
     id,
@@ -49,6 +62,5 @@ export async function reservePromo(
     promo.type === 'percent'
       ? Number((BigInt(amount) * BigInt(promo.value)) / 100n)
       : Math.min(amount, promo.value);
-  await changeCounter(req, 'promoCodes', id, 'usedCount', 1);
   return { promoId: id, amount: amount - discount };
 }
