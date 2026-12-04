@@ -1,9 +1,34 @@
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import * as flags from '@/config/features';
 
 import { middleware } from './middleware';
 
+afterEach(() => vi.restoreAllMocks());
 describe('request routing', () => {
+  it.each(['/ru/shop/cart', '/uk/shop/checkout', '/ru/shop/orders', '/uk/shop/orders/12'])(
+    'returns a real404 before streaming a disabled merch page: %s',
+    (pathname) => {
+      vi.spyOn(flags, 'isEnabled').mockImplementation((feature) => feature !== 'shopCheckout');
+      const response = middleware(new NextRequest(`http://localhost:3000${pathname}`));
+      expect(response.status).toBe(404);
+      expect(response.headers.get('x-middleware-rewrite')).toContain('/not-found');
+      expect(response.headers.get('x-middleware-request-x-site-pathname')).toBe(pathname);
+      expect(response.headers.get('x-middleware-request-x-next-intl-locale')).toBe(
+        pathname.split('/')[1],
+      );
+    },
+  );
+  it('keeps catalog, products and subscription checkout available in showcase mode', () => {
+    vi.spyOn(flags, 'isEnabled').mockImplementation((feature) => feature !== 'shopCheckout');
+    for (const pathname of ['/ru/shop', '/uk/shop/p/t-shirt', '/ru/checkout'])
+      expect(middleware(new NextRequest(`http://localhost:3000${pathname}`)).status).toBe(200);
+  });
+  it('lets enabled shop routes reach their authenticated pages', () => {
+    vi.spyOn(flags, 'isEnabled').mockReturnValue(true);
+    expect(middleware(new NextRequest('http://localhost:3000/ru/shop/checkout')).status).toBe(200);
+  });
   it('leaves root negotiation to the authenticated Node route', () => {
     const response = middleware(
       new NextRequest('http://localhost:3000', { headers: { 'accept-language': 'uk' } }),

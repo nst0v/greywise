@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 
+import { isEnabled } from '@/config/features';
 import { isLegacyBlogHost } from '@/config/redirects';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { routing } from '@/i18n/routing';
@@ -33,6 +34,23 @@ export function middleware(request: NextRequest) {
     );
   }
   const prefix = request.nextUrl.pathname.split('/')[1] ?? '';
+  const [, , section, shopPage] = request.nextUrl.pathname.split('/');
+  if (
+    isLocale(prefix) &&
+    section === 'shop' &&
+    (!isEnabled('shop') ||
+      (!isEnabled('shopCheckout') && ['cart', 'checkout', 'orders'].includes(shopPage ?? '')))
+  ) {
+    const missing = request.nextUrl.clone();
+    missing.pathname = `/${prefix}/not-found`;
+    requestHeaders.set('x-next-intl-locale', prefix);
+    const response = NextResponse.rewrite(missing, {
+      status: 404,
+      request: { headers: requestHeaders },
+    });
+    response.headers.set('x-request-id', requestId);
+    return response;
+  }
   // The root is negotiated in a Node route so authenticated preferences come from
   // the current database document, rather than trusting a cookie or a stale JWT.
   // Unsupported prefixes go directly to the application's 404 boundary.

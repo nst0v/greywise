@@ -39,7 +39,7 @@
     "test:uploads": "vitest run --maxWorkers=1 src/modules/fan-uploads src/modules/fan-creations src/modules/fan-cam tests/integration/fan-uploads.test.ts tests/integration/fan-contests.test.ts",
     "badges:replay": "tsx scripts/badges-replay.ts",
     "test:badges": "vitest run --maxWorkers=1 src/modules/badges tests/integration/badges.test.ts tests/integration/badges-actions.test.ts tests/integration/badges-admin.test.ts",
-    "test:shop": "vitest run --maxWorkers=1 src/modules/shop src/modules/account/shop-privacy.test.ts tests/integration/shop",
+    "test:shop": "vitest run --maxWorkers=1 src/modules/shop src/modules/account/shop-privacy.test.ts src/middleware.test.ts tests/integration/shop",
     "test:moderation": "vitest run --maxWorkers=1 src/modules/moderation src/modules/safety src/modules/account/safety-preferences.test.ts src/modules/account/profile-safety.test.ts src/modules/account/privacy-projection.test.ts src/modules/forum/notification-safety.test.ts src/modules/account/safety.test.ts src/modules/account/safety-policy.test.ts src/modules/account/retention.test.ts src/modules/legal src/modules/content/legal-route.test.ts src/modules/content/legal.test.ts src/modules/content/seed-legal.test.ts tests/integration/safety-moderation.test.ts tests/integration/forum.test.ts tests/integration/forum-moderation.test.ts tests/integration/forum-jobs.test.ts"
   },
   "dependencies": {
