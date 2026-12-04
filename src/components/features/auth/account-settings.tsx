@@ -84,10 +84,6 @@ export function AccountSettings({
         showUploads: form.get('showUploads') === 'on',
         showCity: form.get('showCity') === 'on',
       },
-      notificationPreferences: {
-        email: form.get('emailNotifications') === 'on',
-        telegram: form.get('telegramNotifications') === 'on',
-      },
       adultConfirmed: form.get('adultConfirmed') === 'on',
     });
   }
@@ -105,7 +101,7 @@ export function AccountSettings({
   return (
     <>
       <h1>{t('accountTitle')}</h1>
-      <a className={styles.link} href="#notifications">
+      <a className={styles.link} href={`/${locale}/account/notifications`}>
         {t('notificationLink')}
       </a>
       {settings.user.privacy.publicProfile && (
@@ -201,19 +197,6 @@ export function AccountSettings({
             name="adultConfirmed"
             defaultChecked={Boolean(settings.user.adultConfirmedAt)}
             label={t('adultConsent', { age: portal.adultAge })}
-          />
-        </fieldset>
-        <fieldset className={styles.section} id="notifications">
-          <legend>{t('notificationsTitle')}</legend>
-          <Checkbox
-            name="emailNotifications"
-            defaultChecked={settings.user.notificationPreferences.email}
-            label={t('emailNotifications')}
-          />
-          <Checkbox
-            name="telegramNotifications"
-            defaultChecked={settings.user.notificationPreferences.telegram}
-            label={t('telegramNotifications')}
           />
         </fieldset>
         <RequestFeedback error={save.error} success={save.isSuccess} />

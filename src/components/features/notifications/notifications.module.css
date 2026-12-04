@@ -1,0 +1,92 @@
+.page {
+  max-width: var(--reading-width);
+  margin: var(--space-10) auto;
+  padding: var(--space-4);
+}
+.section {
+  display: grid;
+  gap: var(--space-4);
+  margin-block: var(--space-8);
+  border: 0;
+  padding: 0;
+}
+.section legend {
+  font-size: var(--text-h3);
+  margin-bottom: var(--space-4);
+}
+.list {
+  list-style: none;
+  padding: 0;
+}
+.item {
+  padding-block: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+.item a {
+  display: block;
+  min-height: var(--touch-target);
+}
+.item p {
+  margin-block: var(--space-2);
+}
+.meta {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.matrix {
+  overflow-x: auto;
+}
+.matrix table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.matrix th,
+.matrix td {
+  padding: var(--space-2);
+  text-align: start;
+  border-bottom: 1px solid var(--color-line);
+}
+.matrix label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+}
+.matrix input {
+  width: var(--space-5);
+  height: var(--space-5);
+  accent-color: var(--color-olive);
+}
+.bell {
+  position: relative;
+  width: var(--touch-target);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+}
+.badge {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  color: var(--color-on-olive);
+  background: var(--color-olive);
+  border-radius: var(--radius-pill);
+  padding-inline: var(--space-2);
+  font-size: var(--text-small);
+}
+.preview {
+  white-space: pre-wrap;
+  border-inline-start: 2px solid var(--color-olive);
+  padding: var(--space-4);
+}

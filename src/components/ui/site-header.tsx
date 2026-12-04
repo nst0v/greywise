@@ -7,8 +7,10 @@ import { LocaleSwitcher } from '@/components/features/LocaleSwitcher';
 import { MiniPlayerButton } from '@/components/features/MiniPlayer';
 import { MobileMenu } from '@/components/features/MobileMenu';
 import { getNavigationLabels } from '@/components/features/navigation-labels';
+import { NotificationBell } from '@/components/features/notifications/bell';
 import { isEnabled } from '@/config/features';
 import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
+import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';
 import { Link } from '@/i18n/navigation';
 import { getSiteSettings } from '@/modules/settings/service';
@@ -96,6 +98,9 @@ export async function SiteHeader({
             <NextIntlClientProvider locale={locale} messages={{ forum }}>
               <ForumSearch locale={locale} quick label={labels.search} />
             </NextIntlClientProvider>
+          ) : null}
+          {accountEnabled && !preview && isLocale(locale) ? (
+            <NotificationBell locale={locale} />
           ) : null}
           {accountEnabled ? (
             <Link
