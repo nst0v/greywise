@@ -18,7 +18,7 @@ if (env.NODE_ENV === 'production') throw new Error('Development seed is disabled
 const database = new URL(env.DATABASE_URI);
 if (
   !['localhost', '127.0.0.1', '[::1]'].includes(database.hostname) ||
-  database.pathname !== '/greywiese'
+  !['/greywiese', '/greywiese_demo_verify'].includes(database.pathname)
 ) {
   throw new Error('Development seed only runs against the local greywiese database.');
 }
@@ -44,12 +44,14 @@ try {
       },
     });
     await mkdir('.local', { recursive: true, mode: 0o700 });
-    await writeFile('.local/admin-credentials.json', `${JSON.stringify(credentials, null, 2)}\n`, {
+    const credentialFile =
+      database.pathname === '/greywiese_demo_verify'
+        ? '.local/admin-credentials-greywiese_demo_verify.json'
+        : '.local/admin-credentials.json';
+    await writeFile(credentialFile, `${JSON.stringify(credentials, null, 2)}\n`, {
       mode: 0o600,
     });
-    console.info(
-      'Development admin created. Credentials: .local/admin-credentials.json (ignored by Git).',
-    );
+    console.info(`Development admin created. Credentials: ${credentialFile} (ignored by Git).`);
   }
   await seedLegalDocuments(payload);
   await seedPaymentPlans(payload);

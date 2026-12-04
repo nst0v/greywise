@@ -39,6 +39,7 @@ export const emitChange: CollectionAfterChangeHook = async ({
   operation,
   req,
 }) => {
+  if (req.context.demoSeed === true) return doc;
   await emitDomainEvent({
     type: 'record.changed',
     collection: collection.slug,
@@ -51,6 +52,7 @@ export const emitChange: CollectionAfterChangeHook = async ({
   return doc;
 };
 export const emitDelete: CollectionAfterDeleteHook = async ({ collection, doc, req }) => {
+  if (req.context.demoSeed === true) return doc;
   await emitDomainEvent({
     type: 'record.deleted',
     collection: collection.slug,

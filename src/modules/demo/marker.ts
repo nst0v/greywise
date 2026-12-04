@@ -12,7 +12,14 @@ export const demoField: CheckboxField = {
   access: { create: () => false, update: () => false },
 };
 
-export const protectDemoMarker: CollectionBeforeValidateHook = ({ data, originalDoc, req }) => {
+export const protectDemoMarker: CollectionBeforeValidateHook = ({
+  data,
+  originalDoc,
+  operation,
+  req,
+}) => {
+  // Payload password resets pass the stored document without originalDoc.
+  if (operation === 'update' && req.context.authPasswordReset === true) return data;
   if (
     data?.demo !== undefined &&
     data.demo !== (originalDoc?.demo ?? false) &&

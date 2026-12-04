@@ -1,6 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 
 import { locales } from '../src/i18n/config';
+import { validateDemoCopy } from '../src/modules/demo/copy-validation';
 import { flattenCatalog, validateCatalogs, validateUsedKeys } from '../src/modules/i18n/catalog';
 import { collectMessageUsage } from '../src/modules/i18n/source-usage';
 
@@ -28,7 +29,7 @@ async function sourceUsage(directory: URL): Promise<Set<string>> {
 }
 
 const used = await sourceUsage(new URL('src/', root));
-const issues: string[] = [];
+const issues: string[] = validateDemoCopy();
 for (const { path, source } of await getRegistryFiles()) {
   let current = '';
   try {

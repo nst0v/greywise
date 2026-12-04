@@ -19,6 +19,17 @@ export const fanCities = [
   { id: 'almaty', ru: 'Алматы', uk: 'Алмати', lat: 43.24, lng: 76.89 },
   { id: 'london', ru: 'Лондон', uk: 'Лондон', lat: 51.51, lng: -0.13 },
   { id: 'paris', ru: 'Париж', uk: 'Париж', lat: 48.86, lng: 2.35 },
+  { id: 'vinnytsia', ru: 'Винница', uk: 'Вінниця', lat: 49.23, lng: 28.47 },
+  { id: 'chernivtsi', ru: 'Черновцы', uk: 'Чернівці', lat: 48.29, lng: 25.94 },
+  { id: 'lutsk', ru: 'Луцк', uk: 'Луцьк', lat: 50.75, lng: 25.34 },
+  { id: 'uzhhorod', ru: 'Ужгород', uk: 'Ужгород', lat: 48.62, lng: 22.3 },
+  { id: 'poltava', ru: 'Полтава', uk: 'Полтава', lat: 49.59, lng: 34.55 },
+  { id: 'ivano-frankivsk', ru: 'Ивано-Франковск', uk: 'Івано-Франківськ', lat: 48.92, lng: 24.71 },
+  { id: 'krakow', ru: 'Краков', uk: 'Краків', lat: 50.06, lng: 19.94 },
+  { id: 'wroclaw', ru: 'Вроцлав', uk: 'Вроцлав', lat: 51.11, lng: 17.04 },
+  { id: 'vienna', ru: 'Вена', uk: 'Відень', lat: 48.21, lng: 16.37 },
+  { id: 'bratislava', ru: 'Братислава', uk: 'Братислава', lat: 48.15, lng: 17.11 },
+  { id: 'lisbon', ru: 'Лиссабон', uk: 'Лісабон', lat: 38.72, lng: -9.14 },
 ] as const;
 
 export const findFanCity = (id: string) => fanCities.find((city) => city.id === id);
