@@ -91,7 +91,6 @@ export function Pricing({
               <PlanCard
                 title={plan.name}
                 features={perks.map((label) => ({ label, included: true }))}
-                imageLabel={plan.name}
                 variant={
                   plan.code === 'star' ? 'olive' : plan.code === 'legend' ? 'peach' : 'paper'
                 }

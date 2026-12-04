@@ -166,6 +166,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
+.content-editorial-gallery > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .content-related {
   padding-top: var(--space-10);
   border-top: 1px solid var(--color-line-strong);
@@ -406,7 +409,7 @@
 .demo-notice {
   padding: var(--space-3) var(--space-4);
   background: var(--color-peach);
-  color: var(--color-ink);
+  color: var(--color-text-0);
   font-family: var(--font-ui);
   font-size: var(--text-small);
   line-height: var(--leading-small);

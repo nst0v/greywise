@@ -404,7 +404,9 @@ export async function ContentRoutePage({
           </p>
           <h1 className="brand-title">{doc.title}</h1>
           {doc.subtitle ? <p className="content-subtitle">{doc.subtitle}</p> : null}
-          {doc.description ? <p className="section-intro">{doc.description}</p> : null}
+          {doc.description && doc.description.trim() !== doc.subtitle?.trim() ? (
+            <p className="section-intro">{doc.description}</p>
+          ) : null}
           <div className="content-detail__meta">
             {doc.readingTime ? <span>{`${doc.readingTime} ${copy.minutes}`}</span> : null}
             {doc.publishedAt ? (

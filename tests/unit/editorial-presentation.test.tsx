@@ -64,6 +64,15 @@ describe('editorial presentation', () => {
     }
   });
 
+  it('omits absent optional plan photography while keeping explicit sample placeholders', () => {
+    const props = { title: copy.title, features: [], price: copy.price, actionLabel: copy.action };
+    const plain = renderToStaticMarkup(<PlanCard {...props} />);
+    expect(plain).not.toContain('artist-image');
+    const sample = renderToStaticMarkup(<PlanCard {...props} imageLabel={copy.placeholder} />);
+    expect(sample).toContain('artist-image__placeholder');
+    expect(sample).toContain(copy.placeholder);
+  });
+
   it('lets a page list follow its H1 with H2 cards without changing nested section headings', () => {
     expect(renderToStaticMarkup(<PostCard title={copy.title} headingLevel={2} />)).toContain(
       `<h2>${copy.title}</h2>`,

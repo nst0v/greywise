@@ -38,20 +38,22 @@ export function PlanCard({
   soldOutLabel?: string;
   seatsLabel?: string;
   variant?: Extract<Surface, 'paper' | 'peach' | 'olive'>;
-  imageLabel: string;
+  imageLabel?: string;
   imageSrc?: string;
   image?: CardImage;
   href?: string;
 }) {
   return (
     <article className={`plan-card surface-${variant}`}>
-      <ArtistImage
-        src={imageSrc}
-        alt={title}
-        {...image}
-        placeholderLabel={imageLabel}
-        aspect="16:9"
-      />
+      {(imageSrc || image?.src || imageLabel) && (
+        <ArtistImage
+          src={imageSrc}
+          alt={title}
+          {...image}
+          placeholderLabel={imageLabel ?? title}
+          aspect="16:9"
+        />
+      )}
       <div className="plan-card__body">
         <h3>{title}</h3>
         {seatsLabel && <BadgeChip>{seatsLabel}</BadgeChip>}
