@@ -23,7 +23,15 @@ export type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
-export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demoTour: boolean }) {
+export function PresentationRuntime({
+  locale,
+  demoTour,
+  signedIn,
+}: {
+  locale: Locale;
+  demoTour: boolean;
+  signedIn: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const counted = useRef(false);
@@ -58,6 +66,8 @@ export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demo
   }, [demoTour, locale, pathname, router]);
 
   useEffect(() => {
+    const restoreTour = () =>
+      setStep(demoTour ? tourStep(new URLSearchParams(location.search).get('tour')) : null);
     const beforeInstall = (event: Event) => {
       if (!('prompt' in event) || !('userChoice' in event)) return;
       event.preventDefault();
@@ -67,13 +77,15 @@ export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demo
       setInstall(null);
       saveVisitState({ ...browserVisitState(), installDismissed: true });
     };
+    window.addEventListener('popstate', restoreTour);
     window.addEventListener('beforeinstallprompt', beforeInstall);
     window.addEventListener('appinstalled', installed);
     return () => {
+      window.removeEventListener('popstate', restoreTour);
       window.removeEventListener('beforeinstallprompt', beforeInstall);
       window.removeEventListener('appinstalled', installed);
     };
-  }, []);
+  }, [demoTour]);
 
   function moveTour(next: number | null) {
     setStep(next);
@@ -91,6 +103,7 @@ export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demo
     <div data-presentation-runtime>
       <Panels
         locale={locale}
+        signedIn={signedIn}
         welcome={welcome}
         onWelcomeClose={(interests) => {
           saveVisitState({ ...browserVisitState(), welcomed: true, interests });

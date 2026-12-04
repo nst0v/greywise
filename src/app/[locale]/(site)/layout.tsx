@@ -59,7 +59,11 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
             localeSwitcher: commonMessages[selectedLocale].localeSwitcher,
           }}
         >
-          <PresentationRuntime locale={locale} demoTour={demoTourEnabled} />
+          <PresentationRuntime
+            locale={locale}
+            demoTour={demoTourEnabled}
+            signedIn={Boolean(viewer?.user)}
+          />
         </NextIntlClientProvider>
       )}
       {isLocale(locale) && <AnalyticsRuntime locale={locale} />}

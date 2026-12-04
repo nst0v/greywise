@@ -17,6 +17,7 @@ import type { Locale } from '@/i18n/config';
 
 export function PresentationPanels({
   locale,
+  signedIn,
   welcome,
   onWelcomeClose,
   step,
@@ -27,6 +28,7 @@ export function PresentationPanels({
   onInstallClose,
 }: {
   locale: Locale;
+  signedIn: boolean;
   welcome: boolean;
   onWelcomeClose: (interests: string[]) => void;
   step: number | null;
@@ -67,6 +69,7 @@ export function PresentationPanels({
   ];
   const stop = step !== null ? stops[step] : undefined;
   const modal = welcome || Boolean(stop);
+  const firstPostHref = `/${locale}/${signedIn ? 'community?compose=1' : 'auth/login'}`;
   const title = stop?.title ?? t('welcomeTitle');
   const description = stop?.text ?? t('welcomeIntro');
   function close() {
@@ -154,7 +157,22 @@ export function PresentationPanels({
           <h2 id="presentation-first-post">{t('firstPostTitle')}</h2>
           <p>{t('firstPostText')}</p>
           <div className={styles.actions}>
-            <PillButton href={`/${locale}/community?compose=1`} onClick={onFirstPostClose}>
+            <PillButton
+              href={firstPostHref}
+              onClick={(event) => {
+                onFirstPostClose();
+                if (
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                window.location.assign(firstPostHref);
+              }}
+            >
               {t('firstPostAction')}
             </PillButton>
             <button type="button" className="text-button" onClick={onFirstPostClose}>
