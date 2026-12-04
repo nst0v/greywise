@@ -127,7 +127,7 @@ export function PresentationPanels({
                     {stop.label}
                   </PillButton>
                 ) : (
-                  <LocaleSwitcher />
+                  <LocaleSwitcher label={t('tourLanguageTitle')} />
                 )}
                 <nav className={styles.actions} aria-label={t('tourLabel')}>
                   {step > 0 && (

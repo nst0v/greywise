@@ -191,7 +191,7 @@
   height: var(--space-2);
   background: repeating-linear-gradient(
     to right,
-    var(--color-paper) 0 var(--space-3),
+    var(--color-film) 0 var(--space-3),
     var(--color-ink) var(--space-3) var(--space-6)
   );
   pointer-events: none;
@@ -695,7 +695,7 @@
 .content-card__body {
   padding: var(--space-6) 0;
 }
-.content-card h3 {
+.content-card :is(h2, h3) {
   font-family: var(--font-display);
   font-size: var(--text-h3);
   font-weight: 400;
@@ -803,10 +803,6 @@
       animation-timeline: view();
       animation-range: entry 0% cover 30%;
     }
-    .reels-field .reel-card:nth-child(odd) {
-      animation: reel-drift linear both;
-      animation-timeline: view();
-    }
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -829,14 +825,6 @@
   }
   to {
     clip-path: inset(0);
-  }
-}
-@keyframes reel-drift {
-  from {
-    translate: 0 var(--space-6);
-  }
-  to {
-    translate: 0 calc(-1 * var(--space-6));
   }
 }
 .reel-card__action {

@@ -41,7 +41,7 @@
   padding: var(--space-4) var(--space-5);
   border: 1px solid var(--color-line-strong);
   background: var(--color-peach);
-  color: var(--color-ink);
+  color: var(--color-text-0);
 }
 .showcase {
   margin-block: 0 var(--space-8);
@@ -76,7 +76,7 @@
   background: var(--color-paper);
   font: inherit;
   font-size: var(--text-body);
-  color: var(--color-ink);
+  color: var(--color-text-0);
 }
 .filters .actions {
   grid-column: 1 / -1;
@@ -248,7 +248,7 @@
   padding: var(--space-3) var(--page-gutter);
   border-block: 1px solid var(--color-line-strong);
   background: var(--color-paper);
-  color: var(--color-ink);
+  color: var(--color-text-0);
 }
 :global(body:has([data-mini-player]:not([hidden]))) .stickyBar {
   bottom: calc(var(--space-16) + var(--space-32) + env(safe-area-inset-bottom));
@@ -297,7 +297,7 @@
 .summary {
   padding: var(--space-6);
   background: var(--color-peach);
-  color: var(--color-ink);
+  color: var(--color-text-0);
 }
 .summary dl {
   margin: var(--space-4) 0;

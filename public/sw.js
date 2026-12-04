@@ -1,3 +1,4 @@
+// shortcut: offline copy is versioned here, bump this key when its text or tokens change.
 const cacheName = 'greywiese-offline-v1';
 const offlinePages = ['/offline/ru', '/offline/uk'];
 

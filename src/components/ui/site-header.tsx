@@ -13,6 +13,7 @@ import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';
 import { Link } from '@/i18n/navigation';
+import { contentViewer } from '@/modules/public-content/service';
 import { policyRouteEnabled } from '@/modules/settings/policy';
 import { getSitePolicy } from '@/modules/settings/runtime';
 import { getSiteSettings } from '@/modules/settings/service';
@@ -24,7 +25,8 @@ export async function SiteHeader({
   preview = false,
 }: { locale?: Locale; preview?: boolean } = {}) {
   const locale = requestedLocale ?? (await getLocale());
-  const pathname = (await headers()).get('x-site-pathname');
+  const requestHeaders = await headers();
+  const pathname = requestHeaders.get('x-site-pathname');
   const isCurrent = (href: string) => pathname === `/${locale}${href === '/' ? '' : href}`;
   const t = await getTranslations({ locale });
   const [labels, settings, forum] = await Promise.all([
@@ -50,6 +52,10 @@ export async function SiteHeader({
   const more = navigationGroups.more.filter(routeEnabled);
   const accountEnabled = routeEnabled('account');
   const musicEnabled = routeEnabled('music');
+  const viewer =
+    accountEnabled && !preview && requestHeaders.get('cookie')?.includes('payload-token=')
+      ? await contentViewer()
+      : null;
 
   return (
     <>
@@ -106,9 +112,7 @@ export async function SiteHeader({
               <ForumSearch locale={locale} quick label={labels.search} />
             </NextIntlClientProvider>
           ) : null}
-          {accountEnabled && !preview && isLocale(locale) ? (
-            <NotificationBell locale={locale} />
-          ) : null}
+          {viewer?.user && isLocale(locale) ? <NotificationBell locale={locale} /> : null}
           {accountEnabled ? (
             <Link
               aria-current={isCurrent(routePath('account', locale)) ? 'page' : undefined}

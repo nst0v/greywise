@@ -71,6 +71,9 @@ export async function checkDesignTokens(root = process.cwd()): Promise<string[]>
     ['on-olive', 'olive-2'],
     ['on-ink', 'ink'],
     ['white', 'accent'],
+    ...['night-paper', 'night-paper-2', 'night-peach'].flatMap((surface) =>
+      ['cream', 'night-muted'].map((text) => [text, surface] as const),
+    ),
   ];
   for (const [text, surface] of pairs) {
     const foreground = readToken(`--color-${text}`);

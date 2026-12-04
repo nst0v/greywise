@@ -1,9 +1,9 @@
-import Image from 'next/image';
 import NextLink from 'next/link';
 
 import { isPageHref } from '@/modules/i18n/path';
 import { blurhashPlaceholder } from '@/modules/uploads/blur-placeholder';
 
+import { ImageWithFallback } from './image-with-fallback';
 import { EmptyState } from './primitives';
 
 import type { CSSProperties } from 'react';
@@ -39,10 +39,17 @@ export function ArtistImage({
   const style = { '--image-aspect': `${width} / ${height}` } as CSSProperties;
   const x = focalPoint ? Math.min(100, Math.max(0, focalPoint.x)) : 50;
   const y = focalPoint ? Math.min(100, Math.max(0, focalPoint.y)) : 50;
+  const fallback = (
+    <div className="artist-image__placeholder" role="img" aria-label={alt}>
+      <span className="artist-image__frame" aria-hidden="true" />
+      <span>{placeholderLabel}</span>
+    </div>
+  );
   return (
     <div className={`artist-image ${className}`} style={style}>
       {src ? (
-        <Image
+        <ImageWithFallback
+          key={src}
           src={src}
           unoptimized={src.startsWith('/api/fans/media/')}
           alt={alt}
@@ -52,12 +59,10 @@ export function ArtistImage({
           placeholder={placeholder}
           blurDataURL={blur}
           style={{ objectPosition: `${x}% ${y}%` }}
+          fallback={fallback}
         />
       ) : (
-        <div className="artist-image__placeholder" role="img" aria-label={alt}>
-          <span className="artist-image__frame" aria-hidden="true" />
-          <span>{placeholderLabel}</span>
-        </div>
+        fallback
       )}
     </div>
   );

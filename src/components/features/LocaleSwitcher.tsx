@@ -22,7 +22,13 @@ function readRestoration() {
   }
 }
 
-export function LocaleSwitcher({ variant = 'pill' }: { variant?: 'pill' | 'text' }) {
+export function LocaleSwitcher({
+  variant = 'pill',
+  label,
+}: {
+  variant?: 'pill' | 'text';
+  label?: string;
+}) {
   const locale = useLocale();
   const t = useTranslations('localeSwitcher');
   const pathname = usePathname();
@@ -105,7 +111,10 @@ export function LocaleSwitcher({ variant = 'pill' }: { variant?: 'pill' | 'text'
 
   return (
     <>
-      <nav aria-label={t('label')} className={`locale-switcher locale-switcher--${variant}`}>
+      <nav
+        aria-label={label ?? t('label')}
+        className={`locale-switcher locale-switcher--${variant}`}
+      >
         {locales.map((targetLocale) => (
           <Link
             aria-current={locale === targetLocale ? 'page' : undefined}

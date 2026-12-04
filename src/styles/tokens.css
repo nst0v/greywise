@@ -26,6 +26,13 @@
   --color-backdrop: rgba(31, 29, 24, 0.6);
   --color-header: rgba(237, 233, 225, 0.92);
   --color-player: rgba(233, 228, 220, 0.94);
+  --color-night-paper: #24221d;
+  --color-night-paper-2: #302d26;
+  --color-night-peach: #3c332a;
+  --color-night-muted: #ccc2b2;
+  --color-night-olive: #b8bd86;
+  --color-night-line: rgba(237, 231, 216, 0.55);
+  --color-night-header: #24221d;
   --font-display: var(--font-greywiese-display, Georgia), Georgia, 'Times New Roman', serif;
   --font-script: var(--font-greywiese-script, cursive), cursive;
   --font-ui: var(--font-greywiese-ui, Arial), Arial, Helvetica, sans-serif;
@@ -55,6 +62,8 @@
   --color-link: var(--color-ink);
   --color-focus: var(--color-ink);
   --color-on-accent: var(--color-white);
+  --color-action-background: var(--color-ink);
+  --color-action-text: var(--color-cream);
   --font-body: var(--font-ui);
   --radius-control: var(--radius-input);
   --space-1: 0.25rem;
@@ -73,6 +82,7 @@
   --space-40: 10rem;
   --content-width: 80rem;
   --reading-width: 42.5rem;
+  --reading-measure: 65ch;
   --touch-target: max(44px, 2.75rem);
   --text-admin-body: max(16px, 1rem);
   --text-display: clamp(3rem, 8vw, 7.5rem);
@@ -86,6 +96,7 @@
   --leading-display: 0.95;
   --leading-heading: 1.05;
   --leading-body: 1.6;
+  --leading-editorial: 1.8;
   --leading-small: 1.5;
   --tracking-display: 0.02em;
   --tracking-overline: 0.12em;
@@ -155,4 +166,35 @@
 .surface-ink {
   --color-background: var(--color-ink);
   --color-surface: var(--color-olive);
+}
+
+/* System preference keeps first paint and installed-app chrome in the same theme. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-paper: var(--color-night-paper);
+    --color-paper-2: var(--color-night-paper-2);
+    --color-peach: var(--color-night-peach);
+    --color-text-0: var(--color-cream);
+    --color-text-1: var(--color-night-muted);
+    --color-text-2: var(--color-night-muted);
+    --color-line: var(--color-night-line);
+    --color-line-strong: var(--color-night-line);
+    --color-header: var(--color-night-header);
+    --color-player: var(--color-night-paper-2);
+    --color-link: var(--color-cream);
+    --color-focus: var(--color-cream);
+    --color-action-background: var(--color-cream);
+    --color-action-text: var(--color-ink);
+    --color-rarity-rare: var(--color-night-olive);
+    --color-rarity-legendary: var(--color-cream);
+  }
+  .surface-paper,
+  .surface-paper-2,
+  .surface-peach {
+    --color-text: var(--color-cream);
+    --color-link: var(--color-cream);
+    --color-focus: var(--color-cream);
+    --color-ghost: var(--color-ghost-on-dark);
+  }
 }

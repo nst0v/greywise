@@ -84,7 +84,7 @@
   max-width: 26rem;
   margin-inline: auto;
   background: var(--color-paper);
-  color: var(--color-ink);
+  color: var(--color-text-0);
   padding: var(--space-5);
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-card);

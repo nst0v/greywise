@@ -122,7 +122,6 @@
 }
 .official {
   border-inline-start: 3px solid var(--color-olive);
-  padding-inline-start: var(--space-4);
   background: var(--color-paper-2);
 }
 .label {
@@ -181,6 +180,9 @@
   min-width: 0;
   overflow-wrap: anywhere;
   scroll-margin-top: var(--space-8);
+}
+.post.official {
+  padding-inline: var(--space-4);
 }
 .children {
   border-inline-start: 1px solid var(--color-line-strong);

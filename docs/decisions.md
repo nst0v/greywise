@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12-04 — Art direction and presentation polish
+
+- Keep the approved light palette and olive/ink compositions. Add an OS-selected dark palette through named night tokens; no theme dependency or delayed client recoloring. Dark paper, raised paper, warm surface, muted text and borders are deliberate additions; verify their AA pairs in the existing design gate. Semantic action foreground/background tokens keep primary controls visible on dark paper; cream controls and film sprockets retain their original light pigment.
+- Set editorial measure to `65ch` and leading to `1.8` through `--reading-measure` and `--leading-editorial`. Balance headings and use pretty paragraph wrapping without modifying stored author text. Preserve localized CMS focal points and image descriptions through every card composition.
+- Remove reel scroll drift and header glass blur; retain static tilted framing, purposeful curve drawing and accessible dialog transitions. Respect reduced motion globally. Reserve image geometry and prioritize the first hero image.
+- The current database has no confirmed migrated posts/courses. Review the available synthetic editorial examples explicitly as demo content; do not publish drafts, reset the database or claim comparison of three genuine migrated posts. Keep artist-specific voice and cleared artist photographs pending real material.
+- Reuse existing onboarding interests, account authorization, translations and UI primitives. Keep welcome choices browser-local until account onboarding saves them. Show a dismissible install hint after the third browser session only where installation is supported; never simulate an installation capability.
+- Enable the presentation-only `demoTour` flag with explicit `?tour=1` entry. Five skippable stops link to public sections; the admin stop explains the phone editor and offers its normal protected login, without bypassing authorization. No automatic demo overlay for ordinary visitors.
+- Add own monogram icons, localized standalone manifest and a minimal service worker. Cache only the two public offline fallback documents; never cache successful HTML, APIs, account data, signed media or payments. Offline support is an honest fallback, not an offline copy of private portal content.
+- Reuse server-authenticated viewer state before mounting notification/badge clients; anonymous page views must not generate expected 401 console errors or private polling. Keep current authorization and TEST-only payment policy.
+- Add a public production visual/axe/overflow lane alongside the developer-only styleguide lane. Inspect actual published sitemap URLs at all four widths, both locales and both system themes. Keep the existing Lighthouse transfer/LCP/CLS/TBT gates and add requested category scores; record any failure without lowering thresholds.
+- Run heavyweight checks sequentially under the existing 3 GiB process-tree ceiling. Current user authorization renews build/browser/Lighthouse work after the earlier session's stop point. Preserve the immutable preview and working database while verification owns port 3001.
+
 ## 2026-12-04 — Voice and text review
 
 - Artist samples are absent: address (ты/вы, ти/ви), sentence range, vocabulary/slang, humor, punctuation, emoji habits, openings/closings and avoided topics are **pending samples**. The comparison pairs and suggested alternatives are provisional neutral editorial guidance, never attributed to the artist. No outside text is imported as an authentic sample.

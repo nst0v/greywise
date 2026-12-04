@@ -188,7 +188,6 @@ export function FanWall({
                       void fanRequest(viewAction, { id: item.id, locale }).catch(() => undefined);
                     }
                   }}
-                  aria-label={item.caption || t('open')}
                 >
                   {(item.imageUrl || item.posterUrl) && (
                     <Image

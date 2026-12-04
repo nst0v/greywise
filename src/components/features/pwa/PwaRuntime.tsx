@@ -14,11 +14,11 @@ export function PwaRuntime() {
       const color = getComputedStyle(document.documentElement)
         .getPropertyValue('--color-background')
         .trim();
-      const tag = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-      if (tag && color) {
-        tag.content = color;
-        tag.removeAttribute('media');
-      }
+      if (color)
+        document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((tag) => {
+          tag.content = color;
+          tag.removeAttribute('media');
+        });
     };
     const observer = new MutationObserver(updateColor);
     observer.observe(document.documentElement, {

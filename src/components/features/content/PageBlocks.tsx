@@ -86,7 +86,12 @@ export function PageBlocks({
                   {body ? <p className="section-intro">{body}</p> : null}
                 </div>
                 {image ? (
-                  <ArtistImage {...image} placeholderLabel={image.alt} aspect="16:9" />
+                  <ArtistImage
+                    {...image}
+                    placeholderLabel={image.alt}
+                    aspect="16:9"
+                    priority={index === firstHero}
+                  />
                 ) : null}
                 {(course?.reels ?? reels).length ? (
                   <ReelsField label={copy.latest}>

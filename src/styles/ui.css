@@ -21,16 +21,16 @@
   padding-inline: var(--space-6);
 }
 .pill-button--ink {
-  background: var(--color-ink);
-  color: var(--color-on-ink);
+  background: var(--color-action-background);
+  color: var(--color-action-text);
 }
 .pill-button--olive {
   background: var(--color-olive);
   color: var(--color-on-olive);
 }
 .pill-button--cream {
-  background: var(--color-paper);
-  color: var(--color-text-0);
+  background: var(--color-cream);
+  color: var(--color-ink);
 }
 .pill-button--outline {
   background: transparent;
