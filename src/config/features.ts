@@ -16,7 +16,7 @@ export const features = {
   blog: true,
   giftSubscriptions: false,
   realtime: false,
-  demoTour: false,
+  demoTour: true,
   authVk: false,
 } satisfies Record<string, boolean>;
 

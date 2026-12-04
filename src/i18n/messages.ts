@@ -20,6 +20,7 @@ import type forum from '../../messages/ru/forum.json';
 import type legal from '../../messages/ru/legal.json';
 import type music from '../../messages/ru/music.json';
 import type payments from '../../messages/ru/payments.json';
+import type presentation from '../../messages/ru/presentation.json';
 import type safety from '../../messages/ru/safety.json';
 import type seo from '../../messages/ru/seo.json';
 import type shop from '../../messages/ru/shop.json';
@@ -28,6 +29,7 @@ import type vip from '../../messages/ru/vip.json';
 import type { createTranslator } from 'next-intl';
 
 type NamespaceMessages = {
+  presentation: typeof presentation;
   seo: typeof seo;
   telegram: typeof telegram;
   safety: typeof safety;

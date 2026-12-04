@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { Checkbox } from '@/components/ui/overlays';
 import { PillButton } from '@/components/ui/primitives';
 import { localeConfig } from '@/i18n/config';
+import { browserVisitState } from '@/modules/presentation/visits';
 
 import { accountRequest } from './api';
 import styles from './auth.module.css';
@@ -35,7 +36,7 @@ export function OnboardingForm({
   const [nicknameValid, setNicknameValid] = useState(true);
   const [language, setLanguage] = useState(locale);
   const [currency, setCurrency] = useState<Currency>(localeConfig[locale].currency);
-  const [interests, setInterests] = useState<string[]>([]);
+  const [interests, setInterests] = useState<string[]>(() => browserVisitState().interests);
   const heading = useRef<HTMLHeadingElement>(null);
   const mutation = useMutation({
     mutationFn: (consents: Record<string, unknown>) =>
