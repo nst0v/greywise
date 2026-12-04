@@ -24,12 +24,13 @@ const confusables: Record<string, string> = {
   b: 'в',
   h: 'н',
 };
+function normalizeSafetyInput(text: string): string {
+  return text.normalize('NFKC').replace(/\p{Cf}/gu, '');
+}
 export function normalizeModerationText(text: string): string {
-  return text
-    .normalize('NFKC')
+  return normalizeSafetyInput(text)
     .toLowerCase()
     .replace(/[’ʼ`]/gu, "'")
-    .replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/gu, '')
     .replace(/[aceopxykmtbh]/gu, (char) => confusables[char] ?? char)
     .replace(/(?<=[а-яіїєґ])0(?=[а-яіїєґ])/gu, 'о');
 }
@@ -78,10 +79,21 @@ export function matchesFilter(body: string, filter: FilterRule): boolean {
 }
 const piiPatterns = [
   /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/u,
-  /(?:^|[^\p{L}\p{N}])\+?\d[\d ()-]{8,24}\d(?:$|[^\p{L}\p{N}])/u,
   /\b\d{4}[ -]\d{6}\b/u,
   /(?:ул(?:ица)?\.?|вул(?:иця)?\.?|улица|проспект|провулок|переулок)\s+[\p{L} .'-]{2,45}[, ]+(?:д(?:ом)?\.?\s*)?\d{1,4}(?:\b|\/)/iu,
 ];
+function containsPhone(text: string): boolean {
+  const withoutDates = text.replace(
+    /(?<!\d)\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?!\d)/gu,
+    '#',
+  );
+  const candidates =
+    withoutDates.match(/(?<![\p{L}\p{N}])\+?\d[\d ()-]*\d(?![\p{L}\p{N}])/gu) ?? [];
+  return candidates.some((candidate) => {
+    const digits = candidate.replace(/\D/gu, '').length;
+    return digits >= 10 && digits <= 15;
+  });
+}
 const linkPattern =
   /(?:https?:\/\/|www\.)[^\s<>]+|[\p{L}\p{N}-]+\.(?:[a-z]{2,24}|рф|укр)(?:\/[^\s<>]*)?/giu;
 const shorteners = new Set([
@@ -115,9 +127,10 @@ export function detectTextSignals(
       severity: filter.severity === 'review' ? 'flag' : filter.severity,
     });
   }
-  if (piiPatterns.some((pattern) => pattern.test(body)))
+  const normalizedBody = normalizeSafetyInput(body);
+  if (piiPatterns.some((pattern) => pattern.test(normalizedBody)) || containsPhone(normalizedBody))
     signals.push({ code: 'personalData', category: 'doxxing', severity: 'hide' });
-  const links = body.match(linkPattern) ?? [];
+  const links = normalizedBody.match(linkPattern) ?? [];
   if (links.length && !linksAllowed)
     signals.push({ code: 'newAccountLinks', category: 'spam', severity: 'hide' });
   if (
