@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-04",
+  "timezone": "Europe/Moscow",
+  "node": "22.23.5",
+  "next": "15.4.11",
+  "database": "Local PostgreSQL 18; deployment target PostgreSQL 16",
+  "provider": "FakeProvider, test mode only",
+  "shopCheckoutDefault": false,
+  "checks": {
+    "shopSuite": {
+      "command": "pnpm test:shop",
+      "passed": 67
+    },
+    "schemaRoutesValidationFlags": {
+      "command": "pnpm exec vitest run --maxWorkers=1 tests/schema.test.ts src/config/routes.test.ts src/config/features.test.ts src/modules/schema/commerce-validation.test.ts",
+      "passed": 619
+    },
+    "paymentRegression": {
+      "command": "pnpm exec vitest run --maxWorkers=1 tests/integration/payments.test.ts tests/integration/payments-maintenance.test.ts tests/integration/payment-entitlements.test.ts",
+      "passed": 31
+    },
+    "lint": "passed",
+    "typecheck": "passed",
+    "i18n": "passed",
+    "productionBuildEnabled": "passed",
+    "productionBuildShowcase": "passed",
+    "middleware": {
+      "command": "pnpm exec vitest run --maxWorkers=1 src/middleware.test.ts",
+      "passed": 22,
+      "includedInShopSuite": true
+    }
+  },
+  "concurrency": {
+    "authenticatedHttpRequests": 20,
+    "stockUnits": 5,
+    "successfulCheckouts": 5,
+    "stockConflicts": 15,
+    "fakeSales": 5,
+    "finalStock": 0,
+    "finalReserved": 0,
+    "writeRateLimiter": "isolated in this database concurrency test; request authorization and transactions are real"
+  },
+  "browserEnabled": {
+    "projects": ["mobile-chromium", "desktop-chromium"],
+    "passed": 7,
+    "skipped": 5,
+    "skipReason": "Showcase cases run separately against disabled checkout; desktop repeats no performance measurement.",
+    "journeys": [
+      "RU/UK catalog and gallery, axe accessibility",
+      "guest cart merge, quantity persistence, currency lock",
+      "VIP early access, fan checkout refusal, promo, Fake payment, order timeline, cancellation"
+    ]
+  },
+  "performance": {
+    "viewport": "390×844",
+    "latencyMs": 150,
+    "downstreamKbps": 1600,
+    "upstreamKbps": 750,
+    "cpuSlowdown": 4,
+    "coldBrowserCache": true,
+    "measurements": [
+      {
+        "path": "/ru/shop/p/<representative-product-fixture>",
+        "lcpMs": [1256, 1108, 1092],
+        "medianMs": 1108
+      },
+      {
+        "path": "/ru/shop/checkout",
+        "lcpMs": [976, 988, 984],
+        "medianMs": 984
+      }
+    ]
+  },
+  "limits": [
+    "Measured on a local warmed production server with cold browser cache and representative uploaded JPEG, not field traffic.",
+    "External SMTP and Telegram sends were stubbed in integration tests; browser server used local SMTP and disabled Telegram.",
+    "Carrier integrations and live commerce remain disabled.",
+    "CSV exports the labeled current page of twenty orders."
+  ],
+  "migration": {
+    "name": "20261204_081422_shop_merch",
+    "applied": true,
+    "schemaPush": false
+  },
+  "showcaseHttpStatus": {
+    "/ru/shop": 200,
+    "/uk/shop": 200,
+    "/ru/shop/cart": 404,
+    "/ru/shop/checkout": 404,
+    "/ru/shop/orders": 404,
+    "/uk/shop/orders/12": 404
+  },
+  "browserShowcase": {
+    "projects": ["mobile-chromium", "desktop-chromium"],
+    "passed": 6,
+    "skipped": 6,
+    "skipReason": "Enabled checkout, purchase and performance cases were verified separately against shopCheckout:true.",
+    "journeys": [
+      "Russian and Ukrainian product opt-ins accepted with explicit consent",
+      "No cart or buy links in showcase",
+      "Real HTTP404 for cart/checkout/orders and legacy cart/order paths",
+      "Merch write APIs cart/quote/checkout/cancel return404",
+      "Editorial gallery and axe accessibility"
+    ]
+  }
+}
