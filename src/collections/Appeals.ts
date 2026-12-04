@@ -16,7 +16,8 @@ export const Appeals = defineCollection({
     read: readSafetyRecord('user'),
     create: ({ req, data }) =>
       isStaff(req.user) ||
-      req.context.safetyAppealUser === data?.user ||
+      (typeof req.context.safetyAppealUser === 'number' &&
+        req.context.safetyAppealUser === data?.user) ||
       (req.context.safetyMutation === true && isOwner(req.user, data?.user)),
     update: ({ req }) => isStaff(req.user) && req.context.safetyMutation === true,
     delete: () => false,
