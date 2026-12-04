@@ -8,7 +8,7 @@ import type { AnalyticsReport } from './report';
 import type { Locale } from '@/i18n/config';
 
 export function analyticsCsv(report: AnalyticsReport, locale: Locale) {
-  const t = analyticsCopy[locale];
+  const t = analyticsCopy(locale);
   const rows: unknown[][] = [
     [
       t.section,
@@ -24,6 +24,12 @@ export function analyticsCsv(report: AnalyticsReport, locale: Locale) {
       t.count,
     ],
   ];
+  const funnelLabels = {
+    visits: t.visits,
+    registrations: t.registrations,
+    vipPurchases: t.vipPurchases,
+    coursePurchases: t.coursePurchases,
+  };
   for (const [metric, value] of Object.entries(report.funnel))
     rows.push([
       t.funnel,
@@ -35,7 +41,7 @@ export function analyticsCsv(report: AnalyticsReport, locale: Locale) {
       '',
       '',
       '',
-      t[metric as keyof typeof report.funnel],
+      funnelLabels[metric as keyof typeof report.funnel],
       value,
     ]);
   for (const row of report.daily)

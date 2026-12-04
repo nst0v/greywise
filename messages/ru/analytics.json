@@ -30,7 +30,6 @@
   "date": "Дата, UTC",
   "locale": "Язык",
   "path": "Страница",
-  "source": "Источник",
   "referrerHost": "Сайт перехода",
   "utmSource": "UTM-источник",
   "utmMedium": "UTM-канал",

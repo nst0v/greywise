@@ -165,6 +165,39 @@ describe('message catalogs', () => {
     ]);
   });
 
+  it.each([
+    ['advertising', 'advertisingCopy'],
+    ['settings', 'settingsCopy'],
+    ['analytics', 'analyticsCopy'],
+  ])(
+    'tracks actual %s factory selections without treating unused keys as used',
+    (namespace, factory) => {
+      const source = `import { ${factory} as getCopy } from '@/modules/${namespace}/copy';
+      import { ${factory} as fakeCopy } from 'unrelated-package';
+      const copy = getCopy(locale); copy.title;
+      const nested = copy.group; nested.caption;
+      function dynamic() { return copy[key]; }
+      const fake = fakeCopy(locale); fake.absent;`;
+      const used = collectMessageUsage(source);
+      expect([...used]).toEqual([
+        `${namespace}.title`,
+        `${namespace}.group`,
+        `${namespace}.group.caption`,
+      ]);
+      expect(validateUsedKeys([`${namespace}.title`, `${namespace}.unused`], used)).toEqual([
+        `Unused message key: ${namespace}.unused`,
+      ]);
+      const relative = `import { ${factory} as getCopy } from './copy';
+      const copy = getCopy(locale); copy.title; copy[key];`;
+      expect([
+        ...collectMessageUsage(relative, `/workspace/src/modules/${namespace}/example.ts`),
+      ]).toEqual([`${namespace}.title`]);
+      expect([
+        ...collectMessageUsage(relative, '/workspace/src/modules/unrelated/example.ts'),
+      ]).toEqual([]);
+    },
+  );
+
   it('does not mark dictionaries by type names alone, dynamic lookups, unused Pick keys or ambiguous props', () => {
     const source = `import type { ContentCopy } from '@/modules/public-content/copy';
       import type { ContentCopy as Unrelated } from 'unrelated-package';

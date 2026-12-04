@@ -12,9 +12,10 @@ export function AnalyticsNav() {
   const { i18n } = useTranslation();
   if (!isEditor(user)) return null;
   const locale = isLocale(i18n.language) ? i18n.language : defaultLocale;
+  const copy = analyticsCopy(locale);
   return (
     <Link className="nav__link" href="/admin/analytics">
-      {analyticsCopy[locale].title}
+      {copy.title}
     </Link>
   );
 }

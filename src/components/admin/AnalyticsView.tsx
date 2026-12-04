@@ -17,7 +17,7 @@ import type { AnalyticsRange, AnalyticsReport } from '@/modules/analytics/report
 import type { AdminViewServerProps, Payload } from 'payload';
 
 function AnalyticsTables({ data, locale }: { data: AnalyticsReport; locale: Locale }) {
-  const t = analyticsCopy[locale];
+  const t = analyticsCopy(locale);
   const number = new Intl.NumberFormat(locale);
   const countryNames = new Intl.DisplayNames(locale, { type: 'region' });
   return (
@@ -148,11 +148,12 @@ async function AnalyticsData({
   range: AnalyticsRange;
   locale: Locale;
 }) {
+  const copy = analyticsCopy(locale);
   let data: AnalyticsReport;
   try {
     data = await getAnalyticsReport(payload, user, range);
   } catch {
-    return <p role="alert">{analyticsCopy[locale].error}</p>;
+    return <p role="alert">{copy.error}</p>;
   }
   return <AnalyticsTables data={data} locale={locale} />;
 }
@@ -160,7 +161,7 @@ export function AnalyticsView(props: AdminViewServerProps) {
   const { req, visibleEntities } = props.initPageResult;
   if (!isEditor(req.user)) notFound();
   const locale = isLocale(req.i18n.language) ? req.i18n.language : defaultLocale;
-  const t = analyticsCopy[locale];
+  const t = analyticsCopy(locale);
   const parsed = reportQuerySchema.safeParse(props.searchParams ?? {});
   const range = parsed.success ? reportRange(parsed.data) : null;
   const query = new URLSearchParams({

@@ -37,15 +37,23 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
         for (const binding of bindings.elements)
           if ((binding.propertyName ?? binding.name).text === 'NamespacedTranslator')
             translatorTypes.add(binding.name.text);
-      const contentModule =
-        path?.endsWith('/public-content/copy') ||
-        (path === './copy' && /\/public-content\/[^/]+$/u.test(filename));
-      if (contentModule && bindings && ts.isNamedImports(bindings))
-        for (const binding of bindings.elements) {
-          const imported = (binding.propertyName ?? binding.name).text;
-          if (imported === 'ContentCopy') dictionaryTypes.set(binding.name.text, 'content');
-          if (imported === 'contentCopy') dictionaryFactories.set(binding.name.text, 'content');
-        }
+      const copyModules = [
+        ['public-content', 'content', 'ContentCopy', 'contentCopy'],
+        ['advertising', 'advertising', undefined, 'advertisingCopy'],
+        ['settings', 'settings', undefined, 'settingsCopy'],
+        ['analytics', 'analytics', undefined, 'analyticsCopy'],
+      ] as const;
+      for (const [directory, namespace, type, factory] of copyModules) {
+        const matches =
+          path?.endsWith(`/${directory}/copy`) ||
+          (path === './copy' && filename.split('/').at(-2) === directory);
+        if (matches && bindings && ts.isNamedImports(bindings))
+          for (const binding of bindings.elements) {
+            const imported = (binding.propertyName ?? binding.name).text;
+            if (imported === type) dictionaryTypes.set(binding.name.text, namespace);
+            if (imported === factory) dictionaryFactories.set(binding.name.text, namespace);
+          }
+      }
     }
     if (ts.isTypeAliasDeclaration(node)) {
       const declarations = typeAliases.get(node.name.text) ?? [];
