@@ -93,7 +93,14 @@ export async function listContests(
     limit: 12,
     page,
     sort: '-startsAt',
-    ...(slug ? { where: { slug: { equals: slug } } } : {}),
+    fallbackLocale: false,
+    where: {
+      and: [
+        { title: { exists: true } },
+        { slug: { exists: true } },
+        ...(slug ? [{ slug: { equals: slug } }] : []),
+      ],
+    },
   });
   const votes =
     user && contests.docs.length

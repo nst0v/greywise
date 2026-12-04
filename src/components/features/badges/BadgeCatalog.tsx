@@ -122,7 +122,9 @@ export function BadgeCatalog({ badges, state }: { badges: BadgeView[]; state: Ba
                 <article key={badge.id} className={styles.badge}>
                   <BadgeArt code={badge.code} rarity={rarity} locked={badge.locked} />
                   <div>
-                    <h3>{badge.secret && badge.locked ? t('secret') : badge.title}</h3>
+                    <h3>
+                      {badge.secret && badge.locked ? t('secret') : badge.title || t('unnamed')}
+                    </h3>
                     <p>
                       {badge.secret && badge.locked ? t('secretDescription') : badge.description}
                     </p>

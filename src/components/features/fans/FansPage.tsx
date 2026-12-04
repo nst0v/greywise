@@ -39,7 +39,7 @@ export async function FansPage({
   if (parts[0] === 'badges') return <BadgesPage locale={locale} />;
   const period = query.period === 'allTime' ? 'allTime' : 'weekly';
   if (parts[0] === 'leaderboard') return <LeaderboardPage locale={locale} period={period} />;
-  const catalog = await getCatalog(locale, ['fans', 'fanCam']);
+  const catalog = await getCatalog(locale, ['fans', 'fanCam', 'forum']);
   const t = createTranslator({ locale, messages: catalog, namespace: 'fans' });
   const formatDate = (date: string) =>
     new Intl.DateTimeFormat(locale, {
@@ -92,7 +92,7 @@ export async function FansPage({
       <main className={styles.page} id="main-content">
         <h1>{t('map')}</h1>
         <p>{t('mapPrivacy')}</p>
-        <svg className={styles.map} viewBox="0 0 360 180" role="img" aria-label={t('map')}>
+        <svg className={styles.map} viewBox="0 0 360 180" role="group" aria-label={t('map')}>
           {cities.map((city) => (
             <a key={city.id} href={`/${locale}/fans/gallery?city=${city.id}`}>
               <title>{`${city.name}: ${city.fansCount}`}</title>
@@ -301,7 +301,12 @@ export async function FansPage({
   return (
     <NextIntlClientProvider
       locale={locale}
-      messages={{ fans: catalog.fans, fanCam: catalog.fanCam }}
+      messages={{
+        fans: catalog.fans,
+        fanCam: catalog.fanCam,
+        safety: catalog.safety,
+        forum: catalog.forum,
+      }}
     >
       {content}
     </NextIntlClientProvider>

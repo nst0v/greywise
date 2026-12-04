@@ -193,7 +193,7 @@ export function FanWall({
                     <Image
                       className={styles.image}
                       src={item.imageUrl || item.posterUrl || ''}
-                      alt={item.caption}
+                      alt=""
                       width={800}
                       height={item.kind === 'video' ? 1422 : 800}
                       unoptimized

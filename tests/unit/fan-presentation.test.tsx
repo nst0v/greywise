@@ -1,0 +1,112 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { NextIntlClientProvider } from 'next-intl';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { BadgeCatalog } from '@/components/features/badges/BadgeCatalog';
+import { FansPage } from '@/components/features/fans/FansPage';
+
+import ruBadges from '../../messages/ru/badges.json';
+import ukBadges from '../../messages/uk/badges.json';
+
+const mocks = vi.hoisted(() => ({ cities: vi.fn() }));
+vi.mock('@/components/features/badges/BadgePages', () => ({
+  BadgesPage: () => null,
+  LeaderboardPage: () => null,
+}));
+vi.mock('@/components/features/badges/FanHub', () => ({ FanHub: () => null }));
+vi.mock('@/components/features/forum/ContentDiscussion', () => ({ ContentDiscussion: () => null }));
+vi.mock('@/modules/fan-creations/contests', () => ({
+  listContests: vi.fn(),
+  listFanOfMonth: vi.fn(),
+}));
+vi.mock('@/modules/fan-creations/map', () => ({
+  listFanCities: mocks.cities,
+  cityUpcomingEvents: vi.fn(),
+}));
+vi.mock('@/modules/fan-uploads/read', () => ({ runFanRead: vi.fn() }));
+
+import type { Locale } from '@/i18n/config';
+import type { FanItem } from '@/modules/fan-uploads/client';
+import type { ReactNode } from 'react';
+
+const work: FanItem = {
+  id: 1,
+  kind: 'image',
+  source: 'upload',
+  caption: 'Бумажная песня',
+  status: 'approved',
+  likesCount: 0,
+  viewsCount: 1,
+  author: { nickname: 'paper-fan' },
+  imageUrl: '/fixture.jpg',
+  owned: false,
+  createdAt: '2026-12-01T00:00:00Z',
+};
+
+function render(children: ReactNode, client = new QueryClient()) {
+  return renderToStaticMarkup(
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  );
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('fan page presentation boundaries', () => {
+  it.each(['ru', 'uk'] as const)(
+    'provides %s moderation copy inside the fan wall and avoids duplicate image announcements',
+    async (locale) => {
+      const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const client = new QueryClient();
+      client.setQueryData(['fans', 'gallery', 'new', '', '', '', false], {
+        pages: [{ items: [work], nextCursor: null }],
+        pageParams: [''],
+      });
+      const page = await FansPage({ locale, parts: ['gallery'] });
+      const markup = render(page, client);
+      expect(markup).toContain('alt=""');
+      expect(markup).toContain(`<h2>${work.caption}</h2>`);
+      expect(markup).not.toContain('safety.report');
+      expect(errors).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps city links accessible inside a labeled map group', async () => {
+    mocks.cities.mockResolvedValue([{ id: 'kyiv', name: 'Київ', lat: 50, lng: 30, fansCount: 3 }]);
+    const markup = render(await FansPage({ locale: 'uk', parts: ['map'] }));
+    expect(markup).toContain('role="group"');
+    expect(markup).not.toContain('role="img"');
+    expect(markup).toContain('/uk/fans/gallery?city=kyiv');
+  });
+
+  it.each([
+    ['ru', ruBadges],
+    ['uk', ukBadges],
+  ] as const)(
+    'renders %s missing names without exposing secret badge titles',
+    (locale: Locale, badges) => {
+      const base = { awardId: null, rarity: 'rare' as const, locked: true, progress: null };
+      const fixtures = [
+        { ...base, id: 1, code: 'normal', title: '', description: '', secret: false },
+        {
+          ...base,
+          id: 2,
+          code: 'secret',
+          title: 'Private title',
+          description: 'Private rule',
+          secret: true,
+        },
+      ];
+      const markup = render(
+        <NextIntlClientProvider locale={locale} messages={{ badges }} timeZone="UTC">
+          <BadgeCatalog state={null} badges={fixtures} />
+        </NextIntlClientProvider>,
+      );
+      expect(markup).toContain(`<h3>${badges.unnamed}</h3>`);
+      expect(markup).toContain(`<h3>${badges.secret}</h3>`);
+      expect(markup).not.toContain('Private title');
+      expect(markup).not.toContain('Private rule');
+      expect(markup).not.toContain('<h3></h3>');
+    },
+  );
+});
