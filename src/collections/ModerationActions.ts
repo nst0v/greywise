@@ -1,4 +1,4 @@
-import { staffAccess } from '@/access';
+import { adminOnly, staffAccess } from '@/access';
 import { defineCollection } from '@/modules/schema/collection';
 import {
   communityOptions,
@@ -14,9 +14,11 @@ export const ModerationActions = defineCollection({
     plural: { ru: 'Действия модерации', uk: 'Модераторські дії' },
   },
   admin: { group: { ru: 'Безопасность', uk: 'Безпека' } },
-  access: { ...staffAccess, update: () => false, delete: () => false },
+  access: { ...staffAccess, read: adminOnly, update: () => false, delete: () => false },
 
   fields: [
+    f.json('previousState', ['До решения', 'До рішення']),
+    f.rel('report', ['Жалоба', 'Скарга'], 'reports'),
     f.rel('moderator', ['Модератор', 'Модератор'], 'users', { required: true }),
     f.rel('targetUser', ['Пользователь', 'Користувач'], 'users'),
     f.select('targetCollection', ['Раздел', 'Розділ'], communityTargets, {

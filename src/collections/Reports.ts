@@ -19,10 +19,30 @@ export const Reports = defineCollection({
     read: readSafetyRecord('reporter'),
     create: ({ req, data }) =>
       isStaff(req.user) ||
-      (req.context.forumMutation === true && isOwner(req.user, data?.reporter)),
+      ((req.context.forumMutation === true || req.context.safetyMutation === true) &&
+        isOwner(req.user, data?.reporter)),
   },
 
+  indexes: [{ fields: ['status', 'priorityRank', 'createdAt'] }],
   fields: [
+    f.select('locale', ['Язык ответа', 'Мова відповіді'], ['ru', 'uk'], {
+      required: true,
+      defaultValue: 'ru',
+      options: [
+        { value: 'ru', label: { ru: 'Русский', uk: 'Російська' } },
+        { value: 'uk', label: { ru: 'Украинский', uk: 'Українська' } },
+      ],
+    }),
+    f.number('priorityRank', ['Очередь', 'Черга'], {
+      min: 1,
+      max: 3,
+      defaultValue: 2,
+      access: protectedCommunityField,
+    }),
+    f.textarea('resolution', ['Ответ', 'Відповідь'], {
+      maxLength: 4000,
+      access: protectedCommunityField,
+    }),
     f.rel('reporter', ['Кто сообщил', 'Хто повідомив'], 'users', { required: true }),
     f.select('targetCollection', ['Раздел', 'Розділ'], communityTargets, {
       options: communityOptions(communityTargets),

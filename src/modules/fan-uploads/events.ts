@@ -10,6 +10,7 @@ export function registerFanUploadListeners() {
     if (event.type !== 'record.changed' || event.collection !== 'fanUploads') return;
     const status = event.doc.status;
     if (
+      event.req.context.safetyMutation !== true &&
       status === 'rejected' &&
       event.previousDoc?.status !== 'rejected' &&
       !event.doc.deletedAt &&

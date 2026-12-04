@@ -76,33 +76,11 @@ export async function runFanInteraction(action: string, input: unknown, headers:
     }
     if (action === 'report') {
       if (!data.reason) throw new AuthError('validation', 400);
-      const existing = await payload.count({
-        collection: 'reports',
-        req,
-        overrideAccess: false,
-        where: {
-          reporter: { equals: user.id },
-          targetCollection: { equals: 'fanUploads' },
-          targetId: { equals: upload.id },
-          status: { in: ['pending', 'reviewing'] },
-        },
-      });
-      if (!existing.totalDocs)
-        await payload.create({
-          collection: 'reports',
-          req,
-          overrideAccess: false,
-          depth: 0,
-          data: {
-            reporter: user.id,
-            targetCollection: 'fanUploads',
-            targetId: upload.id,
-            reason: data.reason,
-            status: 'pending',
-            priority: 'normal',
-          },
-        });
-      return { ok: true };
+      const { createSafetyReport } = await import('@/modules/safety/report');
+      return createSafetyReport(
+        { payload, req, user, db },
+        { collection: 'fanUploads', id: data.id, reason: data.reason, locale: data.locale },
+      );
     }
     const collection = action === 'favorite' ? 'favorites' : 'reactions';
     const existing = (

@@ -115,38 +115,6 @@ export async function report(
   context: ForumWriteContext,
   data: ForumActionInput<'report'>,
 ): Promise<ForumActionResult> {
-  const { payload, req, user } = context;
-  await authorizeForumTarget(context, data.collection, data.id, data.locale);
-  const previous = await payload.find({
-    collection: 'reports',
-    req,
-    overrideAccess: false,
-    depth: 0,
-    limit: 1,
-    where: {
-      and: [
-        { reporter: { equals: user.id } },
-        { targetCollection: { equals: data.collection } },
-        { targetId: { equals: data.id } },
-        { status: { in: ['pending', 'reviewing'] } },
-      ],
-    },
-  });
-  if (!previous.docs.length)
-    await payload.create({
-      collection: 'reports',
-      req,
-      overrideAccess: false,
-      depth: 0,
-      data: {
-        reporter: user.id,
-        targetCollection: data.collection,
-        targetId: data.id,
-        reason: data.reason,
-        details: data.details,
-        status: 'pending',
-        priority: 'normal',
-      },
-    });
-  return { ok: true };
+  const { createSafetyReport } = await import('@/modules/safety/report');
+  return createSafetyReport(context, data);
 }
