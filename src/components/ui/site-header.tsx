@@ -13,6 +13,8 @@ import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';
 import { Link } from '@/i18n/navigation';
+import { policyRouteEnabled } from '@/modules/settings/policy';
+import { getSitePolicy } from '@/modules/settings/runtime';
 import { getSiteSettings } from '@/modules/settings/service';
 
 import type { Locale } from '@/i18n/config';
@@ -27,22 +29,27 @@ export async function SiteHeader({
   const t = await getTranslations({ locale });
   const [labels, settings, forum] = await Promise.all([
     getNavigationLabels(locale),
-    preview ? Promise.resolve({ announcement: undefined }) : getSiteSettings(locale),
+    preview
+      ? Promise.resolve({ announcement: undefined, siteTitle: undefined })
+      : getSiteSettings(locale),
     isEnabled('forum') ? loadNamespace(locale, 'forum') : Promise.resolve(null),
   ]);
-  const tabs = navigationGroups.mobile.filter(isRouteEnabled).map((id) => ({
+  const policy = preview ? null : await getSitePolicy();
+  const routeEnabled = (id: Parameters<typeof isRouteEnabled>[0]) =>
+    isRouteEnabled(id) && (!policy || policyRouteEnabled(id, policy));
+  const tabs = navigationGroups.mobile.filter(routeEnabled).map((id) => ({
     href: routePath(id, locale),
     label: id === 'fans' ? t('navigation.club') : labels[id],
   }));
-  const items = navigationGroups.sheet.filter(isRouteEnabled).map((id) => ({
+  const items = navigationGroups.sheet.filter(routeEnabled).map((id) => ({
     href: routePath(id, locale),
     label: labels[id],
   }));
   items.push({ href: '/help', label: t('safety.help') });
-  if (isRouteEnabled('account')) items.push({ href: '/account/safety', label: t('safety.center') });
-  const more = navigationGroups.more.filter(isRouteEnabled);
-  const accountEnabled = isRouteEnabled('account');
-  const musicEnabled = isRouteEnabled('music');
+  if (routeEnabled('account')) items.push({ href: '/account/safety', label: t('safety.center') });
+  const more = navigationGroups.more.filter(routeEnabled);
+  const accountEnabled = routeEnabled('account');
+  const musicEnabled = routeEnabled('music');
 
   return (
     <>
@@ -56,14 +63,14 @@ export async function SiteHeader({
             className="wordmark"
             href={routePath('home', locale)}
           >
-            {t('site.name')}
+            {settings.siteTitle || t('site.name')}
           </Link>
           {settings.announcement ? (
             <p className="site-announcement">{settings.announcement}</p>
           ) : null}
         </div>
         <nav aria-label={t('site.navigation')} className="desktop-navigation">
-          {navigationGroups.desktop.filter(isRouteEnabled).map((id) => (
+          {navigationGroups.desktop.filter(routeEnabled).map((id) => (
             <Link
               aria-current={isCurrent(routePath(id, locale)) ? 'page' : undefined}
               href={routePath(id, locale)}

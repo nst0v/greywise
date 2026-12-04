@@ -4,12 +4,15 @@ import { features } from '@/config/features';
 import { f } from '@/modules/schema/fields';
 
 import { adminLabels, getAdminMessages } from '../i18n/admin';
-import { editSiteSettings } from '../modules/settings/access';
+import { canEditSiteSettings, editSiteSettings } from '../modules/settings/access';
 import { siteSettingsWriteSchema } from '../modules/settings/validation';
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
-  admin: { group: { ru: 'Настройки', uk: 'Налаштування' } },
+  admin: {
+    hidden: ({ user }) => !canEditSiteSettings(user),
+    group: { ru: 'Настройки', uk: 'Налаштування' },
+  },
   label: adminLabels((messages) => messages.settings.title),
   access: { read: () => true, update: editSiteSettings },
   hooks: {
@@ -25,6 +28,52 @@ export const SiteSettings: GlobalConfig = {
     ],
   },
   fields: [
+    f.checkbox('maintenanceMode', ['Техническая пауза', 'Технічна перерва'], {
+      defaultValue: false,
+      admin: {
+        description: {
+          ru: 'Сайт покажет страницу паузы. Админка и вход останутся доступны.',
+          uk: 'Відвідувачі побачать сторінку перерви. Адмінка та вхід залишаться доступними.',
+        },
+      },
+    }),
+    f.textarea('maintenanceMessage', ['Сообщение на время паузы', 'Повідомлення на час перерви'], {
+      localized: true,
+      maxLength: 600,
+    }),
+    f.textarea('audienceDescription', ['Аудитория и демография', 'Аудиторія та демографія'], {
+      localized: true,
+      maxLength: 2000,
+    }),
+    f.array(
+      'adFormats',
+      ['Рекламные форматы', 'Рекламні формати'],
+      [
+        f.text('title', ['Формат', 'Формат'], { required: true, localized: true }),
+        f.textarea('description', ['Описание', 'Опис'], { localized: true }),
+        f.number('amount', ['Цена от, в копейках или центах', 'Ціна від, у копійках або центах'], {
+          required: true,
+          min: 0,
+        }),
+        f.select('currency', ['Валюта', 'Валюта'], ['EUR', 'RUB', 'UAH'], { required: true }),
+      ],
+    ),
+    f.array(
+      'adCases',
+      ['Примеры сотрудничества', 'Приклади співпраці'],
+      [
+        f.text('title', ['Заголовок', 'Заголовок'], { required: true, localized: true }),
+        f.textarea('body', ['История и результаты', 'Історія та результати'], {
+          required: true,
+          localized: true,
+        }),
+        f.checkbox(
+          'placeholder',
+          ['Это пример, а не проведённая кампания', 'Це зразок, а не проведена кампанія'],
+          { defaultValue: true },
+        ),
+      ],
+    ),
     f.text('siteTitle', ['Название сайта', 'Назва сайту'], { localized: true }),
     f.textarea('siteDescription', ['Описание сайта', 'Опис сайту'], { localized: true }),
     f.array(
@@ -87,7 +136,14 @@ export const SiteSettings: GlobalConfig = {
             { value: 'authVk', label: { ru: 'Вход через VK ID', uk: 'Вхід через VK ID' } },
           ],
         }),
-        f.checkbox('enabled', ['Включён', 'Увімкнено']),
+        f.checkbox('enabled', ['Включён', 'Увімкнено'], {
+          admin: {
+            description: {
+              ru: 'Отключение скроет раздел и закроет его адреса. Данные и купленный доступ сохраняются. Недоступные в сборке функции включаются при развёртывании.',
+              uk: 'Вимкнення сховає розділ і закриє його адреси. Дані та придбаний доступ збережуться. Недоступні у збірці функції вмикаються під час розгортання.',
+            },
+          },
+        }),
       ],
     ),
     {

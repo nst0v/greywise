@@ -5,11 +5,13 @@ import { isEnabled } from '@/config/features';
 import { isLegacyBlogHost } from '@/config/redirects';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { routing } from '@/i18n/routing';
+import { fetchSitePolicy } from '@/modules/settings/edge-policy';
+import { disabledPath } from '@/modules/settings/policy';
 
 const localize = createMiddleware(routing);
 const requestIdPattern = /^[a-zA-Z0-9_-]{1,64}$/;
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const suppliedRequestId = request.headers.get('x-request-id');
   const requestId =
     suppliedRequestId && requestIdPattern.test(suppliedRequestId)
@@ -35,6 +37,63 @@ export function middleware(request: NextRequest) {
   }
   const prefix = request.nextUrl.pathname.split('/')[1] ?? '';
   const [, , section, shopPage] = request.nextUrl.pathname.split('/');
+  const apiFeatures = {
+    forum: 'forum',
+    fans: 'fanUploads',
+    badges: 'fans',
+    music: 'music',
+    shop: 'shop',
+  } as const;
+  const mediaFeature =
+    prefix === 'api' && section === 'media'
+      ? ({ audio: 'music', video: 'watch', gallery: 'fanUploads' } as const)[
+          shopPage as 'audio' | 'video' | 'gallery'
+        ]
+      : undefined;
+  const apiFeature =
+    prefix === 'api' && section && Object.hasOwn(apiFeatures, section)
+      ? apiFeatures[section as keyof typeof apiFeatures]
+      : mediaFeature;
+  if (
+    (isLocale(prefix) && !['auth', 'maintenance', 'not-found'].includes(section ?? '')) ||
+    apiFeature
+  ) {
+    try {
+      const policy = await fetchSitePolicy(request.nextUrl.origin);
+      if (apiFeature) {
+        if (
+          policy.maintenanceMode ||
+          !policy.features[apiFeature] ||
+          ((section === 'fans' || (section === 'media' && shopPage === 'gallery')) &&
+            !policy.features.fans) ||
+          (section === 'fans' &&
+            ['contests', 'vote'].includes(shopPage ?? '') &&
+            !policy.features.contests)
+        )
+          return NextResponse.json(
+            { error: 'unavailable' },
+            { status: 404, headers: { 'cache-control': 'no-store', 'x-request-id': requestId } },
+          );
+      } else if (policy.maintenanceMode || disabledPath(request.nextUrl.pathname, policy)) {
+        const destination = request.nextUrl.clone();
+        destination.pathname = `/${prefix}/${policy.maintenanceMode ? 'maintenance' : 'not-found'}`;
+        requestHeaders.set('x-next-intl-locale', prefix);
+        const response = NextResponse.rewrite(destination, {
+          status: policy.maintenanceMode ? 503 : 404,
+          request: { headers: requestHeaders },
+        });
+        response.headers.set('x-request-id', requestId);
+        response.headers.set('cache-control', 'no-store');
+        if (policy.maintenanceMode) response.headers.set('retry-after', '300');
+        return response;
+      }
+    } catch {
+      return new NextResponse(null, {
+        status: 503,
+        headers: { 'retry-after': '5', 'x-request-id': requestId },
+      });
+    }
+  }
   if (
     isLocale(prefix) &&
     section === 'shop' &&

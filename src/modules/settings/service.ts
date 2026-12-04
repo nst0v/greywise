@@ -14,6 +14,19 @@ export const getSiteSettings = cache(async (locale: Locale) => {
     fallbackLocale: false,
     overrideAccess: false,
     depth: 0,
-    select: { announcement: true, footerCredit: true, telegramUrl: true },
+    select: {
+      siteTitle: true,
+      siteDescription: true,
+      announcement: true,
+      footerCredit: true,
+      telegramUrl: true,
+      socialLinks: true,
+      contactEmails: true,
+      mediaKitNumbers: true,
+      audienceDescription: true,
+      adFormats: true,
+      adCases: true,
+      maintenanceMessage: true,
+    },
   });
 });

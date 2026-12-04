@@ -1,0 +1,47 @@
+.form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+.form label {
+  display: grid;
+  gap: var(--space-2);
+}
+.form input,
+.form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-input);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  font: inherit;
+}
+.trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+.metrics div {
+  min-width: 8rem;
+}
+.metrics dt {
+  font-size: var(--text-h3);
+  font-weight: 700;
+}
+.formats {
+  list-style: none;
+  padding: 0;
+}
+.formats li {
+  border-top: 1px solid currentColor;
+  padding-block: var(--space-4);
+}

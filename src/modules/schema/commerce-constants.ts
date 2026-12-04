@@ -29,7 +29,14 @@ export const shippingMethods = [
   'russianPost',
   'novaPoshta',
 ] as const;
-export const adRequestStatuses = ['new', 'reviewing', 'accepted', 'declined', 'closed'] as const;
+export const adRequestStatuses = [
+  'new',
+  'replied',
+  'reviewing',
+  'accepted',
+  'declined',
+  'closed',
+] as const;
 
 const labels: Record<string, readonly [string, string]> = {
   fake: ['Тестовый провайдер', 'Тестовий провайдер'],
@@ -63,6 +70,7 @@ const labels: Record<string, readonly [string, string]> = {
   post: ['Почта', 'Пошта'],
   courier: ['Курьер', "Кур'єр"],
   new: ['Новая заявка', 'Нова заявка'],
+  replied: ['Ответили', 'Відповіли'],
   reviewing: ['На рассмотрении', 'На розгляді'],
   accepted: ['Принято', 'Прийнято'],
   declined: ['Отклонено', 'Відхилено'],

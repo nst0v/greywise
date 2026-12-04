@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { defaultLocale, localeConfig, locales, type Locale } from '@/i18n/config';
 import { getPathname } from '@/i18n/navigation';
 import { env } from '@/lib/env';
+import { getSiteSettings } from '@/modules/settings/service';
 
 import type { Metadata } from 'next';
 
@@ -44,8 +45,9 @@ export async function localizedMetadata({
   alternates?: LocalePaths;
 }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'site' });
-  const resolvedTitle = title ?? t('title');
-  const resolvedDescription = description ?? t('description');
+  const settings = await getSiteSettings(locale);
+  const resolvedTitle = title ?? (settings.siteTitle || t('title'));
+  const resolvedDescription = description ?? (settings.siteDescription || t('description'));
   const canonical = localizedUrl(locale, pathname);
   return {
     metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),

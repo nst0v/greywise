@@ -28,6 +28,32 @@ const localized = <T extends z.ZodType>(schema: T) =>
 
 export const siteSettingsWriteSchema = z
   .object({
+    maintenanceMode: z.boolean().optional(),
+    maintenanceMessage: localized(z.string().trim().max(600)).nullish(),
+    audienceDescription: localized(z.string().trim().max(2000)).nullish(),
+    adFormats: z
+      .array(
+        z.object({
+          id: z.string().optional(),
+          title: localized(z.string().trim().min(1).max(200)),
+          description: localized(z.string().trim().max(2000)).nullish(),
+          amount: z.number().int().nonnegative().safe(),
+          currency: z.enum(['EUR', 'RUB', 'UAH']),
+        }),
+      )
+      .max(30)
+      .nullish(),
+    adCases: z
+      .array(
+        z.object({
+          id: z.string().optional(),
+          title: localized(z.string().trim().min(1).max(200)),
+          body: localized(z.string().trim().min(1).max(5000)),
+          placeholder: z.boolean().nullish(),
+        }),
+      )
+      .max(30)
+      .nullish(),
     siteTitle: localized(z.string().trim().max(200)).nullish(),
     siteDescription: localized(z.string().trim().max(600)).nullish(),
     socialLinks: z

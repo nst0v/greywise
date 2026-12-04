@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/modules/settings/service', () => ({ getSiteSettings: vi.fn(async () => ({})) }));
+
 vi.mock('next-intl/server', () => ({
   getTranslations: vi.fn(
     async () => (key: string) =>

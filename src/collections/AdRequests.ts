@@ -9,9 +9,23 @@ export const AdRequests = defineCollection({
     singular: { ru: 'Заявка на сотрудничество', uk: 'Запит на співпрацю' },
     plural: { ru: 'Заявки на сотрудничество', uk: 'Запити на співпрацю' },
   },
-  admin: { useAsTitle: 'company', group: { ru: 'Деловые обращения', uk: 'Ділові звернення' } },
+  endpoints: [],
+  admin: {
+    useAsTitle: 'company',
+    defaultColumns: ['company', 'status', 'email', 'createdAt'],
+    listSearchableFields: ['company', 'contactName', 'email'],
+    group: { ru: 'Деловые обращения', uk: 'Ділові звернення' },
+  },
   access: editorAccess,
   fields: [
+    f.select('locale', ['Язык ответа', 'Мова відповіді'], ['ru', 'uk'], {
+      defaultValue: 'ru',
+      required: true,
+    }),
+    f.json('deliveryReceipts', ['Доставка команде', 'Доставка команді'], {
+      access: { create: () => false, update: () => false },
+      admin: { readOnly: true },
+    }),
     f.text('company', ['Компания', 'Компанія'], { required: true, maxLength: 200 }),
     f.text('contactName', ['Контактное лицо', 'Контактна особа'], {
       required: true,

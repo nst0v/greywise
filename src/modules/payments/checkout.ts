@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { isEnabled } from '@/config/features';
 import { env } from '@/lib/env';
 import { hasCourse } from '@/modules/entitlements';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { quoteOrder } from './orders';
 import { reservePromo } from './promos';
@@ -25,6 +26,10 @@ export async function resolveProduct(
   >,
 ) {
   const { payload } = req;
+  const policy = await getSitePolicy();
+  const feature =
+    input.kind === 'subscription' ? 'vip' : input.kind === 'course' ? 'courses' : 'shop';
+  if (policy.maintenanceMode || !policy.features[feature]) throw new PaymentError('disabled', 404);
   if (
     !isEnabled(input.kind === 'subscription' ? 'vip' : input.kind === 'course' ? 'courses' : 'shop')
   )

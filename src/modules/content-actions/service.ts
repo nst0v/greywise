@@ -8,6 +8,7 @@ import { getPayloadClient } from '@/lib/payload';
 import { AuthError } from '@/modules/auth/errors';
 import { requireUser } from '@/modules/auth/guards';
 import { runForumAction } from '@/modules/forum/mutations';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { ensureDiscussion, authorizeThread } from './discussion';
 import { contentActionSchemas } from './schema';
@@ -26,7 +27,6 @@ export async function assertContentAccess(
   id: number,
   locale: Locale,
 ) {
-  if (collection === 'threads') return authorizeThread(payload, req, id, locale);
   const feature = (
     {
       videos: 'watch',
@@ -35,9 +35,18 @@ export async function assertContentAccess(
       news: 'blog',
       galleryItems: 'fanUploads',
       courses: 'courses',
+      threads: 'forum',
     } as const
   )[collection];
-  if (!isEnabled(feature)) throw new AuthError('forbidden', 404);
+  const policy = await getSitePolicy();
+  if (
+    policy.maintenanceMode ||
+    !isEnabled(feature) ||
+    !policy.features[feature] ||
+    (feature === 'fanUploads' && !policy.features.fans)
+  )
+    throw new AuthError('forbidden', 404);
+  if (collection === 'threads') return authorizeThread(payload, req, id, locale);
   const doc = await payload.findByID({
     collection,
     id,
@@ -68,6 +77,10 @@ export async function runContentAction<A extends Action>(
 ): Promise<ContentActionResult> {
   const parsed = contentActionSchemas[action].safeParse(input);
   if (!parsed.success) throw new AuthError('validation', 400);
+  if (action === 'comment' || action === 'discuss') {
+    const policy = await getSitePolicy();
+    if (policy.maintenanceMode || !policy.features.forum) throw new AuthError('forbidden', 404);
+  }
   if (action === 'waitlist')
     return joinWaitlist(parsed.data as z.infer<typeof contentActionSchemas.waitlist>, headers);
   if (action === 'comment') {
