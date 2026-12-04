@@ -39,9 +39,11 @@ export function ThreadRow({ thread, locale }: { thread: ForumThreadSummary; loca
             {t('locked')}
           </span>
         ) : null}
-        <NextLink href={`/${locale}/community/${thread.category.slug}`}>
-          {thread.category.title}
-        </NextLink>
+        {thread.category.slug && thread.category.title && (
+          <NextLink href={`/${locale}/community/${thread.category.slug}`}>
+            {thread.category.title}
+          </NextLink>
+        )}
       </div>
       <ReviewNotice
         status={thread.moderationStatus}

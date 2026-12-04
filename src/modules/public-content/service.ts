@@ -84,6 +84,26 @@ const summaries = {
 } as const;
 export const contentViewer = cache(async () => getContentViewer(await headers()));
 
+export async function getCategories(locale: Locale) {
+  const viewer = await contentViewer();
+  const result = await viewer.payload.find({
+    collection: 'postCategories',
+    locale,
+    fallbackLocale: false,
+    overrideAccess: false,
+    limit: 100,
+    depth: 0,
+    sort: 'title',
+    where: { and: [{ title: { exists: true } }, { slug: { exists: true } }] },
+    select: { title: true, slug: true },
+  });
+  return result.docs.map((category) => ({
+    id: category.id,
+    title: category.title,
+    slug: category.slug,
+  }));
+}
+
 export function toPublicContent(
   value: unknown,
   collection: ContentCollection,

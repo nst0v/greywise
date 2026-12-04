@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BadgeCatalog } from '@/components/features/badges/BadgeCatalog';
+import { BadgeChips } from '@/components/features/badges/BadgeChips';
 import { FansPage } from '@/components/features/fans/FansPage';
 
 import ruBadges from '../../messages/ru/badges.json';
@@ -111,4 +112,16 @@ describe('fan page presentation boundaries', () => {
       expect(markup).not.toContain('<h3></h3>');
     },
   );
+});
+
+it('announces named badge chips as images and omits unlabeled marks', () => {
+  const badges = [
+    { code: 'first-day', title: 'Перший день', rarity: 'common' as const },
+    { code: 'missing-translation', title: '', rarity: 'rare' as const },
+  ];
+  const markup = renderToStaticMarkup(<BadgeChips badges={badges} />);
+  expect(markup).toContain('role="img"');
+  expect(markup).toContain('aria-label="Перший день"');
+  expect(markup.match(/role="img"/gu)).toHaveLength(1);
+  expect(markup).not.toContain('aria-label=""');
 });

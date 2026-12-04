@@ -44,12 +44,19 @@ export async function readCategories(
     collection: 'forumCategories',
     req,
     locale,
+    fallbackLocale: false,
     overrideAccess: false,
     depth: 0,
     limit: 100,
     pagination: false,
     sort: 'sort',
-    where: { isHidden: { not_equals: true } },
+    where: {
+      and: [
+        { isHidden: { not_equals: true } },
+        { title: { exists: true } },
+        { slug: { exists: true } },
+      ],
+    },
     select: {
       slug: true,
       title: true,

@@ -247,12 +247,14 @@ export function ForumThreadView({
           <li>
             <NextLink href={`/${locale}/community`}>{t('title')}</NextLink>
           </li>
-          <li>
-            <span aria-hidden="true">{'/ '}</span>
-            <NextLink href={`/${locale}/community/${thread.category.slug}`}>
-              {thread.category.title}
-            </NextLink>
-          </li>
+          {thread.category.slug && thread.category.title && (
+            <li>
+              <span aria-hidden="true">{'/ '}</span>
+              <NextLink href={`/${locale}/community/${thread.category.slug}`}>
+                {thread.category.title}
+              </NextLink>
+            </li>
+          )}
         </ol>
       </nav>
       <header className={styles.header}>

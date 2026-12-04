@@ -31,6 +31,7 @@ vi.mock('@/modules/access/viewer', () => ({
 vi.mock('./stats', () => ({ getHomeCounts: async () => ({ users: 1234, tracks: 12, posts: 8 }) }));
 
 import {
+  getCategories,
   getContentDetail,
   getContentList,
   getGalleryItems,
@@ -476,3 +477,22 @@ describe('public home and sitemap source filtering', () => {
     expect(russian[0]?.label).not.toBe(ukrainian[0]?.label);
   });
 });
+
+it.each(['ru', 'uk'] as const)(
+  'keeps %s journal categories with a complete localized label and slug',
+  async (locale) => {
+    io.find.mockResolvedValue(page([{ id: 2, title: 'Editorial category', slug: 'notes' }]));
+    expect(await getCategories(locale)).toEqual([
+      { id: 2, title: 'Editorial category', slug: 'notes' },
+    ]);
+    expect(io.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'postCategories',
+        locale,
+        fallbackLocale: false,
+        overrideAccess: false,
+        where: { and: [{ title: { exists: true } }, { slug: { exists: true } }] },
+      }),
+    );
+  },
+);

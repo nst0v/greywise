@@ -24,6 +24,7 @@ import { contentSectionLabel, musicPlatformLabel } from '@/modules/public-conten
 import { publicImage, record, text } from '@/modules/public-content/sanitize';
 import {
   contentViewer,
+  getCategories,
   getContentDetail,
   getContentList,
   getGalleryItems,
@@ -443,24 +444,6 @@ function queueTrack(track: PublicContent, album?: PublicContent) {
     duration: track.duration,
     lyricsHref: `/${track.locale}${track.pathname}`,
   };
-}
-async function getCategories(locale: Locale) {
-  const viewer = await contentViewer();
-  const result = await viewer.payload.find({
-    collection: 'postCategories',
-    locale,
-    fallbackLocale: false,
-    overrideAccess: false,
-    limit: 100,
-    depth: 0,
-    sort: 'title',
-    select: { title: true, slug: true },
-  });
-  return result.docs.map((category) => ({
-    id: category.id,
-    title: category.title,
-    slug: category.slug,
-  }));
 }
 async function EditorialPage({
   doc,
