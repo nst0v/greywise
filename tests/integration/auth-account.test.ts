@@ -21,8 +21,9 @@ import {
   requestDeletion,
   updateProfile,
 } from '@/modules/account/service';
-import { issueSession } from '@/modules/auth/sessions';
 import { defaultPreference } from '@/modules/notifications/model';
+
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { User } from '@/payload-types';
 import type { CollectionSlug, Payload } from 'payload';

@@ -7,6 +7,10 @@ const sessionClaimsSchema = z.object({
   sessionVersion: z.number().int().nonnegative(),
   exp: z.number().int(),
   remember: z.boolean().optional(),
+  secondFactor: z.boolean().optional(),
+  impersonatedBy: z.number().int().positive().optional(),
+  actorSid: z.string().optional(),
+  actorVersion: z.number().int().nonnegative().optional(),
 });
 
 // Read claims only after Payload has authenticated the signature and expiry.

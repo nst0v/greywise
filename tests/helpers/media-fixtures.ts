@@ -8,9 +8,11 @@ import { z } from 'zod';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
+import { getRedis } from '@/lib/redis';
 import { userFactory } from '@/testing/factories/identity';
 import { factoryUpload } from '@/testing/factories/media';
+
+import { issueFixtureSession as issueSession } from './auth-session';
 
 import type { CollectionSlug, Payload } from 'payload';
 
@@ -277,6 +279,7 @@ async function runFixtureCommand() {
     }
   } finally {
     await payload.destroy();
+    getRedis().disconnect();
   }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]))

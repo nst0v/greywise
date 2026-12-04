@@ -6,10 +6,11 @@ import { z } from 'zod';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
+import { getRedis } from '@/lib/redis';
 import { seedForumCategories } from '@/modules/forum/seed';
 import { userFactory } from '@/testing/factories/identity';
 
+import { issueFixtureSession as issueSession } from './auth-session';
 import { acceptFixtureRules, createTrustedForumHistory } from './forum-trust';
 
 const fixtureSchema = z.object({
@@ -163,4 +164,5 @@ try {
   }
 } finally {
   await payload.destroy();
+  getRedis().disconnect();
 }

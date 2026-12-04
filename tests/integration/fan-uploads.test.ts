@@ -7,7 +7,6 @@ import { z } from 'zod';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getStorage } from '@/lib/s3';
-import { issueSession } from '@/modules/auth/sessions';
 import { deliverFanMedia } from '@/modules/fan-uploads/delivery';
 import { runFanInteraction } from '@/modules/fan-uploads/interactions';
 import { runMultipart } from '@/modules/fan-uploads/multipart';
@@ -18,6 +17,7 @@ import { deleteObject } from '@/modules/fan-uploads/storage';
 import { fanMediaUrl } from '@/modules/fan-uploads/token';
 import { userFactory } from '@/testing/factories/identity';
 
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 import { acceptFixtureRules } from '../helpers/forum-trust';
 
 import type { User } from '@/payload-types';

@@ -148,6 +148,10 @@ export async function anonymizeAccount(payload: Payload, input: unknown, now = D
         telegramId: null,
         telegramUsername: null,
         vkId: null,
+        totpEnabled: false,
+        totpSecret: null,
+        totpLastCounter: null,
+        totpRecoveryHashes: null,
         avatar: null,
         bio: null,
         birthYear: null,
@@ -253,6 +257,9 @@ export function shopInterestOwnership(
   };
 }
 const secretFields = new Set([
+  'totpSecret',
+  'totpRecoveryHashes',
+  'totpLastCounter',
   'hash',
   'salt',
   'password',

@@ -1,0 +1,68 @@
+.panel {
+  box-sizing: border-box;
+  width: min(100%, var(--reading-width));
+  margin: var(--space-8) auto;
+  padding: var(--space-5);
+  color: var(--color-text);
+  background: var(--color-background);
+  font-size: var(--text-admin-body);
+  overflow-wrap: anywhere;
+}
+.panel h1 {
+  font-family: var(--font-display);
+}
+.panel form,
+.panel label {
+  display: grid;
+  gap: var(--space-3);
+}
+.panel form {
+  margin-block: var(--space-5);
+}
+.panel input,
+.panel textarea,
+.button {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  background: var(--color-surface);
+  font: inherit;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.button:disabled {
+  cursor: wait;
+}
+.languages,
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.languages a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.secret {
+  display: block;
+  word-break: break-all;
+}
+.banner {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: var(--space-3);
+  background: var(--color-olive);
+  color: var(--color-on-olive);
+  font-size: var(--text-admin-body);
+}

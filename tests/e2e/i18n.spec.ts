@@ -10,6 +10,8 @@ import { ownLanguageLabels } from '@/i18n/messages';
 import { env } from '@/lib/env';
 import { resolveContentRoute } from '@/modules/public-content/paths';
 
+import { loginAdminRequest } from '../helpers/admin-login';
+
 import type { APIRequestContext, APIResponse, BrowserContext, Page } from '@playwright/test';
 
 const originHeaders = { Origin: new URL(env.NEXT_PUBLIC_SITE_URL).origin };
@@ -77,14 +79,7 @@ async function login(request: APIRequestContext) {
         await readFile(new URL('../../.local/admin-credentials.json', import.meta.url), 'utf8'),
       ),
     );
-  const response = await retryLimitedWrite(() =>
-    request.post('/api/users/login', { data: credentials, headers: originHeaders }),
-  );
-  expect(response.ok()).toBe(true);
-  const result = z
-    .object({ user: z.object({ id: z.number(), locale: z.enum(locales).nullish() }) })
-    .parse(await response.json());
-  return result.user;
+  return loginAdminRequest(request, credentials);
 }
 
 function lexicalBody(text: string) {

@@ -10,6 +10,8 @@ import { isLocale, locales } from '@/i18n/config';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getReadyRedis } from '@/lib/redis';
+import { needsSecondFactor } from '@/modules/admin-safety/navigation';
+import { beginSecondFactor } from '@/modules/admin-safety/second-factor';
 
 import { AuthError } from './errors';
 import { requireUser } from './guards';
@@ -149,6 +151,15 @@ export async function finishVkLogin(request: Request) {
   });
   response.headers.append('set-cookie', stateCookie('', 0));
   response.headers.append('set-cookie', stateCookie('', 0, 'vk-locale'));
+  if (!state.linkUserId && needsSecondFactor(user)) {
+    const challenge = await beginSecondFactor(payload, user, true);
+    response.headers.set(
+      'location',
+      new URL(challenge.body.next, env.NEXT_PUBLIC_SITE_URL).toString(),
+    );
+    response.headers.append('set-cookie', challenge.cookie);
+    return response;
+  }
   if (!state.linkUserId)
     response.headers.append(
       'set-cookie',

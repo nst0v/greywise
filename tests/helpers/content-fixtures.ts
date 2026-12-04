@@ -8,10 +8,12 @@ import { z } from 'zod';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
+import { getRedis } from '@/lib/redis';
 import { legacyItemSchema, legacyRedirects } from '@/modules/migration/source';
 import { lexicalText } from '@/testing/factories/content';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession as issueSession } from './auth-session';
 
 import type { Course, Post } from '@/payload-types';
 import type { CollectionSlug, Payload } from 'payload';
@@ -515,6 +517,7 @@ async function run() {
     }
   } finally {
     await payload.destroy();
+    getRedis().disconnect();
   }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]))

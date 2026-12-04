@@ -4,11 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { features } from '@/config/features';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
 import { getDiscussion } from '@/modules/content-actions/discussion';
 import { handleContentPost } from '@/modules/content-actions/http';
 import { runContentAction } from '@/modules/content-actions/service';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { User } from '@/payload-types';
 import type { CollectionSlug, Payload } from 'payload';

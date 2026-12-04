@@ -1,4 +1,5 @@
 export type AuthErrorCode =
+  | 'secondFactorRequired'
   | 'validation'
   | 'rulesRequired'
   | 'credentials'

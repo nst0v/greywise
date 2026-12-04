@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
 import { forumLexicalBody } from '@/modules/forum/markdown';
 import { forumTransaction } from '@/modules/forum/transaction';
 import { signAppealToken } from '@/modules/safety/appeal-token';
@@ -12,6 +11,8 @@ import { createSafetyReport } from '@/modules/safety/report';
 import { resolveSafety } from '@/modules/safety/resolve';
 import { submitTokenAppeal } from '@/modules/safety/token-appeal';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { User } from '@/payload-types';
 import type { Payload } from 'payload';

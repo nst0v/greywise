@@ -1,5 +1,6 @@
 import { isAdmin } from '@/access';
 import { interests } from '@/modules/account/policies';
+import { secondFactorFields } from '@/modules/admin-safety/fields';
 import { authEmailConfig } from '@/modules/auth/email';
 import {
   afterFanLogin,
@@ -104,6 +105,7 @@ export const Users: CollectionConfig = defineCollection({
     },
   ],
   fields: [
+    ...secondFactorFields,
     {
       name: '_verified',
       type: 'checkbox',

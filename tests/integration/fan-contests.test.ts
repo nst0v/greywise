@@ -5,7 +5,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
 import { fanCities } from '@/modules/fan-creations/cities';
 import { awardFanOfMonth, notifyContest } from '@/modules/fan-creations/contest-jobs';
 import {
@@ -17,6 +16,8 @@ import {
 import { listFanCities } from '@/modules/fan-creations/map';
 import { forumLexicalBody } from '@/modules/forum/markdown';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { User } from '@/payload-types';
 import type { CollectionSlug, Payload } from 'payload';

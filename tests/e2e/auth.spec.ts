@@ -10,6 +10,7 @@ import { env } from '@/lib/env';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
 import uk from '../../messages/uk/auth.json' with { type: 'json' };
+import { loginAdminRequest } from '../helpers/admin-login';
 import { expectAccessible } from '../helpers/axe';
 
 import type { APIRequestContext } from '@playwright/test';
@@ -183,7 +184,7 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
           await readFile(new URL('../../.local/admin-credentials.json', import.meta.url), 'utf8'),
         ),
       );
-    expect((await administrator.post('/api/users/login', { data: credentials })).ok()).toBe(true);
+    await loginAdminRequest(administrator, credentials);
     expect((await administrator.get('/api/payload-jobs/run?limit=25&queue=default')).ok()).toBe(
       true,
     );

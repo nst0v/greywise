@@ -3,13 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
 import { deliverForumImage } from '@/modules/forum/image';
 import { forumLexicalBody } from '@/modules/forum/markdown';
 import { runForumAction, uploadForumImage } from '@/modules/forum/mutations';
 import { runForumRead } from '@/modules/forum/read';
 import { userFactory } from '@/testing/factories/identity';
 
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 import { acceptFixtureRules } from '../helpers/forum-trust';
 
 import type { User } from '@/payload-types';

@@ -9,6 +9,8 @@ import { locales, type Locale } from '@/i18n/config';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getReadyRedis } from '@/lib/redis';
+import { needsSecondFactor } from '@/modules/admin-safety/navigation';
+import { beginSecondFactor } from '@/modules/admin-safety/second-factor';
 
 import { authEmailCopy } from './email';
 import { AuthError } from './errors';
@@ -137,6 +139,10 @@ export async function pollTelegramChallenge(
       body: { ok: true, next: providerNext(challenge.locale, user, true) },
       cookie: expiredBinder,
     };
+  if (needsSecondFactor(user)) {
+    const challenge = await beginSecondFactor(payload, user, true);
+    return { ...challenge, extraCookies: [expiredBinder] };
+  }
   const session = await issueSession(payload, user, true, headers);
   return {
     body: { ok: true, next: providerNext(challenge.locale, user) },

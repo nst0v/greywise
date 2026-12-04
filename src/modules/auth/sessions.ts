@@ -12,6 +12,9 @@ import {
   jwtSign,
 } from 'payload';
 
+import { needsSecondFactor } from '@/modules/admin-safety/navigation';
+import { validSecondFactorProof } from '@/modules/admin-safety/second-factor';
+
 import { auditAuth } from './audit';
 import { readSessionClaims } from './claims';
 import { AuthError } from './errors';
@@ -89,8 +92,14 @@ export async function issueSession(
   remember: boolean,
   headers: Headers,
   unusedToken?: string,
+  secondFactorProof?: string,
+  impersonation?: { actorId: number; actorSid: string; actorVersion: number },
 ) {
-  const seconds = remember ? rememberedSessionSeconds : ordinarySessionSeconds;
+  const seconds = impersonation
+    ? 900
+    : remember
+      ? rememberedSessionSeconds
+      : ordinarySessionSeconds;
   const previous = readSessionClaims(extractJWT({ headers, payload }));
   const unused = readSessionClaims(unusedToken);
   const session = await lockAuthUser(payload, user.id, async (fresh, req) => {
@@ -103,6 +112,8 @@ export async function issueSession(
       (fresh.sessionVersion ?? 0) !== (user.sessionVersion ?? 0)
     )
       throw new AuthError('credentials', 401);
+    if (needsSecondFactor(fresh) && !validSecondFactorProof(payload, fresh, secondFactorProof))
+      throw new AuthError('secondFactorRequired', 401);
     const now = new Date();
     const sid = randomUUID();
     const sessions = (fresh.sessions ?? []).filter(
@@ -129,6 +140,14 @@ export async function issueSession(
       fieldsToSign: {
         ...getFieldsToSign({ collectionConfig: config, user: fresh, email: fresh.email, sid }),
         remember,
+        secondFactor: needsSecondFactor(fresh),
+        ...(impersonation
+          ? {
+              impersonatedBy: impersonation.actorId,
+              actorSid: impersonation.actorSid,
+              actorVersion: impersonation.actorVersion,
+            }
+          : {}),
       },
       secret: payload.secret,
       tokenExpiration: seconds,
@@ -171,6 +190,7 @@ export function listActiveSessions(user: User, headers: Headers, cookiePrefix = 
 export async function logoutOtherSessions(payload: Payload, user: User, headers: Headers) {
   const claims = readSessionClaims(extractJWT({ headers, payload }));
   if (!claims) throw new AuthError('credentials', 401);
+  if (claims.impersonatedBy) throw new AuthError('forbidden', 403);
   const cookie = await lockAuthUser(payload, user.id, async (fresh, req, transaction) => {
     const remaining = (fresh.sessions ?? []).filter(
       (entry) => entry.id === claims.sid && new Date(entry.expiresAt).getTime() > Date.now(),
@@ -199,6 +219,7 @@ export async function logoutOtherSessions(payload: Payload, user: User, headers:
           sid: claims.sid,
         }),
         remember: claims.remember ?? true,
+        secondFactor: claims.secondFactor,
       },
       secret: payload.secret,
       tokenExpiration: seconds,
@@ -244,6 +265,7 @@ export async function revokeAllSessions(payload: Payload, user: User) {
 export async function refreshSession(payload: Payload, user: User, headers: Headers) {
   const claims = readSessionClaims(extractJWT({ headers, payload }));
   if (!claims) throw new AuthError('credentials', 401);
+  if (claims.impersonatedBy) throw new AuthError('forbidden', 403);
   return lockAuthUser(payload, user.id, async (fresh, req) => {
     const now = Date.now();
     const current = (fresh.sessions ?? []).find(
@@ -254,7 +276,8 @@ export async function refreshSession(payload: Payload, user: User, headers: Head
       fresh.bannedAt ||
       fresh.deletedAt ||
       fresh.anonymizedAt ||
-      claims.sessionVersion !== (fresh.sessionVersion ?? 0)
+      claims.sessionVersion !== (fresh.sessionVersion ?? 0) ||
+      (needsSecondFactor(fresh) && !claims.secondFactor)
     )
       throw new AuthError('credentials', 401);
     const remember =
@@ -287,6 +310,7 @@ export async function refreshSession(payload: Payload, user: User, headers: Head
           sid: claims.sid,
         }),
         remember,
+        secondFactor: claims.secondFactor,
       },
       secret: payload.secret,
       tokenExpiration: seconds,

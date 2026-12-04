@@ -6,7 +6,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
 import {
   getAdminLeaderboard,
   getBadgeAdminOptions,
@@ -14,6 +13,8 @@ import {
 } from '@/modules/badges/admin';
 import { importTicketCodes, verifyTicketCode } from '@/modules/badges/tickets';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { User } from '@/payload-types';
 import type { Payload } from 'payload';

@@ -4,8 +4,8 @@ import { installSessionGuard } from './strategy';
 
 import type { Payload } from 'payload';
 
-function guard(user: Record<string, unknown> | null, version: number) {
-  const token = `header.${Buffer.from(JSON.stringify({ id: 1, collection: 'users', sid: 'session', sessionVersion: version, exp: 9999999999 })).toString('base64url')}.signature`;
+function guard(user: Record<string, unknown> | null, version: number, secondFactor = false) {
+  const token = `header.${Buffer.from(JSON.stringify({ id: 1, collection: 'users', sid: 'session', sessionVersion: version, secondFactor, exp: 9999999999 })).toString('base64url')}.signature`;
   const original = vi.fn().mockResolvedValue({ user });
   const payload = {
     config: { cookiePrefix: 'payload', csrf: [], auth: { jwtOrder: ['Bearer'] } },
@@ -37,6 +37,19 @@ describe('Payload JWT session guard', () => {
       const test = guard({ id: 1, sessionVersion: 0, [field]: '2026-12-03' }, 0);
       await expect(test.payload.authStrategies[0]?.authenticate(test.args)).resolves.toEqual({
         user: null,
+      });
+    },
+  );
+  it.each(['admin', 'artist'])(
+    'requires the signed second factor for %s sessions',
+    async (role) => {
+      const denied = guard({ id: 1, roles: [role], sessionVersion: 0 }, 0);
+      await expect(denied.payload.authStrategies[0]?.authenticate(denied.args)).resolves.toEqual({
+        user: null,
+      });
+      const allowed = guard({ id: 1, roles: [role], sessionVersion: 0 }, 0, true);
+      await expect(allowed.payload.authStrategies[0]?.authenticate(allowed.args)).resolves.toEqual({
+        user: { id: 1, roles: [role], sessionVersion: 0 },
       });
     },
   );

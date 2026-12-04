@@ -3,6 +3,9 @@ import 'server-only';
 import { addDataAndFileToRequest, AuthenticationError, headersWithCors } from 'payload';
 import { z } from 'zod';
 
+import { needsSecondFactor } from '@/modules/admin-safety/navigation';
+import { beginSecondFactor } from '@/modules/admin-safety/second-factor';
+
 import { AuthError } from './errors';
 import { assertSameOrigin } from './http';
 import { authenticatePassword } from './local-login';
@@ -32,6 +35,10 @@ export async function handleNativeLogin(req: PayloadRequest) {
   const data = credentials.safeParse(req.data);
   if (!data.success) throw new AuthenticationError(req.t);
   const user = await authenticatePassword(req.payload, data.data, req.headers, req);
+  if (needsSecondFactor(user)) {
+    const challenge = await beginSecondFactor(req.payload, user, true);
+    return reply(req, challenge.body, challenge.cookie);
+  }
   const session = await issueSession(req.payload, user, true, req.headers);
   const removeToken = req.payload.collections.users?.config.auth.removeTokenFromResponses;
   return reply(

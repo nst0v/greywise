@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 import { env } from '@/lib/env';
 import { getReadyRedis } from '@/lib/redis';
+import { needsSecondFactor } from '@/modules/admin-safety/navigation';
+import { beginSecondFactor } from '@/modules/admin-safety/second-factor';
 
 import { auditAuth } from './audit';
 import { renderAuthEmail } from './email';
@@ -81,6 +83,7 @@ export async function connectEmail(
   const email = await renderAuthEmail(input.locale, 'verify', url.toString());
   await payload.sendEmail({ to: input.email, ...email });
   await auditAuth(payload, user.id, 'emailLinkRequested');
+  if (needsSecondFactor(updated)) return beginSecondFactor(payload, updated, false);
   const session = await issueSession(payload, updated, false, headers);
   return { body: { ok: true, sent: true }, cookie: session.cookie };
 }

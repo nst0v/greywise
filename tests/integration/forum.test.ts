@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getReadyRedis } from '@/lib/redis';
-import { issueSession } from '@/modules/auth/sessions';
 import { readThread } from '@/modules/forum/detail';
 import { handleForumGet, handleForumPost } from '@/modules/forum/http';
 import { forumLexicalBody } from '@/modules/forum/markdown';
@@ -14,6 +13,7 @@ import { searchForum } from '@/modules/forum/search';
 import { averageReviewMinutes } from '@/modules/moderation/review-time';
 import { userFactory } from '@/testing/factories/identity';
 
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 import { acceptFixtureRules, createTrustedForumHistory } from '../helpers/forum-trust';
 
 import type { User } from '@/payload-types';

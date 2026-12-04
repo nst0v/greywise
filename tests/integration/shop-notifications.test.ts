@@ -6,7 +6,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { features } from '@/config/features';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
 import { deliverNotification } from '@/modules/notifications/delivery';
 import { collectShopInterest } from '@/modules/shop/interests';
 import {
@@ -15,6 +14,8 @@ import {
   queueDueShopInterests,
 } from '@/modules/shop/notifications';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { Order, Product, User } from '@/payload-types';
 import type { Payload } from 'payload';

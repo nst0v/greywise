@@ -5,7 +5,6 @@ import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getPublicProfile } from '@/modules/account/profile';
 import { updateProfile } from '@/modules/account/service';
-import { issueSession } from '@/modules/auth/sessions';
 import {
   acknowledgeBadge,
   pinBadges,
@@ -14,6 +13,8 @@ import {
 } from '@/modules/badges/actions';
 import { getBadgeState } from '@/modules/badges/read';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { User } from '@/payload-types';
 import type { Payload } from 'payload';

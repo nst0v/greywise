@@ -1,5 +1,8 @@
 import { extractJWT } from 'payload';
 
+import { isAdmin } from '@/access';
+import { needsSecondFactor } from '@/modules/admin-safety/navigation';
+
 import { readSessionClaims } from './claims';
 
 import type { AuthStrategy, Payload } from 'payload';
@@ -16,12 +19,34 @@ export function installSessionGuard(payload: Payload) {
         const user = result.user;
         if (
           !claims ||
+          (needsSecondFactor(user) && !claims.secondFactor) ||
           claims.sessionVersion !== (user.sessionVersion ?? 0) ||
           user.bannedAt ||
           user.deletedAt ||
           user.anonymizedAt
         )
           return { user: null };
+        if (claims.impersonatedBy) {
+          const actor = await payload.findByID({
+            collection: 'users',
+            id: claims.impersonatedBy,
+            overrideAccess: true,
+            depth: 0,
+            disableErrors: true,
+          });
+          if (
+            !actor ||
+            !isAdmin(actor) ||
+            actor.anonymizedAt ||
+            claims.actorVersion !== (actor.sessionVersion ?? 0) ||
+            !actor.sessions?.some(
+              (session) =>
+                session.id === claims.actorSid &&
+                new Date(session.expiresAt).getTime() > Date.now(),
+            )
+          )
+            return { user: null };
+        }
         return result;
       },
     };

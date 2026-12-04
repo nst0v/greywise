@@ -5,12 +5,14 @@ import { z } from 'zod';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
+import { getRedis } from '@/lib/redis';
 import { forumLexicalBody } from '@/modules/forum/markdown';
 import { forumTransaction } from '@/modules/forum/transaction';
 import { createSafetyReport } from '@/modules/safety/report';
 import { seedModerationTemplates } from '@/modules/safety/seed';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession as issueSession } from './auth-session';
 
 const schema = z.object({
   users: z.array(z.object({ id: z.number(), cookie: z.string() })),
@@ -128,4 +130,5 @@ try {
   }
 } finally {
   await payload.destroy();
+  getRedis().disconnect();
 }

@@ -7,7 +7,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { features } from '@/config/features';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
 import { getLevel, hasCourse } from '@/modules/entitlements';
 import { startCheckout } from '@/modules/payments/checkout';
 import { handlePaymentPost } from '@/modules/payments/http';
@@ -19,6 +18,8 @@ import { runPaymentAction, runWebhookJob, simulatePayment } from '@/modules/paym
 import { relationId } from '@/modules/payments/transaction';
 import { handlePaymentWebhook, storeVerifiedEvent } from '@/modules/payments/webhooks';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { CheckoutInput } from '@/modules/payments/schema';
 import type { Payment, Plan, Subscription, User } from '@/payload-types';

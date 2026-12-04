@@ -33,17 +33,14 @@ import {
   handleNativeRefresh,
 } from '@/modules/auth/native-endpoints';
 import { runAuthAction } from '@/modules/auth/service';
-import {
-  issueSession,
-  logoutOtherSessions,
-  refreshSession,
-  revokeAllSessions,
-} from '@/modules/auth/sessions';
+import { logoutOtherSessions, refreshSession, revokeAllSessions } from '@/modules/auth/sessions';
 import {
   handleTelegramWebhook,
   pollTelegramChallenge,
   startTelegramChallenge,
 } from '@/modules/auth/telegram-deeplink';
+
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { User } from '@/payload-types';
 import type { Payload } from 'payload';

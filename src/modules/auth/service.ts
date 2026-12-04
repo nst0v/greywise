@@ -7,6 +7,8 @@ import { sql } from '@payloadcms/db-postgres';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getReadyRedis } from '@/lib/redis';
+import { needsSecondFactor } from '@/modules/admin-safety/navigation';
+import { beginSecondFactor } from '@/modules/admin-safety/second-factor';
 
 import { connectEmail, verifyLinkedEmail } from './email-link';
 import { AuthError } from './errors';
@@ -45,6 +47,7 @@ export async function runAuthAction(action: AuthAction, input: unknown, headers:
       await payload.create({
         collection: 'users',
         overrideAccess: true,
+        req: { headers },
         context: { skipPasswordBreachCheck: true },
         data: {
           nickname: `fan_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
@@ -71,6 +74,7 @@ export async function runAuthAction(action: AuthAction, input: unknown, headers:
         { email: data.email, password: data.password },
         headers,
       );
+      if (needsSecondFactor(user)) return beginSecondFactor(payload, user, data.remember);
       const session = await issueSession(payload, user, data.remember, headers);
       return { body: { ok: true, next: providerNext(data.locale, user) }, cookie: session.cookie };
     } catch (error) {
@@ -181,6 +185,7 @@ export async function runAuthAction(action: AuthAction, input: unknown, headers:
     const { user } = await payload.auth({ headers: telegramHeaders });
     if (!user) throw new AuthError('invalidTelegram', 401);
     if (data.link) return { body: { ok: true, next: providerNext(data.locale, user, true) } };
+    if (needsSecondFactor(user)) return beginSecondFactor(payload, user, true);
     const session = await issueSession(payload, user, true, headers);
     return { body: { ok: true, next: providerNext(data.locale, user) }, cookie: session.cookie };
   }

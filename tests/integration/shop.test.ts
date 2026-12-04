@@ -9,7 +9,6 @@ vi.mock('@/lib/rate-limit', () => ({ checkWriteRateLimit: async () => ({ allowed
 import { features } from '@/config/features';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { issueSession } from '@/modules/auth/sessions';
 import { startCheckout } from '@/modules/payments/checkout';
 import { processPaymentEvent } from '@/modules/payments/processing';
 import { simulatePayment } from '@/modules/payments/service';
@@ -19,6 +18,8 @@ import { handleShopPost } from '@/modules/shop/http';
 import { releaseExpiredReservations } from '@/modules/shop/inventory';
 import { cancelOrder, updateOrderStatus } from '@/modules/shop/orders';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { Product, User } from '@/payload-types';
 import type { Payload } from 'payload';
