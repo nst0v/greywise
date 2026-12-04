@@ -18,6 +18,8 @@ const copy = {
   placeholder: 'Світлина',
   price: '20 €',
   secondTitle: 'Друга історія',
+  reelTitle: 'Ранок із паперу',
+  platform: 'instagram',
 };
 const hero = 'hero';
 
@@ -86,6 +88,7 @@ describe('editorial presentation', () => {
     const markup = renderToStaticMarkup(
       <PageBlocks
         locale="uk"
+        reels={[{ title: copy.reelTitle, platform: copy.platform }]}
         blocks={[
           { blockType: hero, title: copy.title, text: copy.action, image },
           { blockType: hero, title: copy.secondTitle },
@@ -94,6 +97,8 @@ describe('editorial presentation', () => {
     );
     expect(markup.match(/<h1\b/gu)).toHaveLength(1);
     expect(markup).toContain('<h2 class="brand-title">Друга історія</h2>');
+    expect(markup).toContain(`<h2>${copy.reelTitle}</h2>`);
+    expect(markup).toContain(`<h3>${copy.reelTitle}</h3>`);
     expect(markup).toContain('portal-hero--illustrated');
     expect(markup).toContain('portal-hero__heading');
     expect(markup).toContain('object-position:23% 68%');

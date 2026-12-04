@@ -99,6 +99,7 @@ export function PageBlocks({
                       <FloatingReelCard
                         key={reelIndex}
                         title={reel.title}
+                        headingLevel={index === firstHero ? 2 : 3}
                         platform={reel.platform}
                         placeholder={reel.title}
                         href={reel.url}

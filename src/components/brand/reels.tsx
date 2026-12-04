@@ -16,6 +16,7 @@ export function FloatingReelCard({
   href,
   imageSrc,
   image,
+  headingLevel = 3,
   action,
 }: {
   title: string;
@@ -26,9 +27,11 @@ export function FloatingReelCard({
   href?: string;
   imageSrc?: string;
   image?: Pick<ArtistImageProps, 'src' | 'alt' | 'focalPoint' | 'blurhash'>;
+  headingLevel?: 2 | 3;
   action?: ReactNode;
 }) {
   const ReelLink = href && isPageHref(href) ? NextLink : 'a';
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const content = (
     <>
       <ArtistImage
@@ -40,7 +43,7 @@ export function FloatingReelCard({
       />
       <div className="reel-card__copy">
         <span className="reel-platform">{platform}</span>
-        <h3>{title}</h3>
+        <Heading>{title}</Heading>
         {(views || likes) && (
           <p className="reel-metrics">
             {views && <span>{views}</span>}

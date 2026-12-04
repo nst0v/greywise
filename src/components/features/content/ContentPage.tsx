@@ -721,6 +721,7 @@ async function CoursePage({
               <FloatingReelCard
                 key={index}
                 title={reel.title}
+                headingLevel={2}
                 platform={reel.platform}
                 placeholder={reel.title}
                 href={reel.url}
