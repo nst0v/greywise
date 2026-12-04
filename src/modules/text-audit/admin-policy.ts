@@ -43,6 +43,7 @@ export function enforceTextPublication(fields: Field[]): CollectionBeforeChangeH
           user: req.user,
           overrideAccess: !req.user,
           draft: true,
+          trash: true,
           depth: 0,
           locale: other,
           fallbackLocale: false,

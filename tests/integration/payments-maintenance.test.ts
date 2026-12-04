@@ -57,7 +57,7 @@ async function messages(sub: Subscription) {
     limit: 10,
     where: {
       user: { equals: typeof sub.user === 'number' ? sub.user : sub.user.id },
-      type: { equals: 'subscription' },
+      type: { in: ['renewal', 'dunning'] },
     },
   });
 }
@@ -94,7 +94,7 @@ beforeAll(async () => {
     overrideAccess: true,
     data: {
       code: `maintenance-${run}`,
-      name: 'Maintenance Fan',
+      name: 'Подписка после паузы',
       level: 1,
       isActive: true,
       prices: [

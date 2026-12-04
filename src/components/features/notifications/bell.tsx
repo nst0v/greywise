@@ -3,14 +3,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
 import NextLink from 'next/link';
-import { z } from 'zod';
 
 import { notificationUiCopy } from './copy';
 import styles from './notifications.module.css';
 
 import type { Locale } from '@/i18n/config';
 
-const responseSchema = z.object({ unread: z.number() });
 export function NotificationBell({ locale }: { locale: Locale }) {
   const copy = notificationUiCopy(locale);
   const unread = useQuery({
@@ -24,7 +22,8 @@ export function NotificationBell({ locale }: { locale: Locale }) {
         signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) return null;
-      return responseSchema.parse(await response.json()).unread;
+      const { z } = await import('zod');
+      return z.object({ unread: z.number() }).parse(await response.json()).unread;
     },
   });
   if (unread.data == null) return <span className={styles.bell} aria-hidden="true" />;

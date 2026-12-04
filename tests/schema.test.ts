@@ -336,7 +336,8 @@ function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'upd
   )
     return false;
   if (group === 'owner') return false;
-  if (group === 'users') return operation === 'update' || role === 'admin';
+  if (group === 'users')
+    return operation === 'update' || (operation === 'create' && role === 'admin');
   if (group === 'admin') return role === 'admin';
   if (group === 'forum') return role === 'admin';
   if (group === 'revisions') return role === 'admin' && operation === 'create';

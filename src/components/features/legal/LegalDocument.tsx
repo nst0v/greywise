@@ -1,9 +1,12 @@
-import { RichText } from '@payloadcms/richtext-lexical/react';
 import { notFound } from 'next/navigation';
 import { createTranslator } from 'next-intl';
 
+import { RichText } from '@/components/features/content/RichText';
+import { StructuredData } from '@/components/features/StructuredData';
 import { getCatalog } from '@/i18n/messages';
 import { getLegalDocument, legalPaths } from '@/modules/content/legal';
+import { contentCopy } from '@/modules/public-content/copy';
+import { editorialDocument } from '@/modules/public-content/sanitize';
 import { pageJsonLd } from '@/modules/seo/metadata';
 
 import type { Locale } from '@/i18n/config';
@@ -25,17 +28,14 @@ export async function LegalDocument({
       <h1>{page.title}</h1>
       <p>{t('version', { version: page.documentVersion ?? '' })}</p>
       {page.lawyerReviewRequired && <p role="note">{t('review')}</p>}
-      <RichText data={page.body} />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: pageJsonLd({
-            locale,
-            pathname: legalPaths[document],
-            title: page.title,
-            description: page.seoDescription || '',
-          }),
-        }}
+      <RichText value={editorialDocument(page.body)} locale={locale} copy={contentCopy(locale)} />
+      <StructuredData
+        json={pageJsonLd({
+          locale,
+          pathname: legalPaths[document],
+          title: page.title,
+          description: page.seoDescription || '',
+        })}
       />
     </main>
   );

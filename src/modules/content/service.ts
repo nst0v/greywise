@@ -24,7 +24,10 @@ const snapshotSchema = z.object({
       )
       .nullish(),
   ),
-  layout: z.partialRecord(z.enum(locales), z.array(z.unknown()).nullish()).nullish(),
+  layout: z.preprocess(
+    (value) => (Array.isArray(value) && value.length === 0 ? {} : value),
+    z.partialRecord(z.enum(locales), z.array(z.unknown()).nullish()).nullish(),
+  ),
   seoTitle: localizedText.nullish(),
   seoDescription: localizedText.nullish(),
   status: z.enum(['draft', 'published']),

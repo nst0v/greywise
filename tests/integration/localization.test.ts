@@ -4,8 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { getPayloadClient } from '@/lib/payload';
 import { copyMissingRussianFields } from '@/modules/content/copy';
-import { getPublicPage, listPublicPages } from '@/modules/content/service';
+import { getPublicPage, listPublicPages, resolvePageSnapshot } from '@/modules/content/service';
 import { saveUserPreferences } from '@/modules/identity/preferences';
+import { lexicalText } from '@/testing/factories/content';
 
 import type { Page, User } from '@/payload-types';
 import type { Payload } from 'payload';
@@ -55,7 +56,7 @@ beforeAll(async () => {
       _verified: true,
       email: `locale-${suffix}@greywiese.invalid`,
       password: randomUUID(),
-      roles: ['moderator'],
+      roles: ['artist'],
       nickname: `fan_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
       timezone: 'UTC',
       locale: 'ru',
@@ -65,7 +66,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   try {
-    for (const id of ids) await payload.delete({ collection: 'pages', id, overrideAccess: true });
+    for (const id of ids)
+      await payload.delete({ collection: 'pages', id, overrideAccess: true, trash: true });
     if (user) await payload.delete({ collection: 'users', id: user.id, overrideAccess: true });
   } finally {
     if (payload) await payload.destroy();
@@ -94,12 +96,33 @@ describe('localized content and preferences in PostgreSQL', () => {
         data: { title: 'Письмо', slug: `denied-${suffix}`, body, status: 'published' },
       }),
     ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      payload.create({
+        collection: 'pages',
+        overrideAccess: false,
+        locale: 'ru',
+        user: { ...user, roles: ['moderator'] },
+        data: { title: 'Письмо', slug: `moderator-denied-${suffix}`, body, status: 'draft' },
+      }),
+    ).rejects.toMatchObject({ status: 403 });
     const draft = await createPage('draft');
     expect(await getPublicPage(draft.slug, 'ru')).toBeNull();
   });
 
   it('resolves sibling slugs, marks fallback and preserves originals', async () => {
     const page = await createPage();
+    const snapshotBeforeTranslation = await payload.findByID({
+      collection: 'pages',
+      id: page.id,
+      locale: 'all',
+      fallbackLocale: false,
+      overrideAccess: false,
+      depth: 0,
+    });
+    expect(snapshotBeforeTranslation).toMatchObject({ _status: 'published', status: 'published' });
+    expect(resolvePageSnapshot(snapshotBeforeTranslation, 'uk')).toMatchObject({
+      sourceLocale: 'ru',
+    });
     const fallback = await getPublicPage(page.slug, 'uk');
     expect(fallback?.sourceLocale).toBe('ru');
     const ukrainianSlug = `lyst-${suffix}`;
@@ -109,7 +132,11 @@ describe('localized content and preferences in PostgreSQL', () => {
       locale: 'uk',
       user,
       overrideAccess: false,
-      data: { title: 'Лист', slug: ukrainianSlug, body },
+      data: {
+        title: 'Лист',
+        slug: ukrainianSlug,
+        body: lexicalText('Сьогодні ділюся новою піснею.'),
+      },
     });
     const translated = await getPublicPage(ukrainianSlug, 'uk');
     expect(translated).toMatchObject({
@@ -151,7 +178,13 @@ describe('localized content and preferences in PostgreSQL', () => {
       locale: 'uk',
       overrideAccess: false,
       user,
-      data: { title: 'Лист', slug: page.slug, body, status: 'published', singleLanguage: true },
+      data: {
+        title: 'Лист',
+        slug: page.slug,
+        body: lexicalText('Слова для тихого вечора.'),
+        status: 'published',
+        singleLanguage: true,
+      },
     });
     ids.push(other.id);
     expect(other.id).not.toBe(page.id);

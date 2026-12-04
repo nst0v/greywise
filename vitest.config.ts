@@ -2,7 +2,15 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
 
+import { env } from './src/lib/env';
+
 export default defineConfig({
+  define: {
+    GREYWIESE_SITE_ORIGIN: JSON.stringify(new URL(env.NEXT_PUBLIC_SITE_URL).origin),
+    GREYWIESE_STORAGE_ORIGIN: JSON.stringify(new URL(env.S3_ENDPOINT).origin),
+    GREYWIESE_DEVELOPMENT: 'false',
+    GREYWIESE_NODE_RUNTIME: 'true',
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -12,6 +20,7 @@ export default defineConfig({
   },
   esbuild: { jsx: 'automatic' },
   test: {
+    maxWorkers: 1,
     environment: 'node',
     setupFiles: ['./tests/helpers/setup.ts'],
     server: { deps: { inline: ['next-intl'] } },
@@ -19,10 +28,11 @@ export default defineConfig({
     exclude: ['tests/e2e/**', 'tests/fixtures/**'],
     coverage: {
       provider: 'v8',
-      include: ['src/modules/**/*.ts'],
-      exclude: ['**/*.test.ts', '**/types.ts'],
+      include: ['src/modules/**/*.{ts,tsx}'],
+      exclude: ['**/*.test.{ts,tsx}', '**/types.ts'],
       reporter: ['text', 'lcov', 'json-summary'],
-      thresholds: { lines: 70, functions: 70, branches: 70, statements: 70 },
+      reportOnFailure: true,
+      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },
 });

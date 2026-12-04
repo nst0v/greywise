@@ -10,7 +10,7 @@ import { env } from '@/lib/env';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
 import uk from '../../messages/uk/auth.json' with { type: 'json' };
-import { loginAdminRequest } from '../helpers/admin-login';
+import { adminCredentialsFile, loginAdminRequest } from '../helpers/admin-login';
 import { expectAccessible } from '../helpers/axe';
 
 import type { APIRequestContext } from '@playwright/test';
@@ -75,6 +75,54 @@ for (const [locale, copy] of [
   ['ru', ru],
   ['uk', uk],
 ] as const) {
+  test(`${locale} Telegram login uses the browser-bound flow with strict CSP`, async ({
+    page,
+    baseURL,
+  }) => {
+    const challenge = 'a'.repeat(48);
+    const widgetRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().startsWith('https://telegram.org/js/telegram-widget.js'))
+        widgetRequests.push(request.url());
+    });
+    await page.route('**/api/auth/config', (route) =>
+      route.fulfill({
+        json: {
+          telegramBotUsername: 'synthetic_portal_bot',
+          vk: false,
+        },
+      }),
+    );
+    await page.route('**/api/auth/telegram-start', async (route) => {
+      expect(route.request().postDataJSON()).toEqual({ locale, link: false });
+      await route.fulfill({
+        json: {
+          ok: true,
+          challenge,
+          url: new URL(`/${locale}/auth/login?telegramChallenge=${challenge}`, baseURL).toString(),
+        },
+      });
+    });
+    await page.route('**/api/auth/telegram-poll', async (route) => {
+      expect(route.request().postDataJSON()).toEqual({ locale, challenge });
+      await route.fulfill({ json: { ok: true, pending: true } });
+    });
+    const response = await page.goto(`/${locale}/auth/login`);
+    expect(response?.headers()['content-security-policy']).toContain('script-src ');
+    expect(response?.headers()['content-security-policy']).not.toContain("'unsafe-eval'");
+    const control = page.getByRole('button', { name: copy.telegramDeepLink, exact: true });
+    await expect(control).toBeVisible();
+    const polling = page.waitForRequest('**/api/auth/telegram-poll');
+    await control.click();
+    await polling;
+    await expect(page).toHaveURL(
+      new RegExp(`/${locale}/auth/login\\?telegramChallenge=${challenge}$`, 'u'),
+    );
+    await expect(page.getByRole('status').filter({ hasText: copy.telegramWaiting })).toBeVisible();
+    await expect(page.locator('script[src*="telegram-widget.js"]')).toHaveCount(0);
+    expect(widgetRequests).toEqual([]);
+  });
+
   test(`${locale} auth pages have accessible forms and no horizontal overflow`, async ({
     page,
   }) => {
@@ -179,11 +227,7 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
   try {
     const credentials = z
       .object({ email: z.email(), password: z.string() })
-      .parse(
-        JSON.parse(
-          await readFile(new URL('../../.local/admin-credentials.json', import.meta.url), 'utf8'),
-        ),
-      );
+      .parse(JSON.parse(await readFile(adminCredentialsFile, 'utf8')));
     await loginAdminRequest(administrator, credentials);
     expect((await administrator.get('/api/payload-jobs/run?limit=25&queue=default')).ok()).toBe(
       true,

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPayloadClient } from '@/lib/payload';
 import { lexicalText } from '@/testing/factories/content';
 
-import { getPublicPage } from './service';
+import { getPublicPage, resolvePageSnapshot } from './service';
 
 import type { Payload } from 'payload';
 
@@ -29,6 +29,33 @@ beforeEach(() => {
 });
 
 describe('editorial Page previews', () => {
+  it('accepts Payload empty localized blocks without accepting a nonlocalized block list', () => {
+    const snapshot = {
+      id: 1,
+      title: { ru: 'Письмо' },
+      slug: { ru: 'pismo' },
+      body: { ru: lexicalText('Слова для тихого вечера.') },
+      status: 'published',
+      layout: [],
+      createdAt: '2026-12-03T10:00:00Z',
+      updatedAt: '2026-12-03T10:00:00Z',
+    };
+    expect(resolvePageSnapshot(snapshot, 'uk')).toMatchObject({
+      sourceLocale: 'ru',
+      page: { title: 'Письмо' },
+      layout: [],
+    });
+    expect(
+      resolvePageSnapshot(
+        {
+          ...snapshot,
+          layout: [{ blockType: 'callout', title: 'Письмо' }],
+        },
+        'uk',
+      ),
+    ).toBeNull();
+  });
+
   it('keeps ordinary server reads published-only without requiring a Next request', async () => {
     expect(await getPublicPage('pismo', 'ru')).toBeNull();
     expect(client.auth).not.toHaveBeenCalled();

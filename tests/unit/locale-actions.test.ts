@@ -33,6 +33,12 @@ beforeEach(() => {
 });
 
 describe('locale preference server action', () => {
+  it('rejects a missing Origin before changing an account or cookie', async () => {
+    mocks.headers.mockResolvedValueOnce(new Headers());
+    expect(await setLocalePreference('ru')).toEqual({ ok: false, error: 'validation' });
+    expect(mocks.rateLimit).not.toHaveBeenCalled();
+    expect(mocks.setCookie).not.toHaveBeenCalled();
+  });
   it('sets a persistent, protected cookie for anonymous visitors', async () => {
     expect(await setLocalePreference('uk')).toEqual({ ok: true });
     expect(mocks.save).not.toHaveBeenCalled();
@@ -77,6 +83,15 @@ describe('locale preference server action', () => {
 });
 
 describe('admin translation copy action', () => {
+  it('rejects a missing Origin before authentication or copying', async () => {
+    mocks.headers.mockResolvedValueOnce(new Headers());
+    expect(await copyRuToUkAction({ collection: 'media', id: 1 })).toEqual({
+      ok: false,
+      error: 'validation',
+    });
+    expect(mocks.rateLimit).not.toHaveBeenCalled();
+    expect(mocks.copy).not.toHaveBeenCalled();
+  });
   it('requires validated document identity and a staff session', async () => {
     expect(await copyRuToUkAction({ collection: 'users', id: 1 })).toEqual({
       ok: false,

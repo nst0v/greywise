@@ -9,6 +9,11 @@ export const portal = {
     linkMinimumAgeDays: 3,
   },
   retention: { pendingUploadDays: 7, webhookPayloadDays: 90 },
+  analytics: {
+    sources: ['instagram', 'telegram', 'vk', 'youtube', 'email', 'direct', 'bio'],
+    media: ['social', 'bio', 'email', 'link', 'story', 'post', 'reel'],
+    campaignIds: [] as string[],
+  },
   legal: {
     appealLinkHours: 24,
     entity: '[LEGAL_ENTITY]',

@@ -7,7 +7,9 @@ node_modules/
 coverage/
 playwright-report/
 test-results/
+.lighthouseci/
 *.tsbuildinfo
 *.log
 .DS_Store
 /media/
+docs/reports/lighthouse/

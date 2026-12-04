@@ -4,8 +4,9 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { FilmStrip, SectionShell, StatsRow } from '@/components/brand';
-import { ContentCards } from '@/components/features/content/ContentPage';
+import { ContentCards } from '@/components/features/content/ContentCards';
 import { PageBlocks } from '@/components/features/content/PageBlocks';
+import { StructuredData } from '@/components/features/StructuredData';
 import { WhatNext } from '@/components/features/WhatNext';
 import { PortalHome } from '@/components/templates/portal-home';
 import { routePath } from '@/config/routes';
@@ -91,16 +92,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <WhatNext current="home" locale={locale} />
         </div>
       </div>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: pageJsonLd({
-            locale,
-            pathname: '/',
-            title: t('home.title'),
-            description: t('home.description'),
-          }),
-        }}
+      <StructuredData
+        json={pageJsonLd({
+          locale,
+          pathname: '/',
+          title: t('home.title'),
+          description: t('home.description'),
+        })}
       />
     </main>
   );

@@ -13,6 +13,26 @@ vi.mock('@/modules/settings/edge-policy', () => ({
 
 afterEach(() => vi.restoreAllMocks());
 describe('request routing', () => {
+  it('replaces forged nonces, forwards the CSP to Next and emits a fresh nonce per request', async () => {
+    const first = await middleware(
+      new NextRequest('https://localhost:3000/admin/login', {
+        headers: { 'x-nonce': 'forged', 'content-security-policy': "script-src 'unsafe-inline'" },
+      }),
+    );
+    const second = await middleware(new NextRequest('https://localhost:3000/admin/login'));
+    const nonce = first.headers.get('x-middleware-request-x-nonce');
+    expect(nonce).toMatch(/^[a-zA-Z0-9+/]{32}$/u);
+    expect(nonce).not.toBe(second.headers.get('x-middleware-request-x-nonce'));
+    expect(first.headers.get('content-security-policy')).toContain(`'nonce-${nonce}'`);
+    expect(first.headers.get('x-middleware-request-content-security-policy')).toBe(
+      first.headers.get('content-security-policy'),
+    );
+  });
+
+  it('never sends a request-controlled host to the site-policy fetcher', async () => {
+    await middleware(new NextRequest('http://169.254.169.254/ru/music'));
+    expect(fetchSitePolicy).toHaveBeenLastCalledWith();
+  });
   it('applies CMS upload/media policy to custom APIs and keeps authorization routes available', async () => {
     for (const pathname of ['/api/fans/submit', '/api/media/gallery/12']) {
       vi.mocked(fetchSitePolicy).mockResolvedValueOnce({

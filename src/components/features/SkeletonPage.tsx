@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { Breadcrumbs } from '@/components/features/Breadcrumbs';
 import { ContentLinks } from '@/components/features/ContentLinks';
+import { StructuredData } from '@/components/features/StructuredData';
 import { WhatNext } from '@/components/features/WhatNext';
 import { routeChildren, routePath, routes, routeSchema, type RouteId } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
@@ -74,17 +75,14 @@ export async function SkeletonPage({ route, locale }: { route: RouteId; locale: 
         </>
       )}
       <WhatNext current={route} locale={locale} />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: pageJsonLd({
-            locale,
-            pathname: routePath(route, locale),
-            title: labels[route],
-            description: t('description', { section: labels[route] }),
-            schema: routeSchema(route),
-          }),
-        }}
+      <StructuredData
+        json={pageJsonLd({
+          locale,
+          pathname: routePath(route, locale),
+          title: labels[route],
+          description: t('description', { section: labels[route] }),
+          schema: routeSchema(route),
+        })}
       />
     </main>
   );

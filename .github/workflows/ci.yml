@@ -14,26 +14,69 @@ concurrency:
 
 env:
   NEXT_TELEMETRY_DISABLED: '1'
+  PAYLOAD_JOBS_AUTORUN: 'false'
+  PAYMENTS_MODE: test
+  PAYMENTS_DEFAULT_PROVIDER: fake
   DATABASE_URI: postgres://greywiese:greywiese-ci@127.0.0.1:5432/greywiese
   REDIS_URL: redis://127.0.0.1:6379
   NEXT_PUBLIC_SITE_URL: http://localhost:3000
 
 jobs:
+  security:
+    name: Secret history and dependency vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan complete Git history with gitleaks
+        id: secretscan
+        continue-on-error: true
+        run: |
+          curl --fail --silent --show-error --location https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz' | sha256sum --check
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks git --redact --report-format json --report-path gitleaks-report.json
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Audit production and development dependency advisories
+        id: audit
+        continue-on-error: true
+        run: pnpm audit --audit-level=high
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: redacted-secrets-report
+          path: gitleaks-report.json
+          retention-days: 7
+      - name: Enforce security gates
+        if: always()
+        run: |
+          test '${{ steps.secretscan.outcome }}' = success
+          test '${{ steps.audit.outcome }}' = success
+
   quality:
     name: Lint, types, unit tests and production build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
+    env:
+      DATABASE_URI: postgres://greywiese:greywiese-ci@127.0.0.1:5432/greywiese_demo_verify
     services:
       postgres:
         image: postgres:16.11-alpine
         env:
           POSTGRES_USER: greywiese
-          POSTGRES_DB: greywiese
+          POSTGRES_DB: greywiese_demo_verify
           # Ephemeral CI-only credential; never used by deployment.
           POSTGRES_PASSWORD: greywiese-ci
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U greywiese -d greywiese"
+          --health-cmd "pg_isready -U greywiese -d greywiese_demo_verify"
           --health-interval 3s --health-timeout 3s --health-retries 30
       redis:
         image: redis:7.4.7-alpine
@@ -56,6 +99,7 @@ jobs:
           docker compose up -d --wait minio mailpit
           docker compose run --rm minio-init
       - run: pnpm db:fresh
+      - run: pnpm test:prepare
       - run: pnpm run ci
       - uses: actions/upload-artifact@v4
         if: always()
@@ -63,6 +107,7 @@ jobs:
           name: unit-coverage
           path: |
             coverage/
+            docs/reports/query-evidence.json
             docs/text-audit-report.md
             docs/text-blind-review.md
           retention-days: 7
@@ -70,11 +115,75 @@ jobs:
   playwright:
     name: Browser journeys (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
+    env:
+      DATABASE_URI: postgres://greywiese:greywiese-ci@127.0.0.1:5432/greywiese_demo_verify
     strategy:
       fail-fast: false
       matrix:
         project: [mobile-chromium, desktop-chromium]
+    services:
+      postgres:
+        image: postgres:16.11-alpine
+        env:
+          POSTGRES_USER: greywiese
+          POSTGRES_DB: greywiese_demo_verify
+          POSTGRES_PASSWORD: greywiese-ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U greywiese -d greywiese"
+          --health-interval 3s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7.4.7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start storage and SMTP dependencies
+        run: |
+          docker compose up -d --wait minio mailpit
+          docker compose run --rm minio-init
+      - run: pnpm db:fresh
+      - run: pnpm test:prepare
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Register, subscribe, forum, uploads, shop and bilingual content journeys
+        run: pnpm test:e2e --project=${{ matrix.project }}
+      - name: Reset the disposable database before visual baselines
+        if: matrix.project == 'desktop-chromium'
+        run: |
+          psql postgres://greywiese:greywiese-ci@127.0.0.1:5432/postgres -v ON_ERROR_STOP=1 -c 'DROP DATABASE greywiese_demo_verify' -c 'CREATE DATABASE greywiese_demo_verify'
+          pnpm db:fresh
+          pnpm test:prepare
+          node -e "require('node:fs').rmSync('.next/cache/fetch-cache', { recursive: true, force: true })"
+          node --import=tsx --input-type=module -e 'import { createHash } from "node:crypto"; import Redis from "ioredis"; import { env } from "./src/lib/env.ts"; const database = new URL(env.DATABASE_URI); if (database.pathname !== "/greywiese_demo_verify") throw new Error("Disposable verification database required"); const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, retryStrategy: null, connectTimeout: 2000 }); try { await redis.del(`public:home-stats:v1:${createHash("sha256").update(env.DATABASE_URI).digest("hex")}`); } finally { redis.disconnect(); }'
+      - name: Every public page axe, visual baselines and mobile interaction budget
+        if: matrix.project == 'desktop-chromium'
+        run: pnpm test:hardening:browser
+      - name: Design system screenshots and accessibility
+        if: matrix.project == 'desktop-chromium'
+        run: pnpm test:design
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report-${{ matrix.project }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  performance:
+    name: Mobile Lighthouse and 200-user page load budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:16.11-alpine
@@ -106,16 +215,37 @@ jobs:
           docker compose run --rm minio-init
       - run: pnpm db:fresh
       - run: pnpm build
+      - run: pnpm perf:js
+        id: javascript
+        continue-on-error: true
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e --project=${{ matrix.project }}
-      - name: Design system screenshots and accessibility
-        if: matrix.project == 'desktop-chromium'
-        run: pnpm test:design
+      - name: Lighthouse CI mobile 4G budgets
+        id: lighthouse
+        continue-on-error: true
+        run: |
+          export CHROME_PATH="$(find "$HOME/.cache/ms-playwright" -path '*/chrome-linux*/chrome' -print -quit)"
+          test -n "$CHROME_PATH"
+          pnpm perf:lighthouse
+      - name: Install k6
+        run: |
+          curl --fail --silent --show-error --location https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz -o /tmp/k6.tar.gz
+          echo 'c827501f510265db9c3313e4164d2585a97c7a3485ed440b93f7b1cfe6facd28  /tmp/k6.tar.gz' | sha256sum --check
+          tar -xzf /tmp/k6.tar.gz -C /tmp
+          sudo install /tmp/k6-v1.4.2-linux-amd64/k6 /usr/local/bin/k6
+      - run: pnpm perf:load
+        id: load
+        continue-on-error: true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: performance-evidence
           path: |
-            playwright-report/
-            test-results/
+            docs/reports/
+            .lighthouseci/
           retention-days: 7
+      - name: Enforce all measured performance gates
+        if: always()
+        run: |
+          test '${{ steps.javascript.outcome }}' = success
+          test '${{ steps.lighthouse.outcome }}' = success
+          test '${{ steps.load.outcome }}' = success

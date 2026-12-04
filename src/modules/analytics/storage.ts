@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { env } from '@/lib/env';
 
-import { referrerHost, retentionDays, utcDay } from './schema';
+import { referrerHost, retentionDays, utcDay, visitSchema } from './schema';
 
 import type { VisitInput } from './schema';
 import type { User } from '@/payload-types';
@@ -67,9 +67,10 @@ export async function recordVisit(
 
 export async function recordPageView(
   db: Pick<PostgresAdapter['drizzle'], 'execute'>,
-  input: VisitInput,
+  rawInput: VisitInput,
   now = Date.now(),
 ) {
+  const input = visitSchema.parse(rawInput);
   await db.execute(sql`
     INSERT INTO page_views (date, path, locale, referrer_host, utm_source, utm_medium, utm_campaign, count)
     VALUES (${utcDay(now)}, ${input.path}, ${input.locale}, ${referrerHost(input.referrer)},

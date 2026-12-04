@@ -32,7 +32,11 @@ function fixtureCommand(action: 'create' | 'delete') {
       action,
       fixtureFile,
     ],
-    { timeout: 60000, stdio: 'pipe', env: { NODE_ENV: 'test' } },
+    {
+      timeout: 60000,
+      stdio: 'pipe',
+      env: { ...process.env, NODE_ENV: 'test', PAYLOAD_JOBS_AUTORUN: 'false' },
+    },
   );
 }
 async function session(context: BrowserContext, index: number) {

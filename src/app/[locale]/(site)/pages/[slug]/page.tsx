@@ -7,6 +7,7 @@ import { Breadcrumbs } from '@/components/features/Breadcrumbs';
 import { PageBlocks } from '@/components/features/content/PageBlocks';
 import { ContentLinks } from '@/components/features/ContentLinks';
 import { LocaleAlternatesProvider } from '@/components/features/LocaleAlternatesProvider';
+import { StructuredData } from '@/components/features/StructuredData';
 import { WhatNext } from '@/components/features/WhatNext';
 import { isLocale, localeConfig } from '@/i18n/config';
 import { getPublicPage } from '@/modules/content/service';
@@ -61,17 +62,14 @@ export default async function EditorialPage({ params }: PageProps) {
         </article>
         <ContentLinks locale={locale} />
         <WhatNext current="home" locale={locale} />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: pageJsonLd({
-              locale,
-              inLanguage: sourceLocale,
-              pathname: alternates[locale],
-              title: page.title,
-              description: page.seoDescription || '',
-            }),
-          }}
+        <StructuredData
+          json={pageJsonLd({
+            locale,
+            inLanguage: sourceLocale,
+            pathname: alternates[locale],
+            title: page.title,
+            description: page.seoDescription || '',
+          })}
         />
       </main>
     </LocaleAlternatesProvider>

@@ -7,15 +7,30 @@ import { legacyHosts } from './source';
 const userAgent = 'Codex-greywiese-migration/1.0';
 const maxBytes = 10 * 1024 * 1024;
 export function isPublicAddress(address: string): boolean {
-  if (isIP(address) === 6) return /^[23][0-9a-f]{3}:/iu.test(address);
+  if (isIP(address) === 6) {
+    const [first = 0, second = 0] = address
+      .split(':')
+      .slice(0, 2)
+      .map((part) => parseInt(part || '0', 16));
+    // Refuse transition, protocol-assignment and documentation ranges within global unicast.
+    return (
+      first >= 0x2000 &&
+      first <= 0x3fff &&
+      !(first === 0x2001 && (second <= 0x1ff || second === 0xdb8)) &&
+      first !== 0x2002 &&
+      !(first === 0x3fff && second <= 0xfff)
+    );
+  }
   if (isIP(address) !== 4) return false;
-  const [a = 0, b = 0] = address.split('.').map(Number);
+  const [a = 0, b = 0, c = 0] = address.split('.').map(Number);
   return (
     ![0, 10, 127].includes(a) &&
     a < 224 &&
     !(a === 169 && b === 254) &&
     !(a === 172 && b >= 16 && b <= 31) &&
-    !(a === 192 && b === 168) &&
+    !(a === 192 && (b === 168 || (b === 0 && [0, 2].includes(c)))) &&
+    !(a === 198 && b === 51 && c === 100) &&
+    !(a === 203 && b === 0 && c === 113) &&
     !(a === 100 && b >= 64 && b <= 127) &&
     !(a === 198 && [18, 19].includes(b))
   );
@@ -50,6 +65,7 @@ export async function fetchMigrationBytes(
         url,
         {
           method: 'GET',
+          family: address.family,
           headers: { 'User-Agent': userAgent, Accept: '*/*' },
           lookup: (_hostname, _options, callback) =>
             callback(null, address.address, address.family),

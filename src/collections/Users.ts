@@ -1,4 +1,4 @@
-import { isAdmin } from '@/access';
+import { deny, isAdmin } from '@/access';
 import { interests } from '@/modules/account/policies';
 import { secondFactorFields } from '@/modules/admin-safety/fields';
 import { authEmailConfig } from '@/modules/auth/email';
@@ -76,7 +76,7 @@ export const Users: CollectionConfig = defineCollection({
       hasStaffRole(args.req.user)
         ? true
         : adminOrSelf(args),
-    delete: adminsOnly,
+    delete: deny,
     unlock: adminsOnly,
   },
   endpoints: [

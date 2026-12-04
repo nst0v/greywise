@@ -217,7 +217,7 @@ afterAll(async () => {
       );
       const eventIds = eventRows.rows.map((row) => String(row.id));
       await payload.db.drizzle.execute(
-        sql`DELETE FROM payload_jobs WHERE task_slug IN ('payment-webhook','payment-renewal','payment-message') AND (input->>'eventId' IN (${sqlList(eventIds)}) OR input->>'subscriptionId' IN (${sqlList(subscriptions.map((record) => String(record.id)))}) OR input->>'notificationId' IN (${sqlList(notifications.map((record) => String(record.id)))}))`,
+        sql`DELETE FROM payload_jobs WHERE task_slug IN ('payment-webhook','payment-renewal','payment-message','notification-deliver') AND (input->>'eventId' IN (${sqlList(eventIds)}) OR input->>'subscriptionId' IN (${sqlList(subscriptions.map((record) => String(record.id)))}) OR input->>'notificationId' IN (${sqlList(notifications.map((record) => String(record.id)))}))`,
       );
       for (const row of eventRows.rows)
         await payload.delete({
@@ -473,7 +473,7 @@ describe('payments engine on PostgreSQL with signed FakeProvider webhooks', () =
       overrideAccess: true,
       depth: 0,
       limit: 20,
-      where: { user: { equals: who.user.id }, type: { equals: 'subscription' } },
+      where: { user: { equals: who.user.id }, type: { equals: 'dunning' } },
     });
     expect(
       notices.docs
@@ -708,7 +708,7 @@ describe('payments engine on PostgreSQL with signed FakeProvider webhooks', () =
       overrideAccess: true,
       depth: 0,
       limit: 10,
-      where: { user: { equals: who.user.id }, type: { equals: 'subscription' } },
+      where: { user: { equals: who.user.id }, type: { equals: 'renewal' } },
     });
     expect(reminders.docs).toHaveLength(1);
     expect(reminders.docs[0]?.payload).toMatchObject({ kind: 'reminder', periodEnd: due });

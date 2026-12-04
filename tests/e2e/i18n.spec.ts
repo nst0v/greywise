@@ -10,7 +10,7 @@ import { ownLanguageLabels } from '@/i18n/messages';
 import { env } from '@/lib/env';
 import { resolveContentRoute } from '@/modules/public-content/paths';
 
-import { loginAdminRequest } from '../helpers/admin-login';
+import { adminCredentialsFile, loginAdminRequest } from '../helpers/admin-login';
 
 import type { APIRequestContext, APIResponse, BrowserContext, Page } from '@playwright/test';
 
@@ -74,11 +74,7 @@ async function cleanupWrites(actions: (() => Promise<APIResponse>)[], completed:
 async function login(request: APIRequestContext) {
   const credentials = z
     .object({ email: z.email(), password: z.string().min(1) })
-    .parse(
-      JSON.parse(
-        await readFile(new URL('../../.local/admin-credentials.json', import.meta.url), 'utf8'),
-      ),
-    );
+    .parse(JSON.parse(await readFile(adminCredentialsFile, 'utf8')));
   return loginAdminRequest(request, credentials);
 }
 

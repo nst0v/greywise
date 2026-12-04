@@ -107,10 +107,21 @@ describe('legacy migration trust boundaries and conversion', () => {
       '::1',
       'fd00::1',
       '::ffff:127.0.0.1',
+      '192.0.0.1',
+      '192.0.2.1',
+      '198.51.100.1',
+      '203.0.113.1',
+      '2001::1',
+      '2001:0000:7f00:1::1',
+      '2001:db8::1',
+      '2001:20::1',
+      '2002:7f00:1::1',
+      '3fff::1',
     ])
       expect(isPublicAddress(address), address).toBe(false);
     expect(isPublicAddress('8.8.8.8')).toBe(true);
     expect(isPublicAddress('2606:4700:4700::1111')).toBe(true);
+    expect(isPublicAddress('2001:4860:4860::8888')).toBe(true);
     for (const url of [
       'http://greywiese.blog/a',
       'https://127.0.0.1/a',

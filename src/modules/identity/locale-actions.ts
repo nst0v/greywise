@@ -17,7 +17,7 @@ export async function setLocalePreference(locale: unknown): Promise<PreferenceRe
   try {
     const requestHeaders = await headers();
     const origin = requestHeaders.get('origin');
-    if (origin && origin !== new URL(env.NEXT_PUBLIC_SITE_URL).origin) {
+    if (origin !== new URL(env.NEXT_PUBLIC_SITE_URL).origin) {
       return { ok: false, error: 'validation' };
     }
     const rateLimit = await checkWriteRateLimit(requestHeaders);

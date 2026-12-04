@@ -2,14 +2,17 @@ import { withPayload } from '@payloadcms/next/withPayload';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 import { portalRedirects } from './src/config/redirects';
+import { env } from './src/lib/env';
 
 import type { NextConfig } from 'next';
 
-// Validate server configuration before starting Next or compiling routes.
-import './src/lib/env';
-
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  compress: true,
+  serverExternalPackages: ['@sentry/node'],
+  // scripts/build.mjs runs these sequentially before compilation to bound peak memory.
+  typescript: { ignoreBuildErrors: true },
+  eslint: { ignoreDuringBuilds: true },
   skipTrailingSlashRedirect: true,
   reactStrictMode: true,
   experimental: {
@@ -18,6 +21,7 @@ const nextConfig: NextConfig = {
     cpus: 1,
     parallelServerBuildTraces: false,
     webpackMemoryOptimizations: true,
+    webpackBuildWorker: true,
   },
   images: {
     localPatterns: [{ pathname: '/api/media/file/**' }],
@@ -35,6 +39,22 @@ const nextConfig: NextConfig = {
       './src/styles/tokens.css',
     ],
   },
+  webpack(configuration, { webpack, nextRuntime, dev }) {
+    if (!dev) {
+      // Avoid retaining the serialized Payload graph during bounded production builds.
+      configuration.cache = { type: 'memory' };
+      configuration.parallelism = 1;
+    }
+    configuration.plugins.push(
+      new webpack.DefinePlugin({
+        GREYWIESE_SITE_ORIGIN: JSON.stringify(new URL(env.NEXT_PUBLIC_SITE_URL).origin),
+        GREYWIESE_STORAGE_ORIGIN: JSON.stringify(new URL(env.S3_ENDPOINT).origin),
+        GREYWIESE_DEVELOPMENT: JSON.stringify(env.NODE_ENV === 'development'),
+        GREYWIESE_NODE_RUNTIME: JSON.stringify(nextRuntime === 'nodejs'),
+      }),
+    );
+    return configuration;
+  },
   async redirects() {
     return [...portalRedirects];
   },
@@ -46,6 +66,9 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          ...(env.NEXT_PUBLIC_SITE_URL.startsWith('https://')
+            ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }]
+            : []),
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },

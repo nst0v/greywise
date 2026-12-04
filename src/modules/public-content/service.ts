@@ -24,6 +24,7 @@ import {
   rows,
   text,
 } from './sanitize';
+import { getHomeCounts } from './stats';
 
 import type { ContentCollection, ContentList, ContentQuery, PublicContent } from './types';
 import type { Locale } from '@/i18n/config';
@@ -476,28 +477,13 @@ export async function listContentPaths(locale: Locale) {
 }
 
 export async function getHomeStats(locale: Locale): Promise<{ value: string; label: string }[]> {
-  const payload = await getPayloadClient();
   const copy = contentCopy(locale);
-  const [users, tracks, posts] = await Promise.all([
-    payload.count({
-      collection: 'users',
-      overrideAccess: true,
-      where: {
-        and: [
-          { deletedAt: { exists: false } },
-          { bannedAt: { exists: false } },
-          { anonymizedAt: { exists: false } },
-        ],
-      },
-    }),
-    payload.count({ collection: 'tracks', overrideAccess: false, where: publicWhere() }),
-    payload.count({ collection: 'posts', overrideAccess: false, where: publicWhere() }),
-  ]);
+  const counts = await getHomeCounts(publicWhere());
   const formatter = new Intl.NumberFormat(locale);
   return [
-    { value: formatter.format(users.totalDocs), label: copy.fans },
-    { value: formatter.format(tracks.totalDocs), label: copy.songs },
-    { value: formatter.format(posts.totalDocs), label: copy.stories },
+    { value: formatter.format(counts.users), label: copy.fans },
+    { value: formatter.format(counts.tracks), label: copy.songs },
+    { value: formatter.format(counts.posts), label: copy.stories },
   ];
 }
 

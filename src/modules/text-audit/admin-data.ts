@@ -46,7 +46,9 @@ export function textFromValue(value: unknown): string {
 export type EditorialText = { path: string; text: string; locale: Locale };
 
 export function isTechnicalTextPath(path: string): boolean {
-  return /(?:^|\.)(?:id|slug|url|key|blockType|blockName|[\w]*(?:Id|Url|Path))$/u.test(path);
+  return /(?:^|\.)(?:id|slug|url|key|localizedTarget|blockType|blockName|[\w]*(?:Id|Url|Path))$/u.test(
+    path,
+  );
 }
 
 export function localizedTexts(

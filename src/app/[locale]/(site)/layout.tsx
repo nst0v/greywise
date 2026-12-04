@@ -5,7 +5,7 @@ import { SupportBanner } from '@/components/admin/SupportBanner';
 import { AnalyticsRuntime } from '@/components/features/AnalyticsRuntime';
 import { BadgeRuntime } from '@/components/features/badges/BadgeRuntime';
 import { DemoNotice } from '@/components/features/DemoNotice';
-import { SafetyLink } from '@/components/features/safety/tools';
+import { SafetyLink } from '@/components/features/safety/SafetyLink';
 import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';

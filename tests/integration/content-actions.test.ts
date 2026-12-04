@@ -10,6 +10,7 @@ import { runContentAction } from '@/modules/content-actions/service';
 import { userFactory } from '@/testing/factories/identity';
 
 import { issueFixtureSession as issueSession } from '../helpers/auth-session';
+import { acceptFixtureRules, createTrustedForumHistory } from '../helpers/forum-trust';
 
 import type { User } from '@/payload-types';
 import type { CollectionSlug, Payload } from 'payload';
@@ -68,6 +69,14 @@ beforeAll(async () => {
         }),
       ),
     );
+  for (const user of users) await acceptFixtureRules(payload, user.id);
+  keep('forumCategories', {
+    id: await createTrustedForumHistory(
+      payload,
+      users.map((user) => user.id),
+      `content-${run}`,
+    ),
+  });
   const vip = users[2];
   if (!vip) throw new Error('Missing VIP fixture');
   const plan = keep(
@@ -266,9 +275,14 @@ afterAll(async () => {
         collection: 'threads',
         overrideAccess: true,
         where: {
-          and: [
-            { linkedCollection: { equals: 'videos' } },
-            { linkedId: { in: [video, lockedVideo] } },
+          or: [
+            {
+              and: [
+                { linkedCollection: { equals: 'videos' } },
+                { linkedId: { in: [video, lockedVideo] } },
+              ],
+            },
+            { author: { in: ids } },
           ],
         },
       });

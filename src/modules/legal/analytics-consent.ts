@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 import { portal } from '@/config/portal';
 
@@ -6,7 +6,7 @@ export const consentStorageKey = 'greywiese:analytics-consent';
 const cookieConsent = z.object({
   version: z.literal(portal.legal.cookieConsentVersion),
   analytics: z.boolean(),
-  savedAt: z.number().int().nonnegative(),
+  savedAt: z.int().check(z.nonnegative()),
 });
 export function readAnalyticsConsent(value: string | null, now = Date.now()) {
   if (!value) return null;

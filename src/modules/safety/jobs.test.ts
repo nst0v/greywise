@@ -1,76 +1,76 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/env', () => ({
-  env: {
-    PAYLOAD_SECRET: 'test-secret',
-    NEXT_PUBLIC_SITE_URL: 'https://greywiese.invalid',
-    TELEGRAM_BOT_TOKEN: 'test-token',
-  },
+const mocks = vi.hoisted(() => ({ deliver: vi.fn() }));
+vi.mock('@/modules/notifications/delivery', () => ({ deliverNotification: mocks.deliver }));
+vi.mock('@/modules/payments/transaction', () => ({
+  relationId: (value: number | { id: number }) => (typeof value === 'number' ? value : value.id),
+  paymentTransaction: async (
+    payload: Payload,
+    _user: number,
+    run: (req: PayloadRequest) => Promise<unknown>,
+  ) => run({ payload } as PayloadRequest),
 }));
 
 import { safetyTasks } from './jobs';
 
-import type { PayloadRequest, TaskConfig } from 'payload';
+import type { Payload, PayloadRequest, TaskConfig } from 'payload';
 
-const sendEmail = vi.fn().mockResolvedValue(undefined);
-const find = vi.fn().mockResolvedValue({ docs: [{ id: 8, targetUser: 3 }] });
-const findByID = vi.fn();
-const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
+type Row = Record<string, unknown> & { id: number };
+let user: Row;
+let notifications: Row[];
+const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+  const row = { ...data, id: notifications.length + 10 };
+  notifications.push(row);
+  return row;
+});
+const find = vi.fn(async ({ collection }: { collection: string }) => ({
+  docs:
+    collection === 'moderationActions' ? [{ id: 8, targetUser: 3, action: 'ban' }] : notifications,
+}));
+const findByID = vi.fn(async () => user);
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubGlobal('fetch', fetchMock);
-});
-async function run(user: object) {
-  findByID.mockResolvedValue(user);
-  const task = safetyTasks[0];
-  if (typeof task?.handler !== 'function') throw new Error('Missing safety task');
-  const req = { payload: { find, findByID, sendEmail } } as unknown as PayloadRequest;
-  return task.handler({ input: { actionId: 8 }, req } as Parameters<
-    Exclude<TaskConfig['handler'], string | undefined>
-  >[0]);
-}
-it('emails an appeal-only link to a verified banned fan without restoring login', async () => {
-  await run({
+  notifications = [];
+  user = {
     id: 3,
     email: 'fan@greywiese.test',
     locale: 'uk',
     _verified: true,
     bannedAt: new Date().toISOString(),
-  });
-  expect(sendEmail).toHaveBeenCalledWith(
-    expect.objectContaining({
-      to: 'fan@greywiese.test',
-      text: expect.stringContaining('/uk/account/safety/appeal?token='),
-    }),
-  );
-  expect(fetchMock).not.toHaveBeenCalled();
+  };
 });
-it('uses a linked Telegram identity when no verified email is available', async () => {
-  await run({
-    id: 3,
-    email: 'unverified@greywiese.invalid',
-    locale: 'ru',
-    _verified: false,
-    telegramId: '123',
+async function run() {
+  const task = safetyTasks[0];
+  if (typeof task?.handler !== 'function') throw new Error('Missing safety task');
+  const payload = { find, findByID, create } as unknown as Payload;
+  return task.handler({ input: { actionId: 8 }, req: { payload } } as Parameters<
+    Exclude<TaskConfig['handler'], string | undefined>
+  >[0]);
+}
+it('reuses one durable notification when a completed or retried appeal job repeats', async () => {
+  await run();
+  await run();
+  expect(create).toHaveBeenCalledOnce();
+  expect(notifications[0]).toMatchObject({
+    user: 3,
+    type: 'moderation',
+    dedupeKey: 'safety:appeal:8',
+    payload: { kind: 'appealLink', actionId: 8, channels: ['email'] },
   });
-  expect(sendEmail).not.toHaveBeenCalled();
-  expect(fetchMock).toHaveBeenCalledWith(
-    'https://api.telegram.org/bottest-token/sendMessage',
-    expect.objectContaining({
-      method: 'POST',
-      body: expect.stringContaining('account/safety/appeal'),
-    }),
-  );
+  expect(JSON.stringify(notifications)).not.toContain('token=');
+  expect(mocks.deliver.mock.calls.map((call) => call[1])).toEqual([10, 10]);
 });
-it('never sends private appeal links to unverified email or deleted accounts', async () => {
-  await run({ id: 3, email: 'unverified@greywiese.invalid', locale: 'ru', _verified: false });
-  await run({
-    id: 3,
-    email: 'gone@greywiese.invalid',
-    locale: 'ru',
-    _verified: true,
-    deletedAt: new Date().toISOString(),
-  });
-  expect(sendEmail).not.toHaveBeenCalled();
-  expect(fetchMock).not.toHaveBeenCalled();
+it('uses the ordinary opted-in Telegram delivery path when no verified email is available', async () => {
+  user._verified = false;
+  await run();
+  expect(notifications[0]?.payload).toMatchObject({ channels: ['telegram'] });
 });
+it.each(['deletedAt', 'anonymizedAt'])(
+  'never queues an appeal for a recipient with %s',
+  async (field) => {
+    user[field] = new Date().toISOString();
+    await run();
+    expect(create).not.toHaveBeenCalled();
+    expect(mocks.deliver).not.toHaveBeenCalled();
+  },
+);

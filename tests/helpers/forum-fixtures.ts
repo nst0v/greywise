@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 
 import { createLocalReq } from 'payload';
@@ -63,27 +63,52 @@ try {
         ).cookie,
       });
     }
-    const marker = `forum-e2e-${randomUUID()}`;
+    // Keep the search marker numeric so published prose contains no technical labels.
+    const marker = String(index);
     await createTrustedForumHistory(
       payload,
       users.map((user) => user.id),
       marker,
     );
-    const artist = await payload.findByID({ collection: 'users', id: users[2]?.id ?? 0, depth: 0 });
+    const artist = await payload.findByID({
+      collection: 'users',
+      id: users[2]?.id ?? 0,
+      depth: 0,
+      overrideAccess: true,
+    });
     const req = await createLocalReq({ user: artist }, payload);
     const video = await payload.create({
       collection: 'videos',
       req,
-      overrideAccess: true,
+      overrideAccess: false,
+      user: artist,
       locale: 'ru',
       data: {
         title: `Видеовстреча ${marker}`,
         slug: marker,
         provider: 'youtube',
         externalId: 'AbCdEf12345',
-        singleLanguage: true,
-        _status: 'published',
+        singleLanguage: false,
+        _status: 'draft',
       },
+    });
+    await payload.update({
+      collection: 'videos',
+      id: video.id,
+      req,
+      user: artist,
+      overrideAccess: false,
+      locale: 'uk',
+      data: { title: `Пісня зблизька ${marker}`, slug: `${marker}-uk`, _status: 'draft' },
+    });
+    await payload.update({
+      collection: 'videos',
+      id: video.id,
+      req,
+      user: artist,
+      overrideAccess: false,
+      locale: 'ru',
+      data: { _status: 'published', publishedAt: new Date().toISOString() },
     });
     const threads = await payload.find({
       collection: 'threads',
@@ -104,13 +129,35 @@ try {
   } else {
     const fixture = fixtureSchema.parse(JSON.parse(await readFile(filename, 'utf8')));
     const ids = fixture.users.map((user) => user.id);
+    const reviewers = await payload.find({
+      collection: 'users',
+      overrideAccess: true,
+      depth: 0,
+      limit: 3,
+      select: { email: true },
+      where: { id: { in: ids } },
+    });
+    if (
+      reviewers.docs.length !== 3 ||
+      reviewers.docs.some((user) => !user.email.endsWith('.invalid'))
+    )
+      throw new Error('Refusing to delete nonsynthetic forum fixture actors.');
     const threads = await payload.find({
       collection: 'threads',
       overrideAccess: true,
       depth: 0,
       limit: 100,
-      where: { or: [{ author: { in: ids } }, { title: { contains: fixture.marker } }] },
+      where: { author: { in: ids } },
     });
+    if (
+      !threads.docs.some(
+        (thread) =>
+          thread.id === fixture.video.thread &&
+          thread.linkedCollection === 'videos' &&
+          thread.linkedId === fixture.video.id,
+      )
+    )
+      throw new Error('Refusing to delete a video outside the synthetic discussion graph.');
     const threadIds = threads.docs.map((thread) => thread.id);
     const posts = await payload.find({
       collection: 'posts_forum',

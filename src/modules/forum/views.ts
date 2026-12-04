@@ -21,8 +21,13 @@ export async function recordForumView(
     createHash('sha256')
       .update(getRateLimitKey(req.headers, env.TRUST_PROXY_HEADERS))
       .digest('hex');
-  const redis = await getReadyRedis();
-  if ((await redis.set(`forum:view:${id}:${identity}`, '1', 'EX', 1800, 'NX')) !== 'OK') return;
+  // View counters must not make an otherwise readable thread unavailable.
+  const redis = await getReadyRedis().catch(() => undefined);
+  if (!redis) return;
+  const recorded = await redis
+    .set(`forum:view:${id}:${identity}`, '1', 'EX', 1800, 'NX')
+    .catch(() => null);
+  if (recorded !== 'OK') return;
   const tx = await payload.db.beginTransaction();
   if (tx == null) throw new Error('Forum view transaction unavailable');
   try {

@@ -469,6 +469,66 @@ describe('delivery receipts across an upgrade', () => {
       expect(test.telegram).toHaveBeenCalledOnce();
     },
   );
+  it('delivers one recipient-scoped appeal capability to a banned member and reuses its acknowledged receipt', async () => {
+    const test = fixture('moderation', 'uk');
+    test.user.bannedAt = '2026-12-01T00:00:00Z';
+    test.notification.payload = { kind: 'appealLink', actionId: 7, channels: ['email'] };
+    test.sources.moderationActions = [
+      { id: 7, targetUser: 1, action: 'ban', reason: 'Рішення модератора' },
+    ];
+    await deliverNotification(test.payload, 10, test);
+    await deliverNotification(test.payload, 10, test);
+    expect(test.email).toHaveBeenCalledOnce();
+    expect(test.email).toHaveBeenCalledWith(
+      expect.objectContaining({
+        locale: 'uk',
+        href: expect.stringContaining('/uk/account/safety/appeal?token='),
+      }),
+    );
+    expect(test.receipts.find((row) => row.channel === 'email')).toMatchObject({
+      status: 'sent',
+      attempts: 1,
+    });
+  });
+  it.each(['foreign', 'missing', 'ordinary', 'deleted', 'anonymized'])(
+    'does not bypass recipient privacy for a %s appeal/notification',
+    async (kind) => {
+      const test = fixture('moderation');
+      test.user.bannedAt = '2026-12-01T00:00:00Z';
+      test.notification.payload =
+        kind === 'ordinary' ? {} : { kind: 'appealLink', actionId: 7, channels: ['email'] };
+      test.sources.moderationActions =
+        kind === 'missing'
+          ? []
+          : [
+              {
+                id: 7,
+                targetUser: kind === 'foreign' ? 99 : 1,
+                action: 'ban',
+                reason: 'Private decision',
+              },
+            ];
+      if (kind === 'deleted') test.user.deletedAt = '2026-12-02T00:00:00Z';
+      if (kind === 'anonymized') test.user.anonymizedAt = '2026-12-02T00:00:00Z';
+      await deliverNotification(test.payload, 10, test);
+      expect(test.email).not.toHaveBeenCalled();
+      expect(test.telegram).not.toHaveBeenCalled();
+    },
+  );
+  it('honors an explicitly disabled Telegram link for an appeal despite a legacy login identity', async () => {
+    const test = fixture('moderation');
+    test.user.bannedAt = '2026-12-01T00:00:00Z';
+    test.user.telegramId = '1234';
+    test.link.enabled = false;
+    test.notification.payload = { kind: 'appealLink', actionId: 7, channels: ['telegram'] };
+    test.sources.moderationActions = [{ id: 7, targetUser: 1, action: 'ban', reason: 'Decision' }];
+    await deliverNotification(test.payload, 10, test);
+    expect(test.telegram).not.toHaveBeenCalled();
+    expect(test.receipts.find((row) => row.channel === 'telegram')).toMatchObject({
+      status: 'skipped',
+      error: 'channel_unavailable',
+    });
+  });
   it('imports an old Telegram completion while leaving the unfinished payment email available', async () => {
     const test = fixture('subscription');
     const periodEnd = '2027-01-02T12:00:00.000Z';

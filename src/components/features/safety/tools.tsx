@@ -39,19 +39,6 @@ export function useSafetyState() {
     retry: false,
   });
 }
-export function SafetyLink({ locale }: { locale: Locale }) {
-  const t = useTranslations('safety');
-  return (
-    <nav className="content-actions" aria-label={t('title')}>
-      <NextLink className="pill-button pill-button--outline" href={`/${locale}/help`}>
-        {t('help')}
-      </NextLink>
-      <NextLink className="pill-button pill-button--outline" href={`/${locale}/account/safety`}>
-        {t('center')}
-      </NextLink>
-    </nav>
-  );
-}
 export function ReportForm({
   locale,
   collection,

@@ -32,6 +32,7 @@ let admin: User;
 const tokens = Array.from({ length: 6 }, () => randomUUID());
 const prefix = `analytics-fixture-${randomUUID()}`;
 const path = `/ru/${prefix}`;
+const fixtureHost = `${prefix}.invalid`;
 const hashes = tokens.map((token) => analyticsHash('visitor', token));
 const range = { since: '2040-01-02T00:00:00.000Z', until: '2040-01-16T00:00:00.000Z' };
 const day1 = Date.parse('2040-01-02T12:00:00.000Z');
@@ -42,7 +43,7 @@ const input = visitSchema.parse({
   utmSource: 'instagram',
   utmMedium: 'bio',
   utmCampaign: 'fixture',
-  referrer: 'https://instagram.com/private?email=not-stored',
+  referrer: `https://${fixtureHost}/private?email=not-stored`,
 });
 let linkId: number | undefined;
 let courseId: number | undefined;
@@ -76,9 +77,7 @@ afterAll(async () => {
       sql`,`,
     )})`,
   );
-  await payload.db.drizzle.execute(
-    sql`DELETE FROM page_views WHERE path=${path} OR path=${`/go/${prefix}`}`,
-  );
+  await payload.db.drizzle.execute(sql`DELETE FROM page_views WHERE referrer_host=${fixtureHost}`);
   if (linkId) await payload.delete({ collection: 'shortLinks', id: linkId, overrideAccess: true });
   if (paymentId)
     await payload.delete({ collection: 'payments', id: paymentId, overrideAccess: true });
@@ -121,10 +120,10 @@ describe('persisted artist analytics', () => {
     ]);
     expect(report.sources).toEqual([
       {
-        referrerHost: 'instagram.com',
+        referrerHost: fixtureHost,
         utmSource: 'instagram',
         utmMedium: 'bio',
-        utmCampaign: 'fixture',
+        utmCampaign: '',
         count: 6,
       },
     ]);
@@ -309,7 +308,7 @@ describe('persisted artist analytics', () => {
       {
         headers: {
           'accept-language': 'uk-UA',
-          referer: 'https://instagram.com/?private=1',
+          referer: `https://${fixtureHost}/?private=1`,
           cookie: `${analyticsConsentCookie}=${encodeURIComponent(analyticsConsentValue(true))}`,
         },
       },
@@ -336,15 +335,19 @@ describe('persisted artist analytics', () => {
       overrideAccess: true,
       depth: 0,
       limit: 1,
-      where: { path: { equals: `/go/${prefix}` }, date: { equals: utcDay(Date.now()) } },
+      where: {
+        path: { equals: '/go/[slug]' },
+        referrerHost: { equals: fixtureHost },
+        date: { equals: utcDay(Date.now()) },
+      },
     });
     expect(aggregate.docs[0]).toMatchObject({
       count: 11,
       locale: 'uk',
-      referrerHost: 'instagram.com',
+      referrerHost: fixtureHost,
       utmSource: 'instagram',
       utmMedium: 'bio',
-      utmCampaign: 'fixture',
+      utmCampaign: '',
     });
     await resolveShortLink(new Request(`${env.NEXT_PUBLIC_SITE_URL}/go/${prefix}`), prefix);
     const untracked = await payload.findByID({

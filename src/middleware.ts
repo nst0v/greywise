@@ -5,13 +5,34 @@ import { isEnabled } from '@/config/features';
 import { isLegacyBlogHost } from '@/config/redirects';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { routing } from '@/i18n/routing';
+import { contentSecurityPolicy } from '@/modules/security/csp';
 import { fetchSitePolicy } from '@/modules/settings/edge-policy';
 import { disabledPath } from '@/modules/settings/policy';
 
 const localize = createMiddleware(routing);
 const requestIdPattern = /^[a-zA-Z0-9_-]{1,64}$/;
 
+// Replaced by Next/Vitest at build time; no server secrets enter the edge bundle.
+declare const GREYWIESE_DEVELOPMENT: boolean;
+declare const GREYWIESE_STORAGE_ORIGIN: string;
+
 export async function middleware(request: NextRequest) {
+  const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))));
+  const policy = contentSecurityPolicy(
+    nonce,
+    GREYWIESE_STORAGE_ORIGIN,
+    GREYWIESE_DEVELOPMENT,
+    request.nextUrl.pathname === '/admin' || request.nextUrl.pathname.startsWith('/admin/'),
+  );
+  const headers = new Headers(request.headers);
+  headers.set('x-nonce', nonce);
+  headers.set('content-security-policy', policy);
+  const response = await routeRequest(new NextRequest(request, { headers }));
+  response.headers.set('content-security-policy', policy);
+  return response;
+}
+
+async function routeRequest(request: NextRequest) {
   const suppliedRequestId = request.headers.get('x-request-id');
   const requestId =
     suppliedRequestId && requestIdPattern.test(suppliedRequestId)
@@ -59,7 +80,7 @@ export async function middleware(request: NextRequest) {
     apiFeature
   ) {
     try {
-      const policy = await fetchSitePolicy(request.nextUrl.origin);
+      const policy = await fetchSitePolicy();
       if (apiFeature) {
         if (
           policy.maintenanceMode ||

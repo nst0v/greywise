@@ -8,7 +8,19 @@ import { totpCode } from '@/modules/admin-safety/totp';
 
 import type { APIRequestContext } from '@playwright/test';
 
-const secretsFile = new URL('../../.local/admin-totp.json', import.meta.url);
+const verification = new URL(env.DATABASE_URI).pathname === '/greywiese_demo_verify';
+export const adminCredentialsFile = new URL(
+  verification
+    ? '../../.local/admin-credentials-greywiese_demo_verify.json'
+    : '../../.local/admin-credentials.json',
+  import.meta.url,
+);
+const secretsFile = new URL(
+  verification
+    ? '../../.local/admin-totp-greywiese_demo_verify.json'
+    : '../../.local/admin-totp.json',
+  import.meta.url,
+);
 const savedSchema = z.record(z.string(), z.object({ secret: z.string(), lastCounter: z.number() }));
 export async function loginAdminRequest(
   request: APIRequestContext,

@@ -29,11 +29,19 @@ beforeAll(async () => {
 afterEach(() => vi.restoreAllMocks());
 afterAll(async () => {
   try {
+    if (user)
+      await payload.delete({
+        collection: 'threads',
+        overrideAccess: true,
+        context: { forumMutation: true },
+        where: { author: { equals: user.id } },
+      });
     for (const collection of ['posts', 'courses'] as const)
       await payload.delete({
         collection,
         overrideAccess: true,
         where: { legacyId: { like: prefix } },
+        trash: true,
       });
     await payload.delete({
       collection: 'redirects',

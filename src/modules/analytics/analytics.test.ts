@@ -2,7 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { analyticsCsv } from './csv';
 import { retentionCohorts } from './report';
-import { publicPathSchema, readCookie, referrerHost, reportRange, visitSchema } from './schema';
+import {
+  analyticsPath,
+  publicPathSchema,
+  readCookie,
+  referrerHost,
+  reportRange,
+  visitSchema,
+} from './schema';
 import { shortLinkDestination } from './short-links';
 
 import type { AnalyticsReport } from './report';
@@ -10,11 +17,36 @@ import type { AnalyticsReport } from './report';
 vi.mock('@/lib/payload', () => ({ getPayloadClient: vi.fn() }));
 
 describe('first-party analytics boundaries', () => {
+  it('drops unconfigured marketing dimensions instead of storing personal names or phone numbers', () => {
+    expect(
+      visitSchema.parse({
+        path: '/ru/music',
+        locale: 'ru',
+        utmSource: '+7 999 123-45-67',
+        utmMedium: 'Иван Иванов',
+        utmCampaign: 'person@example.invalid',
+      }),
+    ).toMatchObject({ utmSource: '', utmMedium: '', utmCampaign: '' });
+  });
+  it('aggregates route templates without storing nicknames, private paths or arbitrary slugs', () => {
+    expect(analyticsPath('/ru/fans/person@example.invalid')).toBe('/ru/fans/[nickname]');
+    expect(analyticsPath('/uk/journal/personal-slug')).toBe('/uk/journal/[slug]');
+    expect(analyticsPath('/uk/community/t/123-private-title')).toBe('/uk/community/t/[id]-[slug]');
+    expect(analyticsPath('/go/private-link')).toBe('/go/[slug]');
+    expect(analyticsPath('/ru/auth/reset/private-token')).toBe('/ru/[untracked]');
+    expect(analyticsPath('/unknown/private-token')).toBe('/[untracked]');
+  });
   it('stores host only and bounds marketing dimensions without retaining query values', () => {
     expect(referrerHost('https://instagram.com/private?email=person%40example.invalid')).toBe(
       'instagram.com',
     );
     expect(referrerHost('javascript:alert(1)')).toBe('');
+    for (const address of [
+      'http://192.168.1.1/private',
+      'http://[::1]/private',
+      'http://0x7f000001',
+    ])
+      expect(referrerHost(address)).toBe('');
     expect(
       visitSchema.parse({
         path: '/ru/music',

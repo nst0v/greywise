@@ -211,9 +211,18 @@ describe('contest votes on PostgreSQL', () => {
       sql`SELECT DISTINCT city FROM fan_uploads WHERE status='approved' AND city_opt_in=true`,
     );
     const occupied = new Set(existing.rows.map((row) => row.city));
-    const city = fanCities.find((candidate) => !occupied.has(candidate.id));
-    if (!city) throw new Error('No empty city for isolated map fixture');
-    for (const [index, author] of [users[0], users[0], users[1], users[2]].entries()) {
+    const before = await listFanCities('uk');
+    const city =
+      fanCities.find((candidate) => !occupied.has(candidate.id)) ??
+      fanCities.find((candidate) => before.some((point) => point.id === candidate.id));
+    if (!city) throw new Error('No empty or publicly visible city for isolated map fixture');
+    const baseline = before.find((point) => point.id === city.id);
+    for (const [author, addedFans, addedUploads] of [
+      [users[0], 1, 1],
+      [users[0], 1, 2],
+      [users[1], 2, 3],
+      [users[2], 3, 4],
+    ] as const) {
       if (!author) throw new Error('Missing author');
       keep(
         'fanUploads',
@@ -233,15 +242,17 @@ describe('contest votes on PostgreSQL', () => {
         }),
       );
       const point = (await listFanCities('uk')).find((candidate) => candidate.id === city.id);
-      if (index < 3) expect(point).toBeUndefined();
+      const fansCount = (baseline?.fansCount ?? 0) + addedFans;
+      const uploadsCount = (baseline?.uploadsCount ?? 0) + addedUploads;
+      if (fansCount < 3) expect(point).toBeUndefined();
       else
         expect(point).toEqual({
           id: city.id,
           name: city.uk,
           lat: city.lat,
           lng: city.lng,
-          fansCount: 3,
-          uploadsCount: 4,
+          fansCount,
+          uploadsCount,
         });
     }
   });

@@ -73,8 +73,16 @@ export const environmentSchema = z
     FFPROBE_PATH: z.string().min(1).default('ffprobe'),
     HEIF_CONVERT_PATH: z.string().min(1).default('heif-convert'),
     SENTRY_DSN: optionalUrl,
+    SENTRY_RELEASE: optionalText,
   })
   .superRefine((value, context) => {
+    if (value.SENTRY_DSN && !value.SENTRY_RELEASE) {
+      context.addIssue({
+        code: 'custom',
+        path: ['SENTRY_RELEASE'],
+        message: 'Set the deployed commit SHA when enabling Sentry',
+      });
+    }
     if (value.S3_BUCKET_MEDIA === value.S3_BUCKET_PRIVATE) {
       context.addIssue({
         code: 'custom',

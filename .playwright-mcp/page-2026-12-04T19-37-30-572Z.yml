@@ -1,0 +1,68 @@
+- generic [active] [ref=e1]:
+    - note [ref=e2]: 'Демо: участники, истории, события и покупки вымышлены. Изображения абстрактные, аудио — тишина.'
+    - generic [ref=e3]:
+        - link "К содержанию" [ref=e4] [cursor=pointer]:
+            - /url: '#main-content'
+        - banner [ref=e5]:
+            - link "greywiese" [ref=e7] [cursor=pointer]:
+                - /url: /ru
+            - generic [ref=e8]:
+                - group [ref=e9]:
+                    - generic "Поиск" [ref=e10] [cursor=pointer]
+                - link "Войти" [ref=e12] [cursor=pointer]:
+                    - /url: /ru/account
+                - button "Включить плеер" [ref=e13] [cursor=pointer]:
+                    - generic [ref=e17]: Включить
+        - navigation "Разделы портала" [ref=e18]:
+            - link "Главная" [ref=e19] [cursor=pointer]:
+                - /url: /ru
+            - link "Музыка" [ref=e20] [cursor=pointer]:
+                - /url: /ru/music
+            - link "Видео" [ref=e21] [cursor=pointer]:
+                - /url: /ru/watch
+            - link "Клуб" [ref=e22] [cursor=pointer]:
+                - /url: /ru/fans
+            - button "Открыть меню" [ref=e23] [cursor=pointer]: Меню
+        - main [ref=e24]:
+            - status [ref=e25]: Ещё мгновение…
+        - contentinfo [ref=e29]:
+            - paragraph [ref=e30]: Музыка соединяет. Здесь можно быть собой.
+            - navigation "Ссылки внизу страницы" [ref=e31]:
+                - link "Об артисте" [ref=e32] [cursor=pointer]:
+                    - /url: /ru/about
+                - link "Для прессы" [ref=e33] [cursor=pointer]:
+                    - /url: /ru/press
+                - link "Вопросы" [ref=e34] [cursor=pointer]:
+                    - /url: /ru/faq
+                - link "Правила клуба" [ref=e35] [cursor=pointer]:
+                    - /url: /ru/rules
+                - link "Твоя приватность" [ref=e36] [cursor=pointer]:
+                    - /url: /ru/legal/privacy
+                - link "Условия" [ref=e37] [cursor=pointer]:
+                    - /url: /ru/legal/terms
+                - link "Файлы cookie" [ref=e38] [cursor=pointer]:
+                    - /url: /ru/legal/cookies
+                - link "Авторские права" [ref=e39] [cursor=pointer]:
+                    - /url: /ru/legal/copyright
+            - navigation "Язык сайта" [ref=e40]:
+                - 'link "RU — Русский: переключить язык" [ref=e41] [cursor=pointer]':
+                    - /url: /ru
+                    - text: Русский
+                - 'link "UA — Українська: перемкнути мову" [ref=e42] [cursor=pointer]':
+                    - /url: /uk
+                    - text: Українська
+            - status [ref=e43]
+            - button "Настройки cookie" [ref=e44] [cursor=pointer]
+            - generic [ref=e45]:
+                - paragraph [ref=e46]: Для входа и выбора языка нужны технические cookie. Аналитика необязательна и пока выключена.
+                - paragraph [ref=e47]: Ты можешь разрешить аналитику или оставить только необходимые файлы. Выбор можно изменить здесь в любой момент.
+                - link "Подробнее о приватности" [ref=e48] [cursor=pointer]:
+                    - /url: /ru/legal/privacy
+                - button "Только необходимые" [ref=e49] [cursor=pointer]
+                - button "Разрешить аналитику" [ref=e50] [cursor=pointer]
+    - navigation "Моя безопасность" [ref=e51]:
+        - link "Мне нужна помощь" [ref=e52] [cursor=pointer]:
+            - /url: /ru/help
+        - link "Жалобы и безопасность" [ref=e53] [cursor=pointer]:
+            - /url: /ru/account/safety
+    - alert [ref=e54]

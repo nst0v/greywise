@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { hasBuildDiagnostic } from '../scripts/build-output.mjs';
+import { hasBuildDiagnostic, runBuildChecks } from '../scripts/build-output.mjs';
 
 describe('warnings fail production builds', () => {
   it.each([
@@ -25,5 +25,25 @@ describe('warnings fail production builds', () => {
         '▲ Next.js 15.4.11\n- Experiments (use with caution):\n  ✓ globalNotFound\n     ⨯ preloadEntriesOnStart\n✓ Compiled successfully\nRoute (app)\n┌ ○ /ru',
       ),
     ).toBe(false);
+  });
+});
+
+describe('sequential production build checks', () => {
+  it('runs translation generation, lint and types before compilation', () => {
+    const run = vi.fn<(_args: string[]) => number | null>(() => 0);
+    expect(runBuildChecks(run)).toBe(0);
+    expect(run.mock.calls.map((call) => call[0])).toEqual([
+      ['--import', 'tsx', 'scripts/generate-i18n.ts'],
+      ['node_modules/eslint/bin/eslint.js', '.', '--max-warnings', '0'],
+      ['node_modules/typescript/bin/tsc', '--noEmit'],
+    ]);
+  });
+  it.each([2, null])('stops after a failed or terminated check (%s)', (status) => {
+    const run = vi
+      .fn<(_args: string[]) => number | null>()
+      .mockReturnValueOnce(0)
+      .mockReturnValue(status);
+    expect(runBuildChecks(run)).toBe(status ?? 1);
+    expect(run).toHaveBeenCalledTimes(2);
   });
 });

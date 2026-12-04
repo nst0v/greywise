@@ -2,6 +2,9 @@ import type { CollectionSlug } from 'payload';
 
 export const factoryOrder = [
   'users',
+  'backupReports',
+  'analyticsVisitors',
+  'analyticsDays',
   'socialAccounts',
   'badgeEvents',
   'uploadSessions',

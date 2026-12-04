@@ -24,7 +24,7 @@ export async function copyRuToUkAction(input: unknown): Promise<CopyResult> {
   try {
     const requestHeaders = await headers();
     const origin = requestHeaders.get('origin');
-    if (origin && origin !== new URL(env.NEXT_PUBLIC_SITE_URL).origin)
+    if (origin !== new URL(env.NEXT_PUBLIC_SITE_URL).origin)
       return { ok: false, error: 'validation' };
     const limit = await checkWriteRateLimit(requestHeaders);
     if (!limit.allowed) return { ok: false, error: 'unavailable' };

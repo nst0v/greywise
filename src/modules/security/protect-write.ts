@@ -2,8 +2,10 @@ import 'server-only';
 
 import { createRequestLogger, getRequestId } from '@/lib/logger';
 import { checkWriteRateLimit } from '@/lib/rate-limit';
+import { AuthError } from '@/modules/auth/errors';
 import { checkAuthRateLimit } from '@/modules/auth/rate-limit';
 
+import { assertSameOrigin } from './origin';
 import { readBoundedBody, RequestBodyError } from './request-body';
 
 export type RestHandler = (
@@ -28,6 +30,7 @@ export function protectWrite(handler: RestHandler): RestHandler {
       return Response.json({ error: 'use_portal_reset' }, { status: 403 });
     }
     try {
+      assertSameOrigin(request.headers);
       if (
         params.slug?.[0] === 'users' &&
         ['login', 'forgot-password', 'reset-password', 'verify'].includes(params.slug[1] ?? '')
@@ -43,6 +46,11 @@ export function protectWrite(handler: RestHandler): RestHandler {
         const email: unknown =
           body && typeof body === 'object' ? Reflect.get(body, 'email') : undefined;
         await checkAuthRateLimit(request.headers, typeof email === 'string' ? email : undefined);
+      } else if (
+        request.headers.get('content-type')?.split(';')[0]?.trim() === 'application/json'
+      ) {
+        const bytes = await readBoundedBody(request, 1024 * 1024);
+        if (request.body) request = new Request(request, { body: Buffer.from(bytes) });
       }
       const rateLimit = await checkWriteRateLimit(request.headers);
       if (!rateLimit.allowed) {
@@ -58,6 +66,11 @@ export function protectWrite(handler: RestHandler): RestHandler {
         );
       }
     } catch (error) {
+      if (error instanceof AuthError && error.status === 403)
+        return Response.json(
+          { error: 'forbidden' },
+          { status: 403, headers: { 'x-request-id': requestId } },
+        );
       if (error instanceof RequestBodyError)
         return Response.json({ error: 'invalid_input' }, { status: 413 });
       if (error instanceof Error && Reflect.get(error, 'status') === 429) {

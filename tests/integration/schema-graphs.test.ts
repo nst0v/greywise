@@ -171,6 +171,50 @@ describe('schema migrated bilingual factory graphs', () => {
         id: postId,
         user: adultFan,
         overrideAccess: false,
+        depth: 0,
+      }),
+    ).resolves.toMatchObject({ status: 'pending', author: adultFan.id });
+    const otherGraph = graphs[1];
+    if (!otherGraph) throw new Error('Missing second-locale graph');
+    await payload.update({
+      collection: 'plans',
+      id: id(otherGraph, 'plans'),
+      locale: 'uk',
+      overrideAccess: true,
+      data: { isActive: true },
+    });
+    await payload.update({
+      collection: 'subscriptions',
+      id: id(otherGraph, 'subscriptions'),
+      overrideAccess: true,
+      data: {
+        status: 'active',
+        currentPeriodStart: new Date(Date.now() - 3_600_000).toISOString(),
+        currentPeriodEnd: new Date(Date.now() + 3_600_000).toISOString(),
+      },
+    });
+    const otherAdultFan = await payload.update({
+      collection: 'users',
+      id: id(otherGraph, 'users'),
+      overrideAccess: true,
+      data: { adultConfirmedAt: new Date().toISOString() },
+    });
+    await expect(
+      payload.findByID({
+        collection: 'threads',
+        id: threadId,
+        user: otherAdultFan,
+        overrideAccess: false,
+        depth: 0,
+      }),
+    ).resolves.toMatchObject({ id: threadId });
+    await expect(
+      payload.findByID({
+        collection: 'posts_forum',
+        id: postId,
+        user: otherAdultFan,
+        overrideAccess: false,
+        depth: 0,
       }),
     ).rejects.toMatchObject({ status: 404 });
     await payload.update({

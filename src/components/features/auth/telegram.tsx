@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { z } from 'zod';
 
 import { PillButton } from '@/components/ui/primitives';
@@ -15,12 +15,6 @@ import type { Locale } from '@/i18n/config';
 
 const configSchema = z.object({ telegramBotUsername: z.string().nullable(), vk: z.boolean() });
 const challengeSchema = z.object({ url: z.url(), challenge: z.string() });
-
-declare global {
-  interface Window {
-    greywieseTelegramLogin?: (user: unknown) => void;
-  }
-}
 
 export function TelegramLogin({
   locale,
@@ -43,12 +37,6 @@ export function TelegramLogin({
     },
     retry: false,
   });
-  const login = useMutation({
-    mutationFn: (telegram: unknown) =>
-      accountRequest('/api/auth/telegram', { locale, telegram, link }),
-    onSuccess: (result) => window.location.assign(result.next ?? `/${locale}/account`),
-  });
-  const { mutate: telegramLogin } = login;
   const start = useMutation({
     mutationFn: () => accountRequest('/api/auth/telegram-start', { locale, link }),
     onSuccess: (result) => {
@@ -73,26 +61,6 @@ export function TelegramLogin({
     retry: false,
   });
   const botUsername = config.data?.telegramBotUsername;
-  const mountWidget = useCallback(
-    (element: HTMLDivElement | null) => {
-      if (!element || !botUsername) return;
-      window.greywieseTelegramLogin = (user) => telegramLogin(user);
-      const script = document.createElement('script');
-      script.src = 'https://telegram.org/js/telegram-widget.js?22';
-      script.async = true;
-      script.dataset.telegramLogin = botUsername;
-      script.dataset.size = 'large';
-      script.dataset.radius = '999';
-      script.dataset.onauth = 'window.greywieseTelegramLogin(user)';
-      script.dataset.lang = locale;
-      element.replaceChildren(script);
-      return () => {
-        element.replaceChildren();
-        delete window.greywieseTelegramLogin;
-      };
-    },
-    [botUsername, locale, telegramLogin],
-  );
 
   if (config.isPending)
     return (
@@ -105,7 +73,6 @@ export function TelegramLogin({
     <section className={styles.section} aria-label={t('connectedAccounts')}>
       {botUsername && (
         <>
-          <div ref={mountWidget} aria-label={t('telegram')} />
           <PillButton variant="outline" disabled={start.isPending} onClick={() => start.mutate()}>
             {t('telegramDeepLink')}
           </PillButton>
@@ -124,7 +91,7 @@ export function TelegramLogin({
           {t('vk')}
         </PillButton>
       )}
-      <RequestFeedback error={login.error ?? start.error ?? poll.error} />
+      <RequestFeedback error={start.error ?? poll.error} />
     </section>
   );
 }

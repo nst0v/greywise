@@ -13,8 +13,11 @@ import { SiteSettings } from './globals/SiteSettings';
 import { defaultLocale, localeConfig, locales } from './i18n/config';
 import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
+import { loggerOptions } from './lib/logger';
+import { smtpTransportOptions } from './lib/mail';
 import { accountTasks, registerAccountListeners } from './modules/account/jobs';
 import { retentionTasks } from './modules/account/retention-jobs';
+import { configureJobReview } from './modules/admin-center/jobs';
 import { advertisingTasks, registerAdvertisingListeners } from './modules/advertising/jobs';
 import { analyticsTasks, registerAnalyticsListeners } from './modules/analytics/jobs';
 import { installSessionGuard } from './modules/auth/strategy';
@@ -116,64 +119,16 @@ export default buildConfig({
     push: false,
   }),
   sharp,
-  logger: {
-    options: {
-      level: 'info',
-      base: { service: 'greywiese-payload' },
-      redact: [
-        'password',
-        'totpSecret',
-        'totpRecoveryHashes',
-        '*.totpSecret',
-        '*.totpRecoveryHashes',
-        'token',
-        'secret',
-        'authorization',
-        'cookie',
-        'email',
-        'phone',
-        'address',
-        'body',
-        'payload',
-        '*.email',
-        '*.phone',
-        '*.password',
-        '*.token',
-        '*.secret',
-        '*.body',
-        '*.payload',
-        'input',
-        'job.input',
-        'job.log',
-        'job.taskStatus',
-        'job.error',
-      ],
-      serializers: {
-        err: (error: unknown) => ({
-          type: error instanceof Error ? error.name : 'Error',
-          code:
-            error && typeof error === 'object' && typeof Reflect.get(error, 'code') === 'string'
-              ? Reflect.get(error, 'code')
-              : undefined,
-        }),
-      },
-    },
-  },
+  logger: { options: { ...loggerOptions, base: { service: 'greywiese-payload' } } },
   email: nodemailerAdapter({
     defaultFromAddress: env.SMTP_FROM_ADDRESS,
     defaultFromName: env.SMTP_FROM_NAME,
     skipVerify: true,
-    transportOptions: {
-      host: env.SMTP_HOST,
-      port: env.SMTP_PORT,
-      secure: env.SMTP_PORT === 465,
-      ...(env.SMTP_USER && env.SMTP_PASSWORD
-        ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } }
-        : {}),
-    },
+    transportOptions: smtpTransportOptions,
   }),
   graphQL: { disable: true },
   jobs: {
+    jobsCollectionOverrides: configureJobReview,
     shouldAutoRun: () => env.NODE_ENV !== 'test' && env.PAYLOAD_JOBS_AUTORUN,
     access: {
       run: ({ req }) => hasAdminRole(req.user),

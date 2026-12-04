@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { z } from 'zod';
 
 import { adminSafetyCopy } from '@/modules/admin-safety/copy';
 
@@ -28,6 +27,7 @@ export function SupportControls({ locale, banner = false }: { locale: Locale; ba
           banner ? {} : { targetId: Number(data.get('targetId')), reason: data.get('reason') },
         ),
       });
+      const { z } = await import('zod');
       const result = z
         .object({ ok: z.boolean(), next: z.string().optional() })
         .parse(await response.json());

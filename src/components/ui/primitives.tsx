@@ -70,7 +70,12 @@ export function PillButton({ variant, icon, className = '', ...props }: PillButt
         ? NextLink
         : 'a';
     return (
-      <Link {...linkProps} className={classes} href={href}>
+      <Link
+        {...linkProps}
+        {...(Link === NextLink ? { prefetch: false } : {})}
+        className={classes}
+        href={href}
+      >
         {content}
       </Link>
     );

@@ -2,18 +2,16 @@ import 'server-only';
 
 import { z } from 'zod';
 
-import { env } from '@/lib/env';
 import { handleUnifiedTelegramWebhook } from '@/modules/notifications/telegram';
+import { assertSameOrigin } from '@/modules/security/origin';
 import { readBoundedBody, RequestBodyError } from '@/modules/security/request-body';
 
 import { AuthError } from './errors';
 import { authSchemas } from './schema';
 import { runAuthAction } from './service';
 
-export function assertSameOrigin(headers: Headers) {
-  const origin = headers.get('origin');
-  if (origin !== new URL(env.NEXT_PUBLIC_SITE_URL).origin) throw new AuthError('forbidden', 403);
-}
+export { assertSameOrigin } from '@/modules/security/origin';
+
 export async function readAuthJson(request: Request, maximum = 16384) {
   try {
     return JSON.parse(

@@ -1,27 +1,13 @@
 'use client';
 
-import { z } from 'zod';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 
-const queueTrackSchema = z.object({
-  id: z.number().int().positive(),
-  title: z.string(),
-  artist: z.string().optional(),
-  album: z.string().optional(),
-  artwork: z.string().optional(),
-  lyricsHref: z.string().optional(),
-  duration: z.number().nonnegative().optional(),
-});
-export type QueueTrack = z.infer<typeof queueTrackSchema>;
-const savedPlayerSchema = z.object({
-  queue: z.array(queueTrackSchema),
-  index: z.number().int().nonnegative(),
-  volume: z.number().min(0).max(1),
-  positions: z.record(z.string(), z.number().nonnegative()),
-  shuffle: z.boolean(),
-  repeat: z.enum(['off', 'all', 'one']),
-});
+import type { QueueTrack, SavedPlayerState } from './storage-schema';
+import type { PersistStorage } from 'zustand/middleware';
+
+export type { QueueTrack } from './storage-schema';
+
 export type RepeatMode = 'off' | 'all' | 'one';
 export function nextQueueIndex(
   length: number,
@@ -61,6 +47,71 @@ type PlayerState = {
   cycleRepeat: () => void;
   move: (direction: 1 | -1, ended?: boolean) => void;
 };
+const playerStorage: PersistStorage<Partial<SavedPlayerState> & { nextIndex?: number | null }> = {
+  getItem: async (key) => {
+    let raw: string | null;
+    try {
+      raw = localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+    if (raw === null) return null;
+    const envelope: unknown = JSON.parse(raw);
+    if (!envelope || typeof envelope !== 'object') return null;
+    const version: unknown = Reflect.get(envelope, 'version');
+    const persistedVersion = typeof version === 'number' ? version : undefined;
+    // Let Zustand retain its existing version-mismatch handling without loading unused schemas.
+    if (persistedVersion !== undefined && persistedVersion !== 0)
+      return { state: {}, version: persistedVersion };
+    const saved: unknown = Reflect.get(envelope, 'state');
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return null;
+    const before = usePlayerStore.getState();
+    const { parseSavedPlayerState } = await import('./storage-schema');
+    const parsed = parseSavedPlayerState(saved);
+    if (!parsed.success) return null;
+    const current = usePlayerStore.getState();
+    // A user action during the schema download wins over an older saved queue or preferences.
+    if (
+      current.queue !== before.queue ||
+      current.index !== before.index ||
+      current.playing !== before.playing ||
+      current.volume !== before.volume ||
+      current.positions !== before.positions ||
+      current.shuffle !== before.shuffle ||
+      current.repeat !== before.repeat
+    )
+      return null;
+    const index = Math.max(0, Math.min(parsed.data.index, parsed.data.queue.length - 1));
+    const state = {
+      ...parsed.data,
+      index,
+      nextIndex: nextQueueIndex(
+        parsed.data.queue.length,
+        index,
+        1,
+        parsed.data.shuffle,
+        parsed.data.repeat,
+      ),
+    };
+    return { state, version: persistedVersion };
+  },
+  setItem: (key, value) => {
+    const serialized = JSON.stringify(value);
+    try {
+      localStorage.setItem(key, serialized);
+    } catch {
+      /* Playback stays in memory when storage is disabled or full. */
+    }
+  },
+  removeItem: (key) => {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* No persisted data is available when storage is disabled. */
+    }
+  },
+};
+
 export const usePlayerStore = create<PlayerState>()(
   persist(
     (set) => ({
@@ -136,46 +187,7 @@ export const usePlayerStore = create<PlayerState>()(
     }),
     {
       name: 'greywiese-player',
-      storage: createJSONStorage(() => ({
-        getItem: (key) => {
-          try {
-            return localStorage.getItem(key);
-          } catch {
-            return null;
-          }
-        },
-        setItem: (key, value) => {
-          try {
-            localStorage.setItem(key, value);
-          } catch {
-            /* Playback stays in memory when storage is disabled or full. */
-          }
-        },
-        removeItem: (key) => {
-          try {
-            localStorage.removeItem(key);
-          } catch {
-            /* No persisted data is available when storage is disabled. */
-          }
-        },
-      })),
-      merge: (saved, current) => {
-        const parsed = savedPlayerSchema.safeParse(saved);
-        if (!parsed.success) return current;
-        const index = Math.max(0, Math.min(parsed.data.index, parsed.data.queue.length - 1));
-        return {
-          ...current,
-          ...parsed.data,
-          index,
-          nextIndex: nextQueueIndex(
-            parsed.data.queue.length,
-            index,
-            1,
-            parsed.data.shuffle,
-            parsed.data.repeat,
-          ),
-        };
-      },
+      storage: playerStorage,
       skipHydration: true,
       partialize: ({ queue, index, volume, positions, shuffle, repeat }) => ({
         queue,

@@ -37,6 +37,19 @@ const fields: Field[] = [
 ];
 
 describe('admin text check', () => {
+  it('keeps independently validated short-link destinations out of prose checks', () => {
+    const fields: Field[] = [
+      { name: 'localizedTarget', type: 'text', localized: true },
+      { name: 'title', type: 'text', localized: true },
+    ];
+    expect(
+      leftoverPaths(fields, { localizedTarget: '/music', title: 'Вечер у сцены' }, 'ru'),
+    ).toEqual([]);
+    expect(leftoverPaths(fields, { localizedTarget: '/watch', title: 'TODO' }, 'ru')).toEqual([
+      'ru.title',
+    ]);
+    expect(withTextChecks(fields)[0]).not.toHaveProperty('admin.components.afterInput');
+  });
   it('ignores Payload-injected row metadata inside inherited localized blocks', () => {
     const sanitizedFields: Field[] = [
       {
@@ -209,6 +222,31 @@ describe('admin text check', () => {
     expect(input.req.payload.findByID).toHaveBeenCalledWith(
       expect.objectContaining({
         locale: 'uk',
+        overrideAccess: false,
+        user: input.req.user,
+      }),
+    );
+  });
+
+  it('checks a trashed sibling when restoring without bypassing collection access', async () => {
+    const hook = enforceTextPublication(fields);
+    const input = args(
+      { deletedAt: null },
+      {
+        id: 1,
+        title: 'Песня',
+        _status: 'published',
+        deletedAt: '2040-01-02T12:00:00.000Z',
+      },
+    );
+    await expect(hook(input)).resolves.toMatchObject({ deletedAt: null });
+    expect(input.req.payload.findByID).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'posts',
+        id: 1,
+        locale: 'uk',
+        trash: true,
+        draft: true,
         overrideAccess: false,
         user: input.req.user,
       }),

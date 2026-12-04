@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { portal } from '@/config/portal';
-import { analyticsConsentCookie } from '@/modules/analytics/schema';
+import { analyticsConsentCookie, analyticsPath, referrerHost } from '@/modules/analytics/browser';
 import {
   analyticsAllowed,
   consentStorageKey,
@@ -40,15 +40,16 @@ export function AnalyticsRuntime({ locale }: { locale: Locale }) {
         return;
       }
       const search = new URLSearchParams(location.search);
+      const sourceHost = referrerHost(document.referrer);
       await fetch('/api/analytics/visit', {
         method: 'POST',
         credentials: 'same-origin',
         keepalive: true,
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          path: pathname,
+          path: analyticsPath(pathname),
           locale,
-          referrer: document.referrer,
+          referrer: sourceHost ? `https://${sourceHost}` : '',
           utmSource: search.get('utm_source') ?? '',
           utmMedium: search.get('utm_medium') ?? '',
           utmCampaign: search.get('utm_campaign') ?? '',

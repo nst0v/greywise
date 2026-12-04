@@ -6,10 +6,13 @@ import { getAdminMessages } from '@/i18n/admin';
 import { createRequestLogger, getRequestId } from '@/lib/logger';
 import { checkWriteRateLimit } from '@/lib/rate-limit';
 
+import { assertSameOrigin } from './origin';
+
 export async function protectServerAction<T>(
   headers: Headers,
   action: () => Promise<T>,
 ): Promise<T> {
+  assertSameOrigin(headers);
   const language = /(?:^|;\s*)payload-lng=([^;]*)(?:;|$)/u.exec(headers.get('cookie') ?? '')?.[1];
   const messages = getAdminMessages(language);
   const log = createRequestLogger(getRequestId(headers));

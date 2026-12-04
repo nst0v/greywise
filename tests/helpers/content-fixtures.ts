@@ -14,6 +14,7 @@ import { lexicalText } from '@/testing/factories/content';
 import { userFactory } from '@/testing/factories/identity';
 
 import { issueFixtureSession as issueSession } from './auth-session';
+import { cleanupContentFixture as cleanup } from './content-fixture-cleanup';
 
 import type { Course, Post } from '@/payload-types';
 import type { CollectionSlug, Payload } from 'payload';
@@ -32,12 +33,7 @@ const allowed = [
 const recordsSchema = z.array(
   z.object({ collection: z.enum(allowed), id: z.number().int().positive() }),
 );
-async function cleanup(payload: Payload, records: { collection: CollectionSlug; id: number }[]) {
-  for (const record of [...records].reverse())
-    await payload.delete({ ...record, overrideAccess: true });
-}
-
-async function create(payload: Payload) {
+async function create(payload: Payload, visual = false) {
   if (
     env.NODE_ENV === 'production' ||
     !['localhost', '127.0.0.1', '[::1]'].includes(new URL(env.DATABASE_URI).hostname)
@@ -58,7 +54,10 @@ async function create(payload: Payload) {
         overrideAccess: true,
         disableVerificationEmail: true,
         context: { skipPasswordBreachCheck: true },
-        data: userFactory('ru', randomInt(100_000_000, 900_000_000), 'artist'),
+        data: {
+          ...userFactory('ru', randomInt(100_000_000, 900_000_000), 'artist'),
+          ...(visual ? { nickname: 'hardening_artist' } : {}),
+        },
       }),
     );
     const buffer = await sharp({
@@ -71,6 +70,7 @@ async function create(payload: Payload) {
       await payload.create({
         collection: 'media',
         overrideAccess: true,
+        user: author,
         locale: 'ru',
         data: { alt: 'Свет в окне' },
         file: {
@@ -85,6 +85,7 @@ async function create(payload: Payload) {
       collection: 'media',
       id: image.id,
       overrideAccess: true,
+      user: author,
       locale: 'uk',
       data: { alt: 'Світло у вікні' },
     });
@@ -93,6 +94,7 @@ async function create(payload: Payload) {
       await payload.create({
         collection: 'postCategories',
         overrideAccess: true,
+        user: author,
         locale: 'ru',
         data: { title: 'Из дневника', slug: `diary-${suffix}`, _status: 'draft' },
       }),
@@ -101,6 +103,7 @@ async function create(payload: Payload) {
       collection: 'postCategories',
       id: category.id,
       overrideAccess: true,
+      user: author,
       locale: 'uk',
       data: { title: 'Із щоденника', slug: `shchodennyk-${suffix}` },
     });
@@ -108,6 +111,7 @@ async function create(payload: Payload) {
       collection: 'postCategories',
       id: category.id,
       overrideAccess: true,
+      user: author,
       locale: 'ru',
       data: published,
     });
@@ -116,6 +120,7 @@ async function create(payload: Payload) {
       await payload.create({
         collection: 'courses',
         overrideAccess: true,
+        user: author,
         locale: 'ru',
         data: {
           title: 'Голос рядом',
@@ -222,6 +227,7 @@ async function create(payload: Payload) {
       collection: 'courses',
       id: course.id,
       overrideAccess: true,
+      user: author,
       locale: 'uk',
       data: ukCourse,
     });
@@ -229,6 +235,7 @@ async function create(payload: Payload) {
       collection: 'courses',
       id: course.id,
       overrideAccess: true,
+      user: author,
       locale: 'ru',
       data: published,
     });
@@ -299,6 +306,7 @@ async function create(payload: Payload) {
       await payload.create({
         collection: 'posts',
         overrideAccess: true,
+        user: author,
         locale: 'ru',
         data: {
           title: 'Письмо из комнаты',
@@ -318,6 +326,7 @@ async function create(payload: Payload) {
       collection: 'posts',
       id: post.id,
       overrideAccess: true,
+      user: author,
       locale: 'uk',
       data: {
         title: 'Лист із кімнати',
@@ -331,6 +340,7 @@ async function create(payload: Payload) {
       collection: 'posts',
       id: post.id,
       overrideAccess: true,
+      user: author,
       locale: 'ru',
       data: published,
     });
@@ -339,6 +349,7 @@ async function create(payload: Payload) {
       await payload.create({
         collection: 'events',
         overrideAccess: true,
+        user: author,
         locale: 'ru',
         data: {
           title: 'Вечер рядом',
@@ -358,6 +369,7 @@ async function create(payload: Payload) {
       collection: 'events',
       id: event.id,
       overrideAccess: true,
+      user: author,
       locale: 'uk',
       data: {
         title: 'Вечір поруч',
@@ -371,6 +383,7 @@ async function create(payload: Payload) {
       collection: 'events',
       id: event.id,
       overrideAccess: true,
+      user: author,
       locale: 'ru',
       data: published,
     });
@@ -379,6 +392,7 @@ async function create(payload: Payload) {
       await payload.create({
         collection: 'news',
         overrideAccess: true,
+        user: author,
         locale: 'ru',
         data: {
           title: 'Новая песня уже рядом',
@@ -392,6 +406,7 @@ async function create(payload: Payload) {
       collection: 'news',
       id: news.id,
       overrideAccess: true,
+      user: author,
       locale: 'uk',
       data: {
         title: 'Нова пісня вже поруч',
@@ -403,6 +418,7 @@ async function create(payload: Payload) {
       collection: 'news',
       id: news.id,
       overrideAccess: true,
+      user: author,
       locale: 'ru',
       data: published,
     });
@@ -411,6 +427,7 @@ async function create(payload: Payload) {
       await payload.create({
         collection: 'videos',
         overrideAccess: true,
+        user: author,
         locale: 'ru',
         data: {
           title: 'Один дубль',
@@ -428,6 +445,7 @@ async function create(payload: Payload) {
       collection: 'videos',
       id: video.id,
       overrideAccess: true,
+      user: author,
       locale: 'uk',
       data: {
         title: 'Один запис',
@@ -440,6 +458,7 @@ async function create(payload: Payload) {
       collection: 'videos',
       id: video.id,
       overrideAccess: true,
+      user: author,
       locale: 'ru',
       data: published,
     });
@@ -464,6 +483,7 @@ async function create(payload: Payload) {
         await payload.create({
           collection: 'redirects',
           overrideAccess: true,
+          user: author,
           data: { ...rule, locale: 'ru', status: 301 },
         }),
       );
@@ -508,7 +528,7 @@ async function run() {
   const payload = await getPayloadClient();
   try {
     if (action === 'create') {
-      const fixtures = await create(payload);
+      const fixtures = await create(payload, process.argv[4] === 'visual');
       await writeFile(filename, JSON.stringify(fixtures), { mode: 0o600 });
     } else {
       const input: unknown = JSON.parse(await readFile(filename, 'utf8'));

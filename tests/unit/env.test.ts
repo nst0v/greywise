@@ -21,6 +21,18 @@ const valid = {
 };
 
 describe('environment configuration', () => {
+  it('requires an explicit deployed release when server error monitoring is configured', () => {
+    expect(() =>
+      parseEnvironment({ ...valid, SENTRY_DSN: 'https://key@sentry.invalid/1' }),
+    ).toThrow('SENTRY_RELEASE');
+    expect(
+      parseEnvironment({
+        ...valid,
+        SENTRY_DSN: 'https://key@sentry.invalid/1',
+        SENTRY_RELEASE: 'test-commit-sha',
+      }).SENTRY_RELEASE,
+    ).toBe('test-commit-sha');
+  });
   it('can disable automatic jobs for local production verification without changing authentication', () => {
     expect(parseEnvironment(valid).PAYLOAD_JOBS_AUTORUN).toBe(true);
     expect(

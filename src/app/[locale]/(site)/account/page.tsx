@@ -32,10 +32,11 @@ export default async function AccountPage({
   );
   if (!settings.user.onboardingCompletedAt) redirect(`/${locale}/onboarding`);
   const auth = await loadNamespace(locale, 'auth');
+  const safety = await loadNamespace(locale, 'safety');
   const t = await getTranslations({ locale, namespace: 'payments' });
   const { telegramChallenge } = await searchParams;
   return (
-    <NextIntlClientProvider messages={{ auth }}>
+    <NextIntlClientProvider messages={{ auth, safety }}>
       <main className={styles.page} id="main-content">
         <nav className="content-actions">
           <PillButton href={`/${locale}/account/billing`} variant="outline">

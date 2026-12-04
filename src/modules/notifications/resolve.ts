@@ -10,6 +10,10 @@ import { blocksUser, safetyIds } from '@/modules/account/safety-policy';
 import { getLevel } from '@/modules/entitlements';
 import { relationId } from '@/modules/payments/transaction';
 import { contentPath } from '@/modules/public-content/paths';
+import {
+  isAppealNotification,
+  resolveAppealNotification,
+} from '@/modules/safety/appeal-notification';
 import { dropOpensAt } from '@/modules/shop/policy';
 
 import { renderNotificationMessage } from './render-message';
@@ -67,6 +71,8 @@ export async function resolveNotification(
   notification: Notification,
   now = new Date(),
 ) {
+  if (isAppealNotification(notification))
+    return resolveAppealNotification(payload, req, user, notification, now);
   const refs = referenceSchema.safeParse(notification.payload ?? {});
   if (!refs.success) return null;
   if (

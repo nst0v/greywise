@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { env } from '@/lib/env';
 import { paymentTransaction, relationId } from '@/modules/payments/transaction';
+import { isAppealNotification } from '@/modules/safety/appeal-notification';
 import { notificationChannels } from '@/modules/schema/community-constants';
 
 import { notificationCopy } from './copy';
@@ -111,8 +112,12 @@ export async function deliverNotification(
         now,
       });
       const data = notificationDataSchema.safeParse(notification.payload ?? {});
+      const appeal = isAppealNotification(notification);
+      const appealMessage = appeal
+        ? await resolveNotification(payload, req, user, notification, now)
+        : null;
       const suppressed =
-        user.bannedAt ||
+        (user.bannedAt && !appealMessage) ||
         user.deletedAt ||
         user.anonymizedAt ||
         !data.success ||
@@ -186,7 +191,9 @@ export async function deliverNotification(
         );
         return;
       }
-      const message = await resolveNotification(payload, req, user, notification, now);
+      const message = appeal
+        ? appealMessage
+        : await resolveNotification(payload, req, user, notification, now);
       if (!message) {
         await update({ status: 'skipped', error: 'source_unavailable', nextAttemptAt: null });
         return;

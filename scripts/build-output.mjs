@@ -14,3 +14,16 @@ export function hasBuildDiagnostic(output) {
     /^\s*\{\s*"level"\s*:\s*40\s*,/m.test(plain)
   );
 }
+
+/** @param {(args: string[]) => number | null} run */
+export function runBuildChecks(run) {
+  for (const args of [
+    ['--import', 'tsx', 'scripts/generate-i18n.ts'],
+    ['node_modules/eslint/bin/eslint.js', '.', '--max-warnings', '0'],
+    ['node_modules/typescript/bin/tsc', '--noEmit'],
+  ]) {
+    const status = run(args);
+    if (status !== 0) return status ?? 1;
+  }
+  return 0;
+}

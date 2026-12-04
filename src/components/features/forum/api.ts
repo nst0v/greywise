@@ -1,15 +1,5 @@
 'use client';
 
-import { z } from 'zod';
-
-const resultSchema = z.object({
-  ok: z.literal(true),
-  id: z.number().optional(),
-  url: z.string().optional(),
-  active: z.boolean().optional(),
-  count: z.number().optional(),
-});
-
 export async function readForum<T>(
   action: string,
   params: Record<string, string | undefined>,
@@ -28,6 +18,14 @@ export async function postForum(action: string, input: object) {
     body: JSON.stringify(input),
   });
   if (!response.ok) throw new Error('forum_write_failed');
+  const { z } = await import('zod');
+  const resultSchema = z.object({
+    ok: z.literal(true),
+    id: z.number().optional(),
+    url: z.string().optional(),
+    active: z.boolean().optional(),
+    count: z.number().optional(),
+  });
   return resultSchema.parse(await response.json());
 }
 
@@ -37,5 +35,6 @@ export async function uploadForum(file: File, locale: string) {
   form.set('locale', locale);
   const response = await fetch('/api/forum/upload', { method: 'POST', body: form });
   if (!response.ok) throw new Error('forum_upload_failed');
+  const { z } = await import('zod');
   return z.object({ id: z.number(), url: z.string() }).parse(await response.json());
 }

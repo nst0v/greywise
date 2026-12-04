@@ -11,16 +11,27 @@ const schema = z.object({
   ),
   maintenanceMode: z.boolean(),
 });
-let cached: { origin: string; until: number; value: SitePolicy } | undefined;
-export async function fetchSitePolicy(origin: string): Promise<SitePolicy> {
-  if (cached?.origin === origin && cached.until > Date.now()) return cached.value;
-  const response = await fetch(new URL('/api/site-policy', origin), {
+// Public canonical origin is injected by Next config, never taken from the Host header.
+declare const GREYWIESE_SITE_ORIGIN: string;
+let cached: { until: number; value: SitePolicy } | undefined;
+let pending: Promise<SitePolicy> | undefined;
+
+export async function fetchSitePolicy(): Promise<SitePolicy> {
+  if (cached && cached.until > Date.now()) return cached.value;
+  pending ??= loadSitePolicy().finally(() => {
+    pending = undefined;
+  });
+  return pending;
+}
+
+async function loadSitePolicy(): Promise<SitePolicy> {
+  const response = await fetch(new URL('/api/site-policy', GREYWIESE_SITE_ORIGIN), {
     cache: 'no-store',
     redirect: 'error',
     signal: AbortSignal.timeout(2000),
   });
   if (!response.ok) throw new Error('site_policy_unavailable');
   const value = schema.parse(await response.json());
-  cached = { origin, until: Date.now() + 5000, value };
+  cached = { until: Date.now() + 5000, value };
   return value;
 }

@@ -3,13 +3,10 @@ import { notFound } from 'next/navigation';
 
 import {
   ChatFAQ,
-  CourseCard,
   EpisodeCard,
   EpisodeCarousel,
-  EventCard,
   FilmStrip,
   FloatingReelCard,
-  PostCard,
   ReelsField,
   SectionShell,
   StatsRow,
@@ -18,6 +15,7 @@ import {
 } from '@/components/brand';
 import { ContentDiscussion } from '@/components/features/forum/ContentDiscussion';
 import { PlayTracksButton } from '@/components/features/player/PlayTracksButton';
+import { StructuredData } from '@/components/features/StructuredData';
 import { ArtistImage } from '@/components/ui/media';
 import { getFavoriteIds, hasHeartReaction, isGoing } from '@/modules/content-actions/state';
 import { contentCopy } from '@/modules/public-content/copy';
@@ -33,6 +31,7 @@ import {
 import { contentJsonLd } from '@/modules/seo/content';
 import { pageJsonLd } from '@/modules/seo/metadata';
 
+import { ContentCards, formatContentDate as formatDate } from './ContentCards';
 import { EventLocalTime, ShareButton, StoredInterests } from './ContentInteractions';
 import { CoursePlans } from './CoursePlans';
 import { EventsCalendar } from './EventsCalendar';
@@ -57,8 +56,6 @@ import '@/styles/content.css';
 export type ContentSearchParams = Record<string, string | string[] | undefined>;
 const artistName = 'greywiese';
 const lockedState = (gate: string) => (gate === 'teaser' ? 'teaser' : 'upsell');
-const courseStatusLabel = (copy: ContentCopy, status: string) =>
-  status === 'soldOut' ? copy.soldOut : status === 'comingSoon' ? copy.comingSoon : copy.available;
 const scalar = (value: string | string[] | undefined) =>
   typeof value === 'string' ? value : undefined;
 export function contentQuery(params: ContentSearchParams): ContentQuery {
@@ -109,84 +106,8 @@ function Pagination({
     </nav>
   ) : null;
 }
-export function ContentCards({
-  docs,
-  locale,
-  copy,
-}: {
-  docs: PublicContent[];
-  locale: Locale;
-  copy: ContentCopy;
-}) {
-  return (
-    <div
-      className={`content-grid ${docs[0]?.collection === 'posts' ? 'content-grid--editorial' : ''}`}
-    >
-      {docs.map((doc, index) => {
-        const common = {
-          title: doc.title,
-          description: doc.description,
-          href: `/${locale}${doc.pathname}`,
-          actionLabel: copy.read,
-          imageSrc: doc.cover?.src,
-          imageLabel: doc.cover?.alt || undefined,
-          meta: doc.category?.title,
-        };
-        return doc.collection === 'posts' ? (
-          <PostCard key={doc.id} {...common} />
-        ) : doc.collection === 'courses' ? (
-          <CourseCard
-            key={doc.id}
-            {...common}
-            meta={doc.status ? courseStatusLabel(copy, doc.status) : undefined}
-          />
-        ) : doc.collection === 'events' ? (
-          <EventCard
-            key={doc.id}
-            {...common}
-            dateTime={doc.startsAt}
-            date={doc.startsAt ? formatDate(doc.startsAt, locale, doc.timezone) : undefined}
-          />
-        ) : (
-          <article key={doc.id} className="content-grid__item">
-            {doc.cover ? (
-              <ArtistImage
-                {...doc.cover}
-                placeholderLabel={doc.title}
-                aspect={doc.collection === 'videos' ? '16:9' : '1:1'}
-                priority={index === 0}
-              />
-            ) : null}
-            <h2>
-              <NextLink href={`/${locale}${doc.pathname}`}>{doc.title}</NextLink>
-            </h2>
-            {doc.releaseDate ? (
-              <time dateTime={doc.releaseDate}>{formatDate(doc.releaseDate, locale)}</time>
-            ) : null}
-            {doc.description ? <p>{doc.description}</p> : null}
-            <NextLink
-              className="pill-button pill-button--outline"
-              href={`/${locale}${doc.pathname}`}
-            >
-              {copy.read}
-            </NextLink>
-          </article>
-        );
-      })}
-    </div>
-  );
-}
-function formatDate(value: string, locale: Locale, timezone = 'UTC') {
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: 'long',
-    ...(timezone === 'UTC' ? {} : { timeStyle: 'short' }),
-    timeZone: timezone,
-  }).format(new Date(value));
-}
 function JsonLd({ doc }: { doc: PublicContent }) {
-  return (
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: contentJsonLd(doc) }} />
-  );
+  return <StructuredData json={contentJsonLd(doc)} />;
 }
 export async function ContentRoutePage({
   locale,
@@ -223,20 +144,16 @@ export async function ContentRoutePage({
         : base;
     const collectionTitle = contentSectionLabel(copy, route.collection);
     const calendar = scalar(query.view) === 'calendar';
+    const json = pageJsonLd({
+      locale,
+      pathname: listPath,
+      title: collectionTitle,
+      description: collectionTitle,
+      schema: 'CollectionPage',
+    });
     return (
       <main id="main-content" className="public-content">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: pageJsonLd({
-              locale,
-              pathname: listPath,
-              title: collectionTitle,
-              description: collectionTitle,
-              schema: 'CollectionPage',
-            }),
-          }}
-        />
+        <StructuredData json={json} />
         <SectionShell title={collectionTitle} headingLevel={1}>
           {route.collection === 'posts' ? (
             <>

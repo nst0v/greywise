@@ -1,20 +1,26 @@
 import { z } from 'zod';
 
-export const analyticsCookie = 'greywiese_analytics';
-export const analyticsConsentCookie = 'greywiese_analytics_consent';
+import { portal } from '@/config/portal';
+
+import { analyticsPath } from './browser';
+
+export { analyticsCookie, analyticsConsentCookie, analyticsPath, referrerHost } from './browser';
+
 export const retentionDays = 90;
 export const visitorTokenSchema = z.uuid();
 export const shortLinkSlugSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/u);
-const marketingValue = z
-  .string()
-  .trim()
-  .max(120)
-  .regex(/^[\p{L}\p{N}_. :+-]*$/u)
-  .catch('');
+const marketingValue = (allowed: readonly string[]) =>
+  z
+    .string()
+    .trim()
+    .max(120)
+    .transform((value) => (allowed.includes(value) ? value : ''))
+    .catch('');
 const pagePathSchema = z
   .string()
   .max(512)
   .regex(/^\/(?!\/)[^\\\u0000-\u0020?#]*$/u);
+
 export const publicPathSchema = pagePathSchema.refine((value) => {
   try {
     const decoded = decodeURIComponent(value);
@@ -29,12 +35,12 @@ export const publicPathSchema = pagePathSchema.refine((value) => {
 });
 export const visitSchema = z
   .object({
-    path: pagePathSchema,
+    path: pagePathSchema.transform(analyticsPath),
     locale: z.enum(['ru', 'uk']),
     referrer: z.string().max(2048).optional(),
-    utmSource: marketingValue,
-    utmMedium: marketingValue,
-    utmCampaign: marketingValue,
+    utmSource: marketingValue(portal.analytics.sources),
+    utmMedium: marketingValue(portal.analytics.media),
+    utmCampaign: marketingValue(portal.analytics.campaignIds),
   })
   .strict();
 export type VisitInput = z.infer<typeof visitSchema>;
@@ -43,15 +49,6 @@ export function utcDay(now: number) {
   const date = new Date(now);
   date.setUTCHours(0, 0, 0, 0);
   return date.toISOString();
-}
-export function referrerHost(value?: string | null) {
-  if (!value) return '';
-  try {
-    const parsed = new URL(value);
-    return ['https:', 'http:'].includes(parsed.protocol) ? parsed.hostname.slice(0, 253) : '';
-  } catch {
-    return '';
-  }
 }
 export function readCookie(headers: Headers, name: string) {
   const value = (headers.get('cookie') ?? '')

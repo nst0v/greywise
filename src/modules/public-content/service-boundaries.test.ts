@@ -1,0 +1,477 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const io = vi.hoisted(() => ({
+  find: vi.fn<(input: Record<string, unknown>) => Promise<unknown>>(),
+  findByID: vi.fn<(input: Record<string, unknown>) => Promise<unknown>>(),
+  header: new Headers(),
+  user: null as { id: number; roles: string[] } | null,
+  level: 0,
+  values: new Map<string, unknown>(),
+  cache:
+    vi.fn<
+      (
+        callback: () => Promise<unknown>,
+        keys: string[],
+        options: Record<string, unknown>,
+      ) => () => Promise<unknown>
+    >(),
+}));
+vi.mock('next/cache', () => ({ unstable_cache: io.cache }));
+vi.mock('next/headers', () => ({ headers: async () => io.header }));
+vi.mock('@/lib/payload', () => ({
+  getPayloadClient: async () => ({ find: io.find, findByID: io.findByID }),
+}));
+vi.mock('@/modules/access/viewer', () => ({
+  getContentViewer: async () => ({
+    payload: { find: io.find, findByID: io.findByID },
+    user: io.user,
+    level: io.level,
+  }),
+}));
+vi.mock('./stats', () => ({ getHomeCounts: async () => ({ users: 1234, tracks: 12, posts: 8 }) }));
+
+import {
+  getContentDetail,
+  getContentList,
+  getGalleryItems,
+  getHomeFilm,
+  getHomeReels,
+  getHomeStats,
+  getPageLayout,
+  listContentPaths,
+  toPublicContent,
+} from './service';
+
+type Data = Record<string, unknown>;
+const photo = { id: 90, filename: 'public.webp', alt: 'Світло', focalX: 20, focalY: 40 };
+const privatePhoto = {
+  id: 91,
+  filename: 'private-original.webp',
+  collection: 'privateMedia',
+  url: '/api/privateMedia/file/private-original.webp',
+};
+const body = {
+  root: {
+    type: 'root',
+    children: [
+      { type: 'paragraph', children: [{ type: 'text', text: 'Текст для чтения' }] },
+      { type: 'upload', relationTo: 'privateMedia', value: privatePhoto },
+      {
+        type: 'link',
+        fields: { url: 'javascript:alert(1)' },
+        children: [{ type: 'text', text: 'Ссылка' }],
+      },
+    ],
+  },
+};
+const summary = { id: 7, title: 'Письмо', slug: 'letter', minLevel: 0 };
+const page = (docs: Data[], extra: Data = {}) => ({
+  docs,
+  page: 1,
+  totalDocs: docs.length,
+  totalPages: 1,
+  hasNextPage: false,
+  ...extra,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  io.values.clear();
+  io.header = new Headers();
+  io.user = null;
+  io.level = 0;
+  io.find.mockResolvedValue(page([summary]));
+  io.findByID.mockResolvedValue({ ...summary, body });
+  io.cache.mockImplementation((callback, keys) => async () => {
+    const key = JSON.stringify(keys);
+    if (!io.values.has(key)) io.values.set(key, await callback());
+    return io.values.get(key);
+  });
+});
+
+describe('public content projections', () => {
+  it('uses explicit fields and never returns original files, credentials or unsafe rich-text links', () => {
+    const projected = toPublicContent(
+      {
+        ...summary,
+        caption: 'Подпись',
+        description: body,
+        promise: 'Попробовать голос',
+        poster: photo,
+        email: 'private@example.invalid',
+        password: 'private-password',
+        internalNotes: 'private-note',
+        file: privatePhoto,
+        body,
+        transcript: body,
+        lyrics: body,
+        blurhash: 'blur',
+        category: { id: 3, title: 'Записки', slug: 'notes', secret: 'private-note' },
+        links: [
+          { platform: 'home', url: '/music' },
+          { platform: 'bad', url: 'javascript:alert(1)' },
+        ],
+        album: { id: 4, title: 'Альбом', slug: 'album', secret: 'private-note' },
+        provider: 'vk',
+        externalId: 'public-clip',
+        chapters: [{ title: 'Начало' }, { title: 'Дальше', startsAt: 12 }],
+        episodes: [
+          {
+            title: 'Первые звуки',
+            summary: 'Начинаем',
+            cover: photo,
+            releaseDate: '2040-01-01',
+            body,
+            isFreePreview: true,
+          },
+        ],
+        stats: [{ value: '12', label: 'Песен' }],
+        audienceChecklist: [{ text: 'Слушать' }],
+        outcomes: [{ text: 'Спеть' }],
+        faqItems: [{ question: 'Когда?', answer: body }],
+        reels: [
+          { title: 'Открытый', url: '/watch/clip', poster: photo },
+          { title: 'Закрытый', minLevel: 1, url: 'https://private.invalid/video' },
+        ],
+        layout: [{ blockType: 'image', image: privatePhoto, secret: 'private-note' }],
+        minLevelDiscount: 2,
+        nativeCheckoutEnabled: true,
+        durationLabel: '8 минут',
+      },
+      'courses',
+      'uk',
+    );
+    expect(projected.subtitle).toBe('Попробовать голос');
+    expect(projected.description).toContain('Текст для чтения');
+    expect(projected.cover?.src).toBe('/api/media/file/public.webp');
+    expect(projected.links).toEqual([{ label: 'home', href: '/music' }]);
+    expect(projected.faqs[0]?.answer).toContain('Текст для чтения');
+    expect(toPublicContent({ ...summary, description: body }, 'albums', 'ru').body).toBeDefined();
+    expect(projected.chapters.map((chapter) => chapter.startsAt)).toEqual([0, 12]);
+    expect(projected.episodes[0]).toMatchObject({ number: 0, isFreePreview: true });
+    expect(projected.reels[1]?.url).toBeUndefined();
+    const serialized = JSON.stringify(projected);
+    for (const secret of [
+      'private-original',
+      'private@example',
+      'private-password',
+      'private-note',
+      'javascript:',
+      'private.invalid',
+    ])
+      expect(serialized).not.toContain(secret);
+    expect(toPublicContent(null, 'posts', 'ru')).toMatchObject({
+      id: 0,
+      title: '',
+      slug: '',
+      minLevelDiscount: 0,
+    });
+    expect(
+      toPublicContent(
+        { caption: 'Подпись', provider: 'rtmp', category: 0, album: 0 },
+        'videos',
+        'ru',
+      ),
+    ).toMatchObject({
+      title: 'Подпись',
+      provider: undefined,
+      category: undefined,
+      album: undefined,
+    });
+  });
+  it.each(['tracks', 'galleryItems'] as const)(
+    'inherits the parent level for %s and strips every protected field',
+    (collection) => {
+      const source = {
+        ...summary,
+        minLevel: 1,
+        album: { id: 4, slug: 'paid', minLevel: 3 },
+        body,
+        transcript: body,
+        lyrics: body,
+        episodes: [{ body }],
+        chapters: [{ startsAt: 5 }],
+        layout: [{ blockType: 'richText', body }],
+        provider: 'file',
+        externalId: 'protected-id',
+      };
+      for (const [level, userId, gate] of [
+        [0, undefined, 'teaser'],
+        [2, 11, 'upsell'],
+        [3, 11, 'granted'],
+      ] as const) {
+        const projected = toPublicContent(source, collection, 'ru', level, userId);
+        expect(projected.gate).toBe(gate);
+        expect(projected.minLevel).toBe(3);
+        if (gate === 'granted') expect(projected.body).toBeDefined();
+        else {
+          expect(projected.body).toBeUndefined();
+          expect(projected.transcript).toBeUndefined();
+          expect(projected.lyrics).toBeUndefined();
+          expect(projected.chapters).toEqual([]);
+          expect(projected.layout).toEqual([]);
+          expect(projected.episodes[0]?.body).toBeUndefined();
+          expect(projected.externalId).toBeUndefined();
+        }
+      }
+    },
+  );
+  it('builds maps with exact coordinates or an encoded venue query, without an external redirect', () => {
+    expect(toPublicContent({ ...summary, lat: 0, lng: 0 }, 'events', 'ru').mapUrl).toContain(
+      'query=0%2C0',
+    );
+    const address = toPublicContent(
+      { ...summary, venue: 'Зал & музыка', city: 'Київ' },
+      'events',
+      'uk',
+    ).mapUrl;
+    expect(address && new URL(address).hostname).toBe('www.google.com');
+    expect(address && new URL(address).searchParams.get('query')).toBe('Зал & музыка Київ');
+    expect(toPublicContent(summary, 'posts', 'ru').mapUrl).toBeUndefined();
+  });
+});
+
+describe('public list caches and publication boundaries', () => {
+  it('shares only guest-safe summary data, then derives each viewer gate outside the cache', async () => {
+    io.find.mockResolvedValue(
+      page([{ ...summary, minLevel: 2, body, externalId: 'never-cache-this' }]),
+    );
+    const guest = await getContentList('posts', 'ru');
+    expect(guest.docs[0]?.gate).toBe('teaser');
+    io.user = { id: 11, roles: ['fan', 'vip'] };
+    io.level = 2;
+    const vip = await getContentList('posts', 'ru');
+    expect(vip.docs[0]?.gate).toBe('granted');
+    expect(vip.docs[0]?.body).toBeUndefined();
+    expect(JSON.stringify([...io.values.values()])).not.toContain('never-cache-this');
+    expect(io.find).toHaveBeenCalledOnce();
+    expect(io.cache.mock.calls[0]?.[1]).toEqual(['public-content', 'posts', 'ru', '{"page":1}']);
+    expect(io.cache.mock.calls[0]?.[2]).toEqual({
+      tags: ['public-content', 'content:posts'],
+      revalidate: 60,
+    });
+    await getContentList('posts', 'uk');
+    expect(io.find).toHaveBeenCalledTimes(2);
+  });
+  it('bounds pagination and search and applies category, tag, city and album filters', async () => {
+    await getContentList('posts', 'ru', {
+      page: 20000,
+      q: 'a'.repeat(150),
+      category: 'notes',
+      tag: 'voice',
+      city: 'Київ',
+      album: 9,
+    });
+    const query = io.find.mock.calls[0]?.[0];
+    expect(query).toMatchObject({
+      page: 10000,
+      limit: 18,
+      fallbackLocale: false,
+      sort: ['-pinned', '-publishedAt'],
+    });
+    const where = JSON.stringify(query?.where);
+    expect(where).toContain('published');
+    expect(where).toContain('publishedAt');
+    expect(where).toContain('a'.repeat(100));
+    expect(where).not.toContain('a'.repeat(101));
+    for (const filter of ['category.slug', 'tags.text', 'city', 'album', 'excerpt'])
+      expect(where).toContain(filter);
+    expect(query?.select).not.toHaveProperty('body');
+    await getContentList('videos', 'ru', { page: -1, q: 'clip' });
+    expect(io.find.mock.calls.at(-1)?.[0].page).toBe(1);
+    expect(JSON.stringify(io.find.mock.calls.at(-1)?.[0].where)).not.toContain('excerpt');
+  });
+  it.each([
+    ['tracks', false, 'position'],
+    ['albums', false, '-publishedAt'],
+    ['events', false, 'startsAt'],
+    ['events', true, '-startsAt'],
+  ] as const)('keeps %s publication/ordering correct (past=%s)', async (collection, past, sort) => {
+    await getContentList(collection, 'ru', { past });
+    const query = io.find.mock.calls[0]?.[0];
+    expect(query?.sort).toBe(sort);
+    const where = JSON.stringify(query?.where);
+    if (collection === 'tracks') {
+      expect(where).toContain('album._status');
+      expect(where).toContain('album.publishedAt');
+      expect(where).toContain('album.isPublished');
+    } else if (collection === 'albums') expect(where).toContain('isPublished');
+    else expect(where).toContain(past ? 'less_than' : 'greater_than_equal');
+  });
+  it('omits empty translated summaries but retains caption-only gallery rows', async () => {
+    io.find.mockResolvedValue(
+      page([{ id: 1, title: '', slug: 'x' }, { id: 2, title: 'x', slug: '' }, summary], {
+        page: undefined,
+      }),
+    );
+    expect((await getContentList('posts', 'uk')).docs.map((doc) => doc.id)).toEqual([7]);
+    expect((await getContentList('galleryItems', 'uk')).docs).toHaveLength(3);
+  });
+});
+
+describe('detail access and editable page layouts', () => {
+  it('fetches protected summaries without reading the full body and builds encoded sibling links', async () => {
+    io.find.mockResolvedValue(page([{ ...summary, minLevel: 2 }]));
+    io.findByID.mockResolvedValue({
+      slug: 'інший/текст',
+      album: { slug: 'альбом' },
+      privateFile: privatePhoto,
+    });
+    const result = await getContentDetail('tracks', 'letter', 'ru');
+    expect(result?.gate).toBe('teaser');
+    expect(result?.body).toBeUndefined();
+    expect(io.findByID).toHaveBeenCalledOnce();
+    expect(io.findByID.mock.calls[0]?.[0]).toMatchObject({
+      locale: 'uk',
+      overrideAccess: true,
+      select: { slug: true, album: true },
+    });
+    expect(result?.alternates.uk).toBe(
+      `/music/${encodeURIComponent('альбом')}/${encodeURIComponent('інший/текст')}`,
+    );
+    expect(JSON.stringify(io.find.mock.calls[0]?.[0].where)).toContain('album.isPublished');
+  });
+  it('reads an unlocked body with the user access rules and handles an absent opposite translation', async () => {
+    io.user = { id: 11, roles: ['fan'] };
+    io.findByID.mockResolvedValueOnce({ ...summary, body }).mockResolvedValueOnce({ slug: '' });
+    const result = await getContentDetail('posts', 'letter', 'uk');
+    expect(result?.body).toBeDefined();
+    expect(result?.alternates).toEqual({ uk: '/journal/letter' });
+    expect(io.findByID.mock.calls[0]?.[0]).toMatchObject({
+      user: io.user,
+      overrideAccess: false,
+      locale: 'uk',
+      depth: 2,
+    });
+    expect(io.findByID.mock.calls[1]?.[0].locale).toBe('ru');
+    io.find.mockResolvedValue(page([]));
+    expect(await getContentDetail('posts', 'missing', 'ru')).toBeNull();
+  });
+  it.each([
+    ['artist', true],
+    ['moderator', true],
+    ['fan', false],
+  ] as const)('requires a staff identity for preview (%s)', async (role, draft) => {
+    io.header = new Headers({ 'x-content-preview': '1' });
+    io.user = { id: 11, roles: [role] };
+    io.find.mockResolvedValue(
+      page([{ layout: [{ blockType: 'hero', title: 'Черновик', secret: 'hidden' }] }]),
+    );
+    expect(await getPageLayout('about', 'uk')).toEqual([
+      { blockType: 'hero', title: 'Черновик', image: undefined },
+    ]);
+    expect(io.find.mock.calls[0]?.[0]).toMatchObject({
+      collection: 'pages',
+      draft,
+      overrideAccess: false,
+      user: io.user,
+    });
+    expect(JSON.stringify(io.find.mock.calls[0]?.[0].where).includes('published')).toBe(!draft);
+  });
+  it('keeps gallery page projections inherited from the parent and strips private originals', async () => {
+    io.find.mockResolvedValue(
+      page(
+        [
+          { id: 4, caption: 'Кадр', minLevel: undefined, photo: privatePhoto },
+          { id: 5, caption: 'Иной', minLevel: 3 },
+        ],
+        { page: undefined },
+      ),
+    );
+    const gallery = await getGalleryItems(8, 'ru', 3, 2);
+    expect(gallery.page).toBe(1);
+    expect(gallery.docs.map((doc) => doc.minLevel)).toEqual([2, 3]);
+    expect(gallery.docs.map((doc) => doc.slug)).toEqual(['4', '5']);
+    expect(gallery.docs.every((doc) => doc.gate === 'teaser')).toBe(true);
+    expect(JSON.stringify(gallery)).not.toContain('private-original');
+    expect(io.find.mock.calls[0]?.[0]).toMatchObject({ page: 3, limit: 30, depth: 0 });
+    io.user = { id: 11, roles: ['vip'] };
+    io.level = 3;
+    io.find.mockResolvedValue(page([{ ...summary, minLevel: 1 }], { page: 2 }));
+    expect((await getGalleryItems(8, 'uk', 2)).docs[0]?.gate).toBe('granted');
+  });
+});
+
+describe('public home and sitemap source filtering', () => {
+  it('selects only publishable localized paths, scans all pages and excludes orphan tracks', async () => {
+    io.find.mockImplementation(async ({ collection, page: number }) =>
+      page(
+        [
+          {
+            id: 1,
+            title: 'Title',
+            slug: `${String(collection)}-${String(number)}`,
+            album: collection === 'tracks' ? { slug: 'album' } : undefined,
+          },
+          { id: 2, title: '', slug: 'missing-title' },
+          { id: 3, title: 'Title', slug: '' },
+          ...(collection === 'tracks' ? [{ id: 4, title: 'Orphan', slug: 'orphan' }] : []),
+        ],
+        { hasNextPage: collection === 'posts' && number === 1 },
+      ),
+    );
+    const paths = await listContentPaths('uk');
+    expect(paths).toHaveLength(9);
+    expect(paths.every((path) => path.pathname.startsWith('/'))).toBe(true);
+    expect(paths.some((path) => path.pathname.endsWith('/orphan'))).toBe(false);
+    expect(paths.filter((path) => path.pathname.startsWith('/journal/'))).toHaveLength(2);
+    for (const [input] of io.find.mock.calls)
+      expect(input).toMatchObject({
+        locale: 'uk',
+        fallbackLocale: false,
+        overrideAccess: false,
+        limit: 100,
+      });
+  });
+  it('uses public film images only, with poster/media and caption/alt fallbacks', async () => {
+    io.find.mockImplementation(async ({ collection }) =>
+      page(
+        collection === 'fanUploads'
+          ? [
+              { poster: photo, caption: 'Подпись' },
+              { media: { ...photo, filename: 'fallback.webp' } },
+              { poster: privatePhoto },
+            ]
+          : [
+              { photo: { relationTo: 'privateMedia', value: privatePhoto } },
+              { photo: { relationTo: 'media', value: photo } },
+              { photo: { relationTo: 'media', value: { id: 0 } } },
+            ],
+      ),
+    );
+    const film = await getHomeFilm('uk');
+    expect(film.map((item) => item.src)).toEqual([
+      '/api/media/file/public.webp',
+      '/api/media/file/public.webp',
+      '/api/media/file/fallback.webp',
+    ]);
+    expect(film.map((item) => item.caption)).toEqual(['Світло', 'Подпись', 'Світло']);
+    expect(JSON.stringify(film)).not.toContain('private-original');
+  });
+  it('keeps privileged reels off the homepage and formats the same public counts independently', async () => {
+    io.find.mockResolvedValue(
+      page([
+        {
+          title: 'Public',
+          platform: 'instagram',
+          url: 'https://example.invalid/reel',
+          poster: photo,
+        },
+        { title: 'Also public', platform: 'youtube', minLevel: 0, url: '/watch/clip' },
+        {
+          title: 'Private',
+          platform: 'youtube',
+          minLevel: 1,
+          url: 'https://private.invalid/secret',
+        },
+      ]),
+    );
+    const reels = await getHomeReels('uk');
+    expect(reels).toHaveLength(2);
+    expect(JSON.stringify(reels)).not.toContain('private.invalid');
+    const russian = await getHomeStats('ru');
+    const ukrainian = await getHomeStats('uk');
+    expect(russian.map((stat) => stat.value)).toEqual(ukrainian.map((stat) => stat.value));
+    expect(russian[0]?.label).not.toBe(ukrainian[0]?.label);
+  });
+});

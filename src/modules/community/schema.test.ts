@@ -14,9 +14,16 @@ function request(role: Role | null, paid = false, adult = false): PayloadRequest
   return {
     context: {},
     user: role
-      ? { id: 7, roles: [role], ...(adult ? { adultConfirmedAt: '2026-01-01T00:00:00Z' } : {}) }
+      ? {
+          id: 7,
+          roles: [role],
+          _verified: true,
+          createdAt: '2020-01-01T00:00:00.000Z',
+          ...(adult ? { adultConfirmedAt: '2026-01-01T00:00:00Z' } : {}),
+        }
       : null,
     payload: {
+      db: { drizzle: { execute: vi.fn().mockResolvedValue({ rows: [] }) } },
       find: vi
         .fn()
         .mockResolvedValue({ docs: paid ? [{ plan: { level: 1, isActive: true } }] : [] }),
@@ -24,32 +31,44 @@ function request(role: Role | null, paid = false, adult = false): PayloadRequest
   } as unknown as PayloadRequest;
 }
 
-const writePolicy: Record<string, 'editor' | 'staff' | 'admin' | 'none' | 'append'> = {
-  forumCategories: 'editor',
-  threads: 'staff',
-  posts_forum: 'staff',
-  postRevisions: 'append',
-  reactions: 'none',
-  threadSubscriptions: 'none',
-  mentions: 'none',
-  favorites: 'none',
-  fanUploads: 'staff',
-  contests: 'editor',
-  contestVotes: 'none',
-  fanOfMonth: 'editor',
-  badges: 'editor',
-  userBadges: 'none',
-  xpEvents: 'none',
-  reports: 'staff',
-  moderationActions: 'append',
-  appeals: 'staff',
-  wordFilters: 'staff',
-  notificationPrefs: 'none',
-  notifications: 'none',
-  notificationDeliveries: 'admin',
-  telegramLinks: 'none',
-  announcements: 'editor',
+type WriteCapability = 'editor' | 'staff' | 'admin' | 'none';
+const writePolicy: Record<string, readonly [WriteCapability, WriteCapability, WriteCapability]> = {
+  forumCategories: ['editor', 'editor', 'editor'],
+  threads: ['admin', 'admin', 'admin'],
+  posts_forum: ['admin', 'admin', 'admin'],
+  postRevisions: ['admin', 'none', 'none'],
+  reactions: ['none', 'none', 'none'],
+  threadSubscriptions: ['none', 'none', 'none'],
+  mentions: ['none', 'none', 'none'],
+  favorites: ['none', 'none', 'none'],
+  fanUploads: ['staff', 'staff', 'staff'],
+  uploadSessions: ['none', 'none', 'none'],
+  contests: ['editor', 'editor', 'editor'],
+  contestVotes: ['none', 'none', 'none'],
+  fanOfMonth: ['editor', 'editor', 'editor'],
+  badges: ['editor', 'editor', 'editor'],
+  userBadges: ['none', 'none', 'none'],
+  xpEvents: ['none', 'none', 'none'],
+  reports: ['staff', 'staff', 'staff'],
+  moderationActions: ['staff', 'none', 'none'],
+  moderationTemplates: ['staff', 'staff', 'staff'],
+  privateDataViews: ['none', 'none', 'none'],
+  copyrightNotices: ['none', 'editor', 'none'],
+  appeals: ['staff', 'none', 'none'],
+  wordFilters: ['staff', 'staff', 'staff'],
+  notificationPrefs: ['none', 'none', 'none'],
+  notifications: ['none', 'none', 'none'],
+  notificationDeliveries: ['admin', 'admin', 'admin'],
+  telegramLinks: ['none', 'none', 'none'],
+  announcements: ['editor', 'editor', 'editor'],
 };
+function allowed(capability: WriteCapability, role: Role) {
+  return capability === 'staff'
+    ? ['admin', 'artist', 'moderator'].includes(role)
+    : capability === 'editor'
+      ? ['admin', 'artist'].includes(role)
+      : capability === 'admin' && role === 'admin';
+}
 
 function requiredFields(fields: Field[], input: Record<string, unknown>) {
   for (const field of fields) {
@@ -70,26 +89,24 @@ describe('schema community access matrix and factories', () => {
     expect(Object.keys(writePolicy).sort()).toEqual(
       communityCollections.map((collection) => collection.slug).sort(),
     );
-    expect(Object.keys(communityFactories).sort()).toEqual(Object.keys(writePolicy).sort());
+    // The reward ledger is registered separately from the community collection group.
+    expect(Object.keys(communityFactories).sort()).toEqual(
+      [...Object.keys(writePolicy), 'badgeEvents'].sort(),
+    );
   });
 
   for (const collection of communityCollections) {
     it.each(roles)(`${collection.slug} protects writes for %s`, async (role) => {
       const req = request(role);
       const policy = writePolicy[collection.slug];
-      const staff = ['admin', 'artist', 'moderator'].includes(role);
-      const editor = ['admin', 'artist'].includes(role);
-      const create =
-        policy === 'editor'
-          ? editor
-          : policy === 'admin'
-            ? role === 'admin'
-            : ['staff', 'append'].includes(policy ?? '')
-              ? staff
-              : false;
-      expect(await collection.access?.create?.({ req })).toBe(create);
-      expect(await collection.access?.update?.({ req })).toBe(policy === 'append' ? false : create);
-      expect(await collection.access?.delete?.({ req })).toBe(policy === 'append' ? false : create);
+      if (!policy) throw new Error('Missing explicit CRUD policy');
+      for (const [index, operation] of (['create', 'update', 'delete'] as const).entries()) {
+        const capability = policy[index];
+        if (!capability) throw new Error('Missing operation policy');
+        expect(await collection.access?.[operation]?.({ req }), operation).toBe(
+          allowed(capability, role),
+        );
+      }
       expect(await collection.access?.read?.({ req })).not.toBeUndefined();
     });
     it(`${collection.slug} denies anonymous mutation`, async () => {
@@ -149,7 +166,7 @@ describe('schema community access matrix and factories', () => {
     const posts = await readForumPosts({ req: request('fan') });
     expect(posts).toMatchObject({
       and: expect.arrayContaining([
-        { status: { equals: 'visible' } },
+        { or: [{ status: { equals: 'visible' } }, { author: { equals: 7 } }] },
         { 'thread.linkedPublished': { not_equals: false } },
         { 'thread.category.isVipOnly': { equals: false } },
       ]),
@@ -169,7 +186,10 @@ describe('schema community validation', () => {
     const { validateCommunityWrite } = await import('./validation');
     const req = request('admin');
     req.i18n = { language: 'uk' } as PayloadRequest['i18n'];
-    req.payload.findByID = vi.fn().mockResolvedValue(related);
+    req.payload.findByID =
+      slug === 'contestVotes'
+        ? vi.fn().mockResolvedValueOnce(related?.upload).mockResolvedValueOnce(related?.contest)
+        : vi.fn().mockResolvedValue(related);
     return validateCommunityWrite({
       data,
       req,
@@ -244,12 +264,47 @@ describe('schema community validation', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
-  it('keeps votes attached to uploads belonging to the selected contest', async () => {
+  it('keeps votes attached to approved uploads in the current voting contest', async () => {
+    const now = Date.now();
+    const related = {
+      upload: { id: 2, contest: 1, status: 'approved', isAdult: false },
+      contest: {
+        id: 1,
+        status: 'voting',
+        startsAt: new Date(now - 4 * 86400000).toISOString(),
+        endsAt: new Date(now - 86400000).toISOString(),
+        votingStartsAt: new Date(now - 86400000).toISOString(),
+        votingEndsAt: new Date(now + 86400000).toISOString(),
+      },
+    };
     await expect(
-      validate('contestVotes', { contest: 1, upload: 2 }, { id: 2, contest: 1 }),
+      validate('contestVotes', { contest: 1, upload: 2, user: 7 }, related),
     ).resolves.toBeDefined();
     await expect(
-      validate('contestVotes', { contest: 3, upload: 2 }, { id: 2, contest: 1 }),
+      validate('contestVotes', { contest: 3, upload: 2, user: 7 }, related),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      validate('contestVotes', { contest: 1, upload: 2, user: 8 }, related),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      validate(
+        'contestVotes',
+        { contest: 1, upload: 2, user: 7 },
+        {
+          ...related,
+          upload: { ...related.upload, status: 'pending' },
+        },
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      validate(
+        'contestVotes',
+        { contest: 1, upload: 2, user: 7 },
+        {
+          ...related,
+          contest: { ...related.contest, votingEndsAt: new Date(now - 1).toISOString() },
+        },
+      ),
     ).rejects.toMatchObject({ status: 400 });
   });
 });

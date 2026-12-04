@@ -12,7 +12,8 @@ export function withRequestLogging<Args>(
     headers.set('x-request-id', requestId);
     const correlatedRequest = new Request(request, { headers });
     const startedAt = performance.now();
-    const context = { method: request.method, path: new URL(request.url).pathname };
+    // This wrapper serves Payload's catch-all; slugs can contain emails or bearer tokens.
+    const context = { method: request.method, path: '/api/[...slug]' };
     try {
       const response = await handler(correlatedRequest, args);
       response.headers.set('x-request-id', requestId);
@@ -23,7 +24,7 @@ export function withRequestLogging<Args>(
       return response;
     } catch (error) {
       log.error(
-        { ...context, statusCode: 500, durationMs: performance.now() - startedAt },
+        { ...context, err: error, statusCode: 500, durationMs: performance.now() - startedAt },
         'Request failed',
       );
       throw error;

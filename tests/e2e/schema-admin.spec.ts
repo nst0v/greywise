@@ -7,7 +7,7 @@ import { localeConfig, locales } from '@/i18n/config';
 import { env } from '@/lib/env';
 import { factoryOrder } from '@/testing/factories/order';
 
-import { loginAdminRequest } from '../helpers/admin-login';
+import { adminCredentialsFile, loginAdminRequest } from '../helpers/admin-login';
 
 import type { Locale } from '@/i18n/config';
 import type { Page } from '@playwright/test';
@@ -19,11 +19,7 @@ async function loginAdmin(page: Page) {
   const request = page.context().request;
   const credentials = z
     .object({ email: z.email(), password: z.string().min(1) })
-    .parse(
-      JSON.parse(
-        await readFile(new URL('../../.local/admin-credentials.json', import.meta.url), 'utf8'),
-      ),
-    );
+    .parse(JSON.parse(await readFile(adminCredentialsFile, 'utf8')));
   return loginAdminRequest(request, credentials);
 }
 

@@ -3,6 +3,7 @@ import 'server-only';
 import sharp from 'sharp';
 
 import { isEnabled } from '@/config/features';
+import { loadNamespace } from '@/i18n/messages';
 import { AuthError } from '@/modules/auth/errors';
 import { isValidImageUpload, maxUploadBytes } from '@/modules/uploads/validation';
 
@@ -32,13 +33,14 @@ export async function uploadForumImage(form: FormData, headers: Headers) {
   return forumTransaction(headers, async ({ payload, req, user }) => {
     if (!canWriteForum(user)) throw new AuthError('forbidden', 403);
     const data = await prepareForumImage(file);
+    const copy = await loadNamespace(user.locale, 'forum');
     const media = await payload.create({
       collection: 'privateMedia',
       req,
-      locale: 'ru',
+      locale: user.locale,
       overrideAccess: false,
       depth: 0,
-      data: { owner: user.id, alt: user.nickname },
+      data: { owner: user.id, alt: copy.imageAlt },
       file: {
         data,
         mimetype: 'image/webp',
