@@ -174,7 +174,7 @@ export default buildConfig({
   }),
   graphQL: { disable: true },
   jobs: {
-    shouldAutoRun: () => env.NODE_ENV !== 'test',
+    shouldAutoRun: () => env.NODE_ENV !== 'test' && env.PAYLOAD_JOBS_AUTORUN,
     access: {
       run: ({ req }) => hasAdminRole(req.user),
       queue: ({ req }) => hasAdminRole(req.user),

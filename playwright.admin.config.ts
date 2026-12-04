@@ -10,6 +10,7 @@ export default defineConfig({
   webServer: {
     ...base.webServer,
     timeout: 180000,
-    command: 'NODE_ENV=test NODE_OPTIONS=--max-old-space-size=2048 pnpm exec next dev',
+    reuseExistingServer: false,
+    command: 'PAYLOAD_JOBS_AUTORUN=false NODE_OPTIONS=--max-old-space-size=768 pnpm start',
   },
 });

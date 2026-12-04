@@ -136,7 +136,9 @@ test('role navigation keeps finance and settings away from moderators', async ({
       const denied = await page.goto('/admin/analytics');
       expect(denied?.status()).toBe(404);
     } else {
-      await expect(payments).toBeVisible();
+      await expect(
+        page.locator('a[href="/admin/collections/payments"]:visible').first(),
+      ).toBeVisible();
       await page.goto('/admin/analytics');
       await expect(
         page.getByRole('heading', { name: 'Путь от первого визита к покупке' }),

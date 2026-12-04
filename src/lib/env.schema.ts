@@ -29,6 +29,10 @@ export const environmentSchema = z
       message: 'Must use redis:// or rediss://',
     }),
     PAYLOAD_SECRET: secret,
+    PAYLOAD_JOBS_AUTORUN: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
     S3_ENDPOINT: endpoint,
     S3_REGION: z.string().min(1),
     S3_BUCKET_MEDIA: bucket,

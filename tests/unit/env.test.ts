@@ -21,6 +21,16 @@ const valid = {
 };
 
 describe('environment configuration', () => {
+  it('can disable automatic jobs for local production verification without changing authentication', () => {
+    expect(parseEnvironment(valid).PAYLOAD_JOBS_AUTORUN).toBe(true);
+    expect(
+      parseEnvironment({ ...valid, NODE_ENV: 'production', PAYLOAD_JOBS_AUTORUN: 'false' }),
+    ).toMatchObject({ NODE_ENV: 'production', PAYLOAD_JOBS_AUTORUN: false });
+    expect(() => parseEnvironment({ ...valid, PAYLOAD_JOBS_AUTORUN: 'invalid' })).toThrow(
+      /PAYLOAD_JOBS_AUTORUN/u,
+    );
+  });
+
   it('parses local infrastructure and leaves optional integrations disabled', () => {
     const result = parseEnvironment({ ...valid, TELEGRAM_BOT_TOKEN: '', SENTRY_DSN: '' });
     expect(result.SMTP_PORT).toBe(1025);

@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
     preloadEntriesOnStart: false,
     cpus: 1,
+    parallelServerBuildTraces: false,
     webpackMemoryOptimizations: true,
   },
   images: {
