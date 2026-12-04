@@ -4,6 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { getPayload } from 'payload';
 
 import { env } from '../src/lib/env';
+import { seedShortLinks } from '../src/modules/analytics/seed';
 import { seedBadgeCatalog } from '../src/modules/badges/seed';
 import { seedLegalDocuments } from '../src/modules/content/seed-legal';
 import { seedForumCategories } from '../src/modules/forum/seed';
@@ -56,6 +57,7 @@ try {
   await seedModerationFilters(payload);
   await seedModerationTemplates(payload);
   await seedBadgeCatalog(payload);
+  await seedShortLinks(payload);
 } finally {
   await payload.destroy();
 }

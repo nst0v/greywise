@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
+import { syncAnalyticsConsentCookie } from '@/components/features/AnalyticsRuntime';
 import { routePath } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
 import {
@@ -36,6 +37,7 @@ export function CookieNotice() {
     } catch {
       /* The choice lasts for this page view when browser storage is unavailable. */
     }
+    syncAnalyticsConsentCookie(stored ? value : '');
     window.dispatchEvent(
       new CustomEvent('greywiese:consent-change', {
         detail: { analytics: analyticsAllowed(stored ? value : null) },

@@ -1,6 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 
+import { AnalyticsRuntime } from '@/components/features/AnalyticsRuntime';
 import { BadgeRuntime } from '@/components/features/badges/BadgeRuntime';
 import { SafetyLink } from '@/components/features/safety/tools';
 import { isEnabled } from '@/config/features';
@@ -21,6 +22,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   return (
     <>
       {children}
+      {isLocale(locale) && <AnalyticsRuntime locale={locale} />}
       {isLocale(locale) && <SafetyLink locale={locale} />}
       {rewards}
     </>

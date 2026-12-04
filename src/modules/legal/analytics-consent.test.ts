@@ -10,7 +10,8 @@ describe('optional analytics consent', () => {
     expect(analyticsAllowed(null, now, true)).toBe(false);
     expect(analyticsAllowed(analyticsConsentValue(false, now), now, true)).toBe(false);
     expect(analyticsAllowed(analyticsConsentValue(true, now), now, true)).toBe(true);
-    expect(analyticsAllowed(analyticsConsentValue(true, now), now)).toBe(false);
+    expect(analyticsAllowed(analyticsConsentValue(true, now), now)).toBe(true);
+    expect(analyticsAllowed(analyticsConsentValue(true, now), now, false)).toBe(false);
   });
   it('fails closed on malformed, old, expired or future consent', () => {
     for (const value of [

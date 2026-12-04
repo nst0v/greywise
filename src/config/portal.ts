@@ -17,7 +17,7 @@ export const portal = {
     targetCountries: [] as string[],
     lawyerReviewRequired: true,
     copyrightSubmissions: true,
-    analyticsEnabled: false,
+    analyticsEnabled: true,
     cookieConsentVersion: '2026-12-04',
     cookieConsentDays: 180,
     supportResources: [] as { label: { ru: string; uk: string }; url: string }[],

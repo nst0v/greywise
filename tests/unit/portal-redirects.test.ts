@@ -11,6 +11,17 @@ import {
 import { isRouteEnabled, resolveRoute } from '@/config/routes';
 import { locales } from '@/i18n/config';
 
+vi.mock('@/lib/payload', () => ({
+  getPayloadClient: vi.fn(async () => ({
+    find: vi.fn(async ({ where }: { where: { slug: { equals: string } } }) => {
+      const links: Record<string, string> = { music: '/music', club: '/fans', courses: '/courses' };
+      const targetPath = Object.hasOwn(links, where.slug.equals)
+        ? links[where.slug.equals]
+        : undefined;
+      return { docs: targetPath ? [{ id: 1, targetPath }] : [] };
+    }),
+  })),
+}));
 afterEach(() => vi.restoreAllMocks());
 
 describe('allowlisted short links', () => {
