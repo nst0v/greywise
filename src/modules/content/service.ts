@@ -124,9 +124,23 @@ export const getPublicPage = cache(
       user,
       fallbackLocale: false,
       overrideAccess: false,
-      depth: 2,
+      depth: 0,
     });
-    return resolvePageSnapshot(document, locale, draft);
+    const snapshot = resolvePageSnapshot(document, locale, draft);
+    if (!snapshot?.layout.length) return snapshot;
+    const localized = await payload.findByID({
+      collection: 'pages',
+      id: match.id,
+      locale: snapshot.sourceLocale,
+      draft,
+      user,
+      fallbackLocale: false,
+      overrideAccess: false,
+      depth: 2,
+      select: { layout: true },
+      populate: { courses: { title: true, slug: true, minLevel: true } },
+    });
+    return { ...snapshot, layout: editorialBlocks(localized.layout) };
   },
 );
 

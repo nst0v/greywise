@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { missingRussianFields } from '@/modules/content/copy';
-import { resolvePageSnapshot } from '@/modules/content/service';
+import { getPublicPage, resolvePageSnapshot } from '@/modules/content/service';
 import { pageWriteSchema, slugSchema } from '@/modules/content/validation';
 import { preferenceSchema } from '@/modules/identity/preferences';
+
+const payload = vi.hoisted(() => ({ find: vi.fn(), findByID: vi.fn() }));
+vi.mock('@/lib/payload', () => ({ getPayloadClient: () => payload }));
 
 const body = {
   root: { type: 'root', children: [], direction: null, format: '', indent: 0, version: 1 },
@@ -19,6 +22,43 @@ const snapshot = {
 };
 
 describe('localized editorial content', () => {
+  it('resolves page fallback before populating only localized course metadata for its layout', async () => {
+    payload.find.mockResolvedValue({ docs: [{ id: snapshot.id }] });
+    payload.findByID
+      .mockResolvedValueOnce({
+        ...snapshot,
+        body: { ru: body },
+        layout: { ru: [{ blockType: 'courseCTA', course: 43 }] },
+      })
+      .mockResolvedValueOnce({
+        layout: [
+          {
+            blockType: 'courseCTA',
+            course: { id: 43, title: 'Голос', slug: 'golos', minLevel: 0 },
+          },
+        ],
+      });
+    const page = await getPublicPage('pismo', 'uk');
+    expect(page).toMatchObject({
+      sourceLocale: 'ru',
+      layout: [{ reference: { id: 43, title: 'Голос', slug: 'golos', minLevel: 0 } }],
+    });
+    expect(payload.findByID).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ locale: 'all', depth: 0, overrideAccess: false }),
+    );
+    expect(payload.findByID).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        locale: 'ru',
+        depth: 2,
+        overrideAccess: false,
+        fallbackLocale: false,
+        select: { layout: true },
+        populate: { courses: { title: true, slug: true, minLevel: true } },
+      }),
+    );
+  });
   it('selects a coherent requested translation with sibling slugs', () => {
     expect(resolvePageSnapshot(snapshot, 'uk')).toMatchObject({
       sourceLocale: 'uk',
