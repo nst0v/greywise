@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { ForumSearch } from '@/components/features/forum/search';
+import { HeaderSearch } from '@/components/features/forum/HeaderSearch';
 import { LocaleSwitcher } from '@/components/features/LocaleSwitcher';
 import { MiniPlayerButton } from '@/components/features/MiniPlayer';
 import { MobileMenu } from '@/components/features/MobileMenu';
@@ -109,7 +109,7 @@ export async function SiteHeader({
           </div>
           {forum ? (
             <NextIntlClientProvider locale={locale} messages={{ forum }}>
-              <ForumSearch locale={locale} quick label={labels.search} />
+              <HeaderSearch locale={locale} label={labels.search} loadingLabel={forum.loading} />
             </NextIntlClientProvider>
           ) : null}
           {viewer?.user && isLocale(locale) ? <NotificationBell locale={locale} /> : null}

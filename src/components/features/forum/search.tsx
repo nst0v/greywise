@@ -17,11 +17,13 @@ import type { ForumPage, ForumThreadSummary } from '@/modules/forum/types';
 export function ForumSearch({
   locale,
   quick = false,
+  embedded = false,
   initial = '',
   label,
 }: {
   locale: Locale;
   quick?: boolean;
+  embedded?: boolean;
   initial?: string;
   label?: string;
 }) {
@@ -107,7 +109,7 @@ export function ForumSearch({
       ) : null}
     </div>
   );
-  if (quick)
+  if (quick && !embedded)
     return (
       <details className={styles.quick}>
         <summary>{label ?? t('search')}</summary>
