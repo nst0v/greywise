@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-04",
+  "scope": "localized notifications",
+  "runtime": { "node": "22.23.5", "workers": 1, "nodeMemoryMiB": 1536 },
+  "checks": {
+    "focusedAndRegressionVitest": { "files": 32, "passed": 203, "failed": 0 },
+    "mobilePlaywright": { "passed": 3, "failed": 0, "width": 390, "axe": true },
+    "emailPlaywright": {
+      "passed": 4,
+      "failed": 0,
+      "locales": ["ru", "uk"],
+      "themes": ["light", "dark"],
+      "contrastAA": true
+    },
+    "emailHtmlSnapshots": 2,
+    "lint": "passed",
+    "typecheck": "passed",
+    "i18n": "passed",
+    "migrationExistingDatabase": "passed",
+    "migrationFreshDatabase": "passed",
+    "notificationMigrationDownAndReapply": "passed",
+    "notifyDemo": {
+      "notifications": 42,
+      "deliveries": 126,
+      "inAppSent": 42,
+      "mailpitSent": 42,
+      "fakeTelegramSent": 42,
+      "telegramLocaleCounts": { "ru": 21, "uk": 21 },
+      "temporaryAccountsRemoved": true
+    }
+  },
+  "screenshots": [
+    ".local/notifications-390.png",
+    ".local/notification-email-ru-light.png",
+    ".local/notification-email-ru-dark.png",
+    ".local/notification-email-uk-light.png",
+    ".local/notification-email-uk-dark.png"
+  ],
+  "limits": [
+    "Production build and complete repository suite were not run.",
+    "Telegram webhook was verified through fake transports and a real PostgreSQL HTTP simulator; no live bot credentials were supplied.",
+    "Email themes were verified in Chromium and HTML snapshots; Gmail/Outlook applications were not opened.",
+    "Lost transport acknowledgements may cause a duplicate message.",
+    "City announcement audiences match the exact saved profile spelling.",
+    "Optional reminders obey quiet hours and the shared three-message daily external cap."
+  ]
+}

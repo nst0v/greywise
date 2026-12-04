@@ -1,13 +1,15 @@
+import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 import { sql } from '@payloadcms/db-postgres';
+import { getPayload } from 'payload';
 import { z } from 'zod';
 
 import { env } from '../src/lib/env';
-import { getPayloadClient } from '../src/lib/payload';
 import { deliverNotification } from '../src/modules/notifications/delivery';
 import { notificationChannels, notificationTypes } from '../src/modules/schema/community-constants';
+import config from '../src/payload.config';
 import { userFactory } from '../src/testing/factories/identity';
 
 import type { User } from '../src/payload-types';
@@ -25,7 +27,10 @@ const userId = userArg ? z.coerce.number().int().positive().parse(userArg.slice(
 const liveTelegram = process.argv.includes('--telegram');
 if (liveTelegram && !userId)
   throw new Error('--telegram requires --user=<linked test account id>.');
-const payload = await getPayloadClient();
+const settings = await config;
+const payload = await getPayload({
+  config: { ...settings, jobs: { ...settings.jobs, autoRun: [] } },
+});
 const fixtures: User[] = [];
 const notices: number[] = [];
 const transcript: unknown[] = [];
@@ -79,7 +84,10 @@ try {
           user: user.id,
           type,
           groupKey: `demo:${type}`,
-          payload: { href: '/account/notifications' },
+          payload: {
+            href: '/account/notifications',
+            channels: userId && !liveTelegram ? ['inApp', 'email'] : [...notificationChannels],
+          },
         },
       });
       notices.push(notice.id);
@@ -121,6 +129,10 @@ try {
     where: { notification: { in: notices } },
     sort: 'id',
   });
+  if (!userId) {
+    assert.equal(deliveries.totalDocs, notificationTypes.length * notificationChannels.length * 2);
+    assert.ok(deliveries.docs.every((delivery) => delivery.status === 'sent'));
+  }
   await writeFile(`${directory}/transcript.json`, JSON.stringify(transcript, null, 2), {
     mode: 0o600,
   });
@@ -180,3 +192,5 @@ try {
   }
   await payload.destroy();
 }
+
+process.exit(0);
