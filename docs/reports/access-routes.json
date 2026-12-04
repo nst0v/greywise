@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "measuredAt": "2026-12-04T18:39:31.587Z",
+  "project": "light-390",
+  "durationSeconds": 263.032,
+  "sources": {
+    "log": ".local/hardening-access-final-3001.log",
+    "logSha256": "a4243e2aa1a538014c4563a59b43b08ed31cabd040feb90bc56d59d571ad62a5",
+    "htmlReport": "playwright-report/hardening/index.html",
+    "htmlReportSha256": "1695ef67f2e44a3946f1fc94ebc4162efb4c2a95c625838068b3c96766c780a7",
+    "probeAttachments": "Six inline JSON attachments recovered from the saved HTML report ZIP.",
+    "extractedAttachments": {
+      "path": ".local/access-report-attachments.json",
+      "sha256": "fedba0ca33e8a69c54d621a5bb7a4649efffc9a07a3fd1a3d7aed9261cd73568",
+      "note": "Recovered attachment bodies retained independently of future Playwright HTML report overwrites."
+    }
+  },
+  "summary": {
+    "tests": 8,
+    "passed": 7,
+    "failed": 1,
+    "accessRolesPassed": 6,
+    "manifestRequests": 900,
+    "filesystemSourcesPerRole": 88,
+    "failedProbeAssertions": 0,
+    "headers": "passed",
+    "jobsPhone": "failed_before_word_wrap_fix",
+    "entireRunPassed": false
+  },
+  "methodsPerRole": {
+    "DELETE": 2,
+    "GET": 125,
+    "OPTIONS": 1,
+    "PATCH": 1,
+    "POST": 20,
+    "PUT": 1
+  },
+  "roles": [
+    {
+      "role": "guest",
+      "status": "passed",
+      "durationSeconds": 31.7,
+      "manifestRequests": 150,
+      "filesystemSources": 88,
+      "failedProbeAssertions": 0,
+      "semanticStatuses": {
+        "200": 50,
+        "302": 1,
+        "307": 17,
+        "400": 5,
+        "401": 3,
+        "403": 23,
+        "404": 51
+      },
+      "streamedGuardResponses": 21,
+      "attachment": {
+        "name": "access-guest.json",
+        "sha256": "38d25dcc218b438cc8b07b286d8d6297473ae2fdfbc95387b106203a9bd73d97"
+      }
+    },
+    {
+      "role": "fan",
+      "status": "passed",
+      "durationSeconds": 30.7,
+      "manifestRequests": 150,
+      "filesystemSources": 88,
+      "failedProbeAssertions": 0,
+      "semanticStatuses": {
+        "200": 65,
+        "302": 1,
+        "307": 3,
+        "400": 5,
+        "403": 23,
+        "404": 53
+      },
+      "streamedGuardResponses": 14,
+      "attachment": {
+        "name": "access-fan.json",
+        "sha256": "d1c4786d5a9fa1ea6be83577f9c0fdb274bc3dc544d34a7894dfdefa72d096f0"
+      }
+    },
+    {
+      "role": "vip",
+      "status": "passed",
+      "durationSeconds": 30.6,
+      "manifestRequests": 150,
+      "filesystemSources": 88,
+      "failedProbeAssertions": 0,
+      "semanticStatuses": {
+        "200": 65,
+        "302": 1,
+        "307": 3,
+        "400": 5,
+        "403": 23,
+        "404": 53
+      },
+      "streamedGuardResponses": 14,
+      "attachment": {
+        "name": "access-vip.json",
+        "sha256": "d1c4786d5a9fa1ea6be83577f9c0fdb274bc3dc544d34a7894dfdefa72d096f0"
+      }
+    },
+    {
+      "role": "moderator",
+      "status": "passed",
+      "durationSeconds": 30.1,
+      "manifestRequests": 150,
+      "filesystemSources": 88,
+      "failedProbeAssertions": 0,
+      "semanticStatuses": {
+        "200": 66,
+        "302": 1,
+        "307": 3,
+        "400": 5,
+        "403": 22,
+        "404": 53
+      },
+      "streamedGuardResponses": 14,
+      "attachment": {
+        "name": "access-moderator.json",
+        "sha256": "5dfbe07d06ebcf603f4845391b4d7b41b7b316301a5fa980454c1edd82af4dce"
+      }
+    },
+    {
+      "role": "artist",
+      "status": "passed",
+      "durationSeconds": 29.6,
+      "manifestRequests": 150,
+      "filesystemSources": 88,
+      "failedProbeAssertions": 0,
+      "semanticStatuses": {
+        "200": 67,
+        "302": 1,
+        "307": 3,
+        "400": 5,
+        "403": 21,
+        "404": 53
+      },
+      "streamedGuardResponses": 14,
+      "attachment": {
+        "name": "access-artist.json",
+        "sha256": "d8c023daf503b7e3e7e6cca3b057fbb1af09ebeb31dd6f0d9860053d27702025"
+      }
+    },
+    {
+      "role": "admin",
+      "status": "passed",
+      "durationSeconds": 29.2,
+      "manifestRequests": 150,
+      "filesystemSources": 88,
+      "failedProbeAssertions": 0,
+      "semanticStatuses": {
+        "200": 67,
+        "302": 1,
+        "307": 3,
+        "400": 5,
+        "403": 21,
+        "404": 53
+      },
+      "streamedGuardResponses": 14,
+      "attachment": {
+        "name": "access-admin.json",
+        "sha256": "d8c023daf503b7e3e7e6cca3b057fbb1af09ebeb31dd6f0d9860053d27702025"
+      }
+    }
+  ],
+  "headers": {
+    "status": "passed",
+    "durationSeconds": 2.2,
+    "test": "tests/hardening/headers.spec.ts"
+  },
+  "jobsPhone": {
+    "status": "failed",
+    "durationSeconds": 7.9,
+    "test": "tests/hardening/job-review.spec.ts",
+    "failure": "The readonly Monaco error JSON rendered its prefix but the failure marker was clipped outside the phone viewport; toContainText failed.",
+    "phase": "before_word_wrap_fix",
+    "subsequentFixVerifiedByThisRun": false,
+    "consequence": "Later read-only mutation and final CSP/page-error assertions in this test were not reached.",
+    "artifacts": [
+      "test-results/job-review-artist-reviews--827a4-nly-controls-and-strict-CSP-light-390/test-failed-1.png",
+      "test-results/job-review-artist-reviews--827a4-nly-controls-and-strict-CSP-light-390/error-context.md",
+      "test-results/job-review-artist-reviews--827a4-nly-controls-and-strict-CSP-light-390/trace.zip"
+    ]
+  },
+  "limitations": [
+    "900 is the attachment count for manifest probes; positive identity and native account deletion/preservation assertions are additional checks.",
+    "Dynamic handlers use one representative path/action, and missing resources do not prove positive authorization for every resource.",
+    "VIP is a role-cache fixture without a purchased entitlement.",
+    "Authored server actions and generated inline Payload actions are not transported over HTTP by this scanner; separate action/collection tests cover their guards.",
+    "This is one local production-server run, not evidence of deployment or performance acceptance."
+  ]
+}

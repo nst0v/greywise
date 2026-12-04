@@ -1,0 +1,204 @@
+{
+  "measuredAt": "2026-12-04T19:51:12.340Z",
+  "buildId": "1IpyQylI7sxqp3yQoo7tw",
+  "manifestModifiedAt": "2026-12-04T19:49:55.398Z",
+  "scope": "Static route graph: page, global error and ancestor layout/template/loading/error chunks, counted once. Lighthouse measures actual network transfer separately.",
+  "budgetBytes": 184320,
+  "routes": [
+    {
+      "route": "/[locale]/(site)/(home)/page",
+      "gzipBytes": 240764,
+      "chunks": 28
+    },
+    {
+      "route": "/[locale]/(site)/about/page",
+      "gzipBytes": 240614,
+      "chunks": 27
+    },
+    {
+      "route": "/[locale]/(site)/fans/[nickname]/page",
+      "gzipBytes": 264926,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/help/page",
+      "gzipBytes": 213845,
+      "chunks": 24
+    },
+    {
+      "route": "/[locale]/(site)/legal/[document]/page",
+      "gzipBytes": 279007,
+      "chunks": 29
+    },
+    {
+      "route": "/[locale]/(site)/pages/[slug]/page",
+      "gzipBytes": 240721,
+      "chunks": 27
+    },
+    {
+      "route": "/[locale]/(site)/rules/page",
+      "gzipBytes": 215107,
+      "chunks": 24
+    },
+    {
+      "route": "/[locale]/(site)/shop/cart/page",
+      "gzipBytes": 290917,
+      "chunks": 32
+    },
+    {
+      "route": "/[locale]/(site)/shop/orders/[id]/page",
+      "gzipBytes": 290918,
+      "chunks": 32
+    },
+    {
+      "route": "/[locale]/(site)/shop/[category]/page",
+      "gzipBytes": 290918,
+      "chunks": 32
+    },
+    {
+      "route": "/[locale]/(site)/shop/checkout/page",
+      "gzipBytes": 290918,
+      "chunks": 32
+    },
+    {
+      "route": "/[locale]/(site)/shop/page",
+      "gzipBytes": 290918,
+      "chunks": 32
+    },
+    {
+      "route": "/[locale]/(site)/styleguide/page",
+      "gzipBytes": 237130,
+      "chunks": 27
+    },
+    {
+      "route": "/[locale]/(site)/shop/orders/page",
+      "gzipBytes": 290917,
+      "chunks": 32
+    },
+    {
+      "route": "/[locale]/(site)/shop/p/[slug]/page",
+      "gzipBytes": 290918,
+      "chunks": 32
+    },
+    {
+      "route": "/[locale]/(site)/account/billing/page",
+      "gzipBytes": 262877,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/billing/page",
+      "gzipBytes": 261275,
+      "chunks": 29
+    },
+    {
+      "route": "/[locale]/(site)/account/courses/page",
+      "gzipBytes": 262877,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/account/notifications/page",
+      "gzipBytes": 286550,
+      "chunks": 31
+    },
+    {
+      "route": "/[locale]/(site)/account/safety/appeal/page",
+      "gzipBytes": 230861,
+      "chunks": 26
+    },
+    {
+      "route": "/[locale]/(site)/account/page",
+      "gzipBytes": 281511,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/account/safety/page",
+      "gzipBytes": 231373,
+      "chunks": 26
+    },
+    {
+      "route": "/[locale]/(site)/auth/forgot/page",
+      "gzipBytes": 278353,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/auth/login/page",
+      "gzipBytes": 278353,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/auth/register/page",
+      "gzipBytes": 278353,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/auth/reset/page",
+      "gzipBytes": 278353,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/auth/verify/page",
+      "gzipBytes": 278353,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/checkout/[result]/page",
+      "gzipBytes": 262877,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/checkout/fake/[id]/page",
+      "gzipBytes": 262877,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/checkout/page",
+      "gzipBytes": 262877,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/onboarding/page",
+      "gzipBytes": 279767,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/pricing/page",
+      "gzipBytes": 264651,
+      "chunks": 31
+    },
+    {
+      "route": "/[locale]/(site)/search/page",
+      "gzipBytes": 272349,
+      "chunks": 28
+    },
+    {
+      "route": "/[locale]/(site)/press/page",
+      "gzipBytes": 241640,
+      "chunks": 28
+    },
+    {
+      "route": "/[locale]/(site)/vip/page",
+      "gzipBytes": 264651,
+      "chunks": 31
+    },
+    {
+      "route": "/[locale]/(site)/[...rest]/page",
+      "gzipBytes": 269771,
+      "chunks": 31
+    },
+    {
+      "route": "/[locale]/(site)/community/[category]/page",
+      "gzipBytes": 272649,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/community/t/[slug]/page",
+      "gzipBytes": 272649,
+      "chunks": 30
+    },
+    {
+      "route": "/[locale]/(site)/community/page",
+      "gzipBytes": 274468,
+      "chunks": 30
+    }
+  ]
+}

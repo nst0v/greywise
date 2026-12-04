@@ -1,0 +1,33 @@
+{
+  "scope": "All src/modules source; first complete hardening run",
+  "lines": {
+    "total": 10383,
+    "covered": 8305,
+    "skipped": 0,
+    "pct": 79.98
+  },
+  "statements": {
+    "total": 11907,
+    "covered": 9073,
+    "skipped": 0,
+    "pct": 76.19
+  },
+  "functions": {
+    "total": 1950,
+    "covered": 1594,
+    "skipped": 0,
+    "pct": 81.74
+  },
+  "branches": {
+    "total": 11544,
+    "covered": 8134,
+    "skipped": 0,
+    "pct": 70.46
+  },
+  "branchesTrue": {
+    "total": 0,
+    "covered": 0,
+    "skipped": 0,
+    "pct": 100
+  }
+}

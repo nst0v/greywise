@@ -6,283 +6,283 @@ Give the numbered text section to the artist/editor without the answer key or au
 
 ## 1 · ru
 
-Этот кадр — для своих
+Хотя бы один способ входа должен остаться.
 
 Score: ____ / 10
 
 ## 2 · ru
 
-Самовывоз
+Немного ближе
 
 Score: ____ / 10
 
-## 3 · uk
+## 3 · ru
 
-Поділитися історією
+Фан-арт
 
 Score: ____ / 10
 
 ## 4 · uk
 
-Далі
+Обери до трьох своїх відзнак.
 
 Score: ____ / 10
 
-## 5 · uk
+## 5 · ru
 
-Папір
+Новый пароль
 
 Score: ____ / 10
 
 ## 6 · ru
 
-Профиль
+Пароль
 
 Score: ____ / 10
 
-## 7 · uk
+## 7 · ru
 
-Обери до трьох своїх відзнак.
-
-Score: ____ / 10
-
-## 8 · uk
-
-Текст пісні
+Страницы: первые 20
 
 Score: ____ / 10
 
-## 9 · uk
+## 8 · ru
 
-рілс
+Месяц
+
+Score: ____ / 10
+
+## 9 · ru
+
+Готовим способы входа…
 
 Score: ____ / 10
 
 ## 10 · ru
 
-Настройки cookie
+Только участники, которые согласились на статистику. Без IP-адресов и сторонних трекеров. Покупки подтверждаются платёжными записями в тестовом режиме.
 
 Score: ____ / 10
 
 ## 11 · ru
 
-Отключить
+Этой страницы пока нет. Давай вернёмся туда, где всё начинается.
 
 Score: ____ / 10
 
-## 12 · uk
+## 12 · ru
 
-Перенести
-
-Score: ____ / 10
-
-## 13 · uk
-
-Ліміт завантажень вичерпано. Поверніться трохи пізніше.
+Есть в наличии
 
 Score: ____ / 10
 
-## 14 · ru
+## 13 · ru
 
-Давай познакомимся
+Зарегистрировались
 
 Score: ____ / 10
 
-## 15 · ru
+## 14 · uk
 
-Сначала подтверди почту по ссылке из письма.
+Дякуємо за повідомлення. Відповідь з’явиться тут, у розділі безпеки.
+
+Score: ____ / 10
+
+## 15 · uk
+
+Музика. І те, що нас єднає.
 
 Score: ____ / 10
 
 ## 16 · ru
 
-Язык
+Там, где ты слушаешь
 
 Score: ____ / 10
 
 ## 17 · ru
 
-Откликается
+VK ID
 
 Score: ____ / 10
 
-## 18 · uk
+## 18 · ru
 
-Обери, як бути ближче
+Такая работа уже отправлена.
 
 Score: ____ / 10
 
-## 19 · ru
+## 19 · uk
 
-Теперь это часть твоей истории
+Тут є місце для тебе
 
 Score: ____ / 10
 
 ## 20 · ru
 
-Разговоры
+Активировать подарок
 
 Score: ____ / 10
 
-## 21 · uk
+## 21 · ru
 
-Дзеркало змінює лише перегляд. Після надсилання кадр буде вертикальним — 9:16.
+ЗАПИСЬ
 
 Score: ____ / 10
 
 ## 22 · ru
 
-Цена в вашей валюте появится позже
+Продолжить разговор
 
 Score: ____ / 10
 
-## 23 · ru
+## 23 · uk
 
-Сохранено
+Легенда
 
 Score: ____ / 10
 
-## 24 · uk
+## 24 · ru
 
-Спільнота
+Подтвердить почту
 
 Score: ____ / 10
 
 ## 25 · uk
 
-Як помітити історію у звичайному дні й розповісти її власним голосом. Почни з однієї нотатки.
+Відео учасника
 
 Score: ____ / 10
 
-## 26 · ru
+## 26 · uk
 
-Цитата
+А якщо я лише починаю?
 
 Score: ____ / 10
 
-## 27 · ru
+## 27 · uk
 
-Так задумано
+Це ім’я вже зайняте. Обери інше.
 
 Score: ____ / 10
 
 ## 28 · ru
 
-Ранний доступ VIP через
+Персик
 
 Score: ____ / 10
 
 ## 29 · ru
 
-Этот способ входа уже связан с другим аккаунтом.
+Открыть заявку
 
 Score: ____ / 10
 
 ## 30 · ru
 
-Войди, чтобы продолжить.
+Рубрики
 
 Score: ____ / 10
 
 ## 31 · ru
 
-Разглядываю абстрактный постер «Один свет в комнате». Мне нравится, что не весь лист освещён. Куда вы смотрите сначала?
+В демотреке пока тишина, но по описанию я представляю очень медленный финал. А вы бы оставили затухание или оборвали звук?
 
 Score: ____ / 10
 
-## 32 · uk
+## 32 · ru
 
-У мене сьогодні немає малюнка. Є фраза про теплу лампу й дощову вулицю. Можна залишити її на стіні без пояснення?
-
-Score: ____ / 10
-
-## 33 · ru
-
-После публикации про архив захотелось иногда видеть путь от первой идеи до готового звука. Без обещания показывать всё личное.
+После заметки в журнале стала думать о музыке для короткой дороги. Не целый плейлист, а одна песня. У нашего деморелиза мне ближе «До первого трамвая».
 
 Score: ____ / 10
 
-## 34 · ru
+## 33 · uk
 
-Демообсуждение будущей рабочей записи. Мой вопрос: как понять, что аранжировке уже достаточно деталей?
+Назва вигаданого треку нагадала вечір із відчиненим вікном. Музики ще немає, але картинка вже з’явилася. Цікаво, що почули ви.
+
+Score: ____ / 10
+
+## 34 · uk
+
+Шукала пензлик, а він тримав волосся. Вважатиму це багатозадачністю. У кого ще предмети змінили професію?
 
 Score: ____ / 10
 
 ## 35 · ru
 
-Я смотрю на обложку, потом читаю названия и только потом включаю. Похоже на маленький ритуал. Тут пока можно потренироваться на вымышленном альбоме.
+На стене есть текстовые работы. Я описала цвет тихого утра и вдруг поняла, что мне так проще, чем выбирать кисть.
 
 Score: ____ / 10
 
 ## 36 · ru
 
-В карточке видео есть место для глав. Я бы начала не с выхода, а с того, как на полу двигается полоска света.
+Без списка на сорок пунктов. В моей демоистории туда помещаются билет, вода по правилам площадки и беруши. Что спасает именно вас?
 
 Score: ____ / 10
 
-## 37 · uk
-
-У вигаданій концертній історії я біля входу сама. Не обов’язково знайомитися з усіма, але добре, коли поруч просто привітні люди.
-
-Score: ____ / 10
-
-## 38 · ru
+## 37 · ru
 
 В моей придуманной истории кто-то очень серьёзно искал в сумке беруши, которые уже были в ушах. Можно приносить такие добрые нелепости.
 
 Score: ____ / 10
 
-## 39 · ru
+## 38 · uk
 
-Долго выбирала между двумя абстрактными картинками, потом принесла ту, где линия немного кривая. Не прошу хвалить, хочу понять, читается ли движение.
+Для майбутньої замальовки уявляю останні хвилини після концерту. Складають стільці, хтось шукає шарф. У цього часу зовсім інший ритм.
 
 Score: ____ / 10
 
-## 40 · uk
+## 39 · ru
 
-Робила паперовий колаж, а фарба лягла плямами. Спершу засмутилася, тепер бачу в цьому рух. Лишати?
+У меня получилось отправить рисунок и не удалить его через минуту. Можно отвечать совсем коротко.
+
+Score: ____ / 10
+
+## 40 · ru
+
+Собираю маленький коллаж по названию. У меня получается серый с тёплым пятном. Интересно, у кого совсем другая картинка.
 
 Score: ____ / 10
 
 ## Answer key — keep separate during review
 
-1. messages/ru/access.json#title
-2. messages/ru/shop.json#pickup
-3. messages/uk/content.json#record
-4. messages/uk/fans.json#next
-5. messages/uk/design.json#paper
-6. messages/ru/common.json#routes.account
-7. messages/uk/auth.json#pinnedBadgesHint
-8. messages/uk/content.json#lyrics
-9. messages/uk/design.json#platform
-10. messages/ru/common.json#cookies.settings
-11. messages/ru/auth.json#disconnect
-12. messages/uk/forum.json#move
-13. messages/uk/fans.json#rateLimit
-14. messages/ru/auth.json#onboardingTitle
-15. messages/ru/auth.json#errors.unverified
-16. messages/ru/analytics.json#locale
-17. messages/ru/content.json#reaction
-18. messages/uk/design.json#plans
-19. messages/ru/badges.json#unlocked
-20. messages/ru/auth.json#interestDiscussions
-21. messages/uk/fanCam.json#mirrorHint
-22. messages/ru/content.json#priceUnavailable
-23. messages/ru/content.json#saved
-24. messages/uk/common.json#routes.community
-25. messages/uk/design.json#programIntro
-26. messages/ru/forum.json#quote
-27. messages/ru/textCheck.json#intentional
-28. messages/ru/shop.json#vipOpens
-29. messages/ru/auth.json#errors.providerConflict
-30. messages/ru/auth.json#unauthorized
-31. src/modules/demo/forum.ru.ts#thread.7.body
-32. src/modules/demo/forum.uk.ts#thread.10.body
-33. src/modules/demo/forum.ru.ts#thread.17.body
-34. src/modules/demo/forum.ru.ts#thread.22.body
-35. src/modules/demo/forum.ru.ts#thread.5.body
-36. src/modules/demo/forum.ru.ts#thread.9.body
-37. src/modules/demo/forum.uk.ts#thread.7.body
-38. src/modules/demo/forum.ru.ts#thread.11.body
-39. src/modules/demo/forum.ru.ts#thread.15.body
-40. src/modules/demo/forum.uk.ts#thread.9.body
+1. messages/ru/auth.json#lastMethodHint
+2. messages/ru/design.json#dialog
+3. messages/ru/auth.json#interestFanArt
+4. messages/uk/auth.json#pinnedBadgesHint
+5. messages/ru/auth.json#resetTitle
+6. messages/ru/auth.json#password
+7. messages/ru/analytics.json#paths
+8. messages/ru/payments.json#month
+9. messages/ru/auth.json#loadingProviders
+10. messages/ru/analytics.json#privacy
+11. messages/ru/common.json#notFound.description
+12. messages/ru/shop.json#inStock
+13. messages/ru/analytics.json#registrations
+14. messages/uk/safety.json#sent
+15. messages/uk/design.json#heroOverline
+16. messages/ru/design.json#platforms
+17. messages/ru/auth.json#providerVk
+18. messages/ru/fans.json#duplicate
+19. messages/uk/legal.json#rules.title
+20. messages/ru/payments.json#redeemGift
+21. messages/ru/fanCam.json#rec
+22. messages/ru/design.json#discuss
+23. messages/uk/badges.json#legend
+24. messages/ru/auth.json#verifyEmail
+25. messages/uk/common.json#routes.fanVideo
+26. messages/uk/design.json#question2
+27. messages/uk/auth.json#errors.nicknameTaken
+28. messages/ru/design.json#peach
+29. messages/ru/advertising.json#open
+30. messages/ru/content.json#categories
+31. src/modules/demo/forum.ru.ts#thread.1.body
+32. src/modules/demo/forum.ru.ts#thread.4.body
+33. src/modules/demo/forum.uk.ts#thread.0.body
+34. src/modules/demo/forum.uk.ts#thread.14.body
+35. src/modules/demo/forum.ru.ts#thread.16.body
+36. src/modules/demo/forum.ru.ts#thread.13.body
+37. src/modules/demo/forum.ru.ts#thread.11.body
+38. src/modules/demo/forum.uk.ts#thread.8.body
+39. src/modules/demo/forum.ru.ts#thread.20.body
+40. src/modules/demo/forum.ru.ts#thread.2.body

@@ -1,6 +1,6 @@
 # Text audit
 
-Scanned 7596 strings. Errors: **0**. Warnings awaiting editorial review: **113**. Intentional: **2**.
+Scanned 7634 strings. Errors: **0**. Warnings awaiting editorial review: **113**. Intentional: **2**.
 
 Voice status: **pending samples**. A clean tool result does not prove a human voice. No automated rewrite is applied.
 

@@ -1,0 +1,579 @@
+{
+  "measuredAt": "2026-12-04T16:30:22.640Z",
+  "scope": "Real PostgreSQL statements in cold domain-service reads; excludes HTTP, shared layouts and authentication middleware.",
+  "cardinalities": [
+    {
+      "users": "366",
+      "blog_posts": "12",
+      "threads": "80",
+      "forum_posts": "403",
+      "fan_uploads": "103",
+      "analytics_visitors": "1800",
+      "analytics_days": "7771"
+    }
+  ],
+  "measurements": [
+    {
+      "service": "home data",
+      "queries": 35,
+      "budget": 42,
+      "passed": true
+    },
+    {
+      "service": "home stats warm",
+      "queries": 0,
+      "budget": 0,
+      "passed": true
+    },
+    {
+      "service": "blog detail",
+      "queries": 6,
+      "budget": 8,
+      "passed": true
+    },
+    {
+      "service": "thread list",
+      "queries": 10,
+      "budget": 12,
+      "passed": true
+    },
+    {
+      "service": "thread detail: 1 reply",
+      "queries": 9,
+      "budget": 12,
+      "passed": true
+    },
+    {
+      "service": "thread detail: 20 replies",
+      "queries": 9,
+      "budget": 12,
+      "passed": true
+    },
+    {
+      "service": "forum search",
+      "queries": 11,
+      "budget": 14,
+      "passed": true
+    },
+    {
+      "service": "city aggregates",
+      "queries": 1,
+      "budget": 1,
+      "passed": true
+    },
+    {
+      "service": "analytics report",
+      "queries": 6,
+      "budget": 6,
+      "passed": true
+    }
+  ],
+  "plans": {
+    "category-counts": {
+      "sql": "SELECT t.category_id,count(*)::int AS threads,\n    coalesce(sum(t.replies_count),0)::int AS posts,max(coalesce(t.last_post_at,t.created_at)) AS activity\n    FROM threads t WHERE t.category_id IN ($1, $2, $3, $4, $5, $6, $7, $8, $9) AND t.deleted_at IS NULL\n    AND t.author_id NOT IN ($10)\n    AND (t.linked_collection IS NULL OR t.linked_collection::text IN ($11, $12, $13, $14, $15))\n    AND ($16 OR (\n      (t.status='visible' OR t.author_id=$17)\n      AND coalesce(t.min_level,0)<=$18\n      AND (coalesce(t.is_vip_only,false)=false OR $19)\n      AND (coalesce(t.is_adult,false)=false OR $20)\n      AND (t.linked_collection IS NULL OR t.linked_published=true)\n    )) GROUP BY t.category_id",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Aggregate",
+            "Plan Rows": 2,
+            "Actual Total Time": 0.097,
+            "Actual Rows": 9,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 34,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Plan Rows": 2,
+                "Actual Total Time": 0.082,
+                "Actual Rows": 45,
+                "Actual Loops": 1,
+                "Sort Method": "quicksort",
+                "Sort Space Used": 27,
+                "Sort Space Type": "Memory",
+                "Shared Hit Blocks": 34,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Seq Scan",
+                    "Relation Name": "threads",
+                    "Plan Rows": 2,
+                    "Actual Total Time": 0.068,
+                    "Actual Rows": 45,
+                    "Actual Loops": 1,
+                    "Rows Removed by Filter": 35,
+                    "Shared Hit Blocks": 34,
+                    "Shared Read Blocks": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "Planning Time": 0.962,
+          "Execution Time": 0.117
+        }
+      ]
+    },
+    "moderation-time": {
+      "sql": "\n    WITH submissions AS (\n      SELECT 'threads'::text AS collection, id,\n        greatest(created_at, coalesce(edited_at, created_at)) AS submitted_at FROM threads\n      UNION ALL\n      SELECT 'posts_forum'::text, id,\n        greatest(created_at, coalesce(edited_at, created_at)) FROM posts_forum\n      UNION ALL\n      SELECT 'fanUploads'::text, id, created_at FROM fan_uploads\n    ), first_decisions AS (\n      SELECT DISTINCT ON (a.target_collection, a.target_id)\n        a.created_at AS reviewed_at, s.submitted_at\n      FROM moderation_actions a\n      INNER JOIN submissions s ON s.collection=a.target_collection::text AND s.id=a.target_id\n      WHERE a.action IN ('approve', 'hide', 'delete')\n        AND a.created_at>=s.submitted_at AND a.created_at<=$1::timestamptz\n      ORDER BY a.target_collection, a.target_id, a.created_at, a.id\n    ), recent AS (\n      SELECT extract(epoch FROM (reviewed_at-submitted_at))/60.0 AS minutes\n      FROM first_decisions\n      WHERE reviewed_at>=$2::timestamptz\n      ORDER BY reviewed_at DESC LIMIT 100\n    )\n    SELECT avg(minutes) AS average_minutes FROM recent\n  ",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Aggregate",
+            "Plan Rows": 1,
+            "Actual Total Time": 0.021,
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 9,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Limit",
+                "Plan Rows": 1,
+                "Actual Total Time": 0.02,
+                "Actual Rows": 0,
+                "Actual Loops": 1,
+                "Shared Hit Blocks": 9,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Plan Rows": 1,
+                    "Actual Total Time": 0.019,
+                    "Actual Rows": 0,
+                    "Actual Loops": 1,
+                    "Sort Method": "quicksort",
+                    "Sort Space Used": 25,
+                    "Sort Space Type": "Memory",
+                    "Shared Hit Blocks": 9,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Subquery Scan",
+                        "Plan Rows": 1,
+                        "Actual Total Time": 0.017,
+                        "Actual Rows": 0,
+                        "Actual Loops": 1,
+                        "Rows Removed by Filter": 0,
+                        "Shared Hit Blocks": 9,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Unique",
+                            "Plan Rows": 1,
+                            "Actual Total Time": 0.017,
+                            "Actual Rows": 0,
+                            "Actual Loops": 1,
+                            "Shared Hit Blocks": 9,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Sort",
+                                "Plan Rows": 1,
+                                "Actual Total Time": 0.016,
+                                "Actual Rows": 0,
+                                "Actual Loops": 1,
+                                "Sort Method": "quicksort",
+                                "Sort Space Used": 25,
+                                "Sort Space Type": "Memory",
+                                "Shared Hit Blocks": 9,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Nested Loop",
+                                    "Plan Rows": 1,
+                                    "Actual Total Time": 0.006,
+                                    "Actual Rows": 0,
+                                    "Actual Loops": 1,
+                                    "Shared Hit Blocks": 1,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "moderation_actions",
+                                        "Plan Rows": 1,
+                                        "Actual Total Time": 0.005,
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 1,
+                                        "Rows Removed by Filter": 2,
+                                        "Shared Hit Blocks": 1,
+                                        "Shared Read Blocks": 0
+                                      },
+                                      {
+                                        "Node Type": "Append",
+                                        "Plan Rows": 3,
+                                        "Actual Total Time": 0,
+                                        "Actual Rows": 0,
+                                        "Actual Loops": 0,
+                                        "Shared Hit Blocks": 0,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "threads",
+                                            "Plan Rows": 1,
+                                            "Actual Total Time": 0,
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 0,
+                                            "Rows Removed by Filter": 0,
+                                            "Shared Hit Blocks": 0,
+                                            "Shared Read Blocks": 0
+                                          },
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "posts_forum",
+                                            "Plan Rows": 1,
+                                            "Actual Total Time": 0,
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 0,
+                                            "Rows Removed by Filter": 0,
+                                            "Shared Hit Blocks": 0,
+                                            "Shared Read Blocks": 0
+                                          },
+                                          {
+                                            "Node Type": "Seq Scan",
+                                            "Relation Name": "fan_uploads",
+                                            "Plan Rows": 1,
+                                            "Actual Total Time": 0,
+                                            "Actual Rows": 0,
+                                            "Actual Loops": 0,
+                                            "Rows Removed by Filter": 0,
+                                            "Shared Hit Blocks": 0,
+                                            "Shared Read Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "Planning Time": 0.941,
+          "Execution Time": 0.047
+        }
+      ]
+    },
+    "forum-search": {
+      "sql": "\n    SELECT t.id FROM threads t WHERE t.id < $1\n      AND t.category_id IN ($2, $3, $4, $5, $6, $7, $8, $9, $10) AND t.deleted_at IS NULL\n    AND t.author_id NOT IN ($11)\n    AND (t.linked_collection IS NULL OR t.linked_collection::text IN ($12, $13, $14, $15, $16))\n    AND ($17 OR (\n      (t.status='visible' OR t.author_id=$18)\n      AND coalesce(t.min_level,0)<=$19\n      AND (coalesce(t.is_vip_only,false)=false OR $20)\n      AND (coalesce(t.is_adult,false)=false OR $21)\n      AND (t.linked_collection IS NULL OR t.linked_published=true)\n    ))\n      AND (\n        (t.language='ru' AND to_tsvector('russian',coalesce(t.title,'') || ' ' || portal_lexical_text(t.body)) @@ plainto_tsquery('russian',$22))\n        OR (t.language IN ('uk','other') AND (portal_unaccent(lower(coalesce(t.title,'') || ' ' || portal_lexical_text(t.body))) ILIKE portal_unaccent(lower($23))\n          OR portal_unaccent(lower(coalesce(t.title,'') || ' ' || portal_lexical_text(t.body))) % portal_unaccent(lower($24))))\n        OR EXISTS(SELECT 1 FROM posts_forum p WHERE p.thread_id=t.id AND p.status='visible' AND p.deleted_at IS NULL AND (\n          to_tsvector('russian',portal_lexical_text(p.body)) @@ plainto_tsquery('russian',$25)\n          OR portal_unaccent(lower(portal_lexical_text(p.body))) ILIKE portal_unaccent(lower($26))\n        ))\n      ) ORDER BY t.id DESC LIMIT $27",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Limit",
+            "Plan Rows": 1,
+            "Actual Total Time": 10.223,
+            "Actual Rows": 8,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 184,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Plan Rows": 1,
+                "Actual Total Time": 10.221,
+                "Actual Rows": 8,
+                "Actual Loops": 1,
+                "Sort Method": "quicksort",
+                "Sort Space Used": 25,
+                "Sort Space Type": "Memory",
+                "Shared Hit Blocks": 184,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Bitmap Heap Scan",
+                    "Relation Name": "threads",
+                    "Plan Rows": 1,
+                    "Actual Total Time": 10.215,
+                    "Actual Rows": 8,
+                    "Actual Loops": 1,
+                    "Rows Removed by Filter": 69,
+                    "Shared Hit Blocks": 184,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Bitmap Index Scan",
+                        "Index Name": "threads_category_pinned_recent",
+                        "Plan Rows": 77,
+                        "Actual Total Time": 0.011,
+                        "Actual Rows": 77,
+                        "Actual Loops": 1,
+                        "Shared Hit Blocks": 1,
+                        "Shared Read Blocks": 0
+                      },
+                      {
+                        "Node Type": "Index Scan",
+                        "Index Name": "posts_forum_thread_idx",
+                        "Relation Name": "posts_forum",
+                        "Plan Rows": 1,
+                        "Actual Total Time": 0.21,
+                        "Actual Rows": 0.05,
+                        "Actual Loops": 39,
+                        "Rows Removed by Filter": 9,
+                        "Shared Hit Blocks": 159,
+                        "Shared Read Blocks": 0
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "Planning Time": 1.844,
+          "Execution Time": 10.255
+        }
+      ]
+    },
+    "city-map": {
+      "sql": "\n    SELECT u.city, count(DISTINCT u.author_id)::int AS \"fansCount\", count(*)::int AS \"uploadsCount\"\n    FROM fan_uploads u JOIN users a ON a.id=u.author_id\n    WHERE u.city IS NOT NULL AND u.deleted_at IS NULL AND u.status='approved' AND u.city_opt_in=true AND coalesce(u.is_adult,false)=false\n      AND a.banned_at IS NULL AND a.deleted_at IS NULL AND a.anonymized_at IS NULL\n    GROUP BY u.city HAVING count(DISTINCT u.author_id)>=3 ORDER BY count(DISTINCT u.author_id) DESC LIMIT 100\n  ",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Limit",
+            "Plan Rows": 9,
+            "Actual Total Time": 0.272,
+            "Actual Rows": 30,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 67,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Plan Rows": 9,
+                "Actual Total Time": 0.27,
+                "Actual Rows": 30,
+                "Actual Loops": 1,
+                "Sort Method": "quicksort",
+                "Sort Space Used": 27,
+                "Sort Space Type": "Memory",
+                "Shared Hit Blocks": 67,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Aggregate",
+                    "Plan Rows": 9,
+                    "Actual Total Time": 0.263,
+                    "Actual Rows": 30,
+                    "Actual Loops": 1,
+                    "Rows Removed by Filter": 0,
+                    "Shared Hit Blocks": 67,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Sort",
+                        "Plan Rows": 48,
+                        "Actual Total Time": 0.246,
+                        "Actual Rows": 100,
+                        "Actual Loops": 1,
+                        "Sort Method": "quicksort",
+                        "Sort Space Used": 28,
+                        "Sort Space Type": "Memory",
+                        "Shared Hit Blocks": 67,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Hash Join",
+                            "Plan Rows": 48,
+                            "Actual Total Time": 0.192,
+                            "Actual Rows": 100,
+                            "Actual Loops": 1,
+                            "Shared Hit Blocks": 67,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Seq Scan",
+                                "Relation Name": "users",
+                                "Plan Rows": 370,
+                                "Actual Total Time": 0.127,
+                                "Actual Rows": 365,
+                                "Actual Loops": 1,
+                                "Rows Removed by Filter": 1,
+                                "Shared Hit Blocks": 57,
+                                "Shared Read Blocks": 0
+                              },
+                              {
+                                "Node Type": "Hash",
+                                "Plan Rows": 48,
+                                "Actual Total Time": 0.04,
+                                "Actual Rows": 100,
+                                "Actual Loops": 1,
+                                "Shared Hit Blocks": 10,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "fan_uploads",
+                                    "Plan Rows": 48,
+                                    "Actual Total Time": 0.028,
+                                    "Actual Rows": 100,
+                                    "Actual Loops": 1,
+                                    "Rows Removed by Filter": 3,
+                                    "Shared Hit Blocks": 10,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "Planning Time": 0.877,
+          "Execution Time": 0.295
+        }
+      ]
+    },
+    "analytics-cohorts": {
+      "sql": "\n      WITH visitors AS (\n        SELECT visitor_hash, date_trunc('week',first_seen AT TIME ZONE 'UTC') AS week\n        FROM analytics_visitors WHERE first_seen >= $1 AND first_seen < $2\n      ), sizes AS (SELECT week,count(*) AS size FROM visitors GROUP BY week)\n      SELECT v.week::date::text AS week, s.size,\n        floor(extract(epoch FROM (date_trunc('week',d.date AT TIME ZONE 'UTC')-v.week))/604800)::int AS age,\n        count(DISTINCT d.visitor_hash) AS retained\n      FROM visitors v JOIN sizes s ON s.week=v.week\n      LEFT JOIN analytics_days d ON d.visitor_hash=v.visitor_hash AND d.date >= $3 AND d.date < $4\n      GROUP BY v.week,s.size,age ORDER BY v.week,age\n    ",
+      "plan": [
+        {
+          "Plan": {
+            "Node Type": "Aggregate",
+            "Plan Rows": 7773,
+            "Actual Total Time": 10.061,
+            "Actual Rows": 45,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 171,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Seq Scan",
+                "Relation Name": "analytics_visitors",
+                "Plan Rows": 1800,
+                "Actual Total Time": 0.342,
+                "Actual Rows": 1800,
+                "Actual Loops": 1,
+                "Rows Removed by Filter": 0,
+                "Shared Hit Blocks": 36,
+                "Shared Read Blocks": 0
+              },
+              {
+                "Node Type": "Sort",
+                "Plan Rows": 7773,
+                "Actual Total Time": 9.367,
+                "Actual Rows": 7771,
+                "Actual Loops": 1,
+                "Sort Method": "quicksort",
+                "Sort Space Used": 1042,
+                "Sort Space Type": "Memory",
+                "Shared Hit Blocks": 171,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Hash Join",
+                    "Plan Rows": 7773,
+                    "Actual Total Time": 5.309,
+                    "Actual Rows": 7771,
+                    "Actual Loops": 1,
+                    "Shared Hit Blocks": 171,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Relation Name": "analytics_days",
+                        "Plan Rows": 7829,
+                        "Actual Total Time": 0.622,
+                        "Actual Rows": 7771,
+                        "Actual Loops": 1,
+                        "Rows Removed by Filter": 0,
+                        "Shared Hit Blocks": 135,
+                        "Shared Read Blocks": 0
+                      },
+                      {
+                        "Node Type": "Hash",
+                        "Plan Rows": 1800,
+                        "Actual Total Time": 1.393,
+                        "Actual Rows": 1800,
+                        "Actual Loops": 1,
+                        "Shared Hit Blocks": 36,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Hash Join",
+                            "Plan Rows": 1800,
+                            "Actual Total Time": 1.141,
+                            "Actual Rows": 1800,
+                            "Actual Loops": 1,
+                            "Shared Hit Blocks": 36,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "CTE Scan",
+                                "Plan Rows": 1800,
+                                "Actual Total Time": 0.087,
+                                "Actual Rows": 1800,
+                                "Actual Loops": 1,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0
+                              },
+                              {
+                                "Node Type": "Hash",
+                                "Plan Rows": 200,
+                                "Actual Total Time": 0.865,
+                                "Actual Rows": 9,
+                                "Actual Loops": 1,
+                                "Shared Hit Blocks": 34,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Subquery Scan",
+                                    "Plan Rows": 200,
+                                    "Actual Total Time": 0.861,
+                                    "Actual Rows": 9,
+                                    "Actual Loops": 1,
+                                    "Shared Hit Blocks": 34,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Aggregate",
+                                        "Plan Rows": 200,
+                                        "Actual Total Time": 0.86,
+                                        "Actual Rows": 9,
+                                        "Actual Loops": 1,
+                                        "Shared Hit Blocks": 34,
+                                        "Shared Read Blocks": 0,
+                                        "Plans": [
+                                          {
+                                            "Node Type": "CTE Scan",
+                                            "Plan Rows": 1800,
+                                            "Actual Total Time": 0.702,
+                                            "Actual Rows": 1800,
+                                            "Actual Loops": 1,
+                                            "Shared Hit Blocks": 34,
+                                            "Shared Read Blocks": 0
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "Planning Time": 0.227,
+          "Execution Time": 10.127
+        }
+      ]
+    }
+  }
+}

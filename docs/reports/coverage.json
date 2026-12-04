@@ -1,0 +1,33 @@
+{
+  "scope": "Full src/modules denominator; complete measurement, with two fixture/policy assertion failures in this run",
+  "lines": {
+    "total": 10383,
+    "covered": 9309,
+    "skipped": 0,
+    "pct": 89.65
+  },
+  "statements": {
+    "total": 11907,
+    "covered": 10298,
+    "skipped": 0,
+    "pct": 86.48
+  },
+  "functions": {
+    "total": 1950,
+    "covered": 1755,
+    "skipped": 0,
+    "pct": 90
+  },
+  "branches": {
+    "total": 11544,
+    "covered": 9472,
+    "skipped": 0,
+    "pct": 82.05
+  },
+  "branchesTrue": {
+    "total": 0,
+    "covered": 0,
+    "skipped": 0,
+    "pct": 100
+  }
+}
