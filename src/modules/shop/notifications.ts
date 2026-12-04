@@ -9,13 +9,13 @@ import { createLocalReq } from 'payload';
 import { createElement } from 'react';
 import { z } from 'zod';
 
-import { isEditor } from '@/access';
 import { isEnabled } from '@/config/features';
 import { env } from '@/lib/env';
 import { getLevel } from '@/modules/entitlements';
+import { notificationCopy } from '@/modules/notifications/copy';
+import { interestUnsubscribeUrl } from '@/modules/notifications/interest-unsubscribe';
 import { NotificationEmail } from '@/modules/notifications/notification-email';
-import { paymentTransaction, relationId } from '@/modules/payments/transaction';
-import { orderStatuses } from '@/modules/schema/commerce-constants';
+import { relationId } from '@/modules/payments/transaction';
 
 import ru from '../../../messages/ru/emails.json';
 import uk from '../../../messages/uk/emails.json';
@@ -24,16 +24,8 @@ import { dropOpensAt } from './policy';
 import { shopTransaction } from './transaction';
 
 import type { Locale } from '@/i18n/config';
-import type { Order, User } from '@/payload-types';
+import type { Order, ShopInterest, User } from '@/payload-types';
 import type { Payload, PayloadRequest } from 'payload';
-
-const noticeSchema = z.object({
-  orderId: z.number().int().positive(),
-  status: z.enum(orderStatuses),
-  artist: z.boolean(),
-  email: z.boolean().optional(),
-  telegram: z.boolean().optional(),
-});
 
 export function shopMessage(
   locale: Locale,
@@ -80,36 +72,29 @@ export function shopMessage(
 async function sendShopMessage(
   payload: Payload,
   locale: Locale,
-  recipient: { email?: string | null; telegramId?: string | null },
+  recipient: Pick<ShopInterest, 'id' | 'key' | 'email' | 'user' | 'locale'>,
   text: ReturnType<typeof shopMessage>,
   path: string,
 ) {
+  if (recipient.user || !recipient.email) return;
   const href = new URL(path, env.NEXT_PUBLIC_SITE_URL).toString();
-  if (recipient.email) {
-    await payload.sendEmail({
-      to: recipient.email,
-      subject: text.subject,
-      html: await render(createElement(NotificationEmail, { locale, ...text, href })),
-    });
-  }
-  if (recipient.telegramId) {
-    if (!env.TELEGRAM_BOT_TOKEN) throw new Error('Shop Telegram delivery unavailable');
-    const response = await fetch(
-      `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: recipient.telegramId,
-          text: `${text.subject}\n\n${text.body}`,
-          reply_markup: { inline_keyboard: [[{ text: text.action, url: href }]] },
-        }),
-        signal: AbortSignal.timeout(5000),
-      },
-    );
-    if (!response.ok || !z.object({ ok: z.literal(true) }).safeParse(await response.json()).success)
-      throw new Error('Shop Telegram delivery failed');
-  }
+  const unsubscribe = interestUnsubscribeUrl(recipient);
+  await payload.sendEmail({
+    to: recipient.email,
+    subject: text.subject,
+    headers: {
+      'List-Unsubscribe': `<${unsubscribe}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+    html: await render(
+      createElement(NotificationEmail, {
+        locale,
+        ...text,
+        href,
+        unsubscribe: { href: unsubscribe, label: notificationCopy[locale].unsubscribe },
+      }),
+    ),
+  });
 }
 
 async function queueOrderNotice(
@@ -128,7 +113,7 @@ async function queueOrderNotice(
     where: { dedupeKey: { equals: dedupeKey } },
   });
   if (previous.totalDocs) return;
-  const notification = await req.payload.create({
+  await req.payload.create({
     collection: 'notifications',
     req,
     overrideAccess: true,
@@ -140,12 +125,6 @@ async function queueOrderNotice(
       groupKey: `shop:${order.id}`,
       payload: { orderId: order.id, status: order.status, artist },
     },
-  });
-  await req.payload.jobs.queue({
-    task: 'shop-order-message',
-    input: { notificationId: notification.id },
-    req,
-    overrideAccess: true,
   });
 }
 
@@ -175,84 +154,8 @@ export async function queueShopOrderMessages(req: PayloadRequest, orderId: numbe
 }
 
 export async function deliverShopOrderMessage(payload: Payload, notificationId: number) {
-  const initial = await payload.findByID({
-    collection: 'notifications',
-    id: notificationId,
-    overrideAccess: true,
-    depth: 0,
-  });
-  for (const channel of ['email', 'telegram'] as const)
-    await paymentTransaction(payload, relationId(initial.user), async (req, db) => {
-      await db.execute(sql`SELECT id FROM notifications WHERE id=${notificationId} FOR UPDATE`);
-      const record = await payload.findByID({
-        collection: 'notifications',
-        id: notificationId,
-        req,
-        overrideAccess: true,
-        depth: 0,
-      });
-      const notice = noticeSchema.parse(record.payload);
-      if (notice[channel]) return;
-      const user = await payload.findByID({
-        collection: 'users',
-        id: relationId(record.user),
-        req,
-        overrideAccess: true,
-        depth: 0,
-      });
-      const order = await payload.findByID({
-        collection: 'orders',
-        id: notice.orderId,
-        req,
-        overrideAccess: true,
-        depth: 0,
-      });
-      const prefs = await payload.find({
-        collection: 'notificationPrefs',
-        req,
-        overrideAccess: true,
-        depth: 0,
-        limit: 1,
-        where: {
-          user: { equals: user.id },
-          type: { equals: 'order' },
-          channel: { equals: channel },
-        },
-      });
-      const permitted =
-        !user.bannedAt &&
-        !user.deletedAt &&
-        !user.anonymizedAt &&
-        prefs.docs[0]?.enabled !== false &&
-        (notice.artist ? isEditor(user) : relationId(order.user) === user.id) &&
-        notice.status === order.status;
-      const recipient =
-        channel === 'email'
-          ? { email: permitted && user._verified ? user.email : undefined }
-          : { telegramId: permitted && env.TELEGRAM_BOT_TOKEN ? user.telegramId : undefined };
-      await sendShopMessage(
-        payload,
-        user.locale,
-        recipient,
-        shopMessage(
-          user.locale,
-          notice.artist ? 'artist' : 'order',
-          order.number,
-          notice.status,
-          order.trackingNumber,
-        ),
-        notice.artist ? '/admin/shop' : `/${user.locale}/shop/orders/${order.id}`,
-      );
-      // shortcut: a lost transport acknowledgement can repeat a message; use provider delivery IDs when available.
-      await payload.update({
-        collection: 'notifications',
-        id: record.id,
-        req,
-        overrideAccess: true,
-        depth: 0,
-        data: { payload: { ...notice, [channel]: true } },
-      });
-    });
+  const { deliverNotification } = await import('@/modules/notifications/delivery');
+  await deliverNotification(payload, notificationId);
 }
 
 export async function deliverShopInterest(payload: Payload, interestId: number) {
@@ -309,13 +212,31 @@ export async function deliverShopInterest(payload: Payload, interestId: number) 
       );
       if (!stock.rows.length) return;
       if (interest.telegramId && (!user || user.telegramId !== interest.telegramId)) return;
-      await sendShopMessage(
-        payload,
-        interest.locale,
-        interest,
-        shopMessage(interest.locale, 'interest', product.title),
-        `/${interest.locale}/shop/p/${product.slug}`,
-      );
+      if (user) {
+        const { queueUniqueNotification } = await import('@/modules/notifications/producers');
+        await queueUniqueNotification(
+          payload,
+          user.id,
+          'merchReminder',
+          `interest:${interest.id}:${interest.updatedAt}`,
+          {
+            source: { collection: 'products', id: product.id },
+            interestId: interest.id,
+            kind: 'merchAvailable',
+            channels: ['inApp', interest.telegramId ? 'telegram' : 'email'],
+            href: `/${user.locale}/shop/p/${product.slug}`,
+          },
+          req,
+        );
+      } else {
+        await sendShopMessage(
+          payload,
+          interest.locale,
+          interest,
+          shopMessage(interest.locale, 'interest', product.title),
+          `/${interest.locale}/shop/p/${product.slug}`,
+        );
+      }
       await payload.update({
         collection: 'shopInterests',
         id: interest.id,

@@ -29,7 +29,13 @@ async function purchaseRank(db: BadgeDb, userId: number) {
   const next = await db.execute(sql`SELECT nextval('fan_purchase_number_seq') AS rank`);
   return z.object({ rank: z.coerce.number().int().positive() }).parse(next.rows[0]).rank;
 }
-async function syncAwards(db: BadgeDb, userId: number, now: string, registrationRank?: number) {
+async function syncAwards(
+  db: BadgeDb,
+  userId: number,
+  now: string,
+  registrationRank: number | undefined,
+  req: PayloadRequest,
+) {
   const facts = await readBadgeFacts(db, userId);
   const allocations = allocateXp(facts);
   const byKey = new Map(facts.map((fact) => [fact.key, fact]));
@@ -90,10 +96,27 @@ async function syncAwards(db: BadgeDb, userId: number, now: string, registration
           }).complete,
         );
       if (earned) {
-        await db.execute(sql`INSERT INTO user_badges (badge_id,user_id,awarded_at,source_key,created_at,updated_at)
+        const granted =
+          await db.execute(sql`INSERT INTO user_badges (badge_id,user_id,awarded_at,source_key,created_at,updated_at)
           VALUES (${badge.id},${userId},${now},'engine',${now},${now})
           ON CONFLICT(badge_id,user_id) DO UPDATE SET revoked_at=NULL,updated_at=excluded.updated_at
-          WHERE user_badges.source_key='engine'`);
+          WHERE user_badges.source_key='engine' RETURNING id`);
+        if (!badge.awardedAt) {
+          const award = z
+            .object({ id: z.coerce.number().int().positive() })
+            .safeParse(granted.rows[0]);
+          if (award.success) {
+            const { queueUniqueNotification } = await import('@/modules/notifications/producers');
+            await queueUniqueNotification(
+              req.payload,
+              userId,
+              'badge',
+              `badge:${award.data.id}`,
+              { awardId: award.data.id, href: '/fans/badges' },
+              req,
+            );
+          }
+        }
       } else {
         await db.execute(sql`UPDATE user_badges SET revoked_at=coalesce(revoked_at,${now}),pinned_position=NULL,updated_at=${now}
           WHERE badge_id=${badge.id} AND user_id=${userId} AND source_key='engine' AND revoked_at IS NULL`);
@@ -113,7 +136,7 @@ export async function processBadgeEvent(
   return badgeTransaction(
     payload,
     event.userId,
-    async (_req, db) => {
+    async (req, db) => {
       const result = await db.execute(
         sql`SELECT id,member_number AS "memberNumber",deleted_at AS "deletedAt",banned_at AS "bannedAt",anonymized_at AS "anonymizedAt" FROM users WHERE id=${event.userId}`,
       );
@@ -148,7 +171,7 @@ export async function processBadgeEvent(
       await db.execute(sql`INSERT INTO badge_events (user_id,key,type,subject_collection,subject_id,occurred_at,revoked_at,data,created_at,updated_at)
       VALUES (${event.userId},${event.key},${event.type},${event.subjectCollection},${event.subjectId},${event.occurredAt},${revokedAt},${data}::jsonb,${event.occurredAt},${event.occurredAt})
       ON CONFLICT(key) DO UPDATE SET revoked_at=CASE WHEN excluded.revoked_at IS NOT NULL THEN coalesce(badge_events.revoked_at,excluded.revoked_at) ELSE badge_events.revoked_at END`);
-      return syncAwards(db, event.userId, event.occurredAt, user.memberNumber ?? undefined);
+      return syncAwards(db, event.userId, event.occurredAt, user.memberNumber ?? undefined, req);
     },
     existing,
   );
@@ -159,12 +182,12 @@ export async function reevaluateBadges(
   userId: number,
   now = new Date().toISOString(),
 ) {
-  return badgeTransaction(payload, userId, async (_req, db) => {
+  return badgeTransaction(payload, userId, async (req, db) => {
     const result = await db.execute(
       sql`SELECT member_number AS "memberNumber" FROM users WHERE id=${userId}`,
     );
     const user = z.object({ memberNumber: z.coerce.number().nullable() }).parse(result.rows[0]);
-    return syncAwards(db, userId, now, user.memberNumber ?? undefined);
+    return syncAwards(db, userId, now, user.memberNumber ?? undefined, req);
   });
 }
 
@@ -176,7 +199,7 @@ export async function revokeBadgeSubject(
   ownerId?: number,
 ) {
   if (ownerId)
-    await badgeTransaction(payload, ownerId, async (_req, db) => {
+    await badgeTransaction(payload, ownerId, async (req, db) => {
       await db.execute(sql`INSERT INTO badge_events (user_id,key,type,subject_collection,subject_id,occurred_at,revoked_at,created_at,updated_at)
       SELECT id,${`source-revoked:${collection}:${id}`},'SourceRevoked',${collection},${String(id)},${now}::timestamptz,${now}::timestamptz,${now}::timestamptz,${now}::timestamptz FROM users WHERE id=${ownerId} ON CONFLICT(key) DO NOTHING`);
     });
@@ -192,7 +215,7 @@ export async function revokeBadgeSubject(
     const users = z.array(z.object({ id: z.coerce.number().int().positive() })).parse(result.rows);
     for (const user of users) {
       after = user.id;
-      await badgeTransaction(payload, user.id, async (_req, db) => {
+      await badgeTransaction(payload, user.id, async (req, db) => {
         await db.execute(sql`UPDATE badge_events SET revoked_at=${now},updated_at=${now} WHERE user_id=${user.id} AND revoked_at IS NULL
           AND ((subject_collection=${collection} AND (subject_id=${String(id)} OR data->>'sourceId'=${String(id)})) OR (data->>'targetCollection'=${collection} AND data->>'targetId'=${String(id)})
           OR (${collection}='threads' AND data->>'threadId'=${String(id)})
@@ -204,7 +227,7 @@ export async function revokeBadgeSubject(
         const rank = z
           .object({ rank: z.coerce.number().nullable() })
           .parse(rankResult.rows[0]).rank;
-        await syncAwards(db, user.id, now, rank ?? undefined);
+        await syncAwards(db, user.id, now, rank ?? undefined, req);
       });
     }
     if (users.length < 100) break;

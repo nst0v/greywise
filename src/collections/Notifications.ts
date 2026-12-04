@@ -19,6 +19,7 @@ export const Notifications = defineCollection({
       required: true,
     }),
     { name: 'payload', type: 'json', label: { ru: 'Данные', uk: 'Дані' } },
+    f.checkbox('inAppVisible', ['В колокольчике', 'У дзвіночку'], { defaultValue: true }),
     f.date('readAt', ['Прочитано', 'Прочитано']),
     f.text('groupKey', ['Группа', 'Група']),
     f.text('dedupeKey', ['Ключ события', 'Ключ події'], {

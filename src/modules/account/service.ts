@@ -9,6 +9,7 @@ import { requireUser } from '@/modules/auth/guards';
 import { notificationTypes } from '@/modules/schema/community-constants';
 
 import { prepareAvatar } from './avatar';
+import { accountNotificationEnabled } from './notification-defaults';
 import { canDisconnect } from './policies';
 import { loginMethods } from './profile';
 import { unsafeProfileText } from './profile-safety';
@@ -103,7 +104,7 @@ async function saveNotificationPreferences(
   payload: Payload,
   user: User,
   req: PayloadRequest,
-  preferences: { email: boolean; telegram: boolean },
+  preferences: { email: boolean; telegram: boolean } | undefined,
   selected: readonly string[],
 ) {
   const previous = await payload.find({
@@ -114,25 +115,26 @@ async function saveNotificationPreferences(
     limit: 100,
     where: { user: { equals: user.id } },
   });
-  const interestTypes: Record<string, string[]> = {
-    music: ['release'],
-    concerts: ['event'],
-    courses: ['course'],
-    discussions: ['reply', 'mention'],
-    fanArt: ['reaction'],
-    merch: ['order'],
-    blog: ['announcement'],
-  };
-  const enabledTypes = new Set([
-    'subscription',
-    'order',
-    'moderation',
-    ...selected.flatMap((interest) => interestTypes[interest] ?? []),
-  ]);
+  const links = await payload.find({
+    collection: 'telegramLinks',
+    req,
+    // Delivery state is server-owned; read only the authenticated account's link.
+    overrideAccess: true,
+    depth: 0,
+    limit: 1,
+    select: { enabled: true, linkedAt: true },
+    where: { user: { equals: user.id }, enabled: { equals: true }, linkedAt: { exists: true } },
+  });
   for (const channel of ['inApp', 'email', 'telegram'] as const) {
     for (const type of notificationTypes) {
       const existing = previous.docs.find((pref) => pref.channel === channel && pref.type === type);
-      const enabled = enabledTypes.has(type) && (channel === 'inApp' || preferences[channel]);
+      const enabled = accountNotificationEnabled(
+        type,
+        channel,
+        selected,
+        links.totalDocs > 0,
+        preferences,
+      );
       if (existing)
         await payload.update({
           collection: 'notificationPrefs',
@@ -189,13 +191,7 @@ export async function finishOnboarding(headers: Headers, input: unknown) {
         onboardingCompletedAt: now,
       },
     });
-    await saveNotificationPreferences(
-      payload,
-      user,
-      req,
-      { email: false, telegram: false },
-      data.interests,
-    );
+    await saveNotificationPreferences(payload, user, req, undefined, data.interests);
     await auditAuth(
       payload,
       user.id,

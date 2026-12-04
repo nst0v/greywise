@@ -7,7 +7,7 @@ import type { PostsForum, Thread, User } from '@/payload-types';
 import type { PostgresAdapter } from '@payloadcms/db-postgres';
 import type { Payload } from 'payload';
 
-type Kind = 'reply' | 'mention' | 'reaction' | 'release';
+type Kind = 'reply' | 'mention' | 'reaction' | 'release' | 'threadActivity';
 const relationId = (value: number | { id: number }) =>
   typeof value === 'number' ? value : value.id;
 export const mentionedNicknames = (text: string) => [
@@ -99,7 +99,10 @@ export async function notifyForum(
           limit: 100,
           where: { thread: { equals: thread.id } },
         });
-        for (const follower of followed.docs) add(relationId(follower.user), 'reply');
+        for (const follower of followed.docs) {
+          const userId = relationId(follower.user);
+          if (!recipients.has(userId)) add(userId, 'threadActivity');
+        }
         if (!followed.hasNextPage) break;
         page++;
       }
@@ -181,6 +184,7 @@ export async function notifyForum(
           post: post?.id,
           actor,
           threshold,
+          source: reactionTarget,
         });
     }
   }
@@ -189,7 +193,14 @@ async function storeNotification(
   payload: Payload,
   user: User,
   kind: Kind,
-  data: { dedupeKey: string; thread: number; post?: number; actor: number; threshold: number },
+  data: {
+    dedupeKey: string;
+    thread: number;
+    post?: number;
+    actor: number;
+    threshold: number;
+    source?: { collection: 'threads' | 'posts_forum'; id: number };
+  },
 ) {
   const transactionID = await payload.db.beginTransaction();
   if (transactionID == null) throw new Error('Forum notifications require a transaction.');
@@ -217,14 +228,6 @@ async function storeNotification(
       await payload.db.commitTransaction(transactionID);
       return;
     }
-    const preference = await payload.find({
-      collection: 'notificationPrefs',
-      req,
-      overrideAccess: true,
-      depth: 0,
-      limit: 1,
-      where: { user: { equals: user.id }, channel: { equals: 'inApp' }, type: { equals: kind } },
-    });
     const previous = await payload.find({
       collection: 'notifications',
       req,
@@ -233,7 +236,7 @@ async function storeNotification(
       limit: 1,
       where: { dedupeKey: { equals: data.dedupeKey } },
     });
-    if (preference.docs[0]?.enabled !== false && !previous.totalDocs) {
+    if (!previous.totalDocs) {
       await payload.create({
         collection: 'notifications',
         req,
@@ -247,6 +250,8 @@ async function storeNotification(
           payload: {
             kind: kind === 'release' ? 'artistPosted' : kind,
             threadId: data.thread,
+            ...(data.source ? { source: data.source } : {}),
+            href: `/${recipient.locale}/community/t/${data.thread}-discussion`,
             postId: data.post ?? null,
             actorId: data.actor,
             milestone: data.threshold || null,

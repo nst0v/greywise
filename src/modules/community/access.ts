@@ -1,3 +1,6 @@
+import { sql } from '@payloadcms/db-postgres';
+import { z } from 'zod';
+
 import { getEntitlementLevel, isAdmin, isOwner, isStaff } from '@/access';
 import { isEnabled } from '@/config/features';
 import { blockedAuthorConstraints } from '@/modules/account/safety-policy';
@@ -127,6 +130,28 @@ export const readAnnouncements: Access = async ({ req }) => {
   const audiences = ['all', ...(req.user ? ['fans'] : [])];
   const level = await getEntitlementLevel(req);
   if (level > 0) audiences.push('vip');
+  const eligible: Where[] = [{ audience: { in: audiences } }];
+  if (req.user) {
+    if (req.user.city)
+      eligible.push({
+        and: [{ audience: { equals: 'city' } }, { city: { equals: req.user.city } }],
+      });
+    const followed: number[] = [];
+    let lastId = 0;
+    while (true) {
+      const rows = await req.payload.db.drizzle.execute(
+        sql`SELECT id,thread_id FROM thread_subscriptions WHERE user_id=${req.user.id} AND id>${lastId} ORDER BY id LIMIT 100`,
+      );
+      const subscriptions = z
+        .array(z.object({ id: z.coerce.number(), thread_id: z.coerce.number() }))
+        .parse(rows.rows);
+      followed.push(...subscriptions.map((row) => row.thread_id));
+      if (subscriptions.length < 100) break;
+      lastId = subscriptions.at(-1)?.id ?? lastId;
+    }
+    if (followed.length)
+      eligible.push({ and: [{ audience: { equals: 'thread' } }, { thread: { in: followed } }] });
+  }
   const where: Where = {
     and: [
       { _status: { equals: 'published' } },
@@ -134,7 +159,7 @@ export const readAnnouncements: Access = async ({ req }) => {
       { or: [{ minLevel: { exists: false } }, { minLevel: { less_than_equal: level } }] },
       { startsAt: { less_than_equal: now } },
       { or: [{ endsAt: { exists: false } }, { endsAt: { greater_than: now } }] },
-      { audience: { in: audiences } },
+      { or: eligible },
     ],
   };
   return where;

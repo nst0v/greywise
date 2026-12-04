@@ -26,6 +26,14 @@ import { forumTasks } from './modules/forum/jobs';
 import { hasAdminRole } from './modules/identity/policies';
 import { registerSubscriptionListener } from './modules/identity/subscriptions';
 import { moderationTasks, registerModerationListeners } from './modules/moderation/jobs';
+import {
+  notificationTasks,
+  registerNotificationDeliveryListeners,
+} from './modules/notifications/jobs';
+import {
+  notificationProducerTasks,
+  registerNotificationProducers,
+} from './modules/notifications/producer-jobs';
 import { paymentTasks } from './modules/payments/jobs';
 import { registerSafetyListeners, safetyTasks } from './modules/safety/jobs';
 import { registerDomainListeners } from './modules/schema/listeners';
@@ -36,6 +44,8 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 export default buildConfig({
   onInit: (payload) => {
     registerDomainListeners();
+    registerNotificationDeliveryListeners();
+    registerNotificationProducers();
     registerShopListeners();
     registerBadgeListeners();
     registerForumListeners();
@@ -154,6 +164,8 @@ export default buildConfig({
     },
     autoRun: [{ cron: '* * * * *', limit: 25, queue: 'default' }],
     tasks: [
+      ...notificationTasks,
+      ...notificationProducerTasks,
       ...paymentTasks,
       ...shopTasks,
       ...accountTasks,

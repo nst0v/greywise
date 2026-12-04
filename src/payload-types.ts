@@ -236,6 +236,10 @@ export interface Config {
   user: User;
   jobs: {
     tasks: {
+      'notification-deliver': TaskNotificationDeliver;
+      'notification-recover': TaskNotificationRecover;
+      'notification-publication': TaskNotificationPublication;
+      'notification-schedule': TaskNotificationSchedule;
       expireSubscriptions: TaskExpireSubscriptions;
       'payment-webhook': TaskPaymentWebhook;
       'payments-maintenance': TaskPaymentsMaintenance;
@@ -2557,8 +2561,19 @@ export interface NotificationPref {
     | 'order'
     | 'badge'
     | 'moderation'
-    | 'announcement';
+    | 'announcement'
+    | 'threadActivity'
+    | 'video'
+    | 'post'
+    | 'eventReminder'
+    | 'merchReminder'
+    | 'renewal'
+    | 'dunning'
+    | 'upload'
+    | 'contest'
+    | 'digest';
   enabled: boolean;
+  timezone?: string | null;
   quietFrom?: string | null;
   quietTo?: string | null;
   updatedAt: string;
@@ -2582,7 +2597,17 @@ export interface Notification {
     | 'order'
     | 'badge'
     | 'moderation'
-    | 'announcement';
+    | 'announcement'
+    | 'threadActivity'
+    | 'video'
+    | 'post'
+    | 'eventReminder'
+    | 'merchReminder'
+    | 'renewal'
+    | 'dunning'
+    | 'upload'
+    | 'contest'
+    | 'digest';
   payload?:
     | {
         [k: string]: unknown;
@@ -2592,6 +2617,7 @@ export interface Notification {
     | number
     | boolean
     | null;
+  inAppVisible?: boolean | null;
   readAt?: string | null;
   groupKey?: string | null;
   dedupeKey?: string | null;
@@ -2604,6 +2630,13 @@ export interface Notification {
  */
 export interface NotificationDelivery {
   id: number;
+  user?: (number | null) | User;
+  locale?: ('ru' | 'uk') | null;
+  attempts?: number | null;
+  nextAttemptAt?: string | null;
+  sentAt?: string | null;
+  nonTransactional?: boolean | null;
+  localDay?: string | null;
   notification: number | Notification;
   channel: 'inApp' | 'email' | 'telegram';
   status: 'pending' | 'sent' | 'failed' | 'skipped';
@@ -2620,6 +2653,7 @@ export interface TelegramLink {
   user: number | User;
   chatId: string;
   linkedAt?: string | null;
+  enabled: boolean;
   tokenHash?: string | null;
   tokenExpiresAt?: string | null;
   updatedAt: string;
@@ -2649,7 +2683,11 @@ export interface Announcement {
   };
   startsAt: string;
   endsAt?: string | null;
-  audience: 'all' | 'fans' | 'vip' | 'staff';
+  audience: 'all' | 'fans' | 'vip' | 'staff' | 'thread' | 'city';
+  city?: string | null;
+  thread?: (number | null) | Thread;
+  lastRecipientId?: number | null;
+  deliveryCompletedAt?: string | null;
   channels: ('inApp' | 'email' | 'telegram')[];
   publishedAt?: string | null;
   minLevel?: number | null;
@@ -2729,6 +2767,10 @@ export interface PayloadJob {
         completedAt: string;
         taskSlug:
           | 'inline'
+          | 'notification-deliver'
+          | 'notification-recover'
+          | 'notification-publication'
+          | 'notification-schedule'
           | 'expireSubscriptions'
           | 'payment-webhook'
           | 'payments-maintenance'
@@ -2791,6 +2833,10 @@ export interface PayloadJob {
   taskSlug?:
     | (
         | 'inline'
+        | 'notification-deliver'
+        | 'notification-recover'
+        | 'notification-publication'
+        | 'notification-schedule'
         | 'expireSubscriptions'
         | 'payment-webhook'
         | 'payments-maintenance'
@@ -4947,6 +4993,7 @@ export interface NotificationPrefsSelect<T extends boolean = true> {
   channel?: T;
   type?: T;
   enabled?: T;
+  timezone?: T;
   quietFrom?: T;
   quietTo?: T;
   updatedAt?: T;
@@ -4960,6 +5007,7 @@ export interface NotificationsSelect<T extends boolean = true> {
   user?: T;
   type?: T;
   payload?: T;
+  inAppVisible?: T;
   readAt?: T;
   groupKey?: T;
   dedupeKey?: T;
@@ -4971,6 +5019,13 @@ export interface NotificationsSelect<T extends boolean = true> {
  * via the `definition` "notificationDeliveries_select".
  */
 export interface NotificationDeliveriesSelect<T extends boolean = true> {
+  user?: T;
+  locale?: T;
+  attempts?: T;
+  nextAttemptAt?: T;
+  sentAt?: T;
+  nonTransactional?: T;
+  localDay?: T;
   notification?: T;
   channel?: T;
   status?: T;
@@ -4986,6 +5041,7 @@ export interface TelegramLinksSelect<T extends boolean = true> {
   user?: T;
   chatId?: T;
   linkedAt?: T;
+  enabled?: T;
   tokenHash?: T;
   tokenExpiresAt?: T;
   updatedAt?: T;
@@ -5001,6 +5057,10 @@ export interface AnnouncementsSelect<T extends boolean = true> {
   startsAt?: T;
   endsAt?: T;
   audience?: T;
+  city?: T;
+  thread?: T;
+  lastRecipientId?: T;
+  deliveryCompletedAt?: T;
   channels?: T;
   publishedAt?: T;
   minLevel?: T;
@@ -5221,6 +5281,43 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskNotification-deliver".
+ */
+export interface TaskNotificationDeliver {
+  input: {
+    notificationId: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskNotification-recover".
+ */
+export interface TaskNotificationRecover {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskNotification-publication".
+ */
+export interface TaskNotificationPublication {
+  input: {
+    collection: string;
+    id: number;
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskNotification-schedule".
+ */
+export interface TaskNotificationSchedule {
+  input?: unknown;
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

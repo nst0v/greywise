@@ -1,25 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { deliverNotification } from '@/modules/notifications/delivery';
+
 import { deliverPaymentMessage, queuePaymentMessage, renderPaymentMessage } from './notifications';
 
 import type { Subscription } from '@/payload-types';
 import type { Payload, PayloadRequest } from 'payload';
 
-const fixture = vi.hoisted(() => ({
-  req: undefined as unknown as PayloadRequest,
-  db: { execute: vi.fn().mockResolvedValue({ rows: [] }) },
-}));
-vi.mock('@/lib/env', () => ({
-  env: { NEXT_PUBLIC_SITE_URL: 'https://example.test', TELEGRAM_BOT_TOKEN: 'reserved-test-token' },
-}));
-vi.mock('./transaction', () => ({
-  relationId: (value: number | { id: number }) => (typeof value === 'number' ? value : value.id),
-  paymentTransaction: async (
-    _payload: unknown,
-    _user: unknown,
-    run: (req: PayloadRequest, db: typeof fixture.db) => Promise<unknown>,
-  ) => run(fixture.req, fixture.db),
-}));
+vi.mock('@/lib/env', () => ({ env: { NEXT_PUBLIC_SITE_URL: 'https://example.test' } }));
+vi.mock('@/modules/notifications/delivery', () => ({ deliverNotification: vi.fn() }));
 
 const subscription = {
   id: 4,
@@ -32,9 +21,9 @@ const subscription = {
   currency: 'EUR',
 } as Subscription;
 
-describe('payment message delivery', () => {
+describe('payment message rendering and unified delivery', () => {
   it.each(['ru', 'uk'] as const)(
-    'renders stored %s language, viewer timezone and EUR amount',
+    'renders %s with recipient timezone and minor-unit amount',
     async (locale) => {
       const result = await renderPaymentMessage(
         { locale, timezone: 'Europe/Kyiv' },
@@ -43,7 +32,6 @@ describe('payment message delivery', () => {
       );
       expect(result.html).toContain(`lang="${locale}"`);
       expect(result.href).toBe(`https://example.test/${locale}/account/billing`);
-      expect(result.body).toMatch(/€|EUR/u);
       expect(result.body).toContain('4,99');
       expect(result.subject).toBe(
         locale === 'ru' ? 'Подписка скоро продлится' : 'Незабаром продовжимо підписку',
@@ -52,12 +40,12 @@ describe('payment message delivery', () => {
     },
   );
 
-  it('deduplicates scheduling by subscription, billing period and message kind', async () => {
+  it('deduplicates by billing period and kind; the shared creation listener queues delivery', async () => {
     const find = vi
       .fn()
       .mockResolvedValueOnce({ totalDocs: 0 })
-      .mockResolvedValueOnce({ totalDocs: 1 });
-    const create = vi.fn().mockResolvedValue({ id: 20 });
+      .mockResolvedValue({ totalDocs: 1 });
+    const create = vi.fn();
     const queue = vi.fn();
     const req = { payload: { find, create, jobs: { queue } } } as unknown as PayloadRequest;
     await queuePaymentMessage(req, subscription, 'dunning0');
@@ -66,15 +54,16 @@ describe('payment message delivery', () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          groupKey: 'payment:4:2026-02-01T00:00:00.000Z:dunning0',
+          type: 'dunning',
+          dedupeKey: 'payment:4:2026-02-01T00:00:00.000Z:dunning0',
           user: 8,
         }),
       }),
     );
-    expect(queue).toHaveBeenCalledTimes(1);
+    expect(queue).not.toHaveBeenCalled();
   });
 
-  it('uses the paused renewal date in reminder copy, grouping and delivery', async () => {
+  it('uses the paused renewal date in copy and durable event key', async () => {
     const paused = {
       ...subscription,
       status: 'active',
@@ -86,116 +75,28 @@ describe('payment message delivery', () => {
       'reminder',
     );
     expect(rendered.body).toContain('марта');
-    const notification = {
-      id: 21,
-      user: 8,
-      payload: { kind: 'reminder', subscriptionId: 4, periodEnd: paused.pauseUntil },
-    };
-    const create = vi.fn().mockResolvedValue(notification);
-    const sendEmail = vi.fn();
-    const payload = {
-      find: vi.fn().mockResolvedValue({ totalDocs: 0, docs: [] }),
-      create,
-      jobs: { queue: vi.fn() },
-      findByID: vi.fn(async ({ collection }: { collection: string }) =>
-        collection === 'notifications'
-          ? notification
-          : collection === 'users'
-            ? { locale: 'ru', timezone: 'UTC', email: 'fan@example.invalid', _verified: true }
-            : paused,
-      ),
-      update: vi.fn(async ({ data }: { data: { payload: typeof notification.payload } }) => {
-        notification.payload = data.payload;
-        return notification;
-      }),
-      sendEmail,
-    } as unknown as Payload;
-    fixture.req = { payload } as unknown as PayloadRequest;
-    await queuePaymentMessage(fixture.req, paused, 'reminder');
+    const create = vi.fn();
+    await queuePaymentMessage(
+      {
+        payload: { find: vi.fn().mockResolvedValue({ totalDocs: 0 }), create },
+      } as unknown as PayloadRequest,
+      paused,
+      'reminder',
+    );
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
+          type: 'renewal',
           groupKey: 'payment:4:2026-03-01T00:00:00.000Z:reminder',
           payload: expect.objectContaining({ periodEnd: paused.pauseUntil }),
         }),
       }),
     );
+  });
+
+  it('keeps already queued payment-message jobs on the shared preference and receipt path', async () => {
+    const payload = {} as Payload;
     await deliverPaymentMessage(payload, 21);
-    expect(sendEmail).toHaveBeenCalledTimes(1);
-    expect(notification.payload).toMatchObject({ email: 'sent' });
-  });
-
-  it('does not repeat a sent email when Telegram retries after failure', async () => {
-    const notification = {
-      id: 20,
-      user: 8,
-      payload: { kind: 'dunning0', subscriptionId: 4, periodEnd: subscription.currentPeriodEnd },
-    };
-    const user = {
-      id: 8,
-      locale: 'uk',
-      timezone: 'Europe/Kyiv',
-      email: 'fan@example.invalid',
-      _verified: true,
-      telegramId: '12345',
-    };
-    const sendEmail = vi.fn().mockResolvedValue(undefined);
-    const findByID = vi.fn(async ({ collection }: { collection: string }) =>
-      collection === 'notifications' ? notification : collection === 'users' ? user : subscription,
-    );
-    const update = vi.fn(async ({ data }: { data: { payload: typeof notification.payload } }) => {
-      notification.payload = data.payload;
-      return notification;
-    });
-    const payload = {
-      findByID,
-      find: vi.fn().mockResolvedValue({ docs: [] }),
-      update,
-      sendEmail,
-    } as unknown as Payload;
-    fixture.req = { payload } as unknown as PayloadRequest;
-    const transport = vi
-      .fn()
-      .mockResolvedValueOnce(new Response('{}', { status: 503 }))
-      .mockResolvedValue(new Response('{"ok":true}', { status: 200 }));
-    vi.stubGlobal('fetch', transport);
-    try {
-      await expect(deliverPaymentMessage(payload, 20)).rejects.toThrow('Telegram');
-      await deliverPaymentMessage(payload, 20);
-      await deliverPaymentMessage(payload, 20);
-      expect(sendEmail).toHaveBeenCalledTimes(1);
-      expect(transport).toHaveBeenCalledTimes(2);
-      expect(notification.payload).toMatchObject({ email: 'sent', telegram: 'sent' });
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('honors disabled channels and discards stale reminders after cancellation', async () => {
-    const notification = {
-      id: 20,
-      user: 8,
-      payload: { kind: 'reminder', subscriptionId: 4, periodEnd: subscription.currentPeriodEnd },
-    };
-    const sendEmail = vi.fn();
-    const payload = {
-      findByID: vi.fn(async ({ collection }: { collection: string }) =>
-        collection === 'notifications'
-          ? notification
-          : collection === 'users'
-            ? { locale: 'ru', timezone: 'UTC', email: 'fan@example.invalid', _verified: true }
-            : { ...subscription, status: 'canceled' },
-      ),
-      find: vi.fn().mockResolvedValue({ docs: [{ enabled: false }] }),
-      update: vi.fn(async ({ data }: { data: { payload: typeof notification.payload } }) => {
-        notification.payload = data.payload;
-        return notification;
-      }),
-      sendEmail,
-    } as unknown as Payload;
-    fixture.req = { payload } as unknown as PayloadRequest;
-    await deliverPaymentMessage(payload, 20);
-    expect(sendEmail).not.toHaveBeenCalled();
-    expect(notification.payload).toMatchObject({ email: 'skipped', telegram: 'skipped' });
+    expect(deliverNotification).toHaveBeenCalledWith(payload, 21);
   });
 });

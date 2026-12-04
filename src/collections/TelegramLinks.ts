@@ -16,6 +16,11 @@ export const TelegramLinks = defineCollection({
     f.rel('user', ['Пользователь', 'Користувач'], 'users', { required: true, unique: true }),
     f.text('chatId', ['Чат', 'Чат'], { required: true, unique: true }),
     f.date('linkedAt', ['Привязан', 'Прив’язано']),
+    f.checkbox('enabled', ['Доставка включена', 'Доставку увімкнено'], {
+      required: true,
+      defaultValue: false,
+      access: adminCommunityField,
+    }),
     f.text('tokenHash', ['Хеш токена', 'Хеш токена'], {
       unique: true,
       access: adminCommunityField,

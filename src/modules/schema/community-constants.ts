@@ -84,9 +84,19 @@ export const notificationTypes = [
   'badge',
   'moderation',
   'announcement',
+  'threadActivity',
+  'video',
+  'post',
+  'eventReminder',
+  'merchReminder',
+  'renewal',
+  'dunning',
+  'upload',
+  'contest',
+  'digest',
 ] as const;
 export const deliveryStatuses = ['pending', 'sent', 'failed', 'skipped'] as const;
-export const announcementAudiences = ['all', 'fans', 'vip', 'staff'] as const;
+export const announcementAudiences = ['all', 'fans', 'vip', 'staff', 'thread', 'city'] as const;
 export const communityTargets = [
   'users',
   'news',
@@ -196,6 +206,15 @@ const labels: Record<string, readonly [string, string]> = {
   badge: ['Значок', 'Відзнака'],
   moderation: ['Модерация', 'Модерація'],
   announcement: ['Объявление', 'Оголошення'],
+  threadActivity: ['Новости темы', 'Новини теми'],
+  eventReminder: ['Напоминание о концерте', 'Нагадування про концерт'],
+  merchReminder: ['Выход мерча', 'Новий мерч'],
+  renewal: ['Продление подписки', 'Поновлення передплати'],
+  dunning: ['Проблема с оплатой', 'Проблема з оплатою'],
+  contest: ['Конкурс', 'Конкурс'],
+  digest: ['За неделю', 'За тиждень'],
+  thread: ['Подписчики темы', 'Читачі теми'],
+  city: ['Город', 'Місто'],
   sent: ['Отправлено', 'Надіслано'],
   failed: ['Не отправлено', 'Не надіслано'],
   skipped: ['Пропущено', 'Пропущено'],

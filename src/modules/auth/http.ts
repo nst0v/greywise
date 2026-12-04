@@ -3,21 +3,21 @@ import 'server-only';
 import { z } from 'zod';
 
 import { env } from '@/lib/env';
+import { handleUnifiedTelegramWebhook } from '@/modules/notifications/telegram';
 import { readBoundedBody, RequestBodyError } from '@/modules/security/request-body';
 
 import { AuthError } from './errors';
 import { authSchemas } from './schema';
 import { runAuthAction } from './service';
-import { handleTelegramWebhook } from './telegram-deeplink';
 
 export function assertSameOrigin(headers: Headers) {
   const origin = headers.get('origin');
   if (origin !== new URL(env.NEXT_PUBLIC_SITE_URL).origin) throw new AuthError('forbidden', 403);
 }
-export async function readAuthJson(request: Request) {
+export async function readAuthJson(request: Request, maximum = 16384) {
   try {
     return JSON.parse(
-      Buffer.from(await readBoundedBody(request, 16384)).toString('utf8'),
+      Buffer.from(await readBoundedBody(request, maximum)).toString('utf8'),
     ) as unknown;
   } catch (error) {
     if (error instanceof RequestBodyError) throw new AuthError('validation', error.status);
@@ -29,7 +29,7 @@ export async function handleAuthPost(request: Request, action: string) {
   try {
     if (action === 'telegram-webhook')
       return Response.json(
-        await handleTelegramWebhook(await readAuthJson(request), request.headers),
+        await handleUnifiedTelegramWebhook(await readAuthJson(request), request.headers),
       );
     assertSameOrigin(request.headers);
     const parsedAction = z

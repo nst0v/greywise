@@ -1,4 +1,4 @@
-import { contentAccess } from '@/access';
+import { contentAccess, isStaff } from '@/access';
 import { readAnnouncements } from '@/modules/community/access';
 import { validateCommunityWrite } from '@/modules/community/validation';
 import { defineCollection } from '@/modules/schema/collection';
@@ -28,6 +28,18 @@ export const Announcements = defineCollection({
       options: communityOptions(announcementAudiences),
       required: true,
       defaultValue: 'all',
+    }),
+    f.text('city', ['Город аудитории', 'Місто аудиторії'], { maxLength: 100 }),
+    f.rel('thread', ['Тема для подписчиков', 'Тема для підписників'], 'threads'),
+    f.number('lastRecipientId', ['Последний получатель', 'Останній одержувач'], {
+      defaultValue: 0,
+      min: 0,
+      admin: { readOnly: true },
+      access: { create: () => false, update: () => false },
+    }),
+    f.date('deliveryCompletedAt', ['Рассылка завершена', 'Надсилання завершено'], {
+      admin: { readOnly: true },
+      access: { read: ({ req }) => isStaff(req.user), create: () => false, update: () => false },
     }),
     f.select('channels', ['Каналы', 'Канали'], notificationChannels, {
       options: communityOptions(notificationChannels),

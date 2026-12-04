@@ -7,7 +7,7 @@ import {
   PutObjectCommand,
 } from '@aws-sdk/client-s3';
 import sharp from 'sharp';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
@@ -22,6 +22,7 @@ import {
   updateProfile,
 } from '@/modules/account/service';
 import { issueSession } from '@/modules/auth/sessions';
+import { defaultPreference } from '@/modules/notifications/model';
 
 import type { User } from '@/payload-types';
 import type { CollectionSlug, Payload } from 'payload';
@@ -54,6 +55,7 @@ async function createFan() {
 }
 beforeAll(async () => {
   payload = await getPayloadClient();
+  vi.spyOn(payload, 'sendEmail').mockResolvedValue({});
 }, 30_000);
 afterAll(async () => {
   if (!payload) return;
@@ -126,7 +128,9 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
       preferences.docs.find((pref) => pref.channel === 'inApp' && pref.type === 'event')?.enabled,
     ).toBe(false);
     expect(
-      preferences.docs.filter((pref) => pref.channel === 'email').every((pref) => !pref.enabled),
+      preferences.docs
+        .filter((pref) => pref.channel === 'email')
+        .every((pref) => pref.enabled === defaultPreference(pref.type, 'email')),
     ).toBe(true);
     expect(await getPublicProfile(user.nickname, 'uk')).toBeNull();
     await updateProfile(headers, {

@@ -64,6 +64,37 @@ export async function collectShopInterest(headers: Headers, raw: unknown) {
     .digest('hex');
   await shopTransaction(payload, user, key, async (writeReq, db) => {
     await db.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${key},7))`);
+    if (user) {
+      const preferences = await payload.find({
+        collection: 'notificationPrefs',
+        req: writeReq,
+        overrideAccess: true,
+        depth: 0,
+        limit: 1,
+        where: {
+          user: { equals: user.id },
+          type: { equals: 'merchReminder' },
+          channel: { equals: input.channel },
+        },
+      });
+      const preference = preferences.docs[0];
+      if (preference)
+        await payload.update({
+          collection: 'notificationPrefs',
+          id: preference.id,
+          req: writeReq,
+          overrideAccess: true,
+          data: { enabled: true },
+        });
+      else
+        await payload.create({
+          collection: 'notificationPrefs',
+          req: writeReq,
+          overrideAccess: true,
+          data: { user: user.id, type: 'merchReminder', channel: input.channel, enabled: true },
+        });
+    }
+
     const existing = await payload.find({
       collection: 'shopInterests',
       req: writeReq,

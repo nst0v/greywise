@@ -35,18 +35,6 @@ export async function notifyFanUpload(
       where: { dedupeKey: { equals: dedupeKey } },
     });
     if (previous.totalDocs) continue;
-    const pref = await payload.find({
-      collection: 'notificationPrefs',
-      overrideAccess: true,
-      depth: 0,
-      limit: 1,
-      where: {
-        user: { equals: user.id },
-        channel: { equals: 'inApp' },
-        type: { equals: kind === 'milestone' ? 'reaction' : 'moderation' },
-      },
-    });
-    if (pref.docs[0]?.enabled === false) continue;
     try {
       await payload.create({
         collection: 'notifications',
@@ -54,12 +42,13 @@ export async function notifyFanUpload(
         depth: 0,
         data: {
           user: user.id,
-          type: kind === 'milestone' ? 'reaction' : 'moderation',
+          type: kind === 'milestone' ? 'reaction' : 'upload',
           dedupeKey,
           groupKey: `fan-upload:${id}`,
           payload: {
             kind: `fanUpload.${kind}`,
             uploadId: id,
+            href: `/${user.locale}/fans/mine`,
             reason: kind === 'rejected' ? upload.rejectedReason : null,
             milestone: threshold || null,
             locale: user.locale,

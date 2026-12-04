@@ -22,10 +22,12 @@ import type music from '../../messages/ru/music.json';
 import type payments from '../../messages/ru/payments.json';
 import type safety from '../../messages/ru/safety.json';
 import type shop from '../../messages/ru/shop.json';
+import type telegram from '../../messages/ru/telegram.json';
 import type vip from '../../messages/ru/vip.json';
 import type { createTranslator } from 'next-intl';
 
 type NamespaceMessages = {
+  telegram: typeof telegram;
   safety: typeof safety;
   badges: typeof badges;
   fans: typeof fans;

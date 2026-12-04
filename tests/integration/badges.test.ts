@@ -135,6 +135,19 @@ afterAll(async () => {
   );
   for (const id of badgeIds)
     await payload.delete({ collection: 'badges', id, overrideAccess: true });
+  const recipientIds = sql.join(
+    userIds.map((id) => sql`${id}`),
+    sql`, `,
+  );
+  await payload.db.drizzle.execute(
+    sql`DELETE FROM notification_deliveries WHERE notification_id IN (SELECT id FROM notifications WHERE user_id IN (${recipientIds}))`,
+  );
+  await payload.db.drizzle.execute(
+    sql`DELETE FROM payload_jobs WHERE task_slug='notification-deliver' AND input->>'notificationId' IN (SELECT id::text FROM notifications WHERE user_id IN (${recipientIds}))`,
+  );
+  await payload.db.drizzle.execute(
+    sql`DELETE FROM notifications WHERE user_id IN (${recipientIds})`,
+  );
   for (const id of userIds) await payload.delete({ collection: 'users', id, overrideAccess: true });
   await payload.destroy();
 }, 60000);

@@ -7,6 +7,7 @@ import { features } from '@/config/features';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { issueSession } from '@/modules/auth/sessions';
+import { deliverNotification } from '@/modules/notifications/delivery';
 import { collectShopInterest } from '@/modules/shop/interests';
 import {
   deliverShopInterest,
@@ -43,6 +44,17 @@ async function actor(
     data: { ...userFactory(locale, (run + sequence++) % 1_000_000_000, role), telegramId },
   });
   users.push(user);
+  if (telegramId)
+    await payload.create({
+      collection: 'telegramLinks',
+      overrideAccess: true,
+      data: {
+        user: user.id,
+        chatId: telegramId,
+        linkedAt: new Date().toISOString(),
+        enabled: true,
+      },
+    });
   return user;
 }
 async function signedHeaders(user: User) {
@@ -126,6 +138,21 @@ async function interest(productId: number, userId: number) {
   if (!row) throw new Error('Missing interest fixture');
   return row;
 }
+async function deliverInterestAndNotice(interestId: number) {
+  await deliverShopInterest(payload, interestId);
+  const messages = await payload.find({
+    collection: 'notifications',
+    overrideAccess: true,
+    depth: 0,
+    limit: 100,
+    where: { type: { equals: 'merchReminder' } },
+  });
+  for (const message of messages.docs) {
+    const data = message.payload;
+    if (data && typeof data === 'object' && Reflect.get(data, 'interestId') === interestId)
+      await deliverNotification(payload, message.id);
+  }
+}
 const optin = (productId: number, user: User, channel: 'email' | 'telegram' = 'email') => ({
   productId,
   channel,
@@ -166,13 +193,19 @@ afterAll(async () => {
       users.map((u) => sql`${u.id}`),
       sql`, `,
     );
+    await payload.db.drizzle.execute(
+      sql`DELETE FROM notification_deliveries WHERE user_id IN (${userIds}) OR notification_id IN (SELECT id FROM notifications WHERE payload->>'orderId' IN (${sql.join(
+        orders.map((id) => sql`${String(id)}`),
+        sql`, `,
+      )}))`,
+    );
     if (orders.length) {
       const orderIds = sql.join(
         orders.map((id) => sql`${id}`),
         sql`, `,
       );
       await payload.db.drizzle.execute(
-        sql`DELETE FROM payload_jobs WHERE task_slug='shop-order-message' AND input->>'notificationId' IN (SELECT id::text FROM notifications WHERE payload->>'orderId' IN (${sql.join(
+        sql`DELETE FROM payload_jobs WHERE task_slug='notification-deliver' AND input->>'notificationId' IN (SELECT id::text FROM notifications WHERE payload->>'orderId' IN (${sql.join(
           orders.map((id) => sql`${String(id)}`),
           sql`, `,
         )}))`,
@@ -200,6 +233,9 @@ afterAll(async () => {
         await payload.delete({ collection: 'products', id, overrideAccess: true });
     }
     await payload.db.drizzle.execute(sql`DELETE FROM subscriptions WHERE user_id IN (${userIds})`);
+    await payload.db.drizzle.execute(
+      sql`DELETE FROM payload_jobs WHERE task_slug='notification-deliver' AND input->>'notificationId' IN (SELECT id::text FROM notifications WHERE user_id IN (${userIds}))`,
+    );
     await payload.db.drizzle.execute(sql`DELETE FROM notifications WHERE user_id IN (${userIds})`);
     await payload.db.drizzle.execute(
       sql`DELETE FROM notification_prefs WHERE user_id IN (${userIds})`,
@@ -207,6 +243,7 @@ afterAll(async () => {
     await payload.db.drizzle.execute(
       sql`DELETE FROM auth_audit_logs WHERE user_id IN (${userIds})`,
     );
+    await payload.db.drizzle.execute(sql`DELETE FROM telegram_links WHERE user_id IN (${userIds})`);
     await payload.db.drizzle.execute(sql`DELETE FROM users WHERE id IN (${userIds})`);
     if (plan) await payload.delete({ collection: 'plans', id: plan, overrideAccess: true });
     if (category)
@@ -228,7 +265,7 @@ describe('shop outbound notification integrity on PostgreSQL', () => {
     const buyerNotice = await notice(order.id, buyer.id, 'paid');
     const artistNotice = await notice(order.id, artist.id, 'paid', true);
     const jobs = await payload.db.drizzle.execute(
-      sql`SELECT count(*)::int AS count FROM payload_jobs WHERE task_slug='shop-order-message' AND input->>'notificationId'=${String(buyerNotice.id)}`,
+      sql`SELECT count(*)::int AS count FROM payload_jobs WHERE task_slug='notification-deliver' AND input->>'notificationId'=${String(buyerNotice.id)}`,
     );
     expect(jobs.rows[0]?.count).toBe(1);
     const send = vi.spyOn(payload, 'sendEmail').mockResolvedValue({});
@@ -299,7 +336,7 @@ describe('shop outbound notification integrity on PostgreSQL', () => {
     expect(send).not.toHaveBeenCalled();
   });
   it('delivers Telegram once to the linked account and honors its channel preference', async () => {
-    const user = await actor('ru', 'fan', String(8_500_000 + sequence++));
+    const user = await actor('ru', 'fan', String((run % 1_000_000_000) * 100 + sequence++));
     const order = await payload.create({
       collection: 'orders',
       overrideAccess: true,
@@ -344,7 +381,7 @@ describe('shop outbound notification integrity on PostgreSQL', () => {
     expect(telegram).toHaveBeenCalledTimes(1);
   });
   it('stores Telegram only from a signed current account and refuses stale disconnected identities', async () => {
-    const user = await actor('ru', 'fan', String(8_000_000 + sequence++));
+    const user = await actor('ru', 'fan', String((run % 1_000_000_000) * 100 + sequence++));
     const product = await makeProduct();
     const headers = await signedHeaders(user);
     await expect(
@@ -363,7 +400,7 @@ describe('shop outbound notification integrity on PostgreSQL', () => {
       data: { telegramId: null },
     });
     const send = vi.spyOn(globalThis, 'fetch');
-    await deliverShopInterest(payload, row.id);
+    await deliverInterestAndNotice(row.id);
     expect(send).not.toHaveBeenCalled();
     expect(
       (await payload.findByID({ collection: 'shopInterests', id: row.id, overrideAccess: true }))
@@ -419,8 +456,8 @@ describe('shop outbound notification integrity on PostgreSQL', () => {
       sql`SELECT input->>'interestId' AS id FROM payload_jobs WHERE task_slug='shop-interest-message' AND input->>'interestId' IN (${String(vipInterest.id)},${String(fanInterest.id)})`,
     );
     expect(queued.rows.map((row) => row.id)).toEqual([String(vipInterest.id)]);
-    await deliverShopInterest(payload, vipInterest.id);
-    await deliverShopInterest(payload, fanInterest.id);
+    await deliverInterestAndNotice(vipInterest.id);
+    await deliverInterestAndNotice(fanInterest.id);
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0]?.[0]).toMatchObject({ to: vip.email });
     await payload.update({
@@ -429,7 +466,7 @@ describe('shop outbound notification integrity on PostgreSQL', () => {
       overrideAccess: true,
       data: { dropAt: new Date(Date.now() - 1000).toISOString() },
     });
-    await deliverShopInterest(payload, fanInterest.id);
+    await deliverInterestAndNotice(fanInterest.id);
     expect(send).toHaveBeenCalledTimes(2);
     expect(send.mock.calls[1]?.[0]).toMatchObject({ to: fan.email });
   });
@@ -458,9 +495,9 @@ describe('shop outbound notification integrity on PostgreSQL', () => {
       sql`UPDATE products_variants SET stock=1 WHERE _parent_id=${product.id}`,
     );
     const send = vi.spyOn(payload, 'sendEmail').mockResolvedValue({});
-    await deliverShopInterest(payload, row.id);
+    await deliverInterestAndNotice(row.id);
     await collectShopInterest(headers, input);
-    await deliverShopInterest(payload, row.id);
+    await deliverInterestAndNotice(row.id);
     expect(send).toHaveBeenCalledTimes(1);
     await payload.db.drizzle.execute(
       sql`UPDATE products_variants SET stock=0 WHERE _parent_id=${product.id}`,
@@ -469,8 +506,8 @@ describe('shop outbound notification integrity on PostgreSQL', () => {
     await payload.db.drizzle.execute(
       sql`UPDATE products_variants SET stock=1 WHERE _parent_id=${product.id}`,
     );
-    await deliverShopInterest(payload, row.id);
-    await deliverShopInterest(payload, row.id);
+    await deliverInterestAndNotice(row.id);
+    await deliverInterestAndNotice(row.id);
     expect(send).toHaveBeenCalledTimes(2);
   });
 });

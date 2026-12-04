@@ -230,6 +230,7 @@ const ownCollections: [CollectionSlug, string][] = [
   ['xpEvents', 'user'],
   ['badgeEvents', 'user'],
   ['notificationPrefs', 'user'],
+  ['notificationDeliveries', 'user'],
   ['notifications', 'user'],
   ['telegramLinks', 'user'],
   ['appeals', 'user'],

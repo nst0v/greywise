@@ -233,29 +233,11 @@ export async function notifyContest(
           where: { dedupeKey: { in: keys } },
           select: { dedupeKey: true },
         });
-        const preferences = await payload.find({
-          collection: 'notificationPrefs',
-          req,
-          overrideAccess: true,
-          depth: 0,
-          limit: 100,
-          where: {
-            user: { in: users.docs.map((user) => user.id) },
-            channel: { equals: 'inApp' },
-            type: { equals: 'announcement' },
-          },
-          select: { user: true, enabled: true },
-        });
         const seen = new Set(previous.docs.map((notification) => notification.dedupeKey));
-        const optedOut = new Set(
-          preferences.docs
-            .filter((preference) => !preference.enabled)
-            .map((preference) => relationId(preference.user)),
-        );
         for (const user of users.docs) {
           const dedupeKey = `contest:${contest.id}:${stage}:${user.id}`;
           const messages = await fanCopy(user.locale);
-          if (!seen.has(dedupeKey) && !optedOut.has(user.id))
+          if (!seen.has(dedupeKey))
             await payload.create({
               collection: 'notifications',
               req,
@@ -263,7 +245,7 @@ export async function notifyContest(
               depth: 0,
               data: {
                 user: user.id,
-                type: 'announcement',
+                type: 'contest',
                 groupKey: `contest:${contest.id}`,
                 dedupeKey,
                 payload: {
