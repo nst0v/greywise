@@ -115,12 +115,18 @@ test('artist reviews a failed job on phone with read-only controls and strict CS
   await expect(page).toHaveURL(
     new RegExp(`/admin/collections/payload-jobs/${fixture.jobId}(?:\\?|$)`, 'u'),
   );
-  await expect(
-    page.locator('.field-type.json-field.read-only #field-input .monaco-editor'),
-  ).toBeVisible({
+  await expect(page.locator('.field-type.json-field.read-only pre#field-input')).toBeVisible({
     timeout: 30_000,
   });
   await expect(page.locator('#field-error')).toContainText(fixture.marker);
+  expect(
+    await page
+      .locator('#field-error')
+      .evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
+  ).toBe(true);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true);
   await expect(page.locator('input#field-hasError')).toBeChecked();
   await expect(page.locator('input#field-hasError')).toBeDisabled();
   await expect(page.locator('#action-save, #action-delete, #action-create')).toHaveCount(0);

@@ -41,7 +41,12 @@ function reviewFields(fields: Field[]): Field[] {
         description: undefined,
         readOnly: true,
         ...(field.type === 'json'
-          ? { editorOptions: { ...field.admin?.editorOptions, wordWrap: 'on' } }
+          ? {
+              components: {
+                ...field.admin?.components,
+                Field: '/components/admin/JobJsonField#JobJsonField',
+              },
+            }
           : {}),
       },
     } as Field;

@@ -71,7 +71,7 @@ try {
         totalTried: 3,
         processing: false,
         waitUntil: '2100-01-01T00:00:00.000Z',
-        error: { name: 'SyntheticReviewError', message: fixture.marker },
+        error: { name: 'SyntheticReviewError', message: `${'x'.repeat(2000)} ${fixture.marker}` },
       },
     });
     fixture.jobId = job.id;

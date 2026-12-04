@@ -1,5 +1,5 @@
+import { TextCheck as TextCheck_ba61263a0a6985cef47f4f065dabbb72 } from '../../../components/admin/TextCheck'
 import { LocaleCoverageCell as LocaleCoverageCell_a56f62c741c6dedfb42d8e60a48c97eb } from '../../../components/admin/LocaleCoverageCell'
-import { TextCheck as TextCheck_admin } from '../../../components/admin/TextCheck'
 import { EditorLocaleTabs as EditorLocaleTabs_abbcd2b85d20260bab17b82598acf8de } from '../../../components/admin/EditorLocaleTabs'
 import { CopyRuToUk as CopyRuToUk_4875a6c35b3129613d343809d1cde4f0 } from '../../../components/admin/CopyRuToUk'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -29,6 +29,7 @@ import { TicketCodeImport as TicketCodeImport_6fc0d6822a8903e6fd252db32dfcac30 }
 import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { CriteriaBuilder as CriteriaBuilder_9f6543e02c930aff81efb2f62d80d0f9 } from '../../../components/admin/CriteriaBuilder'
 import { BadgeAdminTools as BadgeAdminTools_6fc0d6822a8903e6fd252db32dfcac30 } from '../../../components/admin/BadgeAdmin'
+import { JobJsonField as JobJsonField_94e4909eccb5229f96b4920c38209a5b } from '../../../components/admin/JobJsonField'
 import { AdminLanguagePreference as AdminLanguagePreference_8a5203fb717c62f1a63b9c935de70aac } from '../../../components/admin/AdminLanguagePreference'
 import { ModerationNav as ModerationNav_cb2306cca62f0d848be0ca8176257932 } from '../../../components/admin/ModerationNav'
 import { ShopNav as ShopNav_a5c04f433a3332356665dcb8ee630c00 } from '../../../components/admin/ShopNav'
@@ -45,7 +46,7 @@ import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc056
 
 /** @type import('payload').ImportMap */
 export const importMap = {
-  "/components/admin/TextCheck#TextCheck": TextCheck_admin,
+  "/components/admin/TextCheck#TextCheck": TextCheck_ba61263a0a6985cef47f4f065dabbb72,
   "/components/admin/LocaleCoverageCell#LocaleCoverageCell": LocaleCoverageCell_a56f62c741c6dedfb42d8e60a48c97eb,
   "/components/admin/EditorLocaleTabs#EditorLocaleTabs": EditorLocaleTabs_abbcd2b85d20260bab17b82598acf8de,
   "/components/admin/CopyRuToUk#CopyRuToUk": CopyRuToUk_4875a6c35b3129613d343809d1cde4f0,
@@ -76,6 +77,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BlocksFeatureClient": BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/CriteriaBuilder#CriteriaBuilder": CriteriaBuilder_9f6543e02c930aff81efb2f62d80d0f9,
   "/components/admin/BadgeAdmin#BadgeAdminTools": BadgeAdminTools_6fc0d6822a8903e6fd252db32dfcac30,
+  "/components/admin/JobJsonField#JobJsonField": JobJsonField_94e4909eccb5229f96b4920c38209a5b,
   "/components/admin/AdminLanguagePreference#AdminLanguagePreference": AdminLanguagePreference_8a5203fb717c62f1a63b9c935de70aac,
   "/components/admin/ModerationNav#ModerationNav": ModerationNav_cb2306cca62f0d848be0ca8176257932,
   "/components/admin/ShopNav#ShopNav": ShopNav_a5c04f433a3332356665dcb8ee630c00,

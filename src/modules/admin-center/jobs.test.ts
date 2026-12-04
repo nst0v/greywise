@@ -33,7 +33,10 @@ describe('read-only failed-job review', () => {
       admin: { readOnly: true },
     });
     expect(config.fields[1]).toMatchObject({
-      admin: { readOnly: true, editorOptions: { lineNumbers: 'off', wordWrap: 'on' } },
+      admin: {
+        readOnly: true,
+        components: { Field: '/components/admin/JobJsonField#JobJsonField' },
+      },
     });
   });
 });
