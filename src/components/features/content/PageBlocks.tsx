@@ -16,7 +16,14 @@ import {
 import { ArtistImage } from '@/components/ui/media';
 import { localeConfig } from '@/i18n/config';
 import { contentCopy } from '@/modules/public-content/copy';
-import { number, publicHref, record, rows, text } from '@/modules/public-content/sanitize';
+import {
+  contentInterests,
+  number,
+  publicHref,
+  record,
+  rows,
+  text,
+} from '@/modules/public-content/sanitize';
 
 import { StoredInterests } from './ContentInteractions';
 import { CoursePlans } from './CoursePlans';
@@ -39,6 +46,8 @@ const formatPlanPrice = (amount: number, locale: Locale) =>
 export function PageBlocks({
   blocks,
   locale,
+  contentScope,
+  headingLevel = 1,
   course,
   liveStats,
   latestItems = [],
@@ -47,6 +56,8 @@ export function PageBlocks({
 }: {
   blocks: unknown[];
   locale: Locale;
+  contentScope: string;
+  headingLevel?: 1 | 2;
   course?: PublicContent;
   liveStats?: { value: string; label: string }[];
   latestItems?: PublicContent[];
@@ -64,7 +75,8 @@ export function PageBlocks({
   }[];
 }) {
   const copy = contentCopy(locale);
-  const firstHero = blocks.findIndex((block) => record(block).blockType === 'hero');
+  const firstHero =
+    headingLevel === 1 ? blocks.findIndex((block) => record(block).blockType === 'hero') : -1;
   return (
     <>
       {blocks.map((input, index) => {
@@ -130,7 +142,8 @@ export function PageBlocks({
           content = (
             <SectionShell title={title || copy.audience} surface="ink">
               <StoredInterests
-                items={rows(block.items).map((row) => text(row.text))}
+                scope={`${contentScope}:block:${text(block.id)}`}
+                items={contentInterests(block.items)}
                 title={title || copy.audience}
                 copy={copy}
               />
