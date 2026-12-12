@@ -143,7 +143,7 @@ export async function reply(
       ...moderation,
     },
   });
-  return { ok: true, id: post.id };
+  return { ok: true, id: post.id, ...(post.status === 'pending' ? { pending: true } : {}) };
 }
 async function loadOwnedTarget(
   context: ForumWriteContext,

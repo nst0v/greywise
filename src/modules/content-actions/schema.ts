@@ -38,7 +38,7 @@ export const contentActionSchemas = {
   comment: z
     .object({
       ...common,
-      collection: z.literal('threads'),
+      collection: z.enum(['threads', 'posts']),
       body: z.string().trim().min(1).max(5000),
     })
     .strict(),

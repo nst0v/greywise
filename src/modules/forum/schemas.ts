@@ -81,6 +81,7 @@ export type ForumAction = keyof typeof forumActionSchemas;
 export type ForumActionInput<A extends ForumAction> = z.infer<(typeof forumActionSchemas)[A]>;
 export type ForumActionResult = {
   ok: true;
+  pending?: boolean;
   id?: number;
   url?: string;
   active?: boolean;

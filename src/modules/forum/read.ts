@@ -5,7 +5,10 @@ import { createLocalReq } from 'payload';
 import { isEnabled } from '@/config/features';
 import { getPayloadClient } from '@/lib/payload';
 import { AuthError } from '@/modules/auth/errors';
+import { readPostComments } from '@/modules/content-actions/post-comments';
+import { assertContentAccess } from '@/modules/content-actions/service';
 import { relationId } from '@/modules/public-content/sanitize';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { authorizeForumThread } from './authorize';
 import { decodeCursor, encodeCursor } from './cursor';
@@ -57,6 +60,13 @@ export async function runForumRead(action: string, input: unknown, headers: Head
   const name = forumReadName.safeParse(action);
   if (!name.success) throw new AuthError('forbidden', 404);
   const { payload, req } = await forumContext(headers);
+  if (name.data === 'comments') {
+    const parsed = forumReadSchemas.comments.safeParse(input);
+    if (!parsed.success) throw new AuthError('validation', 400);
+    if (!(await getSitePolicy()).features.forum) throw new AuthError('forbidden', 404);
+    await assertContentAccess(payload, req, 'posts', parsed.data.id, parsed.data.locale);
+    return readPostComments(payload, req, parsed.data);
+  }
   if (name.data === 'categories') {
     const parsed = forumReadSchemas.categories.safeParse(input);
     if (!parsed.success) throw new AuthError('validation', 400);

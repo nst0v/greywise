@@ -1,6 +1,9 @@
 import 'server-only';
 
+import { sql } from '@payloadcms/db-postgres';
+
 import type { ContentViewer } from '@/modules/access/viewer';
+import type { PostgresAdapter } from '@payloadcms/db-postgres';
 
 export async function getFavoriteIds(
   viewer: ContentViewer,
@@ -68,4 +71,17 @@ export async function isGoing(viewer: ContentViewer, eventId: number): Promise<b
     },
   });
   return result.totalDocs > 0;
+}
+
+/** Aggregate only for an authorized post. Reaction records remain owner-only. */
+export async function postHearts(
+  db: Pick<PostgresAdapter['drizzle'], 'execute'>,
+  postId: number,
+  viewerId?: number,
+) {
+  const { rows } = await db.execute(sql`
+    SELECT count(*)::int AS count, bool_or(user_id=${viewerId ?? 0}) AS active
+    FROM reactions WHERE target_collection='posts' AND target_id=${postId} AND type='heart'
+  `);
+  return { count: Number(rows[0]?.count ?? 0), active: rows[0]?.active === true };
 }

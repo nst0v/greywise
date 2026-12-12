@@ -7,11 +7,15 @@ import { isEnabled } from '@/config/features';
 import { getPayloadClient } from '@/lib/payload';
 import { AuthError } from '@/modules/auth/errors';
 import { requireUser } from '@/modules/auth/guards';
+import { syncContentThread } from '@/modules/forum/content-threads';
 import { runForumAction } from '@/modules/forum/mutations';
+import { reply } from '@/modules/forum/posts';
+import { forumTransaction } from '@/modules/forum/transaction';
 import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { ensureDiscussion, authorizeThread } from './discussion';
 import { contentActionSchemas } from './schema';
+import { postHearts } from './state';
 
 import type { Locale } from '@/i18n/config';
 import type { PostgresAdapter } from '@payloadcms/db-postgres';
@@ -19,7 +23,13 @@ import type { Payload, PayloadRequest } from 'payload';
 import type { z } from 'zod';
 
 type Action = keyof typeof contentActionSchemas;
-type ContentActionResult = { ok: true; active?: boolean; count?: number; url?: string };
+type ContentActionResult = {
+  ok: true;
+  active?: boolean;
+  count?: number;
+  pending?: boolean;
+  url?: string;
+};
 export async function assertContentAccess(
   payload: Payload,
   req: PayloadRequest,
@@ -85,6 +95,21 @@ export async function runContentAction<A extends Action>(
     return joinWaitlist(parsed.data as z.infer<typeof contentActionSchemas.waitlist>, headers);
   if (action === 'comment') {
     const data = parsed.data as z.infer<typeof contentActionSchemas.comment>;
+    if (data.collection === 'posts') {
+      if (!isEnabled('forum')) throw new AuthError('forbidden', 404);
+      return forumTransaction(headers, async (context) => {
+        const { payload, req } = context;
+        await assertContentAccess(payload, req, 'posts', data.id, data.locale);
+        const thread = await syncContentThread(payload, req, 'posts', data.id);
+        if (!thread) throw new AuthError('forbidden', 404);
+        return reply(context, {
+          thread: thread.id,
+          body: data.body,
+          locale: data.locale,
+          images: [],
+        });
+      });
+    }
     await runForumAction(
       'reply',
       { thread: data.id, body: data.body, locale: data.locale },
@@ -237,7 +262,10 @@ export async function runContentAction<A extends Action>(
           req,
           overrideAccess: false,
         });
-      result = { ok: true, active: next };
+      result =
+        details.collection === 'posts' && details.type === 'heart'
+          ? { ok: true, ...(await postHearts(db, details.id, user.id)) }
+          : { ok: true, active: next };
     }
     await payload.db.commitTransaction(tx);
     return result;

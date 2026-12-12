@@ -5,6 +5,7 @@ const cursor = z.string().max(2000).optional();
 const id = z.coerce.number().int().positive().max(2147483647);
 export const forumReadSchemas = {
   categories: z.object({ locale }),
+  comments: z.object({ id, locale, cursor }).strict(),
   threads: z.object({
     locale,
     cursor,
@@ -31,6 +32,7 @@ export const forumReadSchemas = {
 };
 export const forumReadName = z.enum([
   'categories',
+  'comments',
   'threads',
   'thread',
   'search',

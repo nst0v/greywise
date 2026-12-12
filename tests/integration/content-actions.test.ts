@@ -4,9 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { features } from '@/config/features';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
-import { getDiscussion } from '@/modules/content-actions/discussion';
+import { getDiscussion, plainBody } from '@/modules/content-actions/discussion';
 import { handleContentPost } from '@/modules/content-actions/http';
 import { runContentAction } from '@/modules/content-actions/service';
+import { postHearts } from '@/modules/content-actions/state';
+import { readPostComments } from '@/modules/content-actions/post-comments';
+import { forumContext, runForumRead } from '@/modules/forum/read';
 import { userFactory } from '@/testing/factories/identity';
 
 import { issueFixtureSession as issueSession } from '../helpers/auth-session';
@@ -20,6 +23,8 @@ const run = Date.now();
 const created: { collection: CollectionSlug; id: number }[] = [];
 const users: User[] = [];
 const headers: Headers[] = [];
+let postId = 0;
+let privatePost = 0;
 let video = 0;
 let lockedVideo = 0;
 let event = 0;
@@ -117,6 +122,27 @@ beforeAll(async () => {
       new Headers({ cookie: session.cookie.split(';')[0] ?? '', origin: env.NEXT_PUBLIC_SITE_URL }),
     );
   }
+  async function examplePost(level: number) {
+    if (!users[0]) throw new Error('Missing author');
+    return keep(
+      'posts',
+      await payload.create({
+        collection: 'posts',
+        overrideAccess: true,
+        context: { forumLinkSync: true },
+        data: {
+          ...published,
+          slug: 'actions-post-' + run + '-' + level,
+          title: 'Проверка комментариев',
+          body: plainBody('Текст записи'),
+          author: users[0].id,
+          minLevel: level,
+        },
+      }),
+    ).id;
+  }
+  postId = await examplePost(0);
+  privatePost = await examplePost(2);
   video = keep(
     'videos',
     await payload.create({
@@ -313,6 +339,101 @@ afterAll(async () => {
 }, 60_000);
 
 describe('authorized content interactions on PostgreSQL', () => {
+  it('counts hearts by post and keeps an explicit like idempotent', async () => {
+    const fields = { collection: 'posts', id: postId, active: true };
+    await expect(runContentAction('reaction', fields, new Headers())).rejects.toMatchObject({
+      status: 401,
+    });
+    await expect(
+      runContentAction('reaction', { ...fields, id: privatePost }, actor(0)),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(await postHearts(payload.db.drizzle, postId)).toEqual({ active: false, count: 0 });
+    const results = await Promise.all(
+      [0, 0].map((i) => runContentAction('reaction', fields, actor(i))),
+    );
+    for (const result of results) expect(result).toMatchObject({ active: true, count: 1 });
+    await runContentAction('reaction', { ...fields, type: 'fire' }, actor(1));
+    expect(await postHearts(payload.db.drizzle, postId, users[1]?.id)).toEqual({
+      active: false,
+      count: 1,
+    });
+    expect(
+      await runContentAction('reaction', { ...fields, active: false }, actor(0)),
+    ).toMatchObject({ active: false, count: 0 });
+  });
+
+  it('joins the same post discussion, filters private data and paginates visible comments', async () => {
+    const input = { collection: 'posts', id: postId, body: 'Какая птица появилась на окне?' };
+    const guest = new Headers();
+    await expect(runContentAction('comment', input, guest)).rejects.toMatchObject({ status: 401 });
+    await expect(
+      runContentAction('comment', { ...input, body: '   ' }, actor(0)),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      runContentAction('comment', { ...input, id: privatePost }, actor(1)),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(runForumRead('comments', { id: privatePost }, guest)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(await runForumRead('comments', { id: postId }, guest)).toMatchObject({
+      total: 0,
+      items: [],
+    });
+    await Promise.all([
+      runContentAction('comment', input, actor(0)),
+      runContentAction('comment', { ...input, body: 'Это бумажный журавлик.' }, actor(1)),
+    ]);
+    const { req } = await forumContext(guest);
+    const first = await readPostComments(payload, req, { id: postId, locale: 'ru' }, 1);
+    expect(first.total).toBe(2);
+    expect(first.items).toHaveLength(1);
+    expect(first.items[0]).not.toHaveProperty('email');
+    expect(first.items[0]).not.toHaveProperty('author');
+    if (!first.nextCursor) throw new Error('Missing next page');
+    const page = await readPostComments(
+      payload,
+      req,
+      { id: postId, locale: 'ru', cursor: first.nextCursor },
+      1,
+    );
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0]?.id).not.toBe(first.items[0]?.id);
+    expect(page.nextCursor).toBeNull();
+    await expect(
+      runForumRead('comments', { id: postId, cursor: 'invalid' }, guest),
+    ).rejects.toMatchObject({ status: 400 });
+    const linked = await payload.find({
+      collection: 'threads',
+      overrideAccess: true,
+      depth: 0,
+      limit: 2,
+      where: { linkedCollection: { equals: 'posts' }, linkedId: { equals: postId } },
+    });
+    const thread = linked.docs[0];
+    if (!thread || !first.items[0]) throw new Error('Missing post discussion');
+    expect(linked.totalDocs).toBe(1);
+    await payload.update({
+      collection: 'posts_forum',
+      id: first.items[0].id,
+      overrideAccess: true,
+      data: { status: 'hidden' },
+    });
+    await payload.update({
+      collection: 'threads',
+      id: thread.id,
+      overrideAccess: true,
+      data: { isLocked: true },
+    });
+    expect(await runForumRead('comments', { id: postId }, guest)).toMatchObject({
+      total: 1,
+      locked: true,
+      items: page.items,
+    });
+    await expect(runContentAction('comment', input, actor(1))).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+
   it('updates attendance atomically and makes explicit retries idempotent', async () => {
     const input = { collection: 'events', id: event, active: true };
     await Promise.all([
