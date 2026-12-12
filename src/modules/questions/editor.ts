@@ -39,7 +39,7 @@ export async function prepareDraft(context: ForumWriteContext, data: z.infer<typ
       ...options,
       collection: 'posts',
       draft: true,
-      data: { author: user.id, _status: 'draft' },
+      data: { author: user.id, _status: 'draft', series: 'answers', format: 'answers' },
     });
     post = created.id;
   }

@@ -34,6 +34,7 @@ export const readSchema = z
   .object({
     tab: z.enum(tabs).default('popular'),
     locale,
+    id: questionId.optional(),
     cursor: z.string().max(2000).optional(),
   })
   .strict();
@@ -43,7 +44,7 @@ export function questionQuota(dates: readonly string[], now = Date.now()) {
     .map(Date.parse)
     .filter((time) => time > now - day)
     .sort((a, b) => a - b);
-  const next = times.at(-2);
+  const next = times.at(-2) ?? times.at(-1);
   return {
     remaining: Math.max(0, 2 - times.length),
     next: next === undefined ? null : new Date(next + day).toISOString(),

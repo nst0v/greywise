@@ -6,6 +6,7 @@ import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { plainBody } from '@/modules/forum/content-threads';
 import { notifyPublication } from '@/modules/notifications/producers';
+import { handleQuestions } from '@/modules/questions/http';
 import { mutateQuestion } from '@/modules/questions/mutations';
 import { visibleAnswerNotices } from '@/modules/questions/notifications';
 import { readQuestions } from '@/modules/questions/read';
@@ -188,6 +189,18 @@ describe('public questions', () => {
       mutateQuestion('like', like, fan.headers),
     ]);
     await mutateQuestion('follow', like, fan.headers);
+    const detail = async () => {
+      const request = new Request(
+        `${env.NEXT_PUBLIC_SITE_URL}/api/questions/list?locale=uk&tab=new&id=${id}`,
+        { headers: fan.headers },
+      );
+      const response = await handleQuestions(request, 'list');
+      expect(response.status).toBe(200);
+      return response.json() as Promise<unknown>;
+    };
+    expect(await detail()).toMatchObject({
+      entries: [{ id, liked: true, likes: 1, following: true, answer: null }],
+    });
     await mutateQuestion('bookmark', like, artist.headers);
     const list = await readQuestions(
       { payload, user: artist.user },
@@ -203,6 +216,7 @@ describe('public questions', () => {
       status: 403,
     });
     await mutateQuestion('reply', input, artist.headers);
+    expect(await detail()).toMatchObject({ entries: [{ id, answer: { body: input.uk } }] });
     const answered = (
       await readQuestions({ payload, user: artist.user }, { locale: 'uk', tab: 'answered', id })
     ).entries[0];
@@ -237,6 +251,7 @@ describe('public questions', () => {
         likes: 0,
       });
     await mutateQuestion('remove', { id }, author.headers);
+    expect(await detail()).toMatchObject({ entries: [] });
     expect(await visibleAnswerNotices(payload, author.user, [id])).not.toContain(id);
   }, 30000);
   it('preserves both draft translations, keeping stale editors from overwriting them', async () => {
@@ -301,6 +316,20 @@ describe('public questions', () => {
     });
     const result = await mutateQuestion('draft', input, artist.headers);
     posts.push(result.id);
+    expect(
+      await payload.findByID({
+        collection: 'posts',
+        id: result.id,
+        user: artist.user,
+        overrideAccess: false,
+        draft: true,
+        depth: 0,
+      }),
+    ).toMatchObject({
+      series: 'answers',
+      format: 'answers',
+      _status: 'draft',
+    });
     const draft = (
       await payload.find({
         collection: 'questionAnswers',

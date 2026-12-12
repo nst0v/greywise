@@ -58,7 +58,7 @@ async function submit(context: ForumWriteContext, input: unknown) {
   }
   await assertCommunityRules(payload, req, user);
   const quota = await readQuota(db, user.id);
-  if (quota.next) throw new QuestionLimit(quota.next);
+  if (!quota.remaining && quota.next) throw new QuestionLimit(quota.next);
   const verdict = await ModerationPipeline.check(
     { author: user, language: data.language, body: data.body },
     context,

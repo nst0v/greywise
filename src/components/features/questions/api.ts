@@ -1,7 +1,6 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
 
 import type { Locale } from '@/i18n/config';
 import type { mutateQuestion } from '@/modules/questions/mutations';
@@ -12,8 +11,14 @@ type Action = Parameters<typeof mutateQuestion>[0];
 type Result = Awaited<ReturnType<typeof mutateQuestion>>;
 type Command = { action: Action; data: object };
 
-export async function fetchQuestions(locale: Locale, tab: QuestionTab, cursor: string | undefined) {
-  const search = new URLSearchParams({ locale, tab, ...(cursor ? { cursor } : {}) });
+export async function fetchQuestions(
+  locale: Locale,
+  tab: QuestionTab,
+  filter: { cursor?: string; id?: number },
+) {
+  const search = new URLSearchParams({ locale, tab });
+  if (filter.cursor) search.set('cursor', filter.cursor);
+  if (filter.id) search.set('id', String(filter.id));
   const response = await fetch(`/api/questions/list?${search.toString()}`, {
     cache: 'no-store',
     signal: AbortSignal.timeout(15000),
@@ -23,7 +28,6 @@ export async function fetchQuestions(locale: Locale, tab: QuestionTab, cursor: s
 }
 export function useQuestionMutation(onSuccess?: (result: Result, command: Command) => void) {
   const cache = useQueryClient();
-  const router = useRouter();
   return useMutation({
     mutationFn: async ({ action, data }: Command) => {
       const response = await fetch(`/api/questions/${action}`, {
@@ -54,7 +58,6 @@ export function useQuestionMutation(onSuccess?: (result: Result, command: Comman
         return;
       }
       onSuccess?.(result, command);
-      if (command.action !== 'submit') router.refresh();
     },
   });
 }

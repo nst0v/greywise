@@ -1,6 +1,6 @@
 'use client';
 
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -15,6 +15,34 @@ import styles from './questions.module.css';
 import type { Locale } from '@/i18n/config';
 import type { QuestionTab } from '@/modules/questions/policy';
 import type { QuestionPage } from '@/modules/questions/read';
+
+export function QuestionDetail({
+  locale,
+  initial,
+  id,
+}: {
+  locale: Locale;
+  initial: QuestionPage;
+  id: number;
+}) {
+  const t = useTranslations('questions');
+  const detail = useQuery({
+    queryKey: ['questions', locale, initial.viewer.id, 'detail', id],
+    queryFn: () => fetchQuestions(locale, 'new', { id }),
+    initialData: initial,
+    gcTime: 0,
+    refetchOnWindowFocus: 'always',
+  });
+  const item = detail.data.entries[0];
+  if (detail.isError || !item)
+    return (
+      <div role="alert">
+        <p>{t('error')}</p>
+        <PillButton onClick={() => void detail.refetch()}>{t('retry')}</PillButton>
+      </div>
+    );
+  return <QuestionCard key={id} item={item} locale={locale} viewer={detail.data.viewer} detail />;
+}
 
 export function QuestionList({
   locale,
@@ -35,7 +63,7 @@ export function QuestionList({
   };
   const list = useInfiniteQuery({
     queryKey: ['questions', locale, initial.viewer.id, tab],
-    queryFn: ({ pageParam }) => fetchQuestions(locale, tab, pageParam),
+    queryFn: ({ pageParam }) => fetchQuestions(locale, tab, { cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     initialData: { pages: [initial], pageParams: [undefined] },
     getNextPageParam: (page) => page.next ?? undefined,

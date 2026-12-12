@@ -38,7 +38,11 @@ async function signIn(context: BrowserContext, index: number) {
   if (!value) throw new Error('Missing fixture cookie');
   await context.addCookies([{ name: 'payload-token', value, url: origin }]);
 }
-test.use({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { origin } });
+test.use({
+  actionTimeout: 10000,
+  viewport: { width: 390, height: 844 },
+  extraHTTPHeaders: { origin },
+});
 test.setTimeout(120000);
 test.beforeAll(async () => {
   await mkdir('.local', { recursive: true });
@@ -57,15 +61,26 @@ test('one question across languages, fan likes and the official answer on a phon
   page,
 }) => {
   const main = page.getByRole('main');
-  const prompt = `Как вышло это фото ${Date.now()}?`;
+  const prompt = 'Как получилась эта фотография на окне?';
   await page.goto('/ru/questions');
   await expect(main.getByRole('link', { name: ru.signIn })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await signIn(page.context(), 0);
   await page.reload();
-  await main.getByRole('textbox', { name: ru.write }).fill(prompt);
-  await main.getByRole('button', { name: ru.publish, exact: true }).click();
+  const field = main.getByRole('textbox', { name: ru.write });
+  const publish = main.getByRole('button', { name: ru.publish, exact: true });
+  const quota = main.getByText(ru.quota);
+  await expect(quota).toContainText('2/2');
+  await field.fill(prompt);
+  await publish.click();
   await expect(main.getByText(ru.sent)).toBeVisible();
+  await expect(quota).toContainText('1/2');
+  await field.fill('А покажешь несклеенные кадры?');
+  await publish.click();
+  await expect(quota).toContainText('0/2');
+  await expect(main.getByText(ru.reset)).toBeVisible();
+  await field.fill('А что было после?');
+  await expect(publish).toBeDisabled();
   await main.getByRole('link', { name: ru.mine, exact: true }).click();
   await main.getByRole('link', { name: prompt, exact: true }).click();
   await expect(page).toHaveURL(/\/ru\/questions\/\d+$/u);

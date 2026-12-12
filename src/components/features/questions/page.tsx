@@ -9,12 +9,11 @@ import { PillButton } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';
-import { questionId, readSchema } from '@/modules/questions/policy';
+import { readSchema } from '@/modules/questions/policy';
 import { questionPage, questionReader } from '@/modules/questions/read';
 import { localizedMetadata } from '@/modules/seo/metadata';
 
-import { QuestionCard } from './QuestionCard';
-import { QuestionList } from './QuestionList';
+import { QuestionDetail, QuestionList } from './QuestionList';
 import styles from './questions.module.css';
 
 type Props = {
@@ -39,21 +38,21 @@ export async function QuestionsPage({ params, searchParams }: Props) {
   if (!isLocale(locale) || !isEnabled('questions')) notFound();
   setRequestLocale(locale);
   const query = await searchParams;
-  const input = readSchema.safeParse({ locale, tab: id ? 'new' : query?.tab });
-  const number = questionId.optional().safeParse(id);
-  if (!input.success || !number.success) notFound();
+  const input = readSchema.safeParse({ locale, tab: id ? 'new' : query?.tab, id });
+  if (!input.success) notFound();
   const { tab } = input.data;
-  const [reader, questions, safety] = await Promise.all([
+  const [reader, questions, safety, forum] = await Promise.all([
     questionReader(new Headers(await headers())),
     loadNamespace(locale, 'questions'),
     loadNamespace(locale, 'safety'),
+    loadNamespace(locale, 'forum'),
   ]);
   if ((tab === 'mine' && !reader.user) || (tab === 'saved' && !isEditor(reader.user))) notFound();
-  const initial = await questionPage(reader, { ...input.data, id: number.data });
+  const initial = await questionPage(reader, input.data);
   const entry = initial.entries[0];
   if (id && !entry) notFound();
   return (
-    <NextIntlClientProvider messages={{ questions, safety }}>
+    <NextIntlClientProvider messages={{ questions, safety, forum: { close: forum.close } }}>
       <main className={styles.page} id="main-content">
         <header className={styles.heading}>
           {id ? (
@@ -66,13 +65,7 @@ export async function QuestionsPage({ params, searchParams }: Props) {
         </header>
         {id && entry ? (
           <>
-            <QuestionCard
-              key={entry.id}
-              item={entry}
-              locale={locale}
-              viewer={initial.viewer}
-              detail
-            />
+            <QuestionDetail id={entry.id} locale={locale} initial={initial} />
             <PillButton href={`/${locale}/questions#ask`} icon="plus">
               {questions.ask}
             </PillButton>

@@ -79,7 +79,7 @@ export function Composer({ locale, viewer }: { locale: Locale; viewer: QuestionP
             {submit.isPending ? t('sending') : t('publish')}
           </PillButton>
         </div>
-        {quota.next ? (
+        {!quota.remaining && quota.next ? (
           <p>
             {t('reset')} <LocalDate locale={locale} value={quota.next} />
           </p>

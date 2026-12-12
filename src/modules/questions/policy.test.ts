@@ -13,7 +13,10 @@ describe('fan questions', () => {
       remaining: 0,
       next: new Date(now + 1).toISOString(),
     });
-    expect(questionQuota(slots, now + 1)).toEqual({ remaining: 1, next: null });
+    expect(questionQuota(slots, now + 1)).toEqual({
+      remaining: 1,
+      next: new Date(now + 3600000).toISOString(),
+    });
     expect(questionQuota(slots, now + 3600000)).toEqual({ remaining: 2, next: null });
   });
   it('validates identities and protocol fields server side', () => {
