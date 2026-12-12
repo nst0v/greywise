@@ -58,7 +58,7 @@
   padding-inline-start: var(--touch-target);
 }
 .dock[data-chat='window'] .heading h2 {
-  font-size: min(var(--text-h3), 9cqw, 1.75rem);
+  font-size: min(var(--text-h3), (100cqw - 9rem) / 5.6, 1.75rem);
 }
 .edge,
 .grip {
@@ -100,6 +100,10 @@
   stroke-width: 2;
 }
 @container (height < 5.625rem) {
+  .edge[data-chat-resize='left'] {
+    z-index: 2;
+    inset-block: var(--space-3);
+  }
   .snippet {
     display: none;
   }

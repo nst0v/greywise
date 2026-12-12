@@ -124,6 +124,13 @@ export function useWindowResize(
         drag.current = null;
         if (dock.current && moved.current) commit(dock.current.getBoundingClientRect());
       },
+      onPointerCancel(event: PointerEvent<HTMLElement>) {
+        if (drag.current?.id !== event.pointerId) return;
+        cancel();
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+      },
       onLostPointerCapture(event: PointerEvent<HTMLElement>) {
         if (drag.current?.id === event.pointerId) cancel();
       },
