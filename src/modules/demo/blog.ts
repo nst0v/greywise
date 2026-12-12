@@ -6,6 +6,7 @@ import { seedChat } from './chat';
 import { seedParticipation } from './participation';
 import { seedQuestions } from './questions';
 import { richText } from './seed-content';
+import { tripNote } from './trip';
 import { demoDate, demoWriter } from './writer';
 
 import type { PostFormat, PostSeries } from '@/modules/feed/series';
@@ -90,20 +91,7 @@ const notes: Example[] = [
       'Зліва пекарня, за рогом пес, що спить на сходах. Тепер конверт стоїть на полиці поруч із малюнком.',
     ],
   },
-  {
-    series: 'together',
-    format: 'projects',
-    ru: [
-      'Тему следующего влога выбираете вы',
-      'Есть свободное воскресенье и камера. Пойдём гулять или останемся дома и разберём архив?',
-      'В опросе можно поменять голос до самого конца. Если хочется предложить ещё одну тему, напишите под этой записью.',
-    ],
-    uk: [
-      'Яким буде наступний влог?',
-      'У неділю я вільна. Можна взяти камеру на прогулянку або влаштувати домашній перегляд архівних відео.',
-      'Обирайте в опитуванні. А якщо маєте власну ідею, залиште її під цим дописом.',
-    ],
-  },
+  tripNote,
   {
     series: 'archive',
     format: 'video',

@@ -3,24 +3,10 @@ import 'server-only';
 import { env } from '@/lib/env';
 
 import { assertDemoDatabase } from './guard';
+import { tripPoll } from './trip';
 import { day, demoContext, demoWriter } from './writer';
 
 import type { Payload } from 'payload';
-
-const sample = {
-  ru: {
-    title: 'Что показать в следующем влоге?',
-    labels: ['Как проходит съёмочный день', 'Прогулку по любимым местам', 'Неудачные дубли'],
-  },
-  uk: {
-    title: 'Про що зняти наступний влог?',
-    labels: [
-      'Один день на знімальному майданчику',
-      'Прогулянка улюбленими місцями',
-      'Кумедні дублі',
-    ],
-  },
-};
 
 export async function seedParticipation(payload: Payload) {
   assertDemoDatabase(env.DATABASE_URI, env.NODE_ENV, 'participation');
@@ -52,8 +38,7 @@ export async function seedParticipation(payload: Payload) {
   if (!uploads.docs.length) return;
   const now = Date.now();
   await demoWriter(payload).bilingual('polls', (locale) => ({
-    title: sample[locale].title,
-    options: sample[locale].labels.map((label) => ({ label })),
+    ...tripPoll(locale),
     publishedAt: new Date(now).toISOString(),
     endsAt: new Date(now + 7 * day).toISOString(),
   }));
