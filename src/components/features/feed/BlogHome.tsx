@@ -90,7 +90,11 @@ export async function BlogHome({ locale }: { locale: Locale }) {
               </Link>
             </div>
             <PostRows posts={posts} locale={locale} />
-            <Link className={styles.indexLink} href={base + '/journal?rubrics=1#series'}>
+            <Link
+              className={styles.indexLink}
+              prefetch={false}
+              href={base + '/journal?rubrics=1#series'}
+            >
               {t('series')}
               <ArrowDownRight size={18} aria-hidden="true" />
             </Link>

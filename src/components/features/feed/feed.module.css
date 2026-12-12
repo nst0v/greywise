@@ -319,3 +319,19 @@
     text-underline-offset: 0.2em;
   }
 }
+
+.save {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: var(--space-4);
+  margin-top: calc(-1 * var(--space-4));
+}
+.save button {
+  min-height: var(--touch-target);
+  font-size: var(--text-small);
+  padding-block: var(--space-1);
+}
+.save button[aria-pressed='true'] {
+  background: var(--color-action-background);
+  color: var(--color-action-text);
+}

@@ -518,3 +518,18 @@
 .archive-search[open] summary::after {
   content: '−';
 }
+.content-detail--posts .brand-title {
+  text-transform: none;
+  font-weight: 500;
+  font-size: clamp(2.6rem, 5vw, 4.7rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.content-detail--posts .brand-overline a {
+  color: inherit;
+  text-underline-offset: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}

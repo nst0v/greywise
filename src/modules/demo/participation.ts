@@ -29,6 +29,7 @@ export async function seedParticipation(payload: Payload) {
     overrideAccess: true,
     trash: true,
   });
+  if (existing.totalDocs) return;
   const uploads = await payload.find({
     collection: 'fanUploads',
     overrideAccess: true,
@@ -49,15 +50,13 @@ export async function seedParticipation(payload: Payload) {
     select: { editorPick: true },
   });
   if (!uploads.docs.length) return;
-  if (!existing.totalDocs) {
-    const now = Date.now();
-    await demoWriter(payload).bilingual('polls', (locale) => ({
-      title: sample[locale].title,
-      options: sample[locale].labels.map((label) => ({ label })),
-      publishedAt: new Date(now).toISOString(),
-      endsAt: new Date(now + 7 * day).toISOString(),
-    }));
-  }
+  const now = Date.now();
+  await demoWriter(payload).bilingual('polls', (locale) => ({
+    title: sample[locale].title,
+    options: sample[locale].labels.map((label) => ({ label })),
+    publishedAt: new Date(now).toISOString(),
+    endsAt: new Date(now + 7 * day).toISOString(),
+  }));
   for (const upload of uploads.docs) {
     if (upload.editorPick) continue;
     await payload.update({

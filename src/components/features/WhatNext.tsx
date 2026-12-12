@@ -14,6 +14,7 @@ export async function WhatNext({ locale, current }: { locale: Locale; current: R
     'community',
     'fans',
     'watch',
+    'account',
     'about',
     'home',
   ];

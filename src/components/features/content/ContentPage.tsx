@@ -19,6 +19,7 @@ import { getNavigationLabels } from '@/components/features/navigation-labels';
 import { PlayTracksButton } from '@/components/features/player/PlayTracksButton';
 import { QuestionLinks } from '@/components/features/questions/QuestionsTeaser';
 import { StructuredData } from '@/components/features/StructuredData';
+import { LocalDate } from '@/components/ui/local-date';
 import { ArtistImage } from '@/components/ui/media';
 import { getFavoriteIds, hasHeartReaction, isGoing } from '@/modules/content-actions/state';
 import { series, formatSchema, seriesSchema } from '@/modules/feed/series';
@@ -464,9 +465,7 @@ export async function ContentRoutePage({
           ) : null}
           <div className="content-detail__meta">
             {doc.readingTime ? <span>{`${doc.readingTime} ${copy.minutes}`}</span> : null}
-            {doc.publishedAt ? (
-              <time dateTime={doc.publishedAt}>{formatDate(doc.publishedAt, locale)}</time>
-            ) : null}
+            {doc.publishedAt ? <LocalDate locale={locale} value={doc.publishedAt} short /> : null}
           </div>
           {doc.cover ? (
             <ArtistImage

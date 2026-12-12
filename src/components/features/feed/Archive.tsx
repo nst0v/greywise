@@ -2,11 +2,14 @@ import { ArrowDownRight, ArrowUpRight, Bookmark, LockKeyhole } from 'lucide-reac
 import Link from 'next/link';
 import { createTranslator } from 'next-intl';
 
+import { MutationButton } from '@/components/features/content/MutationButton';
 import { LocalDate } from '@/components/ui/local-date';
 import { ArtistImage } from '@/components/ui/media';
 import { loadNamespace } from '@/i18n/messages';
+import { getFavoriteIds } from '@/modules/content-actions/state';
 import { excerpt, postPreviews } from '@/modules/feed/home';
 import { formats, series } from '@/modules/feed/series';
+import { contentCopy } from '@/modules/public-content/copy';
 import { contentViewer } from '@/modules/public-content/service';
 
 import styles from './feed.module.css';
@@ -43,26 +46,26 @@ export async function ArchiveLinks({
   return (
     <div className={styles.filters}>
       <nav aria-label={t('topics')}>
-        <Link
+        <a
           aria-current={!saved && !selected.format && !selected.series ? 'page' : undefined}
           href={journal}
         >
           {t('all')}
-        </Link>
+        </a>
         {Object.entries(formats).map(([id, label]) => (
-          <Link
+          <a
             aria-current={selected.format === id ? 'page' : undefined}
             href={journal + '?format=' + id}
             key={id}
           >
             {label[locale]}
-          </Link>
+          </a>
         ))}
         {(await contentViewer()).user && (
-          <Link href={journal + '?saved=1'} aria-current={saved ? 'page' : undefined}>
+          <a href={journal + '?saved=1'} aria-current={saved ? 'page' : undefined}>
             <Bookmark size={15} aria-hidden="true" />
             {t('saved')}
-          </Link>
+          </a>
         )}
       </nav>
       <details id="series" open={Boolean(selected.series) || expanded}>
@@ -72,13 +75,13 @@ export async function ArchiveLinks({
         </summary>
         <nav aria-label={t('series')}>
           {Object.entries(series).map(([id, label]) => (
-            <Link
+            <a
               aria-current={selected.series === id ? 'page' : undefined}
               href={journal + '?series=' + id}
               key={id}
             >
               {label[locale]}
-            </Link>
+            </a>
           ))}
         </nav>
       </details>
@@ -110,10 +113,18 @@ export async function PostRows({
   headingLevel?: 2 | 3;
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
-  const previews = await postPreviews(
-    locale,
-    posts.filter((p) => !p.minLevel).map((p) => p.id),
-  );
+  const copy = contentCopy(locale);
+  const viewer = await contentViewer();
+  const accessible = posts
+    .filter((p) => p.gate === 'open' || p.gate === 'granted')
+    .map((p) => p.id);
+  const [previews, bookmarks] = await Promise.all([
+    postPreviews(
+      locale,
+      posts.filter((p) => !p.minLevel).map((p) => p.id),
+    ),
+    getFavoriteIds(viewer, accessible, 'posts'),
+  ]);
   return (
     <div className={styles.rows}>
       {posts.map((post) => {
@@ -147,6 +158,20 @@ export async function PostRows({
                 <ArrowUpRight aria-hidden="true" size={24} />
               )}
             </Link>
+            {viewer.user && accessible.includes(post.id) && (
+              <div className={styles.save}>
+                <MutationButton
+                  key={post.id + '-' + String(bookmarks.includes(post.id))}
+                  kind="favorite"
+                  collection={post.collection}
+                  initialActive={bookmarks.includes(post.id)}
+                  id={post.id}
+                  locale={locale}
+                  label={copy.favorite}
+                  copy={copy}
+                />
+              </div>
+            )}
           </article>
         );
       })}
