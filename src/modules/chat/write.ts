@@ -8,7 +8,6 @@ import { z } from 'zod';
 import { hasRole } from '@/access';
 import { assertCommunityRules } from '@/modules/account/safety';
 import { AuthError } from '@/modules/auth/errors';
-import { ModerationPipeline } from '@/modules/forum/moderation';
 import { canWriteForum } from '@/modules/forum/policy';
 import { forumTransaction } from '@/modules/forum/transaction';
 
@@ -58,14 +57,9 @@ export async function sendChatMessage(data: ChatSend, headers: Headers) {
       if (!parent.docs.length) throw new AuthError('validation', 400);
     }
     await checkChatRate(user);
-    const moderation = await ModerationPipeline.check(
-      {
-        author: user,
-        body: data.text,
-        language: data.locale,
-      },
-      context,
-    );
+    // Live chat is published immediately. A moderator-imposed account restriction
+    // still applies, and posting here never awards a manual approval elsewhere.
+    const status = user.shadowBannedAt ? 'pending' : 'visible';
     req.context.chatMutation = true;
     const message = await payload.create({
       collection: 'chatMessages',
@@ -79,10 +73,10 @@ export async function sendChatMessage(data: ChatSend, headers: Headers) {
         replyTo: data.replyTo,
         isOfficial: hasRole(user, 'artist'),
         clientKey,
-        ...moderation,
+        status,
       },
     });
-    return { id: message.id, pending: moderation.status !== 'visible', created: true };
+    return { id: message.id, pending: status !== 'visible', created: true };
   });
   if (result.created && !result.pending) await signalChatChange();
   return { id: result.id, pending: result.pending };

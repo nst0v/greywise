@@ -101,24 +101,60 @@ describe('chat visibility and transactions', () => {
     );
     expect(slow.status).toBe(403);
   });
-  it('serializes retries, withholds first posts and denies replies to unreviewed content', async () => {
+  it('publishes the very first chat message once, immediately allowing reads, unread counts and replies', async () => {
     const data = entry(fan.id, 'Какой кадр у вас любимый?');
     const [a, b] = await Promise.all([
       sendChatMessage(data, fan.headers),
       sendChatMessage(data, fan.headers),
     ]);
     expect(a).toEqual(b);
-    expect(a.pending).toBe(true);
-    expect((await readChat(fan.headers)).entries.find((item) => item.id === a.id)?.pending).toBe(
-      true,
-    );
-    expect((await readChat(new Headers())).entries.some((item) => item.id === a.id)).toBe(false);
+    expect(a.pending).toBe(false);
+    const visible = (await readChat(new Headers())).entries.filter((item) => item.id === a.id);
+    expect(visible).toHaveLength(1);
+    expect(visible[0]).toMatchObject({ pending: false, text: data.text });
+    expect((await unreadChat(artist.headers, a.id - 1)).count).toBe(1);
     await expect(sendChatMessage({ ...data, text: 'Изменено' }, fan.headers)).rejects.toMatchObject(
       { status: 409 },
     );
+    const answer = await sendChatMessage(entry(artist.id, 'Привет', a.id), artist.headers);
+    expect(answer.pending).toBe(false);
+    expect(
+      (await readChat(fan.headers)).entries.find((item) => item.id === answer.id)?.replyTo?.id,
+    ).toBe(a.id);
+    const stored = await payload.findByID({
+      collection: 'chatMessages',
+      id: a.id,
+      overrideAccess: true,
+      depth: 0,
+    });
+    expect(stored.moderationApprovedAt).toBeFalsy();
+  });
+  it('respects a moderator restriction and never republishes a withheld message on retry', async () => {
+    const restricted = await actor('fan');
+    await payload.update({
+      collection: 'users',
+      id: restricted.id,
+      overrideAccess: true,
+      data: { shadowBannedAt: new Date().toISOString() },
+    });
+    const data = entry(restricted.id, 'Подскажите, когда встреча?');
+    const sent = await sendChatMessage(data, restricted.headers);
+    expect(sent.pending).toBe(true);
+    expect(
+      (await readChat(restricted.headers)).entries.find((item) => item.id === sent.id)?.pending,
+    ).toBe(true);
+    expect((await readChat(new Headers())).entries.some((item) => item.id === sent.id)).toBe(false);
     await expect(
-      sendChatMessage(entry(artist.id, 'Привет', a.id), artist.headers),
+      sendChatMessage(entry(artist.id, 'Привет', sent.id), artist.headers),
     ).rejects.toMatchObject({ status: 400 });
+    await payload.update({
+      collection: 'users',
+      id: restricted.id,
+      overrideAccess: true,
+      data: { shadowBannedAt: null },
+    });
+    expect(await sendChatMessage(data, restricted.headers)).toEqual(sent);
+    expect((await readChat(new Headers())).entries.some((item) => item.id === sent.id)).toBe(false);
   });
   it('rechecks blocked and hidden authors in previews, history and quotes', async () => {
     const first = await sendChatMessage(
@@ -184,7 +220,7 @@ describe('chat visibility and transactions', () => {
   it('supports moderation, mutes and suspension of a signed-in chat author', async () => {
     const user = await actor('fan');
     const sent = await sendChatMessage(entry(user.id, 'Вечерняя прогулка'), user.headers);
-    const resolve = async (action: 'approve' | 'mute24h' | 'ban') => {
+    const resolve = async (action: 'hide' | 'approve' | 'mute24h' | 'ban') => {
       const { handleSafetyPost } = await import('@/modules/safety/http');
       const response = await handleSafetyPost(
         new Request('https://localhost/api/safety/resolve', {
@@ -201,6 +237,9 @@ describe('chat visibility and transactions', () => {
       );
       expect(response.status).toBe(200);
     };
+    expect(sent.pending).toBe(false);
+    await resolve('hide');
+    expect((await readChat(new Headers())).entries.some((item) => item.id === sent.id)).toBe(false);
     await resolve('approve');
     expect((await readChat(new Headers())).entries.some((item) => item.id === sent.id)).toBe(true);
     await resolve('mute24h');
