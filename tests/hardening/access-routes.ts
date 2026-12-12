@@ -186,6 +186,18 @@ export const accessRoutes = [
     policy: 'missing-page',
   },
   {
+    source: 'src/app/[locale]/(site)/polls/[id]/page.tsx',
+    path: '/{locale}/polls/2147483647',
+    methods: ['GET'],
+    policy: 'missing-page',
+  },
+  {
+    source: 'src/app/[locale]/(site)/polls/page.tsx',
+    path: '/{locale}/polls',
+    methods: ['GET'],
+    policy: 'public',
+  },
+  {
     source: 'src/app/[locale]/(site)/press/page.tsx',
     path: '/{locale}/press',
     methods: ['GET'],
@@ -194,6 +206,18 @@ export const accessRoutes = [
   {
     source: 'src/app/[locale]/(site)/pricing/page.tsx',
     path: '/{locale}/pricing',
+    methods: ['GET'],
+    policy: 'public',
+  },
+  {
+    source: 'src/app/[locale]/(site)/questions/[id]/page.tsx',
+    path: '/{locale}/questions/2147483647',
+    methods: ['GET'],
+    policy: 'missing-page',
+  },
+  {
+    source: 'src/app/[locale]/(site)/questions/page.tsx',
+    path: '/{locale}/questions',
     methods: ['GET'],
     policy: 'public',
   },
@@ -294,6 +318,12 @@ export const accessRoutes = [
     policy: 'public',
   },
   {
+    source: 'src/app/[locale]/share/[type]/route.tsx',
+    path: '/{locale}/share/scanner-missing-2147483647',
+    methods: ['GET'],
+    policy: 'missing',
+  },
+  {
     source: 'src/app/api/account/[action]/route.ts',
     path: '/api/account/settings',
     methods: ['GET', 'POST'],
@@ -348,6 +378,24 @@ export const accessRoutes = [
     policy: 'public',
   },
   {
+    source: 'src/app/api/chat/events/route.ts',
+    path: '/api/chat/events',
+    methods: ['GET'],
+    policy: 'events',
+  },
+  {
+    source: 'src/app/api/chat/route.ts',
+    path: '/api/chat',
+    methods: ['GET', 'POST'],
+    policy: 'public',
+  },
+  {
+    source: 'src/app/api/chat/slow/route.ts',
+    path: '/api/chat/slow',
+    methods: ['POST'],
+    policy: 'csrf',
+  },
+  {
     source: 'src/app/api/content/[action]/route.ts',
     path: '/api/content/favorite',
     methods: ['POST'],
@@ -382,6 +430,12 @@ export const accessRoutes = [
     path: '/api/fans/media/2147483647',
     methods: ['GET'],
     policy: 'missing',
+  },
+  {
+    source: 'src/app/api/fans/pick/route.ts',
+    path: '/api/fans/pick',
+    methods: ['POST'],
+    policy: 'csrf',
   },
   {
     source: 'src/app/api/forum/[action]/route.ts',
@@ -474,6 +528,19 @@ export const accessRoutes = [
     policy: 'private-missing',
   },
   {
+    source: 'src/app/api/polls/vote/route.ts',
+    path: '/api/polls/vote',
+    methods: ['POST'],
+    policy: 'csrf',
+  },
+  {
+    source: 'src/app/api/questions/[action]/route.ts',
+    path: '/api/questions/list?locale={locale}',
+    postPath: '/api/questions/submit',
+    methods: ['GET', 'POST'],
+    policy: 'public',
+  },
+  {
     source: 'src/app/api/safety/[action]/route.ts',
     path: '/api/safety/queue',
     methods: ['GET', 'POST'],
@@ -482,6 +549,7 @@ export const accessRoutes = [
   {
     source: 'src/app/api/shop/[action]/route.ts',
     path: '/api/shop/catalog',
+    postPath: '/api/shop/interest',
     methods: ['GET', 'POST'],
     policy: 'public',
   },
@@ -510,6 +578,18 @@ export const accessRoutes = [
     policy: 'missing',
   },
   { source: 'src/app/route.ts', path: '/', methods: ['GET'], policy: 'redirect' },
+  {
+    source: 'src/app/manifest.webmanifest/route.ts',
+    path: '/manifest.webmanifest?locale={locale}',
+    methods: ['GET'],
+    policy: 'public',
+  },
+  {
+    source: 'src/app/offline/[locale]/route.ts',
+    path: '/offline/{locale}',
+    methods: ['GET'],
+    policy: 'public',
+  },
   {
     source: 'src/app/sitemap.xml/route.ts',
     path: '/sitemap.xml',

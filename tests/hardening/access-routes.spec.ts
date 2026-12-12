@@ -149,10 +149,31 @@ for (const role of scannerRoles) {
       for (const locale of route.path.includes('{locale}') ? ['ru', 'uk'] : ['ru']) {
         const localizedPath = route.path.replace('{locale}', locale);
         for (const method of route.methods) {
-          const url =
-            route.path === '/api/shop/catalog' && method === 'POST'
-              ? '/api/shop/interest'
-              : localizedPath;
+          const url = 'postPath' in route && method === 'POST' ? route.postPath : localizedPath;
+          // Playwright's request client waits for the full body. Inspect the SSE handshake
+          // and cancel the stream instead of waiting for the server to close it.
+          if (route.policy === 'events') {
+            const response = await fetch(new URL(url, canonicalOrigin), {
+              method,
+              redirect: 'manual',
+              signal: AbortSignal.timeout(30000),
+              headers: { ...authenticatedHeaders, accept: 'text/event-stream' },
+            });
+            await response.body?.cancel();
+            const expected = expectedStatus(route.policy, role, method);
+            const { status } = response;
+            results.push({
+              source: route.source,
+              path: url,
+              method,
+              status,
+              expected,
+              semanticStatus: status,
+            });
+            expect.soft(expected, `${role}: ${method} ${url}`).toContain(status);
+            expect.soft(response.headers.get('content-type')).toContain('text/event-stream');
+            continue;
+          }
           const response = await request.fetch(url, {
             method,
             maxRedirects: 0,
