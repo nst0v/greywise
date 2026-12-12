@@ -1,8 +1,8 @@
 import 'server-only';
 
-import { isEnabled } from '@/config/features';
 import { AuthError } from '@/modules/auth/errors';
 import { relationId } from '@/modules/public-content/sanitize';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import type { draftSchema, replySchema } from './policy';
 import type { ForumWriteContext } from '@/modules/forum/transaction';
@@ -34,7 +34,7 @@ export async function prepareDraft(context: ForumWriteContext, data: z.infer<typ
     return { ok: true as const, id: existing.id, collection: 'questionAnswers' as const };
   let post = relationId(existing?.post);
   if (kind === 'post') {
-    if (!isEnabled('blog') || post) throw new AuthError('validation', 409);
+    if (!(await getSitePolicy()).features.blog || post) throw new AuthError('validation', 409);
     const created = await payload.create({
       ...options,
       collection: 'posts',

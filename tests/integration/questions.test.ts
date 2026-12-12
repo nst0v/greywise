@@ -10,6 +10,7 @@ import { handleQuestions } from '@/modules/questions/http';
 import { mutateQuestion } from '@/modules/questions/mutations';
 import { visibleAnswerNotices } from '@/modules/questions/notifications';
 import { readQuestions } from '@/modules/questions/read';
+import { resolveSitePolicy } from '@/modules/settings/policy';
 import { userFactory } from '@/testing/factories/identity';
 
 import { issueFixtureSession } from '../helpers/auth-session';
@@ -389,6 +390,15 @@ describe('public questions', () => {
     expect((await linked()).entries[0]?.answer?.links).toEqual([
       { href: `/journal/question-${id}`, title: post.title },
     ]);
+    const disabled = resolveSitePolicy({ featureOverrides: [{ feature: 'blog', enabled: false }] });
+    expect(
+      (
+        await readQuestions(
+          { payload, features: disabled.features },
+          { locale: 'uk', tab: 'new', id },
+        )
+      ).entries[0]?.answer,
+    ).toBeNull();
     expect(await visibleAnswerNotices(payload, { ...fan.user, locale: 'uk' }, [id])).toContain(id);
     await payload.update({
       ...config,

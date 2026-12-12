@@ -190,7 +190,9 @@ export function QuestionCard({
         </div>
       ) : null}
       {mutation.isError ? <p role="alert">{t('error')}</p> : null}
-      {detail && visible && viewer.editor ? <AnswerEditor item={item} locale={locale} /> : null}
+      {detail && visible && viewer.editor ? (
+        <AnswerEditor item={item} locale={locale} canDraftPost={viewer.canDraftPost} />
+      ) : null}
     </article>
   );
 }

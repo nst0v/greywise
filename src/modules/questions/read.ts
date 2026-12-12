@@ -12,11 +12,13 @@ import { AuthError } from '@/modules/auth/errors';
 import { decodeCursor, encodeCursor } from '@/modules/forum/cursor';
 import { canWriteForum } from '@/modules/forum/policy';
 import { contentPath } from '@/modules/public-content/paths';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { readQuota } from './quota';
 
 import type { QuestionTab } from './policy';
 import type { Locale } from '@/i18n/config';
+import type { SitePolicy } from '@/modules/settings/policy';
 import type { User } from '@/payload-types';
 import type { Payload } from 'payload';
 
@@ -30,12 +32,14 @@ type Filter = {
   following?: number[];
   limit?: number;
 };
-type Reader = { payload: Payload; user?: User | null };
+type Reader = { payload: Payload; user?: User | null; features?: SitePolicy['features'] };
 export async function questionReader(headers: Headers): Promise<Reader> {
   const payload = await getPayloadClient();
-  const { user } = await payload.auth({ headers });
+  const [{ user }, { features }] = await Promise.all([payload.auth({ headers }), getSitePolicy()]);
+  if (!features.questions) throw new AuthError('forbidden', 404);
   return {
     payload,
+    features,
     user: user && !user.bannedAt && !user.deletedAt && !user.anonymizedAt ? user : null,
   };
 }
@@ -101,9 +105,11 @@ const listIds = (ids: number[]) =>
 
 // Apply answer visibility before sorting and limiting, so a hidden link immediately reopens
 // the question. Join both localized destinations and viewer state once per page.
-export async function readQuestions({ payload, user }: Reader, filter: Filter) {
+export async function readQuestions({ payload, user, features: policy }: Reader, filter: Filter) {
   const { locale, tab, cursor, source, id, following, limit = 15 } = filter;
   if (!isEnabled('questions')) throw new AuthError('forbidden', 404);
+  const features = policy ?? (await getSitePolicy()).features;
+  if (!features.questions) return { entries: [], next: null };
   const editor = isEditor(user);
   if ((tab === 'mine' && !user) || (tab === 'saved' && !editor))
     throw new AuthError('forbidden', 403);
@@ -135,11 +141,11 @@ export async function readQuestions({ payload, user }: Reader, filter: Filter) {
       LEFT JOIN question_answers a ON a.question_id=q.id AND a.deleted_at IS NULL
       LEFT JOIN question_answers_locales al ON al._parent_id=a.id AND al._locale=${locale}
         AND a._status='published' AND a.published_at<=now() AND coalesce(a.min_level,0)=0
-      LEFT JOIN posts p ON ${isEnabled('blog')} AND al.id IS NOT NULL AND p.id=a.post_id
+      LEFT JOIN posts p ON ${features.blog} AND al.id IS NOT NULL AND p.id=a.post_id
         AND p._status='published' AND p.deleted_at IS NULL AND coalesce(p.min_level,0)<=${level}
         AND (p.published_at IS NULL OR p.published_at<=now())
       LEFT JOIN posts_locales pl ON pl._parent_id=p.id AND pl._locale=${locale} AND pl.title<>'' AND pl.slug<>''
-      LEFT JOIN videos v ON ${isEnabled('watch')} AND al.id IS NOT NULL AND v.id=a.video_id
+      LEFT JOIN videos v ON ${features.watch} AND al.id IS NOT NULL AND v.id=a.video_id
         AND v._status='published' AND v.deleted_at IS NULL AND coalesce(v.min_level,0)<=${level}
         AND (v.published_at IS NULL OR v.published_at<=now())
       LEFT JOIN videos_locales vl ON vl._parent_id=v.id AND vl._locale=${locale} AND vl.title<>'' AND vl.slug<>''
@@ -176,7 +182,13 @@ export async function questionPage(reader: Reader, filter: Filter) {
   ]);
   return {
     ...page,
-    viewer: { id: user?.id ?? null, editor: isEditor(user), canPost: canWriteForum(user), quota },
+    viewer: {
+      id: user?.id ?? null,
+      editor: isEditor(user),
+      canPost: canWriteForum(user),
+      canDraftPost: isEditor(user) && Boolean(reader.features?.blog),
+      quota,
+    },
   };
 }
 export type QuestionPage = Awaited<ReturnType<typeof questionPage>>;

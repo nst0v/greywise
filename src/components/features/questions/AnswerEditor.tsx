@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 
 import { PillButton } from '@/components/ui/primitives';
-import { isEnabled } from '@/config/features';
 import { locales, type Locale } from '@/i18n/config';
 
 import { useQuestionMutation } from './api';
@@ -12,10 +11,18 @@ import styles from './questions.module.css';
 
 import type { QuestionItem } from '@/modules/questions/read';
 
-export function AnswerEditor({ locale, item }: { locale: Locale; item: QuestionItem }) {
+export function AnswerEditor({
+  locale,
+  item,
+  canDraftPost,
+}: {
+  locale: Locale;
+  item: QuestionItem;
+  canDraftPost: boolean;
+}) {
   const t = useTranslations('questions');
   const edit = useQuestionMutation();
-  const canCreatePost = isEnabled('blog') && !item.draftId;
+  const canCreatePost = canDraftPost && !item.draftId;
   const input = useRef<HTMLFormElement>(null);
   const draft = (kind: 'post' | 'answer') => {
     const body = input.current ? Object.fromEntries(new FormData(input.current)) : {};
