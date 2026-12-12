@@ -9,6 +9,8 @@ const moderationCollections = new Set([
   'posts_forum',
   'postRevisions',
   'fanUploads',
+  'fanQuestions',
+  'chatMessages',
   'reports',
   'moderationActions',
   'moderationTemplates',

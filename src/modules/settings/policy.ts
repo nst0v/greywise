@@ -28,6 +28,8 @@ export function disabledPath(pathname: string, policy: SitePolicy): boolean {
   const [, locale, section, child] = pathname.split('/');
   if (locale !== 'ru' && locale !== 'uk') return false;
   const sections: Record<string, Feature> = {
+    questions: 'questions',
+    polls: 'polls',
     music: 'music',
     watch: 'watch',
     fans: 'fans',

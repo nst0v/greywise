@@ -80,14 +80,20 @@ export async function reviewAppeal(
     await db.execute(sql`SELECT id FROM users WHERE id=${targetUserId} FOR UPDATE`);
     if (
       action.targetId &&
-      ['threads', 'posts_forum', 'fanUploads'].includes(action.targetCollection ?? '')
+      ['threads', 'posts_forum', 'fanUploads', 'fanQuestions', 'chatMessages'].includes(
+        action.targetCollection ?? '',
+      )
     ) {
       const table =
-        action.targetCollection === 'fanUploads'
-          ? 'fan_uploads'
-          : action.targetCollection === 'threads'
-            ? 'threads'
-            : 'posts_forum';
+        action.targetCollection === 'chatMessages'
+          ? 'chat_messages'
+          : action.targetCollection === 'fanQuestions'
+            ? 'fan_questions'
+            : action.targetCollection === 'fanUploads'
+              ? 'fan_uploads'
+              : action.targetCollection === 'threads'
+                ? 'threads'
+                : 'posts_forum';
       await db.execute(
         sql`SELECT id FROM ${sql.identifier(table)} WHERE id=${action.targetId} FOR UPDATE`,
       );
@@ -151,6 +157,8 @@ export async function reviewAppeal(
       ['hide', 'delete'].includes(action.action) &&
       action.targetId &&
       (action.targetCollection === 'threads' ||
+        action.targetCollection === 'chatMessages' ||
+        action.targetCollection === 'fanQuestions' ||
         action.targetCollection === 'posts_forum' ||
         action.targetCollection === 'fanUploads')
     ) {

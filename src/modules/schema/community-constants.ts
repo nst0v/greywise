@@ -111,6 +111,8 @@ export const communityTargets = [
   'products',
 ] as const;
 
+export const moderationTargets = [...communityTargets, 'fanQuestions', 'chatMessages'] as const;
+
 const labels: Record<string, readonly [string, string]> = {
   news: ['Новости', 'Новини'],
   galleryItems: ['Фотографии', 'Світлини'],
@@ -227,7 +229,9 @@ const labels: Record<string, readonly [string, string]> = {
   fanUploads: ['Работы фанатов', 'Роботи шанувальників'],
   tracks: ['Треки', 'Треки'],
   videos: ['Видео', 'Відео'],
-  posts: ['Журнал', 'Журнал'],
+  posts: ['Блог', 'Блог'],
+  fanQuestions: ['Вопросы блогеру', 'Запитання до блогера'],
+  chatMessages: ['Сообщения чата', 'Репліки в чаті'],
   events: ['События', 'Події'],
   products: ['Товары', 'Товари'],
 };

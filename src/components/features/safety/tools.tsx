@@ -8,6 +8,7 @@ import { useState } from 'react';
 import styles from '@/components/features/forum/forum.module.css';
 import { ForumSheet } from '@/components/features/forum/sheet';
 
+import type { SafetyTarget } from '@/modules/safety/schemas';
 import type { Locale } from '@/i18n/config';
 
 export async function safetyRequest<T>(path: string, input?: unknown): Promise<T> {
@@ -46,7 +47,7 @@ export function ReportForm({
   id,
 }: {
   locale: Locale;
-  collection?: 'threads' | 'posts_forum' | 'fanUploads' | 'users';
+  collection?: SafetyTarget;
   id?: number;
 }) {
   const t = useTranslations('safety');
@@ -104,11 +105,7 @@ export function ReportForm({
     </form>
   );
 }
-export function ReportButton(props: {
-  locale: Locale;
-  collection: 'threads' | 'posts_forum' | 'fanUploads' | 'users';
-  id: number;
-}) {
+export function ReportButton(props: { locale: Locale; collection: SafetyTarget; id: number }) {
   const t = useTranslations('safety');
   const [open, setOpen] = useState(false);
   return (

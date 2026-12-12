@@ -16,6 +16,10 @@ export async function averageReviewMinutes(payload: Payload, now = Date.now()): 
         greatest(created_at, coalesce(edited_at, created_at)) FROM posts_forum
       UNION ALL
       SELECT 'fanUploads'::text, id, created_at FROM fan_uploads
+      UNION ALL
+      SELECT 'fanQuestions'::text, id, created_at FROM fan_questions
+      UNION ALL
+      SELECT 'chatMessages'::text, id, created_at FROM chat_messages
     ), first_decisions AS (
       SELECT DISTINCT ON (a.target_collection, a.target_id)
         a.created_at AS reviewed_at, s.submitted_at

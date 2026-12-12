@@ -66,6 +66,13 @@ export const Pages = defineCollection({
     beforeChange: [updateLocaleCoverage],
   },
   fields: [
+    f.select('homePresentation', ['Вид главной', 'Вигляд головної'], ['feed', 'blocks'], {
+      admin: { condition: (data) => data?.key === 'home' },
+      options: [
+        { value: 'feed', label: { ru: 'Лента блога', uk: 'Стрічка блогу' } },
+        { value: 'blocks', label: { ru: 'Блоки страницы', uk: 'Блоки сторінки' } },
+      ],
+    }),
     f.text('documentVersion', ['Версия документа', 'Версія документа'], { maxLength: 80 }),
     f.checkbox('lawyerReviewRequired', ['Нужна проверка юриста', 'Потрібна перевірка юриста'], {
       defaultValue: true,

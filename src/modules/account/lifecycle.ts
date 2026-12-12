@@ -93,7 +93,12 @@ export async function anonymizeAccount(payload: Payload, input: unknown, now = D
     await db.execute(
       sql`UPDATE media SET uploaded_by_id=${placeholder.id} WHERE uploaded_by_id=${userId} AND id<>${avatarId} AND filename NOT LIKE ${`avatar-${userId}-%`}`,
     );
-    for (const table of ['threads', 'posts_forum', 'fan_uploads', 'posts']) {
+    await db.execute(
+      sql`UPDATE fan_questions SET author_id=${placeholder.id}, request_id=gen_random_uuid()::text WHERE author_id=${userId}`,
+    );
+    await db.execute(sql`WITH removed AS (DELETE FROM question_likes WHERE user_id=${userId} RETURNING question_id)
+      UPDATE fan_questions SET likes_count=greatest(0, likes_count-1) WHERE id IN (SELECT question_id FROM removed)`);
+    for (const table of ['threads', 'posts_forum', 'fan_uploads', 'posts', 'chat_messages']) {
       await db.execute(
         sql`UPDATE ${sql.identifier(table)} SET author_id=${placeholder.id} WHERE author_id=${userId}`,
       );
@@ -122,6 +127,9 @@ export async function anonymizeAccount(payload: Payload, input: unknown, now = D
       'badgeEvents',
       'reactions',
       'contestVotes',
+      'pollVotes',
+      'questionBookmarks',
+      'questionFollows',
       'eventAttendance',
       'carts',
     ] as const) {
@@ -221,6 +229,12 @@ const ownCollections: [CollectionSlug, string][] = [
   ['threads', 'author'],
   ['posts_forum', 'author'],
   ['fanUploads', 'author'],
+  ['fanQuestions', 'author'],
+  ['chatMessages', 'author'],
+  ['questionLikes', 'user'],
+  ['questionFollows', 'user'],
+  ['questionBookmarks', 'user'],
+  ['pollVotes', 'user'],
   ['payments', 'user'],
   ['orders', 'user'],
   ['subscriptions', 'user'],

@@ -4,7 +4,14 @@ import { reportReasons } from '@/modules/schema/community-constants';
 
 const id = z.number().int().positive().max(2147483647);
 export const safetyLocale = z.enum(['ru', 'uk']).default('ru');
-export const safetyTargets = ['threads', 'posts_forum', 'fanUploads', 'users'] as const;
+export const safetyTargets = [
+  'threads',
+  'posts_forum',
+  'fanUploads',
+  'chatMessages',
+  'fanQuestions',
+  'users',
+] as const;
 export const reportSchema = z
   .object({
     collection: z.enum(safetyTargets),

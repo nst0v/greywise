@@ -110,6 +110,14 @@ export interface Config {
     adRequests: AdRequest;
     pageViews: PageView;
     shortLinks: ShortLink;
+    chatMessages: ChatMessage;
+    polls: Poll;
+    pollVotes: PollVote;
+    fanQuestions: FanQuestion;
+    questionLikes: QuestionLike;
+    questionFollows: QuestionFollow;
+    questionBookmarks: QuestionBookmark;
+    questionAnswers: QuestionAnswer;
     forumCategories: ForumCategory;
     threads: Thread;
     posts_forum: PostsForum;
@@ -189,6 +197,14 @@ export interface Config {
     adRequests: AdRequestsSelect<false> | AdRequestsSelect<true>;
     pageViews: PageViewsSelect<false> | PageViewsSelect<true>;
     shortLinks: ShortLinksSelect<false> | ShortLinksSelect<true>;
+    chatMessages: ChatMessagesSelect<false> | ChatMessagesSelect<true>;
+    polls: PollsSelect<false> | PollsSelect<true>;
+    pollVotes: PollVotesSelect<false> | PollVotesSelect<true>;
+    fanQuestions: FanQuestionsSelect<false> | FanQuestionsSelect<true>;
+    questionLikes: QuestionLikesSelect<false> | QuestionLikesSelect<true>;
+    questionFollows: QuestionFollowsSelect<false> | QuestionFollowsSelect<true>;
+    questionBookmarks: QuestionBookmarksSelect<false> | QuestionBookmarksSelect<true>;
+    questionAnswers: QuestionAnswersSelect<false> | QuestionAnswersSelect<true>;
     forumCategories: ForumCategoriesSelect<false> | ForumCategoriesSelect<true>;
     threads: ThreadsSelect<false> | ThreadsSelect<true>;
     posts_forum: PostsForumSelect<false> | PostsForumSelect<true>;
@@ -986,6 +1002,8 @@ export interface Post {
     [k: string]: unknown;
   };
   cover?: (number | null) | Media;
+  series?: ('stories' | 'answers' | 'archive' | 'backstage' | 'fans' | 'together' | 'week') | null;
+  format?: ('personal' | 'backstage' | 'photo' | 'video' | 'answers' | 'projects') | null;
   category?: (number | null) | PostCategory;
   tags?:
     | {
@@ -1078,6 +1096,7 @@ export interface News {
 export interface Page {
   id: number;
   demo?: boolean | null;
+  homePresentation?: ('feed' | 'blocks') | null;
   documentVersion?: string | null;
   lawyerReviewRequired?: boolean | null;
   /**
@@ -1770,6 +1789,7 @@ export interface FanUpload {
   linkedTrack?: (number | null) | Track;
   perceptualHash?: string | null;
   approvedAt?: string | null;
+  editorPick?: boolean | null;
   isFanVideoOfTheWeek?: boolean | null;
   artistReply?: (number | null) | Video;
   updatedAt: string;
@@ -2297,6 +2317,162 @@ export interface ShortLink {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chatMessages".
+ */
+export interface ChatMessage {
+  id: number;
+  demo?: boolean | null;
+  moderationReasons?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  moderationPriority?: number | null;
+  moderationFingerprint?: string | null;
+  moderationApprovedAt?: string | null;
+  author: number | User;
+  text: string;
+  language: 'ru' | 'uk';
+  replyTo?: (number | null) | ChatMessage;
+  clientKey: string;
+  isOfficial: boolean;
+  status: 'visible' | 'pending' | 'hidden';
+  deletedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "polls".
+ */
+export interface Poll {
+  id: number;
+  demo?: boolean | null;
+  title: string;
+  /**
+   * После первого голоса варианты закрепляются. Проверь обе языковые версии.
+   */
+  options: {
+    label: string;
+    id?: string | null;
+  }[];
+  endsAt: string;
+  /**
+   * Ссылка появится после завершения опроса.
+   */
+  resultPost?: (number | null) | Post;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  singleLanguage?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pollVotes".
+ */
+export interface PollVote {
+  id: number;
+  demo?: boolean | null;
+  poll: number | Poll;
+  user: number | User;
+  optionId: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fanQuestions".
+ */
+export interface FanQuestion {
+  id: number;
+  demo?: boolean | null;
+  moderationReasons?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  moderationPriority?: number | null;
+  moderationFingerprint?: string | null;
+  moderationApprovedAt?: string | null;
+  author: number | User;
+  requestId: string;
+  body: string;
+  language: 'ru' | 'uk' | 'other';
+  status: 'visible' | 'pending' | 'hidden';
+  likesCount?: number | null;
+  deletedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "questionLikes".
+ */
+export interface QuestionLike {
+  id: number;
+  demo?: boolean | null;
+  question: number | FanQuestion;
+  user: number | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "questionFollows".
+ */
+export interface QuestionFollow {
+  id: number;
+  demo?: boolean | null;
+  question: number | FanQuestion;
+  user: number | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "questionBookmarks".
+ */
+export interface QuestionBookmark {
+  id: number;
+  demo?: boolean | null;
+  question: number | FanQuestion;
+  user: number | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "questionAnswers".
+ */
+export interface QuestionAnswer {
+  id: number;
+  demo?: boolean | null;
+  question: number | FanQuestion;
+  body?: string | null;
+  post?: (number | null) | Post;
+  video?: (number | null) | Video;
+  answeredBy?: (number | null) | User;
+  publishedAt?: string | null;
+  minLevel?: number | null;
+  singleLanguage?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts_forum".
  */
 export interface PostsForum {
@@ -2558,7 +2734,9 @@ export interface Report {
     | 'videos'
     | 'posts'
     | 'events'
-    | 'products';
+    | 'products'
+    | 'fanQuestions'
+    | 'chatMessages';
   targetId: number;
   reason: 'spam' | 'harassment' | 'hate' | 'sexual' | 'copyright' | 'privacy' | 'other';
   details?: string | null;
@@ -2601,6 +2779,8 @@ export interface ModerationAction {
         | 'posts'
         | 'events'
         | 'products'
+        | 'fanQuestions'
+        | 'chatMessages'
       )
     | null;
   targetId?: number | null;
@@ -3223,6 +3403,38 @@ export interface PayloadLockedDocument {
         value: number | ShortLink;
       } | null)
     | ({
+        relationTo: 'chatMessages';
+        value: number | ChatMessage;
+      } | null)
+    | ({
+        relationTo: 'polls';
+        value: number | Poll;
+      } | null)
+    | ({
+        relationTo: 'pollVotes';
+        value: number | PollVote;
+      } | null)
+    | ({
+        relationTo: 'fanQuestions';
+        value: number | FanQuestion;
+      } | null)
+    | ({
+        relationTo: 'questionLikes';
+        value: number | QuestionLike;
+      } | null)
+    | ({
+        relationTo: 'questionFollows';
+        value: number | QuestionFollow;
+      } | null)
+    | ({
+        relationTo: 'questionBookmarks';
+        value: number | QuestionBookmark;
+      } | null)
+    | ({
+        relationTo: 'questionAnswers';
+        value: number | QuestionAnswer;
+      } | null)
+    | ({
         relationTo: 'forumCategories';
         value: number | ForumCategory;
       } | null)
@@ -3822,6 +4034,8 @@ export interface PostsSelect<T extends boolean = true> {
   excerpt?: T;
   body?: T;
   cover?: T;
+  series?: T;
+  format?: T;
   category?: T;
   tags?:
     | T
@@ -3891,6 +4105,7 @@ export interface NewsSelect<T extends boolean = true> {
  */
 export interface PagesSelect<T extends boolean = true> {
   demo?: T;
+  homePresentation?: T;
   documentVersion?: T;
   lawyerReviewRequired?: T;
   key?: T;
@@ -4855,6 +5070,134 @@ export interface ShortLinksSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chatMessages_select".
+ */
+export interface ChatMessagesSelect<T extends boolean = true> {
+  demo?: T;
+  moderationReasons?: T;
+  moderationPriority?: T;
+  moderationFingerprint?: T;
+  moderationApprovedAt?: T;
+  author?: T;
+  text?: T;
+  language?: T;
+  replyTo?: T;
+  clientKey?: T;
+  isOfficial?: T;
+  status?: T;
+  deletedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "polls_select".
+ */
+export interface PollsSelect<T extends boolean = true> {
+  demo?: T;
+  title?: T;
+  options?:
+    | T
+    | {
+        label?: T;
+        id?: T;
+      };
+  endsAt?: T;
+  resultPost?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  singleLanguage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pollVotes_select".
+ */
+export interface PollVotesSelect<T extends boolean = true> {
+  demo?: T;
+  poll?: T;
+  user?: T;
+  optionId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fanQuestions_select".
+ */
+export interface FanQuestionsSelect<T extends boolean = true> {
+  demo?: T;
+  moderationReasons?: T;
+  moderationPriority?: T;
+  moderationFingerprint?: T;
+  moderationApprovedAt?: T;
+  author?: T;
+  requestId?: T;
+  body?: T;
+  language?: T;
+  status?: T;
+  likesCount?: T;
+  deletedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "questionLikes_select".
+ */
+export interface QuestionLikesSelect<T extends boolean = true> {
+  demo?: T;
+  question?: T;
+  user?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "questionFollows_select".
+ */
+export interface QuestionFollowsSelect<T extends boolean = true> {
+  demo?: T;
+  question?: T;
+  user?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "questionBookmarks_select".
+ */
+export interface QuestionBookmarksSelect<T extends boolean = true> {
+  demo?: T;
+  question?: T;
+  user?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "questionAnswers_select".
+ */
+export interface QuestionAnswersSelect<T extends boolean = true> {
+  demo?: T;
+  question?: T;
+  body?: T;
+  post?: T;
+  video?: T;
+  answeredBy?: T;
+  publishedAt?: T;
+  minLevel?: T;
+  singleLanguage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "forumCategories_select".
  */
 export interface ForumCategoriesSelect<T extends boolean = true> {
@@ -5047,6 +5390,7 @@ export interface FanUploadsSelect<T extends boolean = true> {
   linkedTrack?: T;
   perceptualHash?: T;
   approvedAt?: T;
+  editorPick?: T;
   isFanVideoOfTheWeek?: T;
   artistReply?: T;
   updatedAt?: T;
@@ -5522,6 +5866,9 @@ export interface SiteSetting {
           | 'courses'
           | 'blog'
           | 'giftSubscriptions'
+          | 'chat'
+          | 'questions'
+          | 'polls'
           | 'realtime'
           | 'demoTour'
           | 'authVk';
@@ -6047,6 +6394,14 @@ export interface TaskSchedulePublish {
       | ({
           relationTo: 'products';
           value: number | Product;
+        } | null)
+      | ({
+          relationTo: 'polls';
+          value: number | Poll;
+        } | null)
+      | ({
+          relationTo: 'questionAnswers';
+          value: number | QuestionAnswer;
         } | null)
       | ({
           relationTo: 'forumCategories';

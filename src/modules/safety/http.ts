@@ -82,6 +82,10 @@ export async function handleSafetyPost(request: Request, action: string) {
           throw new AuthError('forbidden', 404);
       }
     });
+    if (action === 'resolve' || action === 'review-appeal') {
+      const { signalChatChange } = await import('@/modules/chat/signals');
+      await signalChatChange();
+    }
     return Response.json(result, { headers: forumNoStore });
   } catch (error) {
     return forumError(error);

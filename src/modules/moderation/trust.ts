@@ -16,7 +16,13 @@ export async function getModerationTrust(
 ) {
   if (isStaff(author)) return { trusted: true, approvedPosts: 3, linksAllowed: true };
   let approvedPosts = 0;
-  for (const collection of ['threads', 'posts_forum', 'fanUploads'] as const) {
+  for (const collection of [
+    'threads',
+    'posts_forum',
+    'fanUploads',
+    'chatMessages',
+    'fanQuestions',
+  ] as const) {
     const count = await payload.count({
       collection,
       req,

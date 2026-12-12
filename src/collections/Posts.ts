@@ -3,6 +3,7 @@ import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 import { contentAccess, isEditor } from '@/access';
 import { validateContentWrite } from '@/modules/content/model-validation';
 import { updateReadingTime } from '@/modules/content/reading-time';
+import { series, formats } from '@/modules/feed/series';
 import { portalBlocks } from '@/modules/schema/blocks';
 import { defineCollection } from '@/modules/schema/collection';
 import { f } from '@/modules/schema/fields';
@@ -13,7 +14,7 @@ export const Posts = defineCollection({
     singular: { ru: 'Публикация', uk: 'Публікація' },
     plural: { ru: 'Публикации', uk: 'Публікації' },
   },
-  admin: { group: { ru: 'Журнал', uk: 'Журнал' }, useAsTitle: 'title' },
+  admin: { group: { ru: 'Блог', uk: 'Блог' }, useAsTitle: 'title' },
   access: contentAccess,
   content: true,
   hooks: { beforeValidate: [validateContentWrite], beforeChange: [updateReadingTime] },
@@ -33,6 +34,12 @@ export const Posts = defineCollection({
       }),
     }),
     f.rel('cover', ['Обложка', 'Обкладинка'], 'media'),
+    f.select('series', ['Серия', 'Серія'], Object.keys(series), {
+      options: Object.entries(series).map(([value, label]) => ({ value, label })),
+    }),
+    f.select('format', ['Раздел блога', 'Розділ блогу'], Object.keys(formats), {
+      options: Object.entries(formats).map(([value, label]) => ({ value, label })),
+    }),
     f.rel('category', ['Рубрика', 'Рубрика'], 'postCategories'),
     f.array(
       'tags',

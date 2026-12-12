@@ -48,7 +48,13 @@ export const ModerationPipeline = {
       .update(normalizeModerationText(post.body).replace(/\s+/gu, ' ').trim())
       .digest('hex');
     let duplicate = false;
-    for (const collection of ['threads', 'posts_forum', 'fanUploads'] as const) {
+    for (const collection of [
+      'threads',
+      'posts_forum',
+      'fanUploads',
+      'chatMessages',
+      'fanQuestions',
+    ] as const) {
       const count = await payload.count({
         collection,
         req,

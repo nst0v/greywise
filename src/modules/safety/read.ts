@@ -85,38 +85,44 @@ export async function safetyQueue(headers: Headers, input: unknown) {
     };
   }
   const groups = await Promise.all(
-    (['threads', 'posts_forum', 'fanUploads'] as const).map(async (collection) => {
-      const result = await payload.find({
-        collection,
-        req,
-        overrideAccess: false,
-        depth: 0,
-        page: data.page,
-        limit: 25,
-        sort: ['moderationPriority', 'createdAt'],
-        where: {
-          status: { in: collection === 'fanUploads' ? ['pending'] : ['pending', 'hidden'] },
-          deletedAt: { exists: false },
-        },
-      });
-      return {
-        docs: result.docs.map((record) => ({
+    (['threads', 'posts_forum', 'fanUploads', 'chatMessages', 'fanQuestions'] as const).map(
+      async (collection) => {
+        const result = await payload.find({
           collection,
-          id: record.id,
-          summary:
-            'markdown' in record
-              ? (record.markdown ?? '')
-              : 'caption' in record
-                ? (record.caption ?? '')
-                : '',
-          reason: record.moderationReasons ?? [],
-          priority: record.moderationPriority ?? 2,
-          status: record.status,
-          createdAt: record.createdAt,
-        })),
-        hasNextPage: result.hasNextPage,
-      };
-    }),
+          req,
+          overrideAccess: false,
+          depth: 0,
+          page: data.page,
+          limit: 25,
+          sort: ['moderationPriority', 'createdAt'],
+          where: {
+            status: { in: collection === 'fanUploads' ? ['pending'] : ['pending', 'hidden'] },
+            deletedAt: { exists: false },
+          },
+        });
+        return {
+          docs: result.docs.map((record) => ({
+            collection,
+            id: record.id,
+            summary:
+              'markdown' in record
+                ? (record.markdown ?? '')
+                : 'caption' in record
+                  ? (record.caption ?? '')
+                  : 'text' in record
+                    ? record.text
+                    : 'body' in record && typeof record.body === 'string'
+                      ? record.body
+                      : '',
+            reason: record.moderationReasons ?? [],
+            priority: record.moderationPriority ?? 2,
+            status: record.status,
+            createdAt: record.createdAt,
+          })),
+          hasNextPage: result.hasNextPage,
+        };
+      },
+    ),
   );
   return {
     docs: groups
@@ -218,7 +224,11 @@ export async function safetyContext(headers: Headers, input: unknown) {
         ? (target.textBody ?? target.caption ?? '')
         : 'bio' in target
           ? (target.bio ?? '')
-          : '';
+          : 'text' in target
+            ? target.text
+            : 'body' in target && typeof target.body === 'string'
+              ? target.body
+              : '';
   return {
     target: {
       images:

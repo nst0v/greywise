@@ -2,7 +2,7 @@ import { adminOnly, staffAccess } from '@/access';
 import { defineCollection } from '@/modules/schema/collection';
 import {
   communityOptions,
-  communityTargets,
+  moderationTargets,
   moderationActionTypes,
 } from '@/modules/schema/community-constants';
 import { f } from '@/modules/schema/fields';
@@ -21,8 +21,8 @@ export const ModerationActions = defineCollection({
     f.rel('report', ['Жалоба', 'Скарга'], 'reports'),
     f.rel('moderator', ['Модератор', 'Модератор'], 'users', { required: true }),
     f.rel('targetUser', ['Пользователь', 'Користувач'], 'users'),
-    f.select('targetCollection', ['Раздел', 'Розділ'], communityTargets, {
-      options: communityOptions(communityTargets),
+    f.select('targetCollection', ['Раздел', 'Розділ'], moderationTargets, {
+      options: communityOptions(moderationTargets),
     }),
     f.number('targetId', ['Запись', 'Запис'], { min: 1 }),
     f.select('action', ['Действие', 'Дія'], moderationActionTypes, {

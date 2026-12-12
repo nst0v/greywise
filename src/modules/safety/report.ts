@@ -20,6 +20,19 @@ export async function createSafetyReport(
   if (data.collection === 'threads' || data.collection === 'posts_forum') {
     if (!isEnabled('forum')) throw new AuthError('forbidden', 404);
     await authorizeForumTarget(context, data.collection, data.id, data.locale);
+  } else if (data.collection === 'chatMessages' || data.collection === 'fanQuestions') {
+    if (!isEnabled(data.collection === 'chatMessages' ? 'chat' : 'questions'))
+      throw new AuthError('forbidden', 404);
+    const target = await payload.findByID({
+      collection: data.collection,
+      id: data.id,
+      req,
+      overrideAccess: false,
+      depth: 0,
+      disableErrors: true,
+    });
+    if (!target || target.deletedAt || target.status !== 'visible')
+      throw new AuthError('forbidden', 404);
   } else if (data.collection === 'fanUploads') {
     if (!isEnabled('fanUploads')) throw new AuthError('forbidden', 404);
     const upload = await payload.findByID({
@@ -106,6 +119,13 @@ export async function reportLink(
     throw new AuthError('validation', 400);
   const thread = /^\/(?:ru|uk)\/community\/t\/(\d+)(?:-[^/]*)?\/?$/u.exec(url.pathname);
   const upload = /^\/(?:ru|uk)\/fans\/videos\/(\d+)\/?$/u.exec(url.pathname);
+  const question = /^\/(?:ru|uk)\/questions\/(\d+)\/?$/u.exec(url.pathname);
+  if (question?.[1])
+    return createSafetyReport(context, {
+      ...data,
+      collection: 'fanQuestions',
+      id: Number(question[1]),
+    });
   const profile = /^\/(?:ru|uk)\/fans\/([^/]+)\/?$/u.exec(url.pathname);
   if (thread?.[1] || upload?.[1])
     return createSafetyReport(context, {

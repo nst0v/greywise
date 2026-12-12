@@ -3,7 +3,7 @@ import { protectedCommunityField, readSafetyRecord } from '@/modules/community/a
 import { defineCollection } from '@/modules/schema/collection';
 import {
   communityOptions,
-  communityTargets,
+  moderationTargets,
   reportPriorities,
   reportReasons,
   reportStatuses,
@@ -44,8 +44,8 @@ export const Reports = defineCollection({
       access: protectedCommunityField,
     }),
     f.rel('reporter', ['Кто сообщил', 'Хто повідомив'], 'users', { required: true }),
-    f.select('targetCollection', ['Раздел', 'Розділ'], communityTargets, {
-      options: communityOptions(communityTargets),
+    f.select('targetCollection', ['Раздел', 'Розділ'], moderationTargets, {
+      options: communityOptions(moderationTargets),
       required: true,
     }),
     f.number('targetId', ['Запись', 'Запис'], { required: true, min: 1 }),

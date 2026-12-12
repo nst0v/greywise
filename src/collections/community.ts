@@ -1,3 +1,11 @@
+import { ChatMessages } from './ChatMessages';
+import { Polls } from './Polls';
+import { PollVotes } from './PollVotes';
+import { FanQuestions } from './FanQuestions';
+import { QuestionLikes } from './QuestionLikes';
+import { QuestionFollows } from './QuestionFollows';
+import { QuestionBookmarks } from './QuestionBookmarks';
+import { QuestionAnswers } from './QuestionAnswers';
 import { Announcements } from './Announcements';
 import { Appeals } from './Appeals';
 import { Badges } from './Badges';
@@ -28,6 +36,14 @@ import { WordFilters } from './WordFilters';
 import { XpEvents } from './XpEvents';
 
 export const communityCollections = [
+  ChatMessages,
+  Polls,
+  PollVotes,
+  FanQuestions,
+  QuestionLikes,
+  QuestionFollows,
+  QuestionBookmarks,
+  QuestionAnswers,
   ForumCategories,
   Threads,
   PostsForum,

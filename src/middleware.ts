@@ -59,6 +59,9 @@ async function routeRequest(request: NextRequest) {
   const prefix = request.nextUrl.pathname.split('/')[1] ?? '';
   const [, , section, shopPage] = request.nextUrl.pathname.split('/');
   const apiFeatures = {
+    chat: 'chat',
+    polls: 'polls',
+    questions: 'questions',
     forum: 'forum',
     fans: 'fanUploads',
     badges: 'fans',
