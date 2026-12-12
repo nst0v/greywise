@@ -1,0 +1,98 @@
+.section {
+  padding-block: var(--space-10) var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.heading h2 {
+  margin: 0;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.heading button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: var(--radius-circle);
+  border: 1px solid var(--color-border);
+  color: inherit;
+  background: none;
+}
+.heading button:hover {
+  background: var(--color-ghost);
+}
+.rail {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  width: 100cqi;
+  margin-inline: calc(50% - 50cqi);
+  padding-block: var(--space-10) var(--space-12);
+  overflow-anchor: none;
+}
+.strip {
+  flex: none;
+  display: flex;
+  justify-content: space-around;
+  min-width: 100%;
+  gap: var(--space-6);
+  padding-inline: var(--space-3);
+}
+.strip :global(.reel-card) {
+  flex: 0 0 clamp(12rem, 17vw, 16rem);
+  transform: rotate(-4deg) translateY(var(--space-3));
+  transition: transform var(--duration-normal) var(--ease-out);
+}
+.strip :global(.reel-card):nth-child(even) {
+  transform: rotate(4deg) translateY(calc(-1 * var(--space-3)));
+}
+.strip :global(.reel-card):nth-child(5n) {
+  transform: rotate(2deg);
+}
+.strip :global(.reel-card__copy) {
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.strip :global(.reel-card) h3 {
+  margin: var(--space-2) 0 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.strip :global(.reel-platform) {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.strip :global(.reel-card):focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .rail .strip :global(.reel-card):hover {
+    transform: rotate(0) translateY(calc(-1 * var(--space-3)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heading button,
+  .strip[aria-hidden] {
+    display: none;
+  }
+  .rail .strip :global(.reel-card):nth-child(n) {
+    transform: none;
+  }
+  .rail {
+    scrollbar-width: thin;
+    padding-block: var(--space-4) var(--space-8);
+  }
+}

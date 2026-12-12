@@ -134,15 +134,13 @@ export function PollCard({
                   )}
                 </span>
                 <span className={styles.percent}>{option.percent}%</span>
-                <span
-                  aria-hidden="true"
-                  className={styles.bar}
-                  style={{ width: `${option.percent}%` }}
-                />
+                <span className={styles.track} aria-hidden="true">
+                  <span className={styles.bar} style={{ width: `${option.percent}%` }} />
+                </span>
               </>
             );
             return interactive ? (
-              <label className={styles.row} key={option.id}>
+              <label className={styles.row} key={option.id} data-selected={selected || undefined}>
                 <input
                   type="radio"
                   name={id}
@@ -153,7 +151,12 @@ export function PollCard({
                 {content}
               </label>
             ) : (
-              <div className={styles.row} key={option.id} data-winner={winner || undefined}>
+              <div
+                className={styles.row}
+                key={option.id}
+                data-winner={winner || undefined}
+                data-saved={saved || undefined}
+              >
                 {content}
               </div>
             );

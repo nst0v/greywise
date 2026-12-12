@@ -18,6 +18,7 @@ export function FloatingReelCard({
   image,
   headingLevel = 3,
   priority = false,
+  duplicate = false,
   action,
 }: {
   title: string;
@@ -30,6 +31,7 @@ export function FloatingReelCard({
   image?: Pick<ArtistImageProps, 'src' | 'alt' | 'focalPoint' | 'blurhash'>;
   headingLevel?: 2 | 3;
   priority?: boolean;
+  duplicate?: boolean;
   action?: ReactNode;
 }) {
   const ReelLink = href && isPageHref(href) ? NextLink : 'a';
@@ -58,7 +60,13 @@ export function FloatingReelCard({
   );
   return (
     <article className="reel-card">
-      {href ? <ReelLink href={href}>{content}</ReelLink> : content}
+      {href ? (
+        <ReelLink href={href} tabIndex={duplicate ? -1 : undefined}>
+          {content}
+        </ReelLink>
+      ) : (
+        content
+      )}
       {action && <div className="reel-card__action">{action}</div>}
     </article>
   );
