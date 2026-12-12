@@ -54,6 +54,30 @@ describe('fan upload notification jobs', () => {
       expect(body).not.toContain(secret);
   });
 
+  it('announces an active editor pick at most once without copying the work', async () => {
+    await notifyFanUpload(payload, 8, 'editorPick');
+    expect(create).not.toHaveBeenCalled();
+    upload.editorPick = true;
+    upload.status = 'pending';
+    await notifyFanUpload(payload, 8, 'editorPick');
+    expect(create).not.toHaveBeenCalled();
+    upload.status = 'approved';
+    await notifyFanUpload(payload, 8, 'editorPick');
+    expect(create.mock.calls[0]?.[0].data).toMatchObject({
+      user: 7,
+      type: 'upload',
+      dedupeKey: 'fan-upload:8:editorPick',
+      payload: {
+        kind: 'fanUpload.editorPick',
+        href: '/uk/fans/videos/8',
+        localized: { uk: { title: 'Твоя робота у добірці greywiese' } },
+      },
+    });
+    count.mockResolvedValue({ totalDocs: 1 });
+    await notifyFanUpload(payload, 8, 'editorPick');
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps a rejection reason only in the recipient-scoped moderation notice', async () => {
     upload.status = 'rejected';
     upload.rejectedReason = 'На фото есть чужой адрес.';

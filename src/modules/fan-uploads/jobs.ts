@@ -58,7 +58,7 @@ export const fanUploadTasks: TaskConfig[] = [
       const data = z
         .object({
           uploadId: z.number().int().positive(),
-          kind: z.enum(['approved', 'rejected', 'milestone']),
+          kind: z.enum(['approved', 'rejected', 'milestone', 'editorPick']),
         })
         .parse(input);
       const { notifyFanUpload } = await import('./notifications');

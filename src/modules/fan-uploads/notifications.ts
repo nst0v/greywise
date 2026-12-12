@@ -5,7 +5,7 @@ import type { Payload } from 'payload';
 export async function notifyFanUpload(
   payload: Payload,
   id: number,
-  kind: 'approved' | 'rejected' | 'milestone',
+  kind: 'approved' | 'rejected' | 'milestone' | 'editorPick',
 ) {
   const upload = await payload.findByID({
     collection: 'fanUploads',
@@ -14,7 +14,9 @@ export async function notifyFanUpload(
     depth: 0,
   });
   if (upload.deletedAt) return;
-  if (kind !== 'milestone' && upload.status !== kind) return;
+  if (kind === 'editorPick') {
+    if (!upload.editorPick || upload.status !== 'approved' || upload.isAdult) return;
+  } else if (kind !== 'milestone' && upload.status !== kind) return;
   const user = await payload.findByID({
     collection: 'users',
     id: relationId(upload.author) ?? 0,
@@ -28,7 +30,9 @@ export async function notifyFanUpload(
     const dedupeKey =
       kind === 'milestone'
         ? `fan-upload:${id}:${kind}:${threshold}`
-        : `fan-upload:${id}:${kind}:${upload.updatedAt}`;
+        : kind === 'editorPick'
+          ? `fan-upload:${id}:editorPick`
+          : `fan-upload:${id}:${kind}:${upload.updatedAt}`;
     const previous = await payload.count({
       collection: 'notifications',
       overrideAccess: true,
@@ -52,6 +56,21 @@ export async function notifyFanUpload(
             reason: kind === 'rejected' ? upload.rejectedReason : null,
             milestone: threshold || null,
             locale: user.locale,
+            ...(kind === 'editorPick'
+              ? {
+                  href: `/${user.locale}/fans/videos/${id}`,
+                  localized: {
+                    ru: {
+                      title: 'Твоя работа в подборке greywiese',
+                      body: 'У неё появилась отметка «Выбор greywiese». Загляни в фан-клуб.',
+                    },
+                    uk: {
+                      title: 'Твоя робота у добірці greywiese',
+                      body: 'Зазирни до фан-клубу. Біля роботи є позначка «Вибір greywiese».',
+                    },
+                  },
+                }
+              : {}),
           },
         },
       });

@@ -36,6 +36,19 @@ export function registerFanUploadListeners() {
     }
 
     if (
+      status === 'approved' &&
+      event.doc.editorPick === true &&
+      event.previousDoc?.editorPick !== true &&
+      !event.doc.deletedAt &&
+      !event.doc.isAdult
+    )
+      await event.req.payload.jobs.queue({
+        task: 'fan-upload-notify',
+        input: { uploadId: Number(event.id), kind: 'editorPick' },
+        req: event.req,
+        overrideAccess: true,
+      });
+    if (
       (status === 'approved' || status === 'rejected') &&
       status !== event.previousDoc?.status &&
       !event.doc.deletedAt

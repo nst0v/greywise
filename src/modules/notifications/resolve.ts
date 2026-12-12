@@ -116,6 +116,18 @@ export async function resolveNotification(
     });
     const document = visible.docs[0];
     if (!document || Reflect.get(document, 'deletedAt')) return null;
+    if (source.collection === 'fanUploads' && refs.data.kind === 'fanUpload.editorPick') {
+      if (
+        !isEnabled('fans') ||
+        !('editorPick' in document) ||
+        !document.editorPick ||
+        document.isAdult ||
+        document.status !== 'approved' ||
+        relationId(document.author) !== user.id
+      )
+        return null;
+      localizedPath = `/fans/videos/${source.id}`;
+    }
     if (source.collection === 'userBadges') {
       const owner = z
         .union([z.number(), z.object({ id: z.number() })])

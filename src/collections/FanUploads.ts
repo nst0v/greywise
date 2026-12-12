@@ -1,4 +1,4 @@
-import { isStaff, isOwner, staffAccess } from '@/access';
+import { isEditor, isStaff, isOwner, staffAccess } from '@/access';
 import {
   protectedCommunityField,
   readFanUploads,
@@ -130,6 +130,9 @@ export const FanUploads = defineCollection({
       access: { ...protectedCommunityField, read: ({ req }) => isStaff(req.user) },
     }),
     f.date('approvedAt', ['Одобрено', 'Схвалено'], { access: protectedCommunityField }),
+    f.checkbox('editorPick', ['Выбор greywiese', 'Вибір greywiese'], {
+      access: { create: ({ req }) => isEditor(req.user), update: ({ req }) => isEditor(req.user) },
+    }),
     f.checkbox('isFanVideoOfTheWeek', ['Видео недели', 'Відео тижня'], {
       access: protectedCommunityField,
     }),
