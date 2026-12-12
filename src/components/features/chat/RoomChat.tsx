@@ -1,90 +1,140 @@
 'use client';
 
-import { MessageCircle, Reply } from 'lucide-react';
+import { ArrowUpRight, Maximize2, MessageCircle, Minimize2, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import styles from './chat.module.css';
-import { readSession, saveSession, type ChatDraft, type ChatPosition } from './session';
+import {
+  readMode,
+  readSession,
+  saveMode,
+  saveSession,
+  type ChatDraft,
+  type ChatMode,
+  type ChatPosition,
+} from './session';
 import { useChat } from './use-chat';
 
 import type { Locale } from '@/i18n/config';
 
 const Pane = dynamic(() => import('./RoomPane').then((module) => module.RoomPane));
+const desktop = '(min-width: 64rem)';
 const wide = '(min-width: 77rem)';
 function subscribe(listener: () => void) {
-  const media = window.matchMedia(wide);
-  media.addEventListener('change', listener);
-  return () => media.removeEventListener('change', listener);
+  const queries = [window.matchMedia(desktop), window.matchMedia(wide)];
+  for (const media of queries) media.addEventListener('change', listener);
+  return () => {
+    for (const media of queries) media.removeEventListener('change', listener);
+  };
 }
-const isWide = () => window.matchMedia(wide).matches;
+const viewport = () =>
+  window.matchMedia(wide).matches
+    ? 'wide'
+    : window.matchMedia(desktop).matches
+      ? 'desktop'
+      : 'mobile';
 
 type RoomProps = { locale: Locale; questions: boolean; account: boolean };
 
 export function RoomChat(props: RoomProps) {
-  const chat = useChat();
-  const [open, setOpen] = useState(false);
-  if (chat.missing) return null;
-  return (
-    <Room key={String(chat.page?.viewer.id)} {...props} chat={chat} open={open} setOpen={setOpen} />
-  );
-}
-
-function Room({
-  chat,
-  open,
-  setOpen,
-  ...props
-}: RoomProps & {
-  chat: ReturnType<typeof useChat>;
-  open: boolean;
-  setOpen: (open: boolean) => void;
-}) {
   const t = useTranslations('chat');
-  const desktop = useSyncExternalStore(subscribe, isWide, () => false);
+  const [mode, setMode] = useState<ChatMode | null>(null);
+  const dock = useRef<HTMLElement>(null);
+  const layout = useSyncExternalStore(subscribe, viewport, () => 'mobile');
+  const expanded = mode === 'expanded';
+  const modal = expanded && layout !== 'wide';
+  const compact = !expanded && layout === 'mobile';
+  const panel = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const followHash = () => {
-      if (!desktop && window.location.hash === '#chat') setOpen(true);
+      if (window.location.hash === '#chat') setMode('expanded');
     };
+    setMode(readMode());
     followHash();
     window.addEventListener('hashchange', followHash);
     return () => window.removeEventListener('hashchange', followHash);
-  }, [desktop, setOpen]);
-  const viewer = chat.page?.viewer.id;
-  const [session, setSession] = useState(() => readSession(viewer ?? null));
+  }, []);
+
   useEffect(() => {
-    if (viewer !== undefined) saveSession(session);
-  }, [session, viewer]);
-  const modal = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (desktop) setOpen(false);
-    const viewport = window.visualViewport;
-    if (!open || desktop || !viewport) return;
+    const visual = window.visualViewport;
+    if (!modal || !visual) return;
     const resize = () => {
-      modal.current?.style.setProperty('--chat-viewport', `${viewport.height}px`);
-      modal.current?.style.setProperty('--chat-offset', `${viewport.offsetTop}px`);
+      panel.current?.style.setProperty('--chat-viewport', `${visual.height}px`);
+      panel.current?.style.setProperty('--chat-offset', `${visual.offsetTop}px`);
     };
     resize();
-    viewport.addEventListener('resize', resize);
-    viewport.addEventListener('scroll', resize);
+    visual.addEventListener('resize', resize);
+    visual.addEventListener('scroll', resize);
     return () => {
-      viewport.removeEventListener('resize', resize);
-      viewport.removeEventListener('scroll', resize);
+      visual.removeEventListener('resize', resize);
+      visual.removeEventListener('scroll', resize);
     };
-  }, [open, desktop, setOpen]);
+  }, [modal]);
 
-  function show(next: boolean) {
-    if (!next && window.location.hash === '#chat') {
+  useEffect(() => {
+    if (expanded) return;
+    // A floating window can obscure an already-visible link, which the
+    // browser's automatic scrolling on Tab would otherwise leave in place.
+    const reveal = (event: FocusEvent) => {
+      const target = event.target;
+      if (
+        !(target instanceof HTMLElement) ||
+        !target.matches(':focus-visible') ||
+        !target.closest('main,footer') ||
+        target.closest('dialog,[role="dialog"]')
+      )
+        return;
+      const windowBox = dock.current?.getBoundingClientRect();
+      const box = target.getBoundingClientRect();
+      if (
+        windowBox &&
+        box.bottom > windowBox.top &&
+        box.right > windowBox.left &&
+        box.top < windowBox.bottom
+      ) {
+        target.scrollIntoView({ block: 'start', inline: 'nearest' });
+      }
+    };
+    document.addEventListener('focusin', reveal);
+    return () => document.removeEventListener('focusin', reveal);
+  }, [expanded]);
+
+  function change(next: ChatMode, focus = true) {
+    if (next !== 'expanded' && window.location.hash === '#chat') {
       window.history.replaceState(
         window.history.state,
         '',
         window.location.pathname + window.location.search,
       );
     }
-    setOpen(next);
+    saveMode(next);
+    setMode(next);
+    if (focus)
+      requestAnimationFrame(() =>
+        dock.current
+          ?.querySelector<HTMLButtonElement>('[data-chat-primary]')
+          ?.focus({ preventScroll: true }),
+      );
   }
+
+  const chat = useChat(mode !== null && mode !== 'closed');
+  const viewer = chat.page?.viewer.id;
+  const [session, setSession] = useState(() => readSession(viewer ?? null));
+  if (viewer !== undefined && session.viewer !== viewer) setSession(readSession(viewer));
+  useEffect(() => {
+    if (session.viewer === viewer) saveSession(session);
+  }, [session, viewer]);
+  if (chat.missing) return null;
+  const toggleLabel = expanded ? t('restore') : t('expand');
+  const restore = () => change('window');
+  const leave = () => {
+    if (modal) change('window', false);
+  };
   const last = chat.entries.at(-1);
   const preview = chat.reconnecting
     ? t('reconnecting')
@@ -95,51 +145,113 @@ function Room({
         : last.pending
           ? t('pending')
           : last.text;
-  const pane = (
-    <Pane
-      {...props}
-      chat={chat}
-      close={() => show(false)}
-      draft={session.draft}
-      onDraft={(draft: ChatDraft) => setSession((current) => ({ ...current, draft }))}
-      onSent={(key: string) =>
-        setSession((current) =>
-          current.draft.clientKey === key ? { ...current, draft: { text: '' } } : current,
-        )
-      }
-      savedPosition={session.position}
-      remember={(position: ChatPosition | null) =>
-        setSession((current) => ({ ...current, position }))
-      }
-    />
+  const room = (
+    <div className={styles.pane}>
+      <div className={styles.heading}>
+        <div className={styles.row}>
+          <h2>{t('title')}</h2>
+          <button
+            type="button"
+            data-chat-primary=""
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            onClick={() => change(expanded ? 'window' : 'expanded')}
+          >
+            {expanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+          </button>
+          <button
+            type="button"
+            aria-label={t('close')}
+            title={t('close')}
+            onClick={() => change('closed')}
+          >
+            <X aria-hidden />
+          </button>
+        </div>
+        {props.questions && expanded && (
+          <Link href={`/${props.locale}/questions`} onClick={leave} prefetch={false}>
+            {t('ask')} <ArrowUpRight aria-hidden />
+          </Link>
+        )}
+      </div>
+      {compact ? (
+        <button type="button" className={styles.snippet} onClick={() => change('expanded')}>
+          <span dir="auto">{preview}</span>
+        </button>
+      ) : (
+        <Pane
+          key={String(chat.page?.viewer.id)}
+          locale={props.locale}
+          account={props.account}
+          chat={chat}
+          close={leave}
+          draft={session.draft}
+          onDraft={(draft: ChatDraft) => setSession((current) => ({ ...current, draft }))}
+          onSent={(key: string) =>
+            setSession((current) =>
+              current.draft.clientKey === key ? { ...current, draft: { text: '' } } : current,
+            )
+          }
+          savedPosition={session.position}
+          remember={(position: ChatPosition | null) =>
+            setSession((current) => ({ ...current, position }))
+          }
+        />
+      )}
+    </div>
   );
   return (
-    <aside id="chat" className={styles.dock} data-chat="" aria-label={t('title')}>
-      {desktop ? (
-        pane
-      ) : (
-        <Dialog.Root open={open} onOpenChange={show}>
-          <Dialog.Trigger className={styles.preview}>
-            <span className={styles.chatLabel}>
-              <MessageCircle aria-hidden />
-              {t('short')}
-            </span>
-            <span className={styles.snippet} dir="auto">
-              {preview}
-            </span>
-            <span className={styles.respond}>
-              {t('open')}
-              <Reply aria-hidden />
-            </span>
-          </Dialog.Trigger>
+    <aside
+      id="chat"
+      ref={dock}
+      hidden={mode === null}
+      className={styles.dock}
+      data-chat={mode ?? 'window'}
+      aria-label={t('title')}
+    >
+      {mode === 'closed' ? (
+        <button
+          type="button"
+          className={styles.launch}
+          data-chat-primary=""
+          aria-label={t('open')}
+          onClick={restore}
+        >
+          <MessageCircle aria-hidden />
+          {t('short')}
+        </button>
+      ) : modal ? (
+        <Dialog.Root
+          open
+          onOpenChange={(open) => {
+            if (!open) restore();
+          }}
+        >
           <Dialog.Portal>
             <Dialog.Overlay className={styles.overlay} />
-            <Dialog.Content className={styles.modal} ref={modal} aria-describedby={undefined}>
+            <Dialog.Content
+              className={styles.modal}
+              ref={panel}
+              aria-describedby={undefined}
+              onCloseAutoFocus={(event) => event.preventDefault()}
+            >
               <Dialog.Title className="sr-only">{t('title')}</Dialog.Title>
-              {pane}
+              {room}
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
+      ) : (
+        <div
+          className={styles.frame}
+          onKeyDownCapture={(event) => {
+            if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              change(expanded ? 'window' : 'closed');
+            }
+          }}
+        >
+          {room}
+        </div>
       )}
     </aside>
   );

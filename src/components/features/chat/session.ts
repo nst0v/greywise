@@ -40,3 +40,23 @@ export function saveSession(value: ChatSession) {
     // React state still survives in-app navigation.
   }
 }
+
+const modeKey = 'greywiese:chat-mode';
+const mode = z.enum(['window', 'expanded', 'closed']);
+export type ChatMode = z.infer<typeof mode>;
+
+// Appearance is device-wide. Drafts and scroll positions stay private to the tab.
+export function readMode(): ChatMode {
+  try {
+    return mode.safeParse(localStorage.getItem(modeKey)).data ?? 'window';
+  } catch {
+    return 'window';
+  }
+}
+export function saveMode(value: ChatMode) {
+  try {
+    localStorage.setItem(modeKey, value);
+  } catch {
+    // The in-memory choice is still applied.
+  }
+}

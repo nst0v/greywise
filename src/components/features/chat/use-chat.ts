@@ -43,13 +43,16 @@ export async function chatRequest<T>(
   return response.json() as Promise<T>;
 }
 const key = ['chat'] as const;
-export function useChat() {
+export function useChat(enabled: boolean) {
   const client = useQueryClient();
   const pathname = usePathname();
   const available = useSyncExternalStore(networkChanges, online, () => true);
   const [connected, setConnected] = useState(false);
   const history = useInfiniteQuery({
-    queryKey: key,
+    enabled,
+    // Drop the previous reader's history when the window is switched off.
+    // A login or a logout may happen before it is opened again.
+    queryKey: enabled ? key : ['chat-disabled'],
     gcTime: 0,
     initialPageParam: undefined as number | undefined,
     queryFn: ({ pageParam, signal }) =>
@@ -69,7 +72,7 @@ export function useChat() {
   const refresh = useCallback(async () => {
     await client.invalidateQueries({ queryKey: key });
   }, [client]);
-  const ready = Boolean(history.data) && !missing;
+  const ready = enabled && Boolean(history.data) && !missing;
   useEffect(() => {
     if (!ready || !available || !('EventSource' in window)) return;
     let source: EventSource | undefined;
@@ -106,8 +109,8 @@ export function useChat() {
   }, [client, ready, refresh, available]);
   // Sign-in and sign-out can also happen without remounting the public layout.
   useEffect(() => {
-    if (client.getQueryData(key)) void refresh();
-  }, [client, pathname, refresh]);
+    if (enabled && client.getQueryData(key)) void refresh();
+  }, [client, enabled, pathname, refresh]);
   const page = history.data?.pages[0];
   const entries = useMemo(
     () =>

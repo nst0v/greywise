@@ -1,8 +1,6 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { ArrowUpRight, ChevronDown } from 'lucide-react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
@@ -19,7 +17,6 @@ type Props = {
   chat: ReturnType<typeof useChat>;
   locale: Locale;
   account: boolean;
-  questions: boolean;
   draft: ChatDraft;
   onDraft: (draft: ChatDraft) => void;
   onSent: (key: string) => void;
@@ -31,7 +28,6 @@ type Props = {
 export function RoomPane({
   chat,
   locale,
-  questions,
   account,
   draft,
   onDraft,
@@ -52,20 +48,7 @@ export function RoomPane({
   });
 
   return (
-    <div className={styles.pane}>
-      <div className={styles.heading}>
-        <div className={styles.row}>
-          <h2>{t('title')}</h2>
-          <button type="button" className={styles.collapse} aria-label={t('close')} onClick={close}>
-            <ChevronDown aria-hidden />
-          </button>
-        </div>
-        {questions && (
-          <Link href={`/${locale}/questions`} onClick={close} prefetch={false}>
-            {t('ask')} <ArrowUpRight aria-hidden />
-          </Link>
-        )}
-      </div>
+    <>
       {(page?.slow || page?.viewer.canModerate) && (
         <div className={styles.slow}>
           {page.slow && <span>{t('slow')}</span>}
@@ -122,6 +105,6 @@ export function RoomPane({
           />
         )
       )}
-    </div>
+    </>
   );
 }

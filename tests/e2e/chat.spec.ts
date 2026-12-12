@@ -69,12 +69,14 @@ test('read-only chat opens for guests and fits the mobile tab bar', async ({ pag
       true,
     );
   }
-  await preview.getByRole('button').click();
+  const expand = preview.getByRole('button', { name: ru.expand });
+  await expand.click();
   const dialog = page.getByRole('dialog', { name: ru.title });
   await expect(dialog.getByRole('link', { name: ru.login })).toBeVisible();
   await expect(dialog.getByRole('textbox')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+  await expect(expand).toBeFocused();
 });
 
 test('one bilingual chat delivers and retracts replies across windows, reloads drafts and clears them after a switch', async ({

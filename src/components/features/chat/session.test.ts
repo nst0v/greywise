@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readSession, saveSession } from './session';
+import { readMode, readSession, saveMode, saveSession } from './session';
 
 beforeEach(() => {
   const values = new Map<string, string>();
@@ -37,5 +37,37 @@ describe('chat session privacy', () => {
     });
     expect(readSession(1).draft.text).toBe('');
     expect(() => saveSession(readSession(1))).not.toThrow();
+  });
+});
+
+describe('chat display preference', () => {
+  it('starts in a window and remembers explicit changes separately from drafts', () => {
+    let value: string | null = null;
+    vi.stubGlobal('localStorage', {
+      getItem: () => value,
+      setItem: (_key: string, next: string) => {
+        value = next;
+      },
+    });
+    expect(readMode()).toBe('window');
+    for (const mode of ['closed', 'expanded', 'window'] as const) {
+      saveMode(mode);
+      expect(readMode()).toBe(mode);
+      expect(value).toBe(mode);
+    }
+    value = 'unknown';
+    expect(readMode()).toBe('window');
+  });
+  it('works in an embedded browser that denies local storage', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('denied');
+      },
+    });
+    expect(readMode()).toBe('window');
+    expect(() => saveMode('closed')).not.toThrow();
   });
 });
