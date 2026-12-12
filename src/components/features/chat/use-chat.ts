@@ -1,0 +1,115 @@
+'use client';
+
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import type { ChatHistory } from '@/modules/chat/model';
+
+export class ChatFailure extends Error {}
+export async function chatRequest<T>(
+  path: string,
+  input?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const timeout = AbortSignal.timeout(15000);
+  const response = await fetch(path, {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    cache: 'no-store',
+    ...(input === undefined
+      ? {}
+      : {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(input),
+        }),
+  });
+  if (!response.ok) {
+    if (response.status === 404) throw new ChatFailure('missing');
+    const data: unknown = await response.json();
+    throw new ChatFailure(
+      data && typeof data === 'object' && 'error' in data ? String(data.error) : 'unavailable',
+    );
+  }
+  return response.json() as Promise<T>;
+}
+const key = ['chat'] as const;
+export function useChat() {
+  const client = useQueryClient();
+  const pathname = usePathname();
+  const [connected, setConnected] = useState(false);
+  const history = useInfiniteQuery({
+    queryKey: key,
+    gcTime: 0,
+    initialPageParam: undefined as number | undefined,
+    queryFn: ({ pageParam, signal }) =>
+      chatRequest<ChatHistory>(
+        pageParam ? `/api/chat?before=${pageParam}` : '/api/chat',
+        undefined,
+        signal,
+      ),
+    getNextPageParam: (last) => last.before,
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      query.state.error?.message === 'missing' ? false : connected ? 30000 : 5000,
+  });
+  const missing = history.error?.message === 'missing';
+  const refresh = useCallback(async () => {
+    await client.invalidateQueries({ queryKey: key });
+  }, [client]);
+  const ready = Boolean(history.data) && !missing;
+  useEffect(() => {
+    if (!ready || !('EventSource' in window)) return;
+    let source: EventSource | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const schedule = () => {
+      if (timer || stopped) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        if (client.isFetching({ queryKey: key })) schedule();
+        else void refresh();
+      }, 250);
+    };
+    const connect = () => {
+      source?.close();
+      setConnected(false);
+      if (document.hidden || !navigator.onLine) return;
+      source = new EventSource('/api/chat/events');
+      source.onopen = () => {
+        setConnected(true);
+        schedule();
+      };
+      source.onmessage = schedule;
+      source.onerror = () => setConnected(false);
+    };
+    connect();
+    document.addEventListener('visibilitychange', connect);
+    window.addEventListener('online', connect);
+    window.addEventListener('offline', connect);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      source?.close();
+      document.removeEventListener('visibilitychange', connect);
+      window.removeEventListener('online', connect);
+      window.removeEventListener('offline', connect);
+    };
+  }, [client, ready, refresh]);
+  // Sign-in and sign-out can also happen without remounting the public layout.
+  useEffect(() => {
+    if (client.getQueryData(key)) void refresh();
+  }, [client, pathname, refresh]);
+  const page = history.data?.pages[0];
+  const entries = useMemo(
+    () =>
+      history.data?.pages
+        .filter((part) => part.viewer.id === page?.viewer.id)
+        .flatMap((part) => part.entries)
+        .reverse() ?? [],
+    [history.data, page],
+  );
+  return { history, entries, page, refresh, missing };
+}
