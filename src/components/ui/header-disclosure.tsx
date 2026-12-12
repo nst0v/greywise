@@ -9,7 +9,7 @@ export function HeaderDisclosure({
   children,
 }: {
   label: string;
-  className: string;
+  className: string | undefined;
   onOpen?: () => void;
   children: ReactNode;
 }) {
