@@ -112,7 +112,7 @@ async function readableNotifications(
       ...(refs.awardId ? [{ collection: 'userBadges' as const, id: refs.awardId }] : []),
       ...(refs.postId ? [{ collection: 'posts_forum' as const, id: refs.postId }] : []),
     ];
-    return [{ id: notice.id, sources }];
+    return [{ id: notice.id, sources, question: refs.questionId }];
   });
   const byCollection = new Map<Source['collection'], Set<number>>();
   for (const candidate of candidates)
@@ -121,6 +121,14 @@ async function readableNotifications(
       ids.add(source.id);
       byCollection.set(source.collection, ids);
     }
+  const questions = candidates.flatMap((candidate) =>
+    candidate.question ? [candidate.question] : [],
+  );
+  const answerIds = questions.length
+    ? await (
+        await import('@/modules/questions/notifications')
+      ).visibleAnswerNotices(payload, user, questions)
+    : new Set<number>();
   const visible = new Set<string>();
   await Promise.all(
     [...byCollection].map(async ([collection, ids]) => {
@@ -150,8 +158,10 @@ async function readableNotifications(
   );
   return new Set(
     candidates
-      .filter((candidate) =>
-        candidate.sources.every((source) => visible.has(`${source.collection}:${source.id}`)),
+      .filter(
+        (candidate) =>
+          (!candidate.question || answerIds.has(candidate.question)) &&
+          candidate.sources.every((source) => visible.has(`${source.collection}:${source.id}`)),
       )
       .map((candidate) => candidate.id),
   );

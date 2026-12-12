@@ -44,6 +44,7 @@ export const referenceSchema = z
       .optional(),
     actorId: z.number().int().positive().optional(),
     threadId: z.number().int().positive().optional(),
+    questionId: z.number().int().positive().optional(),
     uploadId: z.number().int().positive().optional(),
     contestId: z.number().int().positive().optional(),
     awardId: z.number().int().positive().optional(),
@@ -80,6 +81,13 @@ export async function resolveNotification(
     (refs.data.threadId && safetyIds(user.mutedThreads).includes(refs.data.threadId))
   )
     return null;
+  if (refs.data.questionId) {
+    const { visibleAnswerNotices } = await import('@/modules/questions/notifications');
+    if (
+      !(await visibleAnswerNotices(payload, user, [refs.data.questionId])).has(refs.data.questionId)
+    )
+      return null;
+  }
   const viewerReq = await createLocalReq(
     { user: { ...user, collection: 'users' }, req: { transactionID: req.transactionID } },
     payload,

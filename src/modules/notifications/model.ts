@@ -30,7 +30,14 @@ export function defaultPreference(type: NotificationType, channel: NotificationC
   return !['reaction', 'threadActivity', 'digest', 'post', 'video'].includes(type);
 }
 
-export const publicationCollections = ['tracks', 'albums', 'videos', 'posts', 'events'] as const;
+export const publicationCollections = [
+  'tracks',
+  'albums',
+  'videos',
+  'posts',
+  'events',
+  'questionAnswers',
+] as const;
 export const publicationInput = z.object({
   collection: z.enum(publicationCollections),
   id: z.number().int().positive(),

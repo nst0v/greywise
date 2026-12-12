@@ -70,6 +70,10 @@ export function sameNotificationCity(userCity: string | null | undefined, eventC
 
 export async function notifyPublication(payload: Payload, input: Publication) {
   const { collection, id } = publicationInput.parse(input);
+  if (collection === 'questionAnswers') {
+    const { notifyAnswer } = await import('@/modules/questions/notifications');
+    return notifyAnswer(payload, id);
+  }
   const feature =
     collection === 'tracks' || collection === 'albums'
       ? 'music'
