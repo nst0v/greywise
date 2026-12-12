@@ -2,9 +2,13 @@ import { randomInt } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { publishBilingualPost } from '@/modules/admin-center/publication';
+import { requireRole } from '@/modules/auth/guards';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession } from '../helpers/auth-session';
 
 import type { User } from '@/payload-types';
 import type { Payload } from 'payload';
@@ -48,15 +52,29 @@ afterAll(async () => {
 });
 describe('real bilingual quick publication', () => {
   it('publishes the independently saved Russian and Ukrainian versions together', async () => {
-    const result = await publishBilingualPost(payload, artist, {
-      collection: 'posts',
-      ru: { title: `Вечер ${index}`, body: 'Сегодня делюсь новой песней.' },
-      uk: { title: `Вечір ${index}`, body: 'Сьогодні ділюся новою піснею.' },
+    const marker = String(index);
+    const session = await issueFixtureSession(payload, artist, false, new Headers());
+    const headers = new Headers({
+      cookie: session.cookie.split(';')[0] ?? '',
+      origin: env.NEXT_PUBLIC_SITE_URL,
     });
+    const { user } = await requireRole(headers, ['artist']);
+    const result = await publishBilingualPost(
+      payload,
+      user,
+      {
+        collection: 'posts',
+        series: 'stories',
+        format: 'backstage',
+        ru: { title: `Письмо ${marker}`, body: 'Покажу, что осталось за кадром.' },
+        uk: { title: `Лист ${marker}`, body: 'Зазирнімо за лаштунки зйомок.' },
+      },
+      headers,
+    );
     posts.push(result.id);
     for (const [locale, title] of [
-      ['ru', `Вечер ${index}`],
-      ['uk', `Вечір ${index}`],
+      ['ru', `Письмо ${marker}`],
+      ['uk', `Лист ${marker}`],
     ] as const) {
       const doc = await payload.findByID({
         collection: 'posts',

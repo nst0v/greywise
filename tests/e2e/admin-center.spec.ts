@@ -13,6 +13,7 @@ import type { BrowserContext } from '@playwright/test';
 const schema = z.object({
   users: z.array(z.object({ id: z.number(), cookie: z.string() })),
   upload: z.number(),
+  poll: z.number().optional(),
   marker: z.string(),
 });
 const filename = path.resolve('.local', `admin-center-e2e-${randomUUID()}.json`);
@@ -31,7 +32,15 @@ function command(action: 'create' | 'delete') {
       {
         timeout: 120000,
         stdio: 'pipe',
-        env: { NODE_ENV: 'test', NODE_OPTIONS: '--max-old-space-size=768' },
+        env: {
+          NODE_ENV: 'test',
+          NODE_OPTIONS: '--max-old-space-size=768',
+          NEXT_PUBLIC_SITE_URL: env.NEXT_PUBLIC_SITE_URL,
+          DATABASE_URI: env.DATABASE_URI,
+          REDIS_URL: env.REDIS_URL,
+          PAYLOAD_SECRET: env.PAYLOAD_SECRET,
+          PAYLOAD_JOBS_AUTORUN: 'false',
+        },
       },
     );
   } catch (error) {
@@ -98,9 +107,9 @@ test('artist publishes both languages and approves an upload from a phone', asyn
   await form.locator('[name="format"]').selectOption('backstage');
   await form.locator('[name="series"]').selectOption('stories');
   await form.locator('[name="ru-title"]').fill(`Письмо ${fixture.marker}`);
-  await form.locator('[name="ru-body"]').fill('Сегодня делюсь новой песней.');
+  await form.locator('[name="ru-body"]').fill('Покажу, что осталось за кадром.');
   await form.locator('[name="uk-title"]').fill(`Лист ${fixture.marker}`);
-  await form.locator('[name="uk-body"]').fill('Сьогодні ділюся новою піснею.');
+  await form.locator('[name="uk-body"]').fill('Зазирнімо за лаштунки зйомок.');
   await form.getByRole('button', { name: 'Опубликовать на двух языках' }).click();
   await expect(form.getByRole('status')).toHaveText('Сохранено.', { timeout: 60000 });
   const href = await form.getByRole('link').getAttribute('href');
@@ -134,6 +143,48 @@ test('artist publishes both languages and approves an upload from a phone', asyn
   expect(z.object({ status: z.string() }).parse(await response.json()).status).toBe('approved');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: '.local/admin-center-390.png', fullPage: true });
+  const work = `/ru/fans/videos/${fixture.upload}`;
+  await page.goto(work);
+  const add = page.getByRole('button', { name: 'Добавить в подборку' });
+  const remove = page.getByRole('button', { name: 'Убрать из подборки' });
+  await add.click({ timeout: 10000 });
+  await expect(remove).toBeVisible();
+  await page.goto('/ru/fans');
+  const chosen = page.locator(`a[href="${work}"]`).filter({ hasText: fixture.marker });
+  await expect(chosen).toBeVisible();
+  await chosen.click();
+  await remove.click({ timeout: 10000 });
+  await expect(add).toBeVisible();
+  await page.goto('/ru/fans');
+  await expect(chosen).toHaveCount(0);
+});
+
+test('the published fan poll keeps one vote after a language switch', async ({ page, context }) => {
+  const id = fixture.poll;
+  if (!id) throw new Error('Missing poll fixture.');
+  await page.goto(`/ru/polls/${id}`);
+  const poll = page.getByRole('article').filter({ hasText: 'Какие кадры показать?' });
+  await expect(poll.getByRole('link', { name: 'Войти и проголосовать' })).toBeVisible();
+  await actor(context, 3);
+  await page.goto(`/ru/polls/${id}`);
+  await poll.getByRole('radio').first().check();
+  await poll.getByRole('button', { name: 'Проголосовать' }).click();
+  await expect(poll.getByRole('status')).toHaveText('Голос учтён');
+  await page.goto(`/uk/polls/${id}`);
+  const translated = page.getByRole('article').filter({ hasText: 'Які світлини показати?' });
+  await expect(translated.getByRole('radio').first()).toBeChecked();
+  await translated.getByRole('radio').last().check();
+  await translated.getByRole('button', { name: 'Змінити вибір' }).click();
+  await expect(translated.getByRole('status')).toHaveText('Твій голос враховано');
+  await expect(translated.getByText('1 голос', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: '.local/poll-uk-390.png', fullPage: true });
+  await page.goto(`/ru/polls/${id}`);
+  await expect(poll.getByRole('radio').last()).toBeChecked();
+  await actor(context, 0);
+  expect((await page.request.get('/api/polls?limit=1')).ok()).toBe(true);
+  await page.goto(`/ru/polls/${id}`);
+  await expect(page.locator(`a[href="/admin/collections/polls/${id}"]`)).toBeVisible();
 });
 
 test('role navigation keeps finance and settings away from moderators', async ({
