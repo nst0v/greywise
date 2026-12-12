@@ -128,6 +128,38 @@ describe('public questions', () => {
       next: expect.any(String),
     });
   }, 30000);
+  it('accepts two of three concurrent submissions and scopes pagination to the author and language', async () => {
+    const { user, headers } = await actor('fan');
+    const results = await Promise.allSettled(
+      ['Как выбираешь обложку?', 'Коли буде стрім?', 'Что за фото на стене?'].map((body, index) =>
+        mutateQuestion(
+          'submit',
+          { body, language: index === 1 ? 'uk' : 'ru', requestId: randomUUID() },
+          headers,
+        ),
+      ),
+    );
+    const saved = results.flatMap((entry) =>
+      entry.status === 'fulfilled' ? [entry.value.id] : [],
+    );
+    expect(saved).toHaveLength(2);
+    expect(results.find((entry) => entry.status === 'rejected')).toMatchObject({
+      reason: { status: 429 },
+    });
+    const options = { locale: 'ru' as const, tab: 'mine' as const, limit: 1 };
+    const page = await readQuestions({ payload, user }, options);
+    if (!page.next) throw new Error('Expected the second page');
+    const after = { ...options, cursor: page.next };
+    const rest = await readQuestions({ payload, user }, after);
+    expect(rest.next).toBeNull();
+    expect([...page.entries, ...rest.entries].map((row) => row.id)).toEqual(
+      saved.sort((a, b) => b - a),
+    );
+    await expect(
+      readQuestions({ payload, user }, { ...after, locale: 'uk' }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(readQuestions({ payload }, after)).rejects.toMatchObject({ status: 403 });
+  }, 30000);
   it('keeps likes independent of private follows and moves a bilingual reply out of ranking exactly once', async () => {
     const author = await actor('fan');
     const fan = await actor('fan');
@@ -195,6 +227,9 @@ describe('public questions', () => {
       ).totalDocs,
     ).toBe(2);
     expect(await visibleAnswerNotices(payload, fan.user, [id])).toContain(id);
+    expect(
+      await visibleAnswerNotices(payload, { ...fan.user, blockedUsers: [author.user.id] }, [id]),
+    ).not.toContain(id);
     await mutateQuestion('follow', { ...like, active: false }, fan.headers);
     expect(await visibleAnswerNotices(payload, fan.user, [id])).not.toContain(id);
     for (let i = 0; i < 2; i++)
@@ -203,6 +238,48 @@ describe('public questions', () => {
       });
     await mutateQuestion('remove', { id }, author.headers);
     expect(await visibleAnswerNotices(payload, author.user, [id])).not.toContain(id);
+  }, 30000);
+  it('preserves both draft translations, keeping stale editors from overwriting them', async () => {
+    const artist = await actor('artist');
+    const fan = await actor('fan');
+    const { id } = await payload.create({
+      collection: 'fanQuestions',
+      overrideAccess: true,
+      data: {
+        author: fan.user.id,
+        body: 'Где можно прочитать продолжение?',
+        language: 'ru',
+        status: 'visible',
+        requestId: randomUUID(),
+      },
+    });
+    const input = {
+      id,
+      kind: 'answer',
+      locale: 'uk',
+      ru: 'Завтра выйдет вторая часть.',
+      uk: 'Дочитати історію можна буде завтра.',
+    };
+    const result = await mutateQuestion('draft', input, artist.headers);
+    expect(result).toMatchObject({ collection: 'questionAnswers' });
+    await expect(mutateQuestion('draft', input, artist.headers)).rejects.toMatchObject({
+      status: 409,
+    });
+    const draft = await payload.findByID({
+      id: result.id,
+      collection: 'questionAnswers',
+      draft: true,
+      overrideAccess: false,
+      user: artist.user,
+      locale: 'all',
+      fallbackLocale: false,
+      depth: 0,
+    });
+    expect(draft).toMatchObject({ body: { ru: input.ru, uk: input.uk }, _status: 'draft' });
+    expect(
+      (await readQuestions({ payload, user: fan.user }, { locale: 'uk', tab: 'new', id }))
+        .entries[0],
+    ).toMatchObject({ draftId: null, answer: null });
   }, 30000);
   it('opens a linked draft only to editors', async () => {
     const artist = await actor('artist');
@@ -297,5 +374,19 @@ describe('public questions', () => {
     expect(await visibleAnswerNotices(payload, { ...fan.user, locale: 'uk' }, [id])).not.toContain(
       id,
     );
+    await payload.update({
+      ...config,
+      collection: 'questionAnswers',
+      id: draft.id,
+      data: { body: 'Запис знімали вранці.', _status: 'published' },
+    });
+    const detail = { locale: 'uk' as const, tab: 'answered' as const, id };
+    expect((await readQuestions({ payload }, detail)).entries[0]?.answer).toMatchObject({
+      body: 'Запис знімали вранці.',
+      links: [],
+    });
+    expect(
+      (await readQuestions({ payload, user: artist.user }, detail)).entries[0]?.answer?.links,
+    ).toEqual([{ href: `/journal/question-${id}`, title: post.title }]);
   }, 30000);
 });
