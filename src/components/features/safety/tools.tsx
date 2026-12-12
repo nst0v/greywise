@@ -144,7 +144,7 @@ export function SafetyPreferenceButton({
   });
   if (!state.data || (kind === 'block' && state.data.id === id)) return null;
   return (
-    <span>
+    <span className={styles.preference}>
       <button
         className={styles.button}
         type="button"

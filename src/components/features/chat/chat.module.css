@@ -381,7 +381,7 @@
 
 /* The floating surface owns the blur so messages and controls stay sharp. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  @media (prefers-reduced-transparency: no-preference), (not (prefers-reduced-transparency)) {
+  @media not (prefers-reduced-transparency: reduce) {
     .frame,
     .modal {
       background: color-mix(in srgb, var(--color-paper) 77%, transparent);

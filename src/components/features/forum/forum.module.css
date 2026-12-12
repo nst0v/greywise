@@ -133,7 +133,25 @@
   gap: var(--space-2);
   font-size: var(--text-small);
 }
+.preference {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+.preference small {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  max-width: 56ch;
+}
+.actions + .post {
+  margin-top: var(--space-5);
+}
 .button {
+  overflow-wrap: anywhere;
+  max-width: 100%;
   min-height: var(--touch-target);
   min-width: var(--touch-target);
   display: inline-flex;
@@ -146,6 +164,7 @@
   background: transparent;
   color: var(--color-text);
   font: inherit;
+  line-height: 1.35;
   text-decoration: none;
 }
 .button[aria-pressed='true'] {

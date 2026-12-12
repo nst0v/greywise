@@ -40,7 +40,10 @@ export async function ForumPage({
   const { locale, category, slug } = await params;
   if (!isLocale(locale) || !isEnabled('forum')) notFound();
   setRequestLocale(locale);
-  const forum = await loadNamespace(locale, 'forum');
+  const [forum, safety] = await Promise.all([
+    loadNamespace(locale, 'forum'),
+    loadNamespace(locale, 'safety'),
+  ]);
   const t = createTranslator({ locale, messages: { forum }, namespace: 'forum' });
   const query = await searchParams;
   const realtime = isEnabled('realtime');
@@ -82,7 +85,7 @@ export async function ForumPage({
     }
   }
   return (
-    <NextIntlClientProvider messages={{ forum }}>
+    <NextIntlClientProvider messages={{ forum, safety }}>
       <main className={styles.page} id="main-content">
         {content}
       </main>

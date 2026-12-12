@@ -17,6 +17,12 @@
 .page p {
   max-width: 46ch;
 }
+.page > p + .form {
+  margin-block-start: var(--space-5);
+}
+.page > .actions {
+  margin-block-start: var(--space-2);
+}
 .form,
 .section {
   display: grid;

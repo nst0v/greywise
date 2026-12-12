@@ -76,3 +76,42 @@ test('opening chat does not resize or move the poll or its archive', async ({ pa
   await expect(dock).toHaveAttribute('data-chat', 'expanded');
   expect(await poll.boundingBox()).toEqual(before);
 });
+
+test('forum reactions have accessible labels, distinct vector art and touch targets', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'closed'));
+  await page.goto('/ru/community');
+  const topic = page.locator('main a[href*="/community/t/"]').first();
+  test.skip(!(await topic.count()), 'No public topics');
+  await topic.click();
+  const post = page.locator('main article').first();
+  const icons = post.locator('[data-reaction]');
+  await expect(icons).toHaveCount(5);
+  const items = await icons.evaluateAll((list) =>
+    list.map((node) => {
+      const button = node.closest('button');
+      const box = button?.getBoundingClientRect();
+      return {
+        type: node.getAttribute('data-reaction'),
+        label: button?.getAttribute('aria-label'),
+        width: box?.width,
+        height: box?.height,
+        fills: new Set(
+          Array.from(
+            node.querySelectorAll('path,circle,ellipse'),
+            (el) => getComputedStyle(el).fill,
+          ).filter((fill) => fill !== 'none'),
+        ).size,
+      };
+    }),
+  );
+  expect(items.map((i) => i.type)).toEqual(['fire', 'heart', 'tears', 'laugh', 'clap']);
+  for (const item of items) {
+    expect(item.label).toBeTruthy();
+    expect(item.width).toBeGreaterThanOrEqual(44);
+    expect(item.height).toBeGreaterThanOrEqual(44);
+    expect(item.fills).toBeGreaterThan(1);
+  }
+  await expect(post).not.toContainText('safety.');
+});
