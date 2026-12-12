@@ -7,6 +7,7 @@ import { SafetyLink } from '@/components/features/safety/SafetyLink';
 import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
 import { publishedLegalPaths } from '@/modules/content/legal';
+import { isDemoSite } from '@/modules/demo/status';
 import { policyRouteEnabled } from '@/modules/settings/policy';
 import { getSitePolicy } from '@/modules/settings/runtime';
 import { getSiteSettings } from '@/modules/settings/service';
@@ -19,10 +20,11 @@ export async function SiteFooter({
 }: { locale?: Locale; preview?: boolean } = {}) {
   const locale = requestedLocale ?? (await getLocale());
   const t = await getTranslations({ locale });
-  const [labels, policy, published, settings] = await Promise.all([
+  const [labels, policy, published, demo, settings] = await Promise.all([
     getNavigationLabels(locale),
     preview ? null : getSitePolicy(),
     preview ? null : publishedLegalPaths(locale),
+    preview ? false : isDemoSite(),
     preview
       ? Promise.resolve({
           telegramUrl: undefined,
@@ -103,7 +105,7 @@ export async function SiteFooter({
         )}
         <div className="site-footer__preferences">
           <LocaleSwitcher variant="text" label={t('localeSwitcher.footerLabel')} />
-          <CookieNotice privacy={privacy} cookies={cookies} />
+          {!demo && <CookieNotice privacy={privacy} cookies={cookies} />}
         </div>
         {settings.footerCredit && <small>{settings.footerCredit}</small>}
       </div>

@@ -61,15 +61,20 @@ for (const [locale, copy] of Object.entries({ ru, uk })) {
       for (const group of [copy.footer.portal, copy.navigation.fans]) {
         await expect(footer.getByRole('heading', { name: group, exact: true })).toBeVisible();
       }
-      await footer.getByRole('button', { name: copy.cookies.requiredOnly }).click();
-      await expect(footer.locator('.cookie-notice')).toBeHidden();
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      const settings = footer.getByRole('button', { name: copy.cookies.settings });
-      await settings.click();
-      const dialog = page.getByRole('dialog', { name: copy.cookies.settings });
-      await expect(dialog).toBeVisible();
-      await dialog.getByRole('button', { name: copy.cookies.close }).click();
-      await expect(dialog).toBeHidden();
+      if (await page.getByTestId('demo-notice').isVisible()) {
+        await expect(footer.locator('.cookie-notice')).toHaveCount(0);
+        await expect(footer.getByRole('button', { name: copy.cookies.settings })).toHaveCount(0);
+      } else {
+        await footer.getByRole('button', { name: copy.cookies.requiredOnly }).click();
+        await expect(footer.locator('.cookie-notice')).toBeHidden();
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const settings = footer.getByRole('button', { name: copy.cookies.settings });
+        await settings.click();
+        const dialog = page.getByRole('dialog', { name: copy.cookies.settings });
+        await expect(dialog).toBeVisible();
+        await dialog.getByRole('button', { name: copy.cookies.close }).click();
+        await expect(dialog).toBeHidden();
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
         page.viewportSize()?.width,
       );

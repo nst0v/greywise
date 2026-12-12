@@ -13,6 +13,7 @@ import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { commonMessages } from '@/i18n/generated-catalogs';
 import { loadNamespace } from '@/i18n/messages';
+import { isDemoSite } from '@/modules/demo/status';
 import { canWriteForum } from '@/modules/forum/policy';
 import { contentViewer } from '@/modules/public-content/service';
 import { getSitePolicy } from '@/modules/settings/runtime';
@@ -23,13 +24,14 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
   const selectedLocale = isLocale(locale) ? locale : 'ru';
   const demoTourEnabled = isEnabled('demoTour');
-  const [badges, presentation, auth, policy, chat, safety] = await Promise.all([
+  const [badges, presentation, auth, policy, chat, safety, demo] = await Promise.all([
     loadNamespace(selectedLocale, 'badges'),
     loadNamespace(selectedLocale, 'presentation'),
     loadNamespace(selectedLocale, 'auth'),
     getSitePolicy(),
     loadNamespace(selectedLocale, 'chat'),
     loadNamespace(selectedLocale, 'safety'),
+    isDemoSite(),
   ]);
   const viewer = (await headers()).get('cookie')?.includes('payload-token')
     ? await contentViewer()
@@ -63,6 +65,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
           }}
         >
           <RoomChat
+            demo={demo}
             locale={locale}
             questions={policy.features.questions}
             account={policy.features.account}
@@ -86,7 +89,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
           />
         </NextIntlClientProvider>
       )}
-      {isLocale(locale) && <AnalyticsRuntime locale={locale} />}
+      {!demo && isLocale(locale) && <AnalyticsRuntime locale={locale} />}
       {rewards}
     </>
   );

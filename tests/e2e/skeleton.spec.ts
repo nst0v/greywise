@@ -86,9 +86,18 @@ for (const locale of locales) {
     }
     const footer = page.getByRole('contentinfo');
     for (const id of navigationGroups.footer) {
-      await expect(
-        footer.getByRole('link', { name: copy.navigation[id], exact: true }),
-      ).toHaveAttribute('href', `/${locale}${routePath(id, locale)}`);
+      const href = `/${locale}${routePath(id, locale)}`;
+      const link = footer.getByRole('link', { name: copy.navigation[id], exact: true });
+      // Only published policies may appear in the public navigation.
+      if (id === 'rules' || href.includes('/legal/')) {
+        const response = await page.request.get(href);
+        if (response.status() === 404) {
+          await expect(link).toHaveCount(0);
+          continue;
+        }
+        expect(response.status()).toBe(200);
+      }
+      await expect(link).toHaveAttribute('href', href);
     }
     await expectAccessible(page);
   });
