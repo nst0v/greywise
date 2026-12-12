@@ -4,6 +4,7 @@ import { plainBody } from '@/modules/forum/content-threads';
 
 import { seedChat } from './chat';
 import { seedParticipation } from './participation';
+import { blogPhotos, notePhoto, clipPhoto } from './photo-catalog';
 import { seedQuestions } from './questions';
 import { richText } from './seed-content';
 import { tripNote } from './trip';
@@ -20,7 +21,7 @@ type Example = {
   vip?: boolean;
 };
 
-const notes: Example[] = [
+export const notes: Example[] = [
   {
     series: 'stories',
     format: 'personal',
@@ -109,7 +110,7 @@ const notes: Example[] = [
   },
 ];
 
-const clips = [
+export const clips = [
   {
     ru: [
       'Куда мы всё-таки пошли',
@@ -166,6 +167,7 @@ export async function seedFanBlog(payload: Payload) {
     where: { demo: { not_equals: true } },
   });
   const writer = demoWriter(payload, artist);
+  const photos = await blogPhotos(payload);
   const now = Date.now();
   if (!active.totalDocs) {
     for (const [index, note] of notes.entries()) {
@@ -185,6 +187,7 @@ export async function seedFanBlog(payload: Payload) {
           title,
           excerpt,
           body: richText(body),
+          cover: notePhoto(photos, note.series),
           format: note.format,
           series: note.series,
           pinned: index === 0,
@@ -219,6 +222,7 @@ export async function seedFanBlog(payload: Payload) {
             title,
             description,
             transcript: richText(transcript),
+            poster: clipPhoto(photos, index),
             provider: 'youtube',
             externalId: 'demo-placeholder-vlog-' + index,
             publishedAt: demoDate(now, (index + 1) / 4),

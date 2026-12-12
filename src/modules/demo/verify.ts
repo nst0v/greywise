@@ -19,7 +19,7 @@ export const demoCounts: Partial<Record<CollectionSlug, number>> = {
   galleryAlbums: 2,
   galleryItems: 24,
   events: 6,
-  products: 12,
+  products: 13,
   posts: 15,
   polls: 2,
   pollVotes: 157,

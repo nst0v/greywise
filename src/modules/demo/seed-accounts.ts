@@ -7,10 +7,11 @@ import { env } from '@/lib/env';
 import { getLevel } from '@/modules/badges/levels';
 import { fanCities } from '@/modules/fan-creations/cities';
 
-import { placeholderImage, uploadFile } from './assets';
+import { readDemoPhoto, uploadFile } from './assets';
 import { ru } from './content.ru';
 import { uk } from './content.uk';
 import { fanIdentity } from './personas';
+import { demoPhoto, photoAlt } from './photos';
 import { at, demoContext, demoDate } from './writer';
 
 import type { DemoWriter } from './writer';
@@ -56,11 +57,12 @@ export async function seedAccounts(
     const joined = role === 'fan' ? 0.1 + 59 * (1 - (fanIndex / 299) ** 0.65) : 60;
     const password = randomBytes(24).toString('base64url');
     const email = `demo-${role}-${index}@greywiese.invalid`;
+    const photo = demoPhoto(index, 'avatar');
     const avatar = await writer.bilingual(
       'media',
-      (language) => ({ alt: demoTexts[language].artAlt }),
+      (language) => ({ alt: photoAlt(photo, language) }),
       uploadFile(
-        await placeholderImage(128, 128),
+        await readDemoPhoto(photo, true),
         `demo-${batch}-avatar-${index}.webp`,
         'image/webp',
       ),

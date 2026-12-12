@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { isValidPrivateUpload } from '@/modules/uploads/private';
 
-import { placeholderImage, placeholderVideo, silentAudio, uploadFile } from './assets';
+import { readDemoPhoto, placeholderVideo, silentAudio, uploadFile } from './assets';
 import { validateDemoCopy } from './copy-validation';
 import { assertDemoDatabase } from './guard';
 import { demoField, protectDemoMarker } from './marker';
@@ -94,16 +94,10 @@ describe('fictional presentation fixtures', () => {
     expect(jsonReferencesDemo({ blockType: 'courseCTA', course: '7' }, ids)).toBe(true);
     expect(jsonReferencesDemo({ value: 7, price: 4, items: [{ course: 8 }] }, ids)).toBe(false);
   });
-  it('generates white labeled raster placeholders and genuine eight-second silent audio', async () => {
-    const image = await placeholderImage(128, 128);
-    const other = await placeholderImage(128, 128);
-    expect(image.equals(other)).toBe(true);
-    const corner = await sharp(image)
-      .extract({ left: 0, top: 0, width: 1, height: 1 })
-      .raw()
-      .toBuffer();
-    expect([...corner]).toEqual([255, 255, 255]);
-    expect((await sharp(image).stats()).channels[0]?.min).toBeLessThan(80);
+  it('uses square photographic avatars and genuine eight-second silent audio', async () => {
+    const image = await readDemoPhoto('window', true);
+    expect(await readDemoPhoto('window', true)).toBe(image);
+    expect((await sharp(image).stats()).channels[0]?.stdev).toBeGreaterThan(10);
     const metadata = await sharp(image).metadata();
     expect(metadata.width).toBe(128);
     expect(metadata.format).toBe('webp');

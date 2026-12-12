@@ -2,7 +2,9 @@ import 'server-only';
 
 import { plainBody } from '@/modules/forum/content-threads';
 
-import { placeholderImage, silentAudio, uploadFile } from './assets';
+import { readDemoPhoto, silentAudio, uploadFile } from './assets';
+import { seedMerchandise } from './merchandise';
+import { demoPhoto, photoAlt } from './photos';
 import { demoTexts } from './seed-accounts';
 import { at, demoDate } from './writer';
 
@@ -30,13 +32,13 @@ export async function seedContent(
   const art: number[] = [];
   const buffers: Buffer[] = [];
   for (let index = 0; index < 60; index++) {
-    const buffer = await placeholderImage(index % 3 === 0 ? 900 : 720, index % 3 === 0 ? 720 : 900);
+    const photo = demoPhoto(index);
+    const buffer = await readDemoPhoto(photo);
     buffers.push(buffer);
     const media = await writer.bilingual(
       'media',
       (locale) => ({
-        alt: demoTexts[locale].artAlt,
-        caption: at(demoTexts[locale].captions, index),
+        alt: photoAlt(photo, locale),
       }),
       uploadFile(buffer, `demo-${batch}-art-${index}.webp`, 'image/webp'),
     );
@@ -101,7 +103,7 @@ export async function seedContent(
         albumIndex === 1
           ? await writer.bilingual(
               'privateMedia',
-              (locale) => ({ alt: demoTexts[locale].artAlt }),
+              (locale) => ({ alt: photoAlt(demoPhoto(index, 'vip'), locale) }),
               uploadFile(at(buffers, index + 24), `demo-${batch}-vip-${index}.webp`, 'image/webp'),
             )
           : null;
@@ -111,7 +113,7 @@ export async function seedContent(
           relationTo: privateFile ? 'privateMedia' : 'media',
           value: privateFile?.id ?? at(art, index + 12),
         },
-        caption: at(demoTexts[locale].captions, index),
+        caption: photoAlt(demoPhoto(index + (albumIndex ? 24 : 12)), locale),
         takenAt: demoDate(now, 20 + index),
         minLevel: albumIndex ? 1 + (index % 3) : 0,
         publishedAt: demoDate(now, 14),
@@ -290,38 +292,7 @@ export async function seedContent(
       slug: `demo-news-${index + 1}`,
       publishedAt: demoDate(now, 1 + index * 3),
     }));
-  const productCategory = await writer.bilingual('productCategories', (locale) => ({
-    title: demoTexts[locale].productCategory,
-    slug: 'demo-paper-things',
-    publishedAt: demoDate(now, 40),
-  }));
-  for (let index = 0; index < 12; index++)
-    await writer.bilingual('products', (locale) => ({
-      title: at(demoTexts[locale].products, index),
-      slug: `demo-object-${index + 1}`,
-      category: productCategory.id,
-      description: plainBody(at(demoTexts[locale].productNotes, index)),
-      shippingInfo: demoTexts[locale].shipping,
-      images: [at(art, index + 20), at(art, index + 21)],
-      isActive: true,
-      isDrop: index < 2,
-      dropAt: demoDate(now, 2),
-      prices: [
-        { currency: 'EUR', amount: 700 + index * 150 },
-        { currency: 'RUB', amount: 45000 + index * 12000 },
-        { currency: 'UAH', amount: 20000 + index * 5500 },
-      ],
-      variants: [
-        {
-          sku: `DEMO-${batch}-${index + 1}`,
-          size: 'ONE SIZE',
-          stock: index === 0 ? 0 : 3 + index * 2,
-          reserved: 0,
-          color: locale === 'ru' ? 'Бумажный' : 'Паперовий',
-        },
-      ],
-      publishedAt: demoDate(now, 20),
-    }));
+  await seedMerchandise(writer, batch, now);
   const firstCourse = at(courses, 0);
   for (let index = 0; index < 8; index++) {
     const user = at(accounts.fans, index);

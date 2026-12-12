@@ -1,13 +1,14 @@
 import sharp from 'sharp';
 
-import { placeholderImage } from '@/modules/demo/assets';
+import { readDemoPhoto } from '@/modules/demo/assets';
+import { photoAlt } from '@/modules/demo/photos';
 
 import type { Locale } from '@/i18n/config';
 import type { File } from 'payload';
 
 export const mediaFactories = {
   media: (locale: Locale) => ({
-    alt: locale === 'ru' ? 'Учебное изображение без людей' : 'Навчальне зображення без людей',
+    alt: photoAlt('window', locale),
     language: locale,
   }),
   privateMedia: (locale: Locale) => ({
@@ -21,7 +22,8 @@ export async function factoryUpload(
   index: number,
 ): Promise<File | undefined> {
   if (collection === 'media') {
-    const data = await sharp(await placeholderImage(720, 900, locale))
+    const data = await sharp(await readDemoPhoto('window'))
+      .resize(720, 900)
       .png()
       .toBuffer();
     return {

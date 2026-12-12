@@ -2,32 +2,21 @@ import { readFile } from 'node:fs/promises';
 
 import sharp from 'sharp';
 
-import { getCommonMessages } from '@/i18n/common';
-import { ogAssets } from '@/modules/seo/og-assets';
-
-import type { Locale } from '@/i18n/config';
+import type { DemoPhoto } from './photos';
 import type { File } from 'payload';
 
-export async function placeholderImage(width = 720, height = 900, locale: Locale = 'ru') {
-  const colors = await ogAssets();
-  const copy = getCommonMessages(locale);
-  const label = copy.mediaPlaceholder.exampleCard;
-  const text = await sharp({
-    text: {
-      text: `<span foreground="${colors.ink}">${label}</span>`,
-      font: `Golos Text ${Math.max(10, Math.round(Math.min(width, height) * 0.06))}`,
-      fontfile: new URL('../../../public/fonts/GolosText-OG.ttf', import.meta.url).pathname,
-      width: Math.round(width * 0.8),
-      align: 'center',
-      rgba: true,
-    },
-  })
-    .png()
-    .toBuffer();
-  return sharp({ create: { width, height, channels: 3, background: colors.white } })
-    .composite([{ input: text, gravity: 'centre' }])
-    .webp({ lossless: true })
-    .toBuffer();
+const photos = new Map<string, Promise<Buffer>>();
+
+export function readDemoPhoto(name: DemoPhoto | `product-${number}`, avatar = false) {
+  const key = avatar ? `avatar-${name}` : name;
+  const cached = photos.get(key);
+  if (cached) return cached;
+  const file = readFile(new URL(`../../../fixtures/demo/photos/${name}.webp`, import.meta.url));
+  const result = avatar
+    ? file.then((buffer) => sharp(buffer).resize(128, 128).webp().toBuffer())
+    : file;
+  photos.set(key, result);
+  return result;
 }
 
 export function silentAudio(seconds = 8): Buffer {

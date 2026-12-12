@@ -12,6 +12,7 @@ import { placeholderVideo } from './assets';
 import { ruThreads } from './forum.ru';
 import { ukThreads } from './forum.uk';
 import { replyPersona } from './personas';
+import { fanPhotoCaption } from './photos';
 import { demoTexts } from './seed-accounts';
 import { at, demoContext, demoDate } from './writer';
 
@@ -111,7 +112,7 @@ export async function seedCommunity(
       author: author.id,
       kind,
       source: video && index % 2 === 0 ? 'fanCam' : 'upload',
-      caption,
+      caption: kind === 'image' ? fanPhotoCaption(index, locale, caption) : caption,
       ...(kind === 'text'
         ? { textBody: at(texts, textCursor[locale]++) }
         : {

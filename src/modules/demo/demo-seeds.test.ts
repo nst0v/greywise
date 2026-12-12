@@ -18,7 +18,7 @@ vi.mock('@/lib/env', () => ({
 }));
 vi.mock('@/lib/s3', () => ({ getStorage: () => ({ send: io.send }) }));
 vi.mock('./assets', () => ({
-  placeholderImage: async () => Buffer.from('own-raster-fixture'),
+  readDemoPhoto: async () => Buffer.from('own-raster-fixture'),
   placeholderVideo: async () => Buffer.from('own-motion-fixture'),
   silentAudio: () => Buffer.from('own-silence-fixture'),
   uploadFile: (data: Buffer, name: string, mimetype: string) => ({
@@ -360,6 +360,7 @@ describe('bilingual editorial and commerce demo graph', () => {
     expect(graph.collection('pages')[0]?.locales.ru?.body).not.toEqual(
       graph.collection('pages')[0]?.locales.uk?.body,
     );
+    expect(graph.collection('products')).toHaveLength(13);
     expect(graph.collection('products').filter((row) => row.data.isDrop)).toHaveLength(2);
   });
   it('preserves an existing artist home instead of writing a demo replacement', async () => {
