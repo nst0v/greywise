@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { plainBody } from '@/modules/forum/content-threads';
 
 import { originalProduct, refreshMerchandise, seedMerchandise } from './merchandise';
+import { merchandiseCopy } from './merchandise-copy';
 import { demoTexts } from './seed-accounts';
 
 import type { DemoWriter } from './writer';
@@ -31,7 +32,16 @@ function sample(locale: Locale): Product {
     isActive: true,
     _status: 'published',
     prices: [{ currency: 'EUR', amount: 1750 }],
-    variants: [{ sku: `DEMO-${batch}-8`, stock: 17, reserved: 2 }],
+    variants: [
+      {
+        id: 'variant-8',
+        sku: `DEMO-${batch}-8`,
+        size: 'ONE SIZE',
+        color: locale === 'ru' ? 'Бумажный' : 'Паперовий',
+        stock: 17,
+        reserved: 2,
+      },
+    ],
     images: [27, 28].map((id) => ({
       id,
       alt: '',
@@ -83,11 +93,14 @@ describe('demo merchandise', () => {
       { images: [58, 59] },
       { deletedAt: stamp },
       { slug: 'custom' },
+      ...[{ sku: `DEMO-${batch}-80` }, { size: 'L' }, { color: 'Мідний' }, { id: null }].map(
+        (patch) => ({ variants: original.variants.map((row) => ({ ...row, ...patch })) }),
+      ),
     ]) {
       expect(originalProduct({ ...original, ...edit }, 'uk', batch, 8)).toBe(false);
     }
   });
-  it('replaces only the photo and copy once, preserving SKUs, inventory and prices', async () => {
+  function fixture() {
     const filenames: string[] = [];
     const create = vi.fn(
       async ({ data, file }: { data: Record<string, unknown>; file?: { name: string } }) => {
@@ -95,7 +108,12 @@ describe('demo merchandise', () => {
         return { ...data, id: 100 + filenames.length };
       },
     );
-    const update = vi.fn(async (_input: { id: number; data: Record<string, unknown> }) => ({}));
+    const update = vi.fn(
+      async ({ locale, data }: { id: number; locale: Locale; data: Record<string, unknown> }) => ({
+        ...sample(locale),
+        ...data,
+      }),
+    );
     const commitTransaction = vi.fn();
     const rollbackTransaction = vi.fn();
     const payload = {
@@ -118,11 +136,37 @@ describe('demo merchandise', () => {
       create,
       update,
     } as unknown as Payload;
+    return { payload, update, create, commitTransaction, rollbackTransaction };
+  }
+  it('rolls back changes if inventory or prices drift during a refresh', async () => {
+    for (const field of ['stock', 'reserved', 'amount'] as const) {
+      const { payload, update, commitTransaction, rollbackTransaction } = fixture();
+      const doc = sample('ru');
+      update.mockResolvedValueOnce(doc).mockResolvedValueOnce({
+        ...doc,
+        variants: doc.variants.map((row) => ({
+          ...row,
+          color: merchandiseCopy('ru', 8).color,
+          ...(field === 'amount' ? {} : { [field]: 0 }),
+        })),
+        prices: field === 'amount' ? doc.prices.map((row) => ({ ...row, amount: 0 })) : doc.prices,
+      });
+      await expect(refreshMerchandise(payload)).rejects.toThrow('variants or prices');
+      expect(commitTransaction).not.toHaveBeenCalled();
+      expect(rollbackTransaction).toHaveBeenCalledOnce();
+    }
+  });
+  it('replaces the photo, copy and original colors once, preserving SKUs, inventory and prices', async () => {
+    const { payload, update, create, commitTransaction, rollbackTransaction } = fixture();
     expect(await refreshMerchandise(payload)).toMatchObject({ updated: 1, created: 1 });
     const patches = update.mock.calls.filter(([operation]) => operation.id === 8);
     expect(patches).toHaveLength(2);
-    for (const [operation] of patches)
-      expect(Object.keys(operation.data).sort()).toEqual(['description', 'images']);
+    for (const [{ locale, data }] of patches) {
+      expect(Object.keys(data).sort()).toEqual(['description', 'images', 'variants']);
+      expect(data.variants).toEqual([
+        { ...sample(locale).variants[0], color: merchandiseCopy(locale, 8).color },
+      ]);
+    }
     const writes = update.mock.calls.length;
     expect(await refreshMerchandise(payload)).toMatchObject({ updated: 0, created: 0 });
     expect(update).toHaveBeenCalledTimes(writes);

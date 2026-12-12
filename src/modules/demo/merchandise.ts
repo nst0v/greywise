@@ -104,7 +104,10 @@ export function originalProduct(product: Product, locale: Locale, batch: string,
     product.title === copy.products[number - 1] &&
     isDeepStrictEqual(product.description, plainBody(note)) &&
     product.variants.length === 1 &&
+    product.variants[0]?.id &&
     product.variants[0]?.sku === `DEMO-${batch}-${number}` &&
+    product.variants[0].size === 'ONE SIZE' &&
+    product.variants[0].color === (locale === 'ru' ? 'Бумажный' : 'Паперовий') &&
     product.images?.length === 2 &&
     product.images.every(
       (image, i) =>
@@ -188,6 +191,7 @@ async function refresh(req: PayloadRequest) {
       !sibling ||
       !eligible.has(original.id) ||
       names.has(photoName(batch, number)) ||
+      original.variants[0]?.id !== sibling.variants[0]?.id ||
       !originalProduct(original, 'ru', batch, number) ||
       !originalProduct(sibling, 'uk', batch, number)
     ) {
@@ -195,9 +199,12 @@ async function refresh(req: PayloadRequest) {
       continue;
     }
     const photo = await productPhoto(writer, batch, number);
-    // Never submit prices, inventory or variants in a photo refresh.
+    // Keep Payload's shared row ID and inventory hook. Only color is localized.
     for (const locale of ['ru', 'uk'] as const) {
-      await payload.update({
+      const source = locale === 'ru' ? original : sibling;
+      const { color, description } = merchandiseCopy(locale, number);
+      const variants = source.variants.map((row) => ({ ...row, color }));
+      const saved = await payload.update({
         collection: 'products',
         id: original.id,
         locale,
@@ -207,9 +214,15 @@ async function refresh(req: PayloadRequest) {
         context: { ...demoContext },
         data: {
           images: [photo],
-          description: plainBody(merchandiseCopy(locale, number).description),
+          description: plainBody(description),
+          variants: structuredClone(variants),
         },
       });
+      if (
+        !isDeepStrictEqual(saved.variants, variants) ||
+        !isDeepStrictEqual(saved.prices, source.prices)
+      )
+        throw new Error('Unexpected change to demo product variants or prices.');
     }
     result.updated++;
   }
