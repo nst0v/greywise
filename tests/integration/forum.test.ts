@@ -77,13 +77,27 @@ beforeAll(async () => {
       data: {
         title: 'Разговоры для проверки',
         slug: `forum-${run}`,
-        singleLanguage: true,
-        _status: 'published',
+        _status: 'draft',
         isVipOnly: false,
         isAdult: false,
       },
     }),
   ).id;
+  // Search can only find topics in categories published in the requested locale.
+  await payload.update({
+    collection: 'forumCategories',
+    id: category,
+    overrideAccess: true,
+    locale: 'uk',
+    data: { title: 'Тестові розмови', slug: `forum-${run}`, _status: 'draft' },
+  });
+  await payload.update({
+    collection: 'forumCategories',
+    id: category,
+    overrideAccess: true,
+    locale: 'ru',
+    data: { _status: 'published' },
+  });
   const first = await runForumAction(
     'createThread',
     { category, title: `Форум ${run.toString(36)}`, body: 'Слушаем песни вместе', language: 'ru' },

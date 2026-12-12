@@ -8,7 +8,7 @@ export function directorySelection(params: Pick<URLSearchParams, 'get'>, signedI
   const choices: readonly ForumListFilter[] = signedIn ? memberFilters : publicFilters;
   const filter = choices.find((item) => item === params.get('filter')) ?? 'new';
   const language = forumLanguages.find((item) => item === params.get('language')) ?? '';
-  return { choices, filter, language };
+  return { choices, filter, language } as const;
 }
 
 export function directoryQuery(filter: ForumListFilter, language: string) {
