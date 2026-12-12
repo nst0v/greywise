@@ -1,6 +1,6 @@
 'use client';
 
-import { Bookmark, Check, Heart, Link as LinkIcon } from 'lucide-react';
+import { Bookmark, Check, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -8,6 +8,7 @@ import { useState } from 'react';
 
 import { ReportButton } from '@/components/features/safety/tools';
 import { LocalDate } from '@/components/ui/local-date';
+import { ReactionIcon } from '@/components/ui/reaction-icon';
 
 import { AnswerEditor } from './AnswerEditor';
 import { useQuestionMutation } from './api';
@@ -99,13 +100,13 @@ export function QuestionCard({
             disabled={Boolean(pending)}
             onClick={() => toggle('like', item.liked)}
           >
-            <Heart size={18} aria-hidden="true" />
+            <ReactionIcon type="heart" size={21} outline={!liked} />
             {active}
             <span>{liked ? t('unlike') : t('like')}</span>
           </button>
         ) : visible ? (
           <span className={styles.meta}>
-            <Heart size={18} aria-hidden="true" />
+            <ReactionIcon type="heart" size={20} />
             {active}
           </span>
         ) : null}

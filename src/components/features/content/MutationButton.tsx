@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { ReactionIcon } from '@/components/ui/reaction-icon';
+
 import type { ContentCopy } from '@/modules/public-content/copy';
 
 export function MutationButton({
@@ -76,6 +78,7 @@ export function MutationButton({
           void mutate();
         }}
       >
+        {action === 'reaction' && <ReactionIcon type="heart" size={22} outline={!active} />}
         {pending ? copy.pending : action === 'favorite' && active ? copy.saved : label}
         {count !== undefined ? <span>{count}</span> : null}
       </button>

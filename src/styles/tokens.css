@@ -33,6 +33,21 @@
   --color-night-olive: #b8bd86;
   --color-night-line: rgba(237, 231, 216, 0.55);
   --color-night-header: #24221d;
+  --color-reaction-rose: #ee4559;
+  --color-reaction-berry: #bd2645;
+  --color-reaction-flame: #f66b2b;
+  --color-reaction-gold: #ffbe37;
+  --color-reaction-sun: #ffdb65;
+  --color-reaction-water: #54b9e8;
+  --color-reaction-shadow: #b56226;
+  --color-reaction-blush: #fc8f5c;
+  --color-reaction-ink: #532b22;
+  --color-reaction-shine: #fff3d4;
+  --color-field-focus: var(--color-olive-2);
+  --color-poll-choice: var(--color-olive);
+  --color-poll-on-choice: var(--color-cream);
+  --blur-chat: 24px;
+  --duration-reaction: 540ms;
   --font-display: var(--font-greywiese-display, Georgia), Georgia, 'Times New Roman', serif;
   --font-script: var(--font-greywiese-script, cursive), cursive;
   --font-ui: var(--font-greywiese-ui, Arial), Arial, Helvetica, sans-serif;
@@ -181,6 +196,9 @@
   --color-player: var(--color-night-paper-2);
   --color-action-text: var(--color-ink);
   --color-rarity-rare: var(--color-night-olive);
+  --color-field-focus: var(--color-night-olive);
+  --color-poll-choice: var(--color-night-olive);
+  --color-poll-on-choice: var(--color-ink);
 }
 
 /* The offline page reads this file directly, so keep its paper and text in native CSS. */

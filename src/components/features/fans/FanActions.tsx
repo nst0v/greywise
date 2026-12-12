@@ -1,13 +1,14 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Heart, Bookmark, Share2 } from 'lucide-react';
+import { Bookmark, Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { PickControl } from '@/components/features/polls/PickControl';
 import { ReportButton } from '@/components/features/safety/tools';
 import { PillButton } from '@/components/ui/primitives';
+import { ReactionIcon } from '@/components/ui/reaction-icon';
 import { fanRequest } from '@/modules/fan-uploads/client';
 
 import styles from './fans.module.css';
@@ -83,7 +84,7 @@ export function FanActions({ item, locale }: { item: FanItem; locale: Locale }) 
               disabled={mutation.isPending}
               onClick={() => mutation.mutate('react')}
             >
-              <Heart aria-hidden="true" size={18} />
+              <ReactionIcon type="heart" size={22} outline={!liked} />
               {t('like')} {count}
             </button>
             <button

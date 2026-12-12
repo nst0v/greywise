@@ -1,4 +1,4 @@
-import { ArrowUpRight, Heart } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { createTranslator } from 'next-intl';
@@ -6,6 +6,7 @@ import { createTranslator } from 'next-intl';
 import { isEditor } from '@/access';
 import { SectionShell } from '@/components/brand/compositions';
 import { PillButton } from '@/components/ui/primitives';
+import { ReactionIcon } from '@/components/ui/reaction-icon';
 import { isEnabled } from '@/config/features';
 import { loadNamespace } from '@/i18n/messages';
 import { questionReader, readQuestions } from '@/modules/questions/read';
@@ -48,7 +49,7 @@ export async function QuestionsTeaser({ locale }: Props) {
               <p>{item.answer.body || item.answer.links[0]?.title}</p>
             ) : (
               <span className={styles.meta}>
-                <Heart size={18} aria-hidden="true" />
+                <ReactionIcon type="heart" size={20} />
                 {item.likes} · {t('like')}
               </span>
             )}
@@ -136,7 +137,7 @@ export async function QuestionQueue({ locale }: Props) {
                 className={styles.adminQuestion}
               >
                 <span>
-                  <Heart aria-hidden="true" size={16} /> {item.likes}
+                  <ReactionIcon type="heart" size={18} /> {item.likes}
                 </span>{' '}
                 <span>{item.body}</span>
               </Link>

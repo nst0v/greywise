@@ -4,6 +4,7 @@ import NextLink from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { Avatar, PillButton } from '@/components/ui/primitives';
+import { ReactionIcon } from '@/components/ui/reaction-icon';
 import { isPageHref } from '@/modules/i18n/path';
 
 import { TypedAnswer } from './typed-answer';
@@ -131,7 +132,7 @@ export function ReactionBar({
   disabled = false,
 }: {
   label: string;
-  items: readonly { label: string; count: string | number }[];
+  items: readonly { label: string; count: string | number; type?: 'heart' | 'clap' }[];
   disabled?: boolean;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
@@ -151,13 +152,7 @@ export function ReactionBar({
             )
           }
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-4 5 2 10 8 14 6-4 12-9 8-14Z"
-              stroke="currentColor"
-              strokeWidth="1.25"
-            />
-          </svg>
+          <ReactionIcon type={item.type ?? 'heart'} size={23} />
           <span>{item.label}</span>
           <span>{item.count}</span>
         </button>

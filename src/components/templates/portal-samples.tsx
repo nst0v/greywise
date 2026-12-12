@@ -288,6 +288,10 @@ export function SampleCourse({ t, locale }: SampleProps) {
   );
 }
 export function SamplePost({ t, locale }: SampleProps) {
+  const reactions = [
+    { label: t('heart'), count: 0 },
+    { label: t('thanks'), count: 0, type: 'clap' },
+  ] as const;
   return (
     <article className="portal-sample editorial-sample" data-sample="post">
       <SectionShell
@@ -325,13 +329,7 @@ export function SamplePost({ t, locale }: SampleProps) {
           imageLabel={t('photo')}
           actionLabel={t('buy')}
         />
-        <ReactionBar
-          label={t('reaction')}
-          items={[
-            { label: t('heart'), count: 0 },
-            { label: t('thanks'), count: 0 },
-          ]}
-        />
+        <ReactionBar label={t('reaction')} items={reactions} />
         <PillButton variant="outline" icon="arrow" href={`/${locale}/community`}>
           {t('discuss')}
         </PillButton>
