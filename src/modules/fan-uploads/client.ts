@@ -22,6 +22,8 @@ export type FanItem = {
   liked?: boolean;
   favorited?: boolean;
   isFanVideoOfTheWeek?: boolean;
+  editorPick?: boolean;
+  canChoose?: boolean;
   contest?: number | null;
   createdAt: string;
 };

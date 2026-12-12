@@ -5,6 +5,7 @@ import { Heart, Bookmark, Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { PickControl } from '@/components/features/polls/PickControl';
 import { ReportButton } from '@/components/features/safety/tools';
 import { PillButton } from '@/components/ui/primitives';
 import { fanRequest } from '@/modules/fan-uploads/client';
@@ -69,6 +70,13 @@ export function FanActions({ item, locale }: { item: FanItem; locale: Locale }) 
       <div className={styles.actions}>
         {item.status === 'approved' && (
           <>
+            {(item.editorPick || item.canChoose) && (
+              <PickControl
+                id={item.id}
+                selected={Boolean(item.editorPick)}
+                canChoose={Boolean(item.canChoose)}
+              />
+            )}
             <button
               className="pill-button pill-button--outline"
               aria-pressed={liked}

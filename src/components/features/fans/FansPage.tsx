@@ -39,7 +39,7 @@ export async function FansPage({
   if (parts[0] === 'badges') return <BadgesPage locale={locale} />;
   const period = query.period === 'allTime' ? 'allTime' : 'weekly';
   if (parts[0] === 'leaderboard') return <LeaderboardPage locale={locale} period={period} />;
-  const catalog = await getCatalog(locale, ['fans', 'fanCam', 'forum']);
+  const catalog = await getCatalog(locale, ['fans', 'fanCam', 'forum', 'polls']);
   const t = createTranslator({ locale, messages: catalog, namespace: 'fans' });
   const formatDate = (date: string) =>
     new Intl.DateTimeFormat(locale, {
@@ -303,6 +303,7 @@ export async function FansPage({
       locale={locale}
       messages={{
         fans: catalog.fans,
+        polls: catalog.polls,
         fanCam: catalog.fanCam,
         safety: catalog.safety,
         forum: catalog.forum,

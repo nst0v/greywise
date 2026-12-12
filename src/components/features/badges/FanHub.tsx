@@ -3,6 +3,7 @@ import NextLink from 'next/link';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 
 import { FloatingReelCard, ReelsField, ViewfinderCTA } from '@/components/brand';
+import { HomeFanPicks } from '@/components/features/polls/HomePanels';
 import { isEnabled } from '@/config/features';
 import { getCatalog } from '@/i18n/messages';
 import { AuthError } from '@/modules/auth/guards';
@@ -21,16 +22,19 @@ export async function FanHub({ locale }: { locale: Locale }) {
   const uploadsEnabled = isEnabled('fanUploads');
   const requestHeaders = new Headers(await headers());
   const [catalog, counters, state, month, videos] = await Promise.all([
-    getCatalog(locale, ['badges']),
+    getCatalog(locale, ['badges', 'polls']),
     getFanHubCounters(),
     getBadgeState(requestHeaders, locale).catch((error: unknown) => {
       if (error instanceof AuthError && error.status === 401) return null;
       throw error;
     }),
     uploadsEnabled ? listFanOfMonth(locale) : null,
-    uploadsEnabled ? runFanRead('list', { videos: 'true', locale }, new Headers()) : null,
+    uploadsEnabled ? runFanRead('list', { videos: 'true', locale }, requestHeaders) : null,
   ]);
   const t = createTranslator({ locale, messages: catalog, namespace: 'badges' });
+  const participate = createTranslator({ locale, messages: catalog, namespace: 'polls' });
+  const questionsLink = isEnabled('questions') ? participate('questions') : null;
+  const pollsLink = isEnabled('polls') ? participate('title') : null;
   const labels = badgeLabels(t);
   const monthlyFan = month?.items[0];
   const tabs = [
@@ -53,6 +57,16 @@ export async function FanHub({ locale }: { locale: Locale }) {
         <p>{t('hubIntro')}</p>
         <HubCounters initial={counters} locale={locale} />
         <nav className={styles.tabs}>
+          {questionsLink && (
+            <NextLink prefetch={false} href={`/${locale}/questions`}>
+              {questionsLink}
+            </NextLink>
+          )}
+          {pollsLink && (
+            <NextLink prefetch={false} href={`/${locale}/polls`}>
+              {pollsLink}
+            </NextLink>
+          )}
           {tabs.map((tab) => (
             <NextLink key={tab.path} href={`/${locale}/fans/${tab.path}`}>
               {labels[tab.key]}
@@ -60,6 +74,7 @@ export async function FanHub({ locale }: { locale: Locale }) {
           ))}
         </nav>
         {state?.firstWeek && <Checklist items={state.checklist} />}
+        {uploadsEnabled && <HomeFanPicks locale={locale} compact />}
         {monthlyFan && (
           <section className={styles.section}>
             <h2>{t('fanOfMonth')}</h2>

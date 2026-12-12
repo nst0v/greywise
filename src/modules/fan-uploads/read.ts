@@ -3,7 +3,7 @@ import 'server-only';
 import { createLocalReq } from 'payload';
 import { z } from 'zod';
 
-import { isStaff } from '@/access';
+import { isEditor, isStaff } from '@/access';
 import { isEnabled } from '@/config/features';
 import { getPayloadClient } from '@/lib/payload';
 import { AuthError } from '@/modules/auth/errors';
@@ -49,6 +49,7 @@ export function fanUploadDto(
   visibleCities: string[] = [],
   liked = false,
   favorited = false,
+  editor = false,
 ) {
   const owned = relationId(upload.author) === viewerId;
   const ready = upload.processingStatus === 'ready';
@@ -78,6 +79,13 @@ export function fanUploadDto(
       ? `/api/media/video/${relationId(upload.artistReply)}`
       : null,
     isFanVideoOfTheWeek: upload.isFanVideoOfTheWeek ?? false,
+    editorPick: upload.status === 'approved' && Boolean(upload.editorPick),
+    canChoose:
+      editor &&
+      upload.status === 'approved' &&
+      !upload.isAdult &&
+      Boolean(upload.rightsConfirmed) &&
+      ready,
     blurhash: upload.blurhash ?? null,
     imageUrl: ready && upload.kind === 'image' ? fanMediaUrl(upload.id, '800') : null,
     posterUrl:
@@ -195,6 +203,7 @@ export async function runFanRead(action: string, input: unknown, headers: Header
         visibleCities,
         state.likes.has(upload.id),
         state.favorites.has(upload.id),
+        isEditor(req.user),
       ),
     };
   }
@@ -300,6 +309,7 @@ export async function runFanRead(action: string, input: unknown, headers: Header
         visibleCities,
         state.likes.has(upload.id),
         state.favorites.has(upload.id),
+        isEditor(req.user),
       ),
       votesCount: counts ? (counts.find((count) => count.id === upload.id)?.votes ?? 0) : null,
     })),
