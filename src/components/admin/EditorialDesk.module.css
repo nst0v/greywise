@@ -84,7 +84,7 @@
 
 .actions .lead {
   grid-column: 1 / -1;
-  min-height: var(--space-12);
+  min-height: max(var(--touch-target), var(--space-12));
   background: var(--color-olive);
   color: var(--color-on-olive);
   padding-inline: var(--space-4);
