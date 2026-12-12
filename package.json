@@ -49,6 +49,7 @@
     "test:admin": "vitest run --maxWorkers=1 src/modules/admin-center src/modules/admin-safety tests/integration/admin-security.test.ts tests/integration/admin-center.test.ts src/modules/settings tests/integration/settings.test.ts",
     "test:analytics": "vitest run --maxWorkers=1 src/modules/analytics tests/integration/analytics.test.ts src/modules/legal/analytics-consent.test.ts tests/unit/portal-redirects.test.ts",
     "test:e2e:admin": "playwright test --config playwright.admin.config.ts",
+    "demo:blog": "PAYLOAD_JOBS_AUTORUN=false node --loader ./tests/helpers/server-only-loader.mjs --import=tsx scripts/demo-blog.ts",
     "demo:reset": "PAYLOAD_JOBS_AUTORUN=false node --loader ./tests/helpers/server-only-loader.mjs --import tsx scripts/demo.ts reset",
     "demo:purge": "PAYLOAD_JOBS_AUTORUN=false node --loader ./tests/helpers/server-only-loader.mjs --import tsx scripts/demo.ts purge",
     "text:audit": "tsx scripts/text-audit.ts",

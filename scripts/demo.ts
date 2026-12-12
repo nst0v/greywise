@@ -6,6 +6,7 @@ import pg from 'pg';
 import { z } from 'zod';
 
 import { env } from '../src/lib/env';
+import { seedFanBlog } from '../src/modules/demo/blog';
 import { assertDemoDatabase } from '../src/modules/demo/guard';
 import { purgeDemo } from '../src/modules/demo/purge';
 import { seedAccounts } from '../src/modules/demo/seed-accounts';
@@ -60,6 +61,7 @@ try {
       await seedCommunity(payload, writer, accounts, content, batch, now);
       console.info('Creating sixty days of marked analytics fixtures…');
       await seedAnalytics(accounts, batch, now);
+      await seedFanBlog(payload);
       await assertDemoDataset(payload);
       console.info(`Demo verified. Credentials: ${credentialsFile} (private, ignored by Git).`);
     }

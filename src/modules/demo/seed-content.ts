@@ -356,6 +356,7 @@ export async function seedContent(
       const copy = demoTexts[locale];
       return {
         key: 'home',
+        homePresentation: 'feed',
         title: copy.homeTitle,
         slug: 'demo-home',
         body: plainBody(copy.homeIntro),
@@ -366,7 +367,7 @@ export async function seedContent(
             title: copy.homeTitle,
             text: copy.homeIntro,
             buttonLabel: copy.homeListen,
-            buttonPath: '/music',
+            buttonPath: '/journal',
           },
           { blockType: 'manifesto', title: copy.homeTogether, text: copy.homeManifesto },
           { blockType: 'statsRow', items: [] },
