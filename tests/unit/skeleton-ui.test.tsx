@@ -46,7 +46,10 @@ import ukSafety from '../../messages/uk/safety.json';
 import type { Locale } from '@/i18n/config';
 import type { ComponentProps } from 'react';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  state.pathname = '/music';
+  vi.restoreAllMocks();
+});
 
 it.each(['ru', 'uk'] as const)(
   'renders the localized track skeleton and its ancestors in %s',
@@ -114,6 +117,24 @@ describe('current-page navigation semantics', () => {
     );
     const desktop = markup.split('class="desktop-navigation"')[1]?.split('</nav>')[0] ?? '';
     expect(currentLinks(desktop)).toEqual(['/music']);
+  });
+
+  it('follows the current path even when reusing the initial server header', async () => {
+    state.pathname = '/';
+    const header = await SiteHeader({ locale: 'ru', preview: true });
+    const render = () =>
+      renderToStaticMarkup(
+        <NextIntlClientProvider locale="ru" messages={ru} timeZone="UTC">
+          <Providers>{header}</Providers>
+        </NextIntlClientProvider>,
+      ).split('</header>')[0] ?? '';
+    expect(currentLinks(render())).toEqual(['/', '/']);
+    for (const pathname of ['/watch', '/questions', '/account']) {
+      state.pathname = pathname;
+      expect(currentLinks(render())).toEqual([pathname]);
+    }
+    state.pathname = '/watch/za-kadrom';
+    expect(currentLinks(render())).toEqual([]);
   });
 
   it('marks only exact mobile tab and sheet matches', () => {

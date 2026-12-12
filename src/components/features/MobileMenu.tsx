@@ -3,8 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 
-import { MenuLinks, type MenuItem } from '@/components/ui/menu-links';
-import { Link, usePathname } from '@/i18n/navigation';
+import { MenuLinks, NavigationLink, type MenuItem } from '@/components/ui/menu-links';
 
 import { LocaleSwitcher } from './LocaleSwitcher';
 
@@ -22,13 +21,12 @@ export function BottomTabBar({
   sheetId?: string;
 }) {
   const t = useTranslations();
-  const pathname = usePathname();
   return (
     <nav aria-label={t('navigation.mobile')} className="mobile-tabs">
       {tabs.map(({ href, label }) => (
-        <Link aria-current={pathname === href ? 'page' : undefined} href={href} key={href}>
+        <NavigationLink href={href} key={href}>
           {label}
-        </Link>
+        </NavigationLink>
       ))}
       <button
         aria-label={t('site.menu')}

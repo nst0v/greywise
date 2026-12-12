@@ -4,6 +4,25 @@ import { ArrowUpRight, Check } from 'lucide-react';
 
 import { Link, usePathname } from '@/i18n/navigation';
 
+import type { ReactNode } from 'react';
+
+export function NavigationLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  return (
+    <Link href={href} className={className} aria-current={pathname === href ? 'page' : undefined}>
+      {children}
+    </Link>
+  );
+}
+
 export type MenuItem = {
   href: string;
   label: string;

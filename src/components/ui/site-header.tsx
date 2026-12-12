@@ -9,13 +9,12 @@ import { MobileMenu } from '@/components/features/MobileMenu';
 import { getNavigationLabels } from '@/components/features/navigation-labels';
 import { NotificationBell } from '@/components/features/notifications/bell';
 import { HeaderDisclosure } from '@/components/ui/header-disclosure';
-import { MenuLinks, type MenuItem } from '@/components/ui/menu-links';
+import { MenuLinks, NavigationLink, type MenuItem } from '@/components/ui/menu-links';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { isEnabled } from '@/config/features';
 import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';
-import { Link } from '@/i18n/navigation';
 import { contentViewer } from '@/modules/public-content/service';
 import { policyRouteEnabled } from '@/modules/settings/policy';
 import { getSitePolicy } from '@/modules/settings/runtime';
@@ -29,8 +28,6 @@ export async function SiteHeader({
 }: { locale?: Locale; preview?: boolean } = {}) {
   const locale = requestedLocale ?? (await getLocale());
   const requestHeaders = await headers();
-  const pathname = requestHeaders.get('x-site-pathname');
-  const isCurrent = (href: string) => pathname === `/${locale}${href === '/' ? '' : href}`;
   const t = await getTranslations({ locale });
   const [labels, settings, forum] = await Promise.all([
     getNavigationLabels(locale),
@@ -77,26 +74,18 @@ export async function SiteHeader({
       </a>
       <header className="site-header">
         <div className="site-brand">
-          <Link
-            aria-current={isCurrent(routePath('home', locale)) ? 'page' : undefined}
-            className="wordmark"
-            href={routePath('home', locale)}
-          >
+          <NavigationLink className="wordmark" href={routePath('home', locale)}>
             {settings.siteTitle || t('site.name')}
-          </Link>
+          </NavigationLink>
           {settings.announcement ? (
             <p className="site-announcement">{settings.announcement}</p>
           ) : null}
         </div>
         <nav aria-label={t('site.navigation')} className="desktop-navigation">
           {navigationGroups.desktop.filter(routeEnabled).map((id) => (
-            <Link
-              aria-current={isCurrent(routePath(id, locale)) ? 'page' : undefined}
-              href={routePath(id, locale)}
-              key={id}
-            >
+            <NavigationLink href={routePath(id, locale)} key={id}>
               <span className="hover-underline">{labels[id]}</span>
-            </Link>
+            </NavigationLink>
           ))}
           {more.length > 0 ? (
             <HeaderDisclosure indicator className="more-navigation" label={t('navigation.more')}>
@@ -118,14 +107,11 @@ export async function SiteHeader({
           ) : null}
           {viewer?.user && isLocale(locale) ? <NotificationBell locale={locale} /> : null}
           {accountEnabled ? (
-            <Link
-              aria-current={isCurrent(routePath('account', locale)) ? 'page' : undefined}
-              href={routePath('account', locale)}
-            >
+            <NavigationLink href={routePath('account', locale)}>
               <span className="hover-underline">
                 {viewer?.user ? labels.account : t('navigation.login')}
               </span>
-            </Link>
+            </NavigationLink>
           ) : null}
           {musicEnabled ? <MiniPlayerButton /> : null}
         </div>
