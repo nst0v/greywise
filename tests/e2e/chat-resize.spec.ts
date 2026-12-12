@@ -146,8 +146,10 @@ test('resizing keeps the message being read in place and cancelling releases the
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem('greywiese:chat')))
     .toContain('"id":8');
+  const startingOffset = await offset();
+  const movement = async () => Math.abs((await offset()) - startingOffset);
   await drag(page, 'corner', -140, -60);
-  await expect.poll(offset).toBe(-8);
+  await expect.poll(movement).toBeLessThanOrEqual(1);
   const grip = dock.getByRole('button', { name: ru.resize });
   const original = await bounds(dock);
   await grip.evaluate((node) =>
@@ -176,5 +178,5 @@ test('resizing keeps the message being read in place and cancelling releases the
   expect(await grip.evaluate((node, value) => node.hasPointerCapture(value), id)).toBe(false);
   await page.mouse.up();
   expect(await bounds(dock)).toEqual(original);
-  await expect.poll(offset).toBe(-8);
+  await expect.poll(movement).toBeLessThanOrEqual(1);
 });

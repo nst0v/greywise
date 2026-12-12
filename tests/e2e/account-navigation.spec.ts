@@ -89,21 +89,26 @@ test.describe('member settings', () => {
       await expectAccessible(page);
       await choose(copy.profileTitle);
       const note = main.getByLabel(copy.bio, { exact: true });
-      await note.fill('Мой черновик');
+      const draft = locale === 'ru' ? 'Мой черновик' : 'Моя чернетка';
+      await note.fill(draft);
       await choose(copy.privacyTitle);
       const privacy = main.getByRole('switch', { name: copy.showCity, exact: true });
+      const checked = (await privacy.getAttribute('aria-checked')) !== 'true';
       await privacy.click();
-      await page.route('**/api/account/profile', async (route) => {
-        expect(Object.keys(route.request().postDataJSON() as object).sort()).toEqual([
-          'adultConfirmed',
-          'privacy',
-        ]);
-        await route.fulfill({ json: { ok: true } });
-      });
-      await main.getByRole('button', { name: copy.save, exact: true }).click();
-      await expect(main.getByRole('status').filter({ hasText: copy.saved })).toBeVisible();
+      async function save(keys: string[]) {
+        const request = page.waitForRequest('**/api/account/profile');
+        await main.getByRole('button', { name: copy.save, exact: true }).click();
+        expect(Object.keys((await request).postDataJSON() as object).sort()).toEqual(keys);
+        await expect(main.getByRole('status').filter({ hasText: copy.saved })).toBeVisible();
+      }
+      await save(['adultConfirmed', 'privacy']);
       await choose(copy.profileTitle);
-      await expect(note).toHaveValue('Мой черновик');
+      await expect(note).toHaveValue(draft);
+      await save(['bio', 'city', 'nickname']);
+      await page.reload();
+      await expect(note).toHaveValue(draft);
+      await choose(copy.privacyTitle);
+      await expect(privacy).toHaveAttribute('aria-checked', String(checked));
       await choose(copy.preferences);
       await expect(main.getByLabel(copy.timezone, { exact: true })).toBeVisible();
       await choose(copy.pinnedBadges);
