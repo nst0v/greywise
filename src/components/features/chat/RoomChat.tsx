@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import styles from './chat.module.css';
 import {
@@ -49,6 +49,7 @@ export function RoomChat(props: RoomProps) {
   const modal = expanded && layout !== 'wide';
   const compact = !expanded && layout === 'mobile';
   const panel = useRef<HTMLDivElement>(null);
+  const restoreFocus = useRef(false);
 
   useEffect(() => {
     const followHash = () => {
@@ -104,6 +105,19 @@ export function RoomChat(props: RoomProps) {
     return () => document.removeEventListener('focusin', reveal);
   }, [expanded]);
 
+  useLayoutEffect(() => {
+    if (!restoreFocus.current || modal) return;
+    // The pane is code-split. Wait for the new controls to be committed,
+    // including the first time a saved, closed window is reopened.
+    const frame = requestAnimationFrame(() => {
+      restoreFocus.current = false;
+      dock.current
+        ?.querySelector<HTMLButtonElement>('[data-chat-primary]')
+        ?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [modal, mode]);
+
   function change(next: ChatMode, focus = true) {
     if (next !== 'expanded' && window.location.hash === '#chat') {
       window.history.replaceState(
@@ -113,13 +127,8 @@ export function RoomChat(props: RoomProps) {
       );
     }
     saveMode(next);
+    restoreFocus.current = focus;
     setMode(next);
-    if (focus)
-      requestAnimationFrame(() =>
-        dock.current
-          ?.querySelector<HTMLButtonElement>('[data-chat-primary]')
-          ?.focus({ preventScroll: true }),
-      );
   }
 
   const chat = useChat(mode !== null && mode !== 'closed');
