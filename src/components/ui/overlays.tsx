@@ -120,7 +120,14 @@ export function Tabs({
 
 type Field = { label: string; hint?: string; error?: string };
 
-export function Input({ label, hint, error, id, ...props }: Field & ComponentProps<'input'>) {
+export function Input({
+  label,
+  labelAsPlaceholder,
+  hint,
+  error,
+  id,
+  ...props
+}: Field & ComponentProps<'input'> & { labelAsPlaceholder?: boolean }) {
   const generated = useId();
   const fieldId = id ?? generated;
   const descriptionId = `${fieldId}-description`;
@@ -130,10 +137,13 @@ export function Input({ label, hint, error, id, ...props }: Field & ComponentPro
       .join(' ') || undefined;
   return (
     <div className="brand-field">
-      <label htmlFor={fieldId}>{label}</label>
+      <label htmlFor={fieldId} className={labelAsPlaceholder ? 'sr-only' : undefined}>
+        {label}
+      </label>
       <input
         {...props}
         id={fieldId}
+        placeholder={labelAsPlaceholder ? label : props.placeholder}
         className={`brand-input ${props.className ?? ''}`}
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}

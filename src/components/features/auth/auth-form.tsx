@@ -54,8 +54,9 @@ export function AuthForm({
       if (result.next) window.location.assign(result.next);
     },
   });
-  const hasEmail = mode === 'login' || mode === 'register' || mode === 'forgot';
-  const hasPassword = mode === 'login' || mode === 'register' || mode === 'reset';
+  const credentials = mode === 'login' || mode === 'register';
+  const hasEmail = credentials || mode === 'forgot';
+  const hasPassword = credentials || mode === 'reset';
   const submitLabel =
     mode === 'login'
       ? t('signIn')
@@ -100,6 +101,7 @@ export function AuthForm({
           {hasEmail && (
             <Input
               label={t('email')}
+              labelAsPlaceholder={credentials}
               name="email"
               autoComplete="email"
               inputMode="email"
@@ -112,6 +114,7 @@ export function AuthForm({
           {hasPassword && (
             <Input
               label={t('password')}
+              labelAsPlaceholder={credentials}
               name="password"
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               type="password"
