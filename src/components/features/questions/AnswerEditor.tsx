@@ -1,0 +1,78 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
+import { PillButton } from '@/components/ui/primitives';
+import { isEnabled } from '@/config/features';
+import { locales, type Locale } from '@/i18n/config';
+
+import { useQuestionMutation } from './api';
+import styles from './questions.module.css';
+
+import type { QuestionItem } from '@/modules/questions/read';
+
+export function AnswerEditor({ locale, item }: { locale: Locale; item: QuestionItem }) {
+  const t = useTranslations('questions');
+  const edit = useQuestionMutation();
+  const canCreatePost = isEnabled('blog') && !item.draftId;
+  const draft = (kind: 'post' | 'answer') =>
+    edit.mutate({ action: 'draft', data: { id: item.id, kind, locale } });
+  return (
+    <section className={styles.compose} id="answer">
+      <h2>{t('reply')}</h2>
+      {!item.draftId ? (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            edit.mutate({
+              action: 'reply',
+              data: { id: item.id, ru: form.get('ru'), uk: form.get('uk') },
+            });
+          }}
+        >
+          {locales.map((lang) => (
+            <label key={lang}>
+              {t(lang)}
+              <textarea
+                name={lang}
+                lang={lang}
+                rows={4}
+                required
+                maxLength={5000}
+                disabled={edit.isPending}
+              />
+            </label>
+          ))}
+          <PillButton type="submit" disabled={edit.isPending}>
+            {edit.isPending ? t('sending') : t('sendReply')}
+          </PillButton>
+        </form>
+      ) : null}
+      <p>{t('editorNote')}</p>
+      <div className={styles.controls}>
+        <button
+          type="button"
+          className={styles.link}
+          disabled={edit.isPending}
+          onClick={() => draft('answer')}
+        >
+          {t('draft')}
+        </button>
+        {canCreatePost ? (
+          <button
+            className={styles.link}
+            type="button"
+            disabled={edit.isPending}
+            onClick={() => draft('post')}
+          >
+            {t('post')}
+          </button>
+        ) : null}
+      </div>
+      {edit.error ? (
+        <p role="alert">{t(edit.error.message === 'conflict' ? 'conflict' : 'error')}</p>
+      ) : null}
+    </section>
+  );
+}

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
+import { plainBody } from '@/modules/forum/content-threads';
 import { notifyPublication } from '@/modules/notifications/producers';
 import { mutateQuestion } from '@/modules/questions/mutations';
 import { visibleAnswerNotices } from '@/modules/questions/notifications';
@@ -236,5 +237,65 @@ describe('public questions', () => {
     expect(
       (await readQuestions({ payload }, { locale: 'uk', tab: 'new', id })).entries[0],
     ).toMatchObject({ answer: null, draftId: null });
+
+    if (!draft) throw new Error('Missing answer draft');
+    const config = {
+      user: artist.user,
+      overrideAccess: false,
+      depth: 0,
+      locale: 'uk' as const,
+      context: { demoSeed: true },
+    };
+    const publish = () =>
+      payload.update({
+        ...config,
+        collection: 'questionAnswers',
+        id: draft.id,
+        data: { singleLanguage: true, _status: 'published' },
+      });
+    await expect(publish()).rejects.toMatchObject({ status: 400 });
+    const post = await payload.update({
+      ...config,
+      collection: 'posts',
+      id: result.id,
+      data: {
+        _status: 'published',
+        singleLanguage: true,
+        title: `Про знімання ${id}`,
+        body: plainBody('Цього кадру не було у сторіс.'),
+        slug: `question-${id}`,
+        minLevel: 1,
+      },
+    });
+    await expect(publish()).rejects.toMatchObject({ status: 400 });
+    await payload.update({
+      ...config,
+      collection: 'posts',
+      id: post.id,
+      data: { minLevel: 0, _status: 'published' },
+    });
+    await publish();
+    const linked = () =>
+      readQuestions(
+        { payload },
+        { locale: 'uk', tab: 'answered', source: { collection: 'posts', id: post.id } },
+      );
+    expect((await linked()).entries[0]?.answer?.links).toEqual([
+      { href: `/journal/question-${id}`, title: post.title },
+    ]);
+    expect(await visibleAnswerNotices(payload, { ...fan.user, locale: 'uk' }, [id])).toContain(id);
+    await payload.update({
+      ...config,
+      collection: 'posts',
+      id: post.id,
+      data: { minLevel: 1, _status: 'published' },
+    });
+    expect((await linked()).entries).toEqual([]);
+    expect(
+      (await readQuestions({ payload }, { locale: 'uk', tab: 'new', id })).entries[0]?.answer,
+    ).toBeNull();
+    expect(await visibleAnswerNotices(payload, { ...fan.user, locale: 'uk' }, [id])).not.toContain(
+      id,
+    );
   }, 30000);
 });

@@ -1,0 +1,94 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rm } from 'node:fs/promises';
+import path from 'node:path';
+
+import { expect, test } from '@playwright/test';
+import { z } from 'zod';
+
+import { env } from '@/lib/env';
+
+import ru from '../../messages/ru/questions.json' with { type: 'json' };
+import uk from '../../messages/uk/questions.json' with { type: 'json' };
+
+import type { BrowserContext } from '@playwright/test';
+
+const origin = new URL(env.NEXT_PUBLIC_SITE_URL).origin;
+const file = path.resolve('.local', `questions-e2e-${randomUUID()}.json`);
+const actors = z.array(z.object({ cookie: z.string() })).length(3);
+let sessions: z.infer<typeof actors>;
+function fixture(action: 'create' | 'delete') {
+  execFileSync(
+    'env',
+    [
+      'NODE_ENV=test',
+      'PAYLOAD_JOBS_AUTORUN=false',
+      process.execPath,
+      '--loader=./tests/helpers/server-only-loader.mjs',
+      '--import=tsx',
+      'tests/helpers/question-fixtures.ts',
+      action,
+      file,
+    ],
+    { timeout: 60000, stdio: 'pipe' },
+  );
+}
+async function signIn(context: BrowserContext, index: number) {
+  const value = sessions[index]?.cookie.split(';')[0]?.split('=')[1];
+  if (!value) throw new Error('Missing fixture cookie');
+  await context.addCookies([{ name: 'payload-token', value, url: origin }]);
+}
+test.use({ viewport: { width: 390, height: 844 }, extraHTTPHeaders: { origin } });
+test.setTimeout(120000);
+test.beforeAll(async () => {
+  await mkdir('.local', { recursive: true });
+  fixture('create');
+  sessions = actors.parse(JSON.parse(await readFile(file, 'utf8')));
+});
+test.afterAll(async () => {
+  try {
+    if (sessions) fixture('delete');
+  } finally {
+    await rm(file, { force: true });
+  }
+});
+
+test('one question across languages, fan likes and the official answer on a phone', async ({
+  page,
+}) => {
+  const main = page.getByRole('main');
+  const prompt = `Как вышло это фото ${Date.now()}?`;
+  await page.goto('/ru/questions');
+  await expect(main.getByRole('link', { name: ru.signIn })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await signIn(page.context(), 0);
+  await page.reload();
+  await main.getByRole('textbox', { name: ru.write }).fill(prompt);
+  await main.getByRole('button', { name: ru.publish, exact: true }).click();
+  await expect(main.getByText(ru.sent)).toBeVisible();
+  await main.getByRole('link', { name: ru.mine, exact: true }).click();
+  await main.getByRole('link', { name: prompt, exact: true }).click();
+  await expect(page).toHaveURL(/\/ru\/questions\/\d+$/u);
+  const address = new URL(page.url()).pathname;
+  await expect(main.getByRole('button', { name: ru.like })).toHaveCount(0);
+  await signIn(page.context(), 1);
+  await page.goto(address.replace('/ru/', '/uk/'));
+  const like = main.getByRole('button', { name: new RegExp(uk.like, 'u') });
+  await like.click();
+  await expect(main.getByRole('button', { name: new RegExp(uk.unlike, 'u') })).toBeEnabled();
+  await main.getByRole('button', { name: uk.follow }).click();
+  await expect(main.getByRole('button', { name: uk.unfollow })).toBeVisible();
+  await signIn(page.context(), 2);
+  await page.goto(address);
+  await main.getByRole('textbox', { name: ru.ru }).fill('Фотография сделана на таймер.');
+  const translated = 'Камера стояла на підвіконні. Допоміг таймер.';
+  await main.getByRole('textbox', { name: ru.uk }).fill(translated);
+  await main.getByRole('button', { name: ru.sendReply }).click();
+  await expect(main.getByText(ru.answer, { exact: true })).toBeVisible();
+  await page.context().clearCookies();
+  await page.goto('/uk/questions?tab=answered');
+  const entry = main.getByRole('article').filter({ hasText: prompt });
+  await expect(entry).toContainText(translated);
+  await expect(entry.getByRole('button')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

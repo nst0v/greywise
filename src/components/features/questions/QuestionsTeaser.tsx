@@ -1,0 +1,145 @@
+import { ArrowUpRight, Heart } from 'lucide-react';
+import { headers } from 'next/headers';
+import Link from 'next/link';
+
+import { isEditor } from '@/access';
+import { SectionShell } from '@/components/brand/compositions';
+import { PillButton } from '@/components/ui/primitives';
+import { isEnabled } from '@/config/features';
+import { loadNamespace } from '@/i18n/messages';
+import { questionReader, readQuestions } from '@/modules/questions/read';
+
+import styles from './questions.module.css';
+
+import type { Locale } from '@/i18n/config';
+
+type Props = { locale: Locale };
+
+export async function QuestionsTeaser({ locale }: Props) {
+  if (!isEnabled('questions')) return null;
+  const reader = await questionReader(new Headers(await headers()));
+  const [copy, recent, popular] = await Promise.all([
+    loadNamespace(locale, 'questions'),
+    readQuestions(reader, { locale, tab: 'answered', limit: 1 }),
+    readQuestions(reader, { locale, tab: 'popular', limit: 1 }),
+  ]);
+  const items = [...recent.entries, ...popular.entries];
+  if (!items.length) return null;
+  return (
+    <SectionShell title={copy.teaser} surface="olive" className={styles.teaser} id="questions">
+      <div className={styles.excerpts}>
+        {items.map((item) => (
+          <Link
+            className={styles.excerpt}
+            key={item.id}
+            href={`/${locale}/questions/${item.id}`}
+            prefetch={false}
+          >
+            <span className={styles.meta}>
+              {item.answer ? copy.answer : copy.waiting}{' '}
+              <ArrowUpRight aria-hidden="true" size={18} />
+            </span>
+            <h3 lang={item.language === 'other' ? undefined : item.language}>{item.body}</h3>
+            {item.answer ? (
+              <p>{item.answer.body || item.answer.links[0]?.title}</p>
+            ) : (
+              <span className={styles.meta}>
+                <Heart size={18} aria-hidden="true" />
+                {item.likes} · {copy.like}
+              </span>
+            )}
+          </Link>
+        ))}
+      </div>
+      <div className={styles.controls}>
+        <PillButton variant="cream" href={`/${locale}/questions#ask`} icon="plus">
+          {copy.ask}
+        </PillButton>
+        <Link href={`/${locale}/questions`} className={styles.link} prefetch={false}>
+          {copy.all}
+        </Link>
+      </div>
+    </SectionShell>
+  );
+}
+
+export async function QuestionLinks({
+  locale,
+  collection,
+  id,
+}: Props & { collection: 'posts' | 'videos'; id: number }) {
+  if (!isEnabled('questions')) return null;
+  const reader = await questionReader(new Headers(await headers()));
+  const { entries } = await readQuestions(reader, {
+    locale,
+    tab: 'answered',
+    source: { collection, id },
+    limit: 3,
+  });
+  if (!entries.length) return null;
+  const copy = await loadNamespace(locale, 'questions');
+  return (
+    <aside className={styles.links}>
+      <strong>{copy.from}</strong>
+      {entries.map((item) => (
+        <Link
+          key={item.id}
+          href={`/${locale}/questions/${item.id}`}
+          className={styles.link}
+          prefetch={false}
+        >
+          {item.body}
+        </Link>
+      ))}
+    </aside>
+  );
+}
+
+const queueTabs = ['popular', 'new', 'saved'] as const;
+
+export async function QuestionQueue({ locale }: Props) {
+  if (!isEnabled('questions')) return null;
+  const reader = await questionReader(new Headers(await headers()));
+  if (!isEditor(reader.user)) return null;
+  const [copy, { entries }] = await Promise.all([
+    loadNamespace(locale, 'questions'),
+    readQuestions(reader, { locale, tab: 'popular', limit: 3 }),
+  ]);
+  return (
+    <section aria-label={copy.queue}>
+      <h2>{copy.queue}</h2>
+      <nav className="greywiese-admin-actions">
+        {queueTabs.map((tab) => (
+          <Link
+            key={tab}
+            href={`/${locale}/questions?tab=${tab}`}
+            className="greywiese-admin-button"
+            prefetch={false}
+          >
+            {copy[tab]}
+          </Link>
+        ))}
+      </nav>
+      {entries.length ? (
+        <ol>
+          {entries.map((item) => (
+            <li key={item.id}>
+              <Link
+                href={`/${locale}/questions/${item.id}#answer`}
+                prefetch={false}
+                className={styles.adminQuestion}
+              >
+                <span>
+                  <Heart aria-hidden="true" size={16} /> {item.likes}
+                </span>{' '}
+                <span>{item.body}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>{copy.empty}</p>
+      )}
+    </section>
+  );
+}
