@@ -13,6 +13,8 @@ vi.mock('./http', () => ({
   fanError: (error: { status?: number }) => new Response(null, { status: error.status ?? 503 }),
 }));
 
+import { env } from '@/lib/env';
+
 import { deliverFanMedia } from './delivery';
 import { fanMediaUrl } from './token';
 
@@ -47,6 +49,26 @@ beforeEach(() => {
   });
 });
 describe('fan file access', () => {
+  it('allows the local browser host while retaining origin, signature and read checks', async () => {
+    const site = new URL(env.NEXT_PUBLIC_SITE_URL);
+    if (site.hostname === 'localhost') site.hostname = '127.0.0.1';
+    else site.hostname = 'localhost';
+    const load = (host: string, referer = site.href, source = 'same-origin') =>
+      deliverFanMedia(
+        new Request(new URL(fanMediaUrl(1, '800'), env.NEXT_PUBLIC_SITE_URL), {
+          headers: { host, referer, 'sec-fetch-site': source },
+        }),
+        '1',
+      );
+    expect((await load(site.host)).status).toBe(200);
+    expect((await load(site.host, 'https://other.invalid/')).status).toBe(403);
+    expect((await load('other.invalid')).status).toBe(403);
+    expect((await load(site.host, site.href, 'cross-site')).status).toBe(403);
+    expect((await load(site.host, site.href, 'same-site')).status).toBe(403);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects pending and rejected files for a guest before touching storage', async () => {
     for (const status of ['pending', 'rejected']) {
       read.mockRejectedValueOnce({ status: 404, uploadStatus: status });

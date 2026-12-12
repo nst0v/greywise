@@ -2,10 +2,12 @@ import 'server-only';
 
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 
+import { env } from '@/lib/env';
 import { getStorage } from '@/lib/s3';
 import { AuthError } from '@/modules/auth/errors';
 import { safeRange } from '@/modules/media/policy';
 import { relationId } from '@/modules/public-content/sanitize';
+import { samePreviewOrigin } from '@/modules/security/preview-origin';
 
 import { fanError, fanNoStore } from './http';
 import { getFanContext, readFanUpload } from './read';
@@ -24,7 +26,15 @@ export async function deliverFanMedia(request: Request, rawId: string) {
     if (request.headers.get('sec-fetch-site') === 'cross-site')
       throw new AuthError('forbidden', 403);
     const referer = request.headers.get('referer');
-    if (referer && new URL(referer).origin !== url.origin) throw new AuthError('forbidden', 403);
+    if (referer) {
+      const source = new URL(referer);
+      const site = new URL(env.NEXT_PUBLIC_SITE_URL);
+      const preview =
+        request.headers.get('sec-fetch-site') === 'same-origin' &&
+        site.origin === url.origin &&
+        samePreviewOrigin(source, request.headers.get('host'), site);
+      if (source.origin !== url.origin && !preview) throw new AuthError('forbidden', 403);
+    }
     const range = safeRange(request.headers.get('range'));
     if (range === false) return new Response(null, { status: 416, headers: fanNoStore });
     const { payload, req } = await getFanContext(request.headers);
