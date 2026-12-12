@@ -8,8 +8,8 @@ import { useState } from 'react';
 import styles from '@/components/features/forum/forum.module.css';
 import { ForumSheet } from '@/components/features/forum/sheet';
 
-import type { SafetyTarget } from '@/modules/safety/schemas';
 import type { Locale } from '@/i18n/config';
+import type { SafetyTarget } from '@/modules/safety/schemas';
 
 export async function safetyRequest<T>(path: string, input?: unknown): Promise<T> {
   const response = await fetch(
