@@ -65,7 +65,7 @@ export function QuestionCard({
       <h2 className={styles.body} lang={item.language === 'other' ? undefined : item.language}>
         {visible && !detail ? (
           <Link href={url} prefetch={false}>
-            {item.body}
+            <span className="hover-underline">{item.body}</span>
           </Link>
         ) : (
           item.body

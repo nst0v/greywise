@@ -23,11 +23,11 @@
 .projects a,
 .filters summary,
 .filters a,
-.clips span,
+.clips a > span,
 .bar a,
 .actions a,
 .topline a,
-.topline span {
+.topline > span {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -42,7 +42,7 @@
   padding-block: var(--space-3);
   border-bottom: 1px solid var(--color-line);
 }
-.topline span,
+.topline > span,
 .meta {
   font: 500 var(--text-overline)/1.5 var(--font-ui);
   letter-spacing: var(--tracking-overline);
@@ -84,7 +84,7 @@
 .topic,
 .projects h2,
 .projects a,
-.clips span {
+.clips a > span {
   font-family: var(--font-display);
   line-height: var(--leading-heading);
   font-weight: 500;
@@ -236,14 +236,14 @@
   flex: 1 0 72%;
   scroll-snap-align: start;
 }
-.clips span {
+.clips a > span {
   font-size: clamp(1.5rem, 2vw, 1.9rem);
   margin-block: var(--space-4);
 }
 .clips a:not(:has(figure, img)) {
   border-top: 1px solid var(--color-border);
 }
-.clips span svg {
+.clips a > span svg {
   flex-shrink: 0;
 }
 .projects h2 {
@@ -316,7 +316,7 @@
   }
 }
 @media (max-width: 23rem) {
-  .topline span svg {
+  .topline > span svg {
     display: none;
   }
   .entry > svg {
@@ -326,18 +326,6 @@
     flex-wrap: wrap;
   }
 }
-@media (hover: hover) {
-  .topic:hover span,
-  .filters a:hover,
-  .topline a:hover,
-  .projects a:hover,
-  .indexLink:hover {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
-  }
-}
-
 .save {
   display: flex;
   justify-content: flex-end;
@@ -385,7 +373,7 @@
   }
 }
 @media (max-width: 22rem) and (max-height: 46rem) {
-  .topline span {
+  .topline > span {
     letter-spacing: normal;
   }
   .topline a svg {

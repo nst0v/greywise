@@ -9,6 +9,7 @@ import { MobileMenu } from '@/components/features/MobileMenu';
 import { getNavigationLabels } from '@/components/features/navigation-labels';
 import { NotificationBell } from '@/components/features/notifications/bell';
 import { HeaderDisclosure } from '@/components/ui/header-disclosure';
+import { MenuLinks, type MenuItem } from '@/components/ui/menu-links';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { isEnabled } from '@/config/features';
 import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
@@ -45,13 +46,23 @@ export async function SiteHeader({
     href: routePath(id, locale),
     label: id === 'fans' ? t('navigation.club') : labels[id],
   }));
-  const items = navigationGroups.sheet.filter(routeEnabled).map((id) => ({
+  const menuItem = (
+    id: (typeof navigationGroups.more)[number] | (typeof navigationGroups.sheet)[number],
+  ): MenuItem => ({
     href: routePath(id, locale),
     label: labels[id],
-  }));
-  items.push({ href: '/help', label: t('safety.help') });
-  if (routeEnabled('account')) items.push({ href: '/account/safety', label: t('safety.center') });
-  const more = navigationGroups.more.filter(routeEnabled);
+    group: ['community', 'polls', 'journal', 'questions'].includes(id)
+      ? 'community'
+      : ['about', 'press', 'faq', 'rules'].includes(id)
+        ? 'info'
+        : 'projects',
+  });
+  const help: MenuItem = { href: '/help', label: t('safety.help'), group: 'info' };
+  const items = navigationGroups.sheet.filter(routeEnabled).map(menuItem);
+  items.push(help);
+  if (routeEnabled('account'))
+    items.push({ href: '/account/safety', label: t('safety.center'), group: 'info' });
+  const more = navigationGroups.more.filter(routeEnabled).map(menuItem);
   const accountEnabled = routeEnabled('account');
   const musicEnabled = routeEnabled('music');
   const viewer =
@@ -84,22 +95,13 @@ export async function SiteHeader({
               href={routePath(id, locale)}
               key={id}
             >
-              {labels[id]}
+              <span className="hover-underline">{labels[id]}</span>
             </Link>
           ))}
           {more.length > 0 ? (
-            <HeaderDisclosure className="more-navigation" label={t('navigation.more')}>
+            <HeaderDisclosure indicator className="more-navigation" label={t('navigation.more')}>
               <div className="more-navigation__links">
-                {more.map((id) => (
-                  <Link
-                    aria-current={isCurrent(routePath(id, locale)) ? 'page' : undefined}
-                    href={routePath(id, locale)}
-                    key={id}
-                  >
-                    {labels[id]}
-                  </Link>
-                ))}
-                <Link href="/help">{t('safety.help')}</Link>
+                <MenuLinks items={[...more, help]} />
               </div>
             </HeaderDisclosure>
           ) : null}
@@ -120,7 +122,9 @@ export async function SiteHeader({
               aria-current={isCurrent(routePath('account', locale)) ? 'page' : undefined}
               href={routePath('account', locale)}
             >
-              {viewer?.user ? labels.account : t('navigation.login')}
+              <span className="hover-underline">
+                {viewer?.user ? labels.account : t('navigation.login')}
+              </span>
             </Link>
           ) : null}
           {musicEnabled ? <MiniPlayerButton /> : null}

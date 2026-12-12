@@ -3,6 +3,7 @@
 @import './ui.css';
 @import './brand.css';
 @import './site-footer.css';
+@import './menu.css';
 
 * {
   box-sizing: border-box;
@@ -238,7 +239,7 @@ main[aria-busy='true'] {
 .locale-switcher--text .locale-switcher__segment {
   padding-inline: 0;
   margin-right: var(--space-4);
-  text-decoration: underline;
+  text-decoration: none;
 }
 .locale-switcher--text .locale-switcher__segment[aria-current='page'] {
   font-weight: 700;
@@ -272,8 +273,7 @@ main[aria-busy='true'] {
 .mobile-menu__links {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding-block: var(--space-6);
+  padding-block: var(--space-3);
 }
 .mobile-menu__links a,
 .desktop-navigation a {
@@ -282,7 +282,7 @@ main[aria-busy='true'] {
   align-items: center;
 }
 .mobile-menu__links a {
-  font-size: 1.375rem;
+  font-size: 1.125rem;
 }
 @media (min-width: 64rem) {
   .desktop-locale,
@@ -337,30 +337,6 @@ main[aria-busy='true'] {
 .more-navigation summary {
   min-width: var(--touch-target);
   justify-content: center;
-}
-.more-navigation {
-  position: relative;
-}
-.more-navigation summary {
-  display: flex;
-  min-height: var(--touch-target);
-  align-items: center;
-  cursor: pointer;
-  color: var(--color-accent);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-.more-navigation__links {
-  position: absolute;
-  z-index: 4;
-  right: 0;
-  min-width: 12rem;
-  border: 1px solid var(--color-border);
-  padding: var(--space-3);
-  background: var(--color-background);
-}
-.more-navigation__links a {
-  display: flex;
 }
 .mobile-tabs {
   position: fixed;
@@ -962,10 +938,6 @@ body:has(dialog[open]) {
 .skip-link:focus {
   z-index: 100;
 }
-.pill-button:hover:not(:disabled) {
-  transform: none;
-  text-decoration: underline;
-}
 @media (min-width: 48rem) {
   .portal-hero--illustrated .portal-hero__heading {
     margin-bottom: calc(-1 * var(--space-12));
@@ -1165,15 +1137,10 @@ body:has([data-chat]) {
   white-space: nowrap;
   text-decoration: none;
 }
-.desktop-navigation a[aria-current='page'],
+.desktop-navigation > a[aria-current='page'],
 .mobile-tabs a[aria-current='page'] {
   text-decoration: underline;
   text-underline-offset: var(--space-2);
-}
-.more-navigation__links {
-  max-height: 70dvh;
-  overflow-y: auto;
-  background: var(--color-paper);
 }
 .mobile-tabs {
   border-top-color: var(--color-line);

@@ -3,13 +3,13 @@
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 
+import { MenuLinks, type MenuItem } from '@/components/ui/menu-links';
 import { Link, usePathname } from '@/i18n/navigation';
 
 import { LocaleSwitcher } from './LocaleSwitcher';
 
 import type { RefObject } from 'react';
 
-export type NavigationItem = { href: string; label: string };
 const menuSheetId = 'mobile-menu-sheet';
 
 export function BottomTabBar({
@@ -17,7 +17,7 @@ export function BottomTabBar({
   onOpenMenu,
   sheetId = menuSheetId,
 }: {
-  tabs: NavigationItem[];
+  tabs: MenuItem[];
   onOpenMenu: () => void;
   sheetId?: string;
 }) {
@@ -49,12 +49,11 @@ export function MenuSheet({
   dialogRef,
   id = menuSheetId,
 }: {
-  items: NavigationItem[];
+  items: MenuItem[];
   dialogRef: RefObject<HTMLDialogElement | null>;
   id?: string;
 }) {
   const t = useTranslations();
-  const pathname = usePathname();
   return (
     <dialog
       aria-label={t('site.navigation')}
@@ -69,22 +68,13 @@ export function MenuSheet({
         </button>
       </div>
       <nav aria-label={t('site.navigation')} className="mobile-menu__links">
-        {items.map(({ href, label }) => (
-          <Link
-            aria-current={pathname === href ? 'page' : undefined}
-            href={href}
-            key={href}
-            onClick={() => dialogRef.current?.close()}
-          >
-            {label}
-          </Link>
-        ))}
+        <MenuLinks items={items} />
       </nav>
     </dialog>
   );
 }
 
-export function MobileMenu({ tabs, items }: { tabs: NavigationItem[]; items: NavigationItem[] }) {
+export function MobileMenu({ tabs, items }: { tabs: MenuItem[]; items: MenuItem[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <div className="mobile-menu">

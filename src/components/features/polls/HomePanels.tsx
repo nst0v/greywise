@@ -87,7 +87,9 @@ export async function HomeFanPicks({
                 )}
                 <figcaption className={styles.caption}>
                   {entry.nickname && <span>@{entry.nickname}</span>}
-                  <span lang={entry.language}>{entry.caption || t('fanWork')}</span>
+                  <span lang={entry.language}>
+                    <span className="hover-underline">{entry.caption || t('fanWork')}</span>
+                  </span>
                 </figcaption>
               </figure>
             </NextLink>

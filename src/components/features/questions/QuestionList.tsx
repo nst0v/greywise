@@ -95,7 +95,7 @@ export function QuestionList({
             prefetch={false}
             scroll={false}
           >
-            {tabs[name].title}
+            <span className="hover-underline">{tabs[name].title}</span>
           </Link>
         ))}
       </nav>

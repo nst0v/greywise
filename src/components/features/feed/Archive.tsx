@@ -50,7 +50,7 @@ export async function ArchiveLinks({
           aria-current={!saved && !selected.format && !selected.series ? 'page' : undefined}
           href={journal}
         >
-          {t('all')}
+          <span className="hover-underline">{t('all')}</span>
         </a>
         {Object.entries(formats).map(([id, label]) => (
           <a
@@ -58,19 +58,19 @@ export async function ArchiveLinks({
             href={journal + '?format=' + id}
             key={id}
           >
-            {label[locale]}
+            <span className="hover-underline">{label[locale]}</span>
           </a>
         ))}
         {(await contentViewer()).user && (
           <a href={journal + '?saved=1'} aria-current={saved ? 'page' : undefined}>
             <Bookmark size={15} aria-hidden="true" />
-            {t('saved')}
+            <span className="hover-underline">{t('saved')}</span>
           </a>
         )}
       </nav>
       <details id="series" open={Boolean(selected.series) || expanded}>
         <summary>
-          {t('series')}
+          <span className="hover-underline">{t('series')}</span>
           <ArrowDownRight aria-hidden="true" size={18} />
         </summary>
         <nav aria-label={t('series')}>
@@ -80,7 +80,7 @@ export async function ArchiveLinks({
               href={journal + '?series=' + id}
               key={id}
             >
-              {label[locale]}
+              <span className="hover-underline">{label[locale]}</span>
             </a>
           ))}
         </nav>
@@ -148,7 +148,9 @@ export async function PostRows({
               )}
               <div>
                 <PostLabel post={post} locale={locale} />
-                <Heading>{post.title}</Heading>
+                <Heading>
+                  <span className="hover-underline">{post.title}</span>
+                </Heading>
                 {summary && <p>{summary}</p>}
                 {inline && <p>{body}</p>}
               </div>

@@ -1,0 +1,100 @@
+.more-navigation {
+  position: relative;
+}
+.more-navigation summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  gap: var(--space-1);
+  cursor: pointer;
+  border-radius: var(--radius-control);
+}
+.more-navigation summary svg {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.more-navigation[open] summary svg {
+  transform: rotate(180deg);
+}
+.more-navigation__links {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + var(--space-1));
+  right: calc(-1 * var(--space-3));
+  width: 15rem;
+  max-height: min(72dvh, calc(100dvh - 8rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2);
+  background: var(--color-paper);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-frame);
+  box-shadow: var(--shadow-floating);
+  font-size: 0.9375rem;
+}
+.more-navigation[open] .more-navigation__links {
+  animation: menu-open var(--duration-fast) var(--ease-out);
+}
+@keyframes menu-open {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2)));
+  }
+}
+.mobile-menu__sheet .mobile-menu__links {
+  margin-inline: calc(-1 * var(--space-3));
+}
+.menu-link {
+  display: flex;
+  width: 100%;
+  position: relative;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  gap: var(--space-2);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.menu-link[data-divider] {
+  margin-top: var(--space-3);
+}
+.menu-link[data-divider]::before {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-3);
+  top: calc(-1 * var(--space-3) / 2);
+  height: 1px;
+  background: var(--color-line);
+}
+.menu-link[aria-current] {
+  background: var(--color-surface);
+}
+.menu-link svg {
+  flex-shrink: 0;
+}
+.menu-link:not([aria-current]) svg {
+  color: var(--color-muted);
+}
+.menu-link:focus-visible,
+.menu-link:active {
+  background: var(--color-ghost);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .menu-link:not([aria-current]) svg {
+    opacity: 0;
+    transform: translate(-3px, 3px);
+    transition:
+      opacity var(--duration-fast),
+      transform var(--duration-fast) var(--ease-out);
+  }
+  .menu-link:hover {
+    background: var(--color-ghost);
+  }
+  .menu-link:not([aria-current]):is(:hover, :focus-visible) svg {
+    opacity: 1;
+    transform: none;
+  }
+}

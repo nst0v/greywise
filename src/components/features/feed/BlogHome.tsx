@@ -33,7 +33,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
           </span>
           {features.questions && (
             <Link href={base + '/questions#ask'}>
-              {t('ask')}
+              <span className="hover-underline">{t('ask')}</span>
               <ArrowUpRight size={17} aria-hidden="true" />
             </Link>
           )}
@@ -43,7 +43,9 @@ export async function BlogHome({ locale }: { locale: Locale }) {
             {!lead.cover && lead.slug === 'demo-blog-stories' && <Marginalia />}
             <PostLabel post={lead} locale={locale} />
             <h1>
-              <Link href={base + lead.pathname}>{lead.title}</Link>
+              <Link href={base + lead.pathname} className="hover-underline">
+                {lead.title}
+              </Link>
             </h1>
             {lead.cover && (
               <ArtistImage
@@ -57,7 +59,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
             {lead.description && <p>{lead.description}</p>}
             <div className={styles.actions}>
               <Link className={styles.primary} href={base + lead.pathname}>
-                {t('lead')}
+                <span className="hover-underline">{t('lead')}</span>
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
               {features.forum && (
@@ -69,7 +71,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
                   }
                 >
                   <MessageCircle size={17} aria-hidden="true" />
-                  {t('discuss')}
+                  <span className="hover-underline">{t('discuss')}</span>
                 </Link>
               )}
             </div>
@@ -85,7 +87,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
             <div className={styles.bar}>
               <h2>{t('latest')}</h2>
               <Link href={base + '/journal'}>
-                {t('archive')}
+                <span className="hover-underline">{t('archive')}</span>
                 <ArrowUpRight size={19} aria-hidden="true" />
               </Link>
             </div>
@@ -95,7 +97,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
               prefetch={false}
               href={base + '/journal?rubrics=1#series'}
             >
-              {t('series')}
+              <span className="hover-underline">{t('series')}</span>
               <ArrowDownRight size={18} aria-hidden="true" />
             </Link>
           </section>

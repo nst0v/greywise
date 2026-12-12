@@ -10,12 +10,12 @@ export async function SafetyLink({ locale, account }: { locale: Locale; account:
     <nav className="safety-links" aria-label={t('title')}>
       <NextLink href={`/${locale}/help`}>
         <LifeBuoy aria-hidden size={18} strokeWidth={1.6} />
-        {t('help')}
+        <span className="hover-underline">{t('help')}</span>
       </NextLink>
       {account && (
         <NextLink href={`/${locale}/account/safety`}>
           <ShieldCheck aria-hidden size={18} strokeWidth={1.6} />
-          {t('center')}
+          <span className="hover-underline">{t('center')}</span>
         </NextLink>
       )}
     </nav>

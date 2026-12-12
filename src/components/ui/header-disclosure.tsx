@@ -1,15 +1,18 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export function HeaderDisclosure({
   label,
   className,
+  indicator,
   onOpen,
   children,
 }: {
   label: string;
   className: string | undefined;
+  indicator?: boolean;
   onOpen?: () => void;
   children: ReactNode;
 }) {
@@ -49,7 +52,10 @@ export function HeaderDisclosure({
         if (event.currentTarget.open) onOpen?.();
       }}
     >
-      <summary>{label}</summary>
+      <summary>
+        <span className="hover-underline">{label}</span>
+        {indicator && <ChevronDown size={14} strokeWidth={1.75} aria-hidden />}
+      </summary>
       {children}
     </details>
   );

@@ -68,11 +68,6 @@
   text-decoration: none;
   color: inherit;
 }
-.heading a:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.13em;
-}
 .meta,
 .hint,
 .saved,
@@ -257,9 +252,6 @@ label.row {
 .caption span:last-child {
   font-size: var(--text-body);
   color: var(--color-text);
-}
-.work:hover .caption span:last-child {
-  text-decoration: underline;
 }
 @media (min-width: 64rem) {
   section.spread,

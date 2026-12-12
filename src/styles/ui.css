@@ -13,9 +13,6 @@
   line-height: 1.4;
   text-decoration: none;
   text-align: center;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
 }
 .pill-button:not(:has(.pill-button__icon)) {
   padding-inline: var(--space-6);
@@ -36,9 +33,6 @@
   background: transparent;
   color: inherit;
   border-color: currentColor;
-}
-.pill-button:hover:not(:disabled) {
-  transform: translateY(-2px);
 }
 .pill-button:disabled {
   cursor: not-allowed;
@@ -516,11 +510,6 @@ html[lang='uk'] .example-image-uk {
     transform: translateX(-50%);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .pill-button:hover:not(:disabled) {
-    transform: none;
-  }
-}
 
 .design-surface-preview {
   min-width: 0;
@@ -579,4 +568,23 @@ html[lang='uk'] .example-image-uk {
 .brand-player {
   background: var(--color-player);
   backdrop-filter: blur(var(--header-blur));
+}
+
+/* Paint only the text run. Inline backgrounds also follow a wrapped headline. */
+@media (hover: hover) {
+  .hover-underline,
+  .pill-button:not(:has(> .hover-underline)) {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-origin: content-box;
+    background-repeat: no-repeat;
+    background-position: left bottom;
+    background-size: 0% 1px;
+    transition: background-size var(--duration-normal) var(--ease-out);
+  }
+  :is(a, button, summary):hover:not(:disabled, [aria-disabled='true'], [aria-current])
+    .hover-underline,
+  a.hover-underline:hover,
+  .pill-button:not(:has(> .hover-underline), :disabled, [aria-disabled='true']):hover {
+    background-size: 100% 1px;
+  }
 }

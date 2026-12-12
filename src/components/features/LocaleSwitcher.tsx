@@ -135,9 +135,11 @@ export function LocaleSwitcher({
               onClick={(event) => switchLocale(event, targetLocale, path)}
               scroll={false}
             >
-              {variant === 'text'
-                ? ownLanguageLabels[targetLocale].name
-                : ownLanguageLabels[targetLocale].short}
+              {variant === 'text' ? (
+                <span className="hover-underline">{ownLanguageLabels[targetLocale].name}</span>
+              ) : (
+                ownLanguageLabels[targetLocale].short
+              )}
             </Link>
           );
         })}

@@ -23,7 +23,7 @@
   text-decoration: none;
   text-underline-offset: var(--space-1);
 }
-.site-footer :is(a, .text-button):is(:hover, :focus-visible, [aria-current]) {
+.site-footer :is(a, .text-button):is(:focus-visible, [aria-current]) {
   text-decoration: underline;
 }
 .site-footer__brand {

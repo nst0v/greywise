@@ -41,7 +41,9 @@ export async function QuestionsTeaser({ locale }: Props) {
               {item.answer ? t('answer') : t('waiting')}{' '}
               <ArrowUpRight aria-hidden="true" size={18} />
             </span>
-            <h3 lang={item.language === 'other' ? undefined : item.language}>{item.body}</h3>
+            <h3 lang={item.language === 'other' ? undefined : item.language}>
+              <span className="hover-underline">{item.body}</span>
+            </h3>
             {item.answer ? (
               <p>{item.answer.body || item.answer.links[0]?.title}</p>
             ) : (

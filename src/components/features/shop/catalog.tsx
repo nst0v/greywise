@@ -61,7 +61,9 @@ export function ProductTile({
       </NextLink>
       <div className={styles.tileHeading}>
         <h2>
-          <NextLink href={href}>{product.title}</NextLink>
+          <NextLink href={href} className="hover-underline">
+            {product.title}
+          </NextLink>
         </h2>
         <p>
           {price

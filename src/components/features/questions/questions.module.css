@@ -101,10 +101,7 @@
   text-decoration-thickness: 2px;
   color: var(--color-text);
 }
-.link,
-.tabs a:hover,
-.body a:hover,
-.excerpt:hover h3 {
+.link {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
@@ -145,8 +142,8 @@
   white-space: pre-line;
 }
 .body a {
-  display: flex;
-  align-items: center;
+  display: block;
+  align-content: center;
   color: inherit;
   min-height: var(--touch-target);
   text-decoration: none;

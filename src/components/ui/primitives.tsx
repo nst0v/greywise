@@ -52,7 +52,7 @@ export function PillButton({ variant, icon, className = '', ...props }: PillButt
           )}
         </span>
       )}
-      <span>{props.children}</span>
+      <span className="hover-underline">{props.children}</span>
     </>
   );
   const classes = `${pill({ variant })} ${className}`;

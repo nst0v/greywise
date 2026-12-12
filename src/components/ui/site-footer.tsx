@@ -59,7 +59,7 @@ export async function SiteFooter({
       <div className="site-footer__inner">
         <div className="site-footer__intro">
           <Link className="site-footer__brand" href="/">
-            {t('site.name')}
+            <span className="hover-underline">{t('site.name')}</span>
           </Link>
           <p>{t('footer.description')}</p>
           <SafetyLink locale={locale} account={account} />
@@ -72,7 +72,7 @@ export async function SiteFooter({
                   <h2>{group.title}</h2>
                   {group.links.map((id) => (
                     <Link href={routePath(id, locale)} key={id}>
-                      {labels[id]}
+                      <span className="hover-underline">{labels[id]}</span>
                     </Link>
                   ))}
                 </div>
@@ -98,7 +98,7 @@ export async function SiteFooter({
           <nav className="site-footer__documents" aria-label={t('footer.documents')}>
             {documents.map((id) => (
               <Link href={routePath(id, locale)} key={id}>
-                {labels[id]}
+                <span className="hover-underline">{labels[id]}</span>
               </Link>
             ))}
           </nav>
