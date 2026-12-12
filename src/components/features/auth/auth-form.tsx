@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { Checkbox, Input } from '@/components/ui/overlays';
 import { PillButton } from '@/components/ui/primitives';
+import { postLoginDestination } from '@/modules/auth/post-return';
 
 import { accountRequest, AccountRequestError } from './api';
 import styles from './auth.module.css';
@@ -51,7 +52,12 @@ export function AuthForm({
     mutationFn: (data: Record<string, unknown>) =>
       accountRequest(`/api/auth/${mode}`, { ...data, locale }),
     onSuccess: (result) => {
-      if (result.next) window.location.assign(result.next);
+      if (result.next)
+        window.location.assign(
+          mode === 'login'
+            ? postLoginDestination(result.next, locale, window.location.search)
+            : result.next,
+        );
     },
   });
   const credentials = mode === 'login' || mode === 'register';

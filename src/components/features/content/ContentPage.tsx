@@ -1,5 +1,6 @@
 import NextLink from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { NextIntlClientProvider } from 'next-intl';
 
 import {
   ChatFAQ,
@@ -21,7 +22,15 @@ import { QuestionLinks } from '@/components/features/questions/QuestionsTeaser';
 import { StructuredData } from '@/components/features/StructuredData';
 import { LocalDate } from '@/components/ui/local-date';
 import { ArtistImage } from '@/components/ui/media';
-import { getFavoriteIds, hasHeartReaction, isGoing } from '@/modules/content-actions/state';
+import { isEnabled } from '@/config/features';
+import { loadNamespace } from '@/i18n/messages';
+import { readPostComments } from '@/modules/content-actions/post-comments';
+import {
+  getFavoriteIds,
+  hasHeartReaction,
+  isGoing,
+  postHearts,
+} from '@/modules/content-actions/state';
 import { series, formatSchema, seriesSchema } from '@/modules/feed/series';
 import { contentCopy } from '@/modules/public-content/copy';
 import { eventGoogleUrl, tableOfContents } from '@/modules/public-content/editorial';
@@ -46,6 +55,7 @@ import { EventsCalendar } from './EventsCalendar';
 import { Gallery } from './Gallery';
 import { MutationButton } from './MutationButton';
 import { PageBlocks } from './PageBlocks';
+import { PostActions } from './PostActions';
 import { RichText } from './RichText';
 import { VideoPlayer } from './VideoPlayer';
 import { VipLock } from './VipLock';
@@ -485,7 +495,7 @@ export async function ContentRoutePage({
           <QuestionLinks collection={doc.collection} id={doc.id} locale={locale} />
         ) : null}
         {content}
-        {unlocked && (await getSitePolicy()).features.forum ? (
+        {unlocked && doc.collection !== 'posts' && (await getSitePolicy()).features.forum ? (
           <ContentDiscussion collection={doc.collection} id={doc.id} locale={locale} />
         ) : null}
       </article>
@@ -525,9 +535,17 @@ async function EditorialPage({
             ? 'watch'
             : undefined;
   const reacted =
-    doc.collection === 'posts' || doc.collection === 'news'
-      ? await hasHeartReaction(viewer, doc.collection, doc.id)
-      : false;
+    doc.collection === 'news' ? await hasHeartReaction(viewer, doc.collection, doc.id) : false;
+  const post =
+    doc.collection === 'posts'
+      ? await Promise.all([
+          postHearts(viewer.payload.db.drizzle, doc.id, viewer.user?.id),
+          features.forum && isEnabled('forum')
+            ? readPostComments(viewer.payload, viewer.req, { id: doc.id, locale }, 3)
+            : null,
+          loadNamespace(locale, 'safety'),
+        ])
+      : null;
   const toc = tableOfContents(doc.body);
   const related =
     doc.collection === 'posts'
@@ -556,41 +574,43 @@ async function EditorialPage({
           {(await getNavigationLabels(locale))[destination]}
         </NextLink>
       )}
-      <div id="discussion" className="content-actions">
-        {doc.collection === 'posts' && (
-          <>
-            <MutationButton
-              kind="favorite"
-              initialActive={(await getFavoriteIds(viewer, [doc.id], 'posts')).includes(doc.id)}
-              collection={doc.collection}
-              id={doc.id}
-              locale={locale}
-              label={copy.favorite}
-              copy={copy}
-            />
-            <ShareButton title={doc.title} copy={copy} />
-          </>
-        )}
-        <MutationButton
-          kind="reaction"
-          initialActive={reacted}
-          collection={doc.collection}
-          id={doc.id}
-          locale={locale}
-          label={copy.reaction}
-          copy={copy}
-        />
-        {features.forum && (
+      {post ? (
+        <NextIntlClientProvider messages={{ safety: post[2] }}>
+          <PostActions
+            key={doc.id}
+            id={doc.id}
+            title={doc.title}
+            href={'/' + locale + doc.pathname}
+            locale={locale}
+            copy={copy}
+            hearts={post[0]}
+            preview={post[1]}
+            signedIn={Boolean(viewer.user)}
+          />
+        </NextIntlClientProvider>
+      ) : (
+        <div id="discussion" className="content-actions">
           <MutationButton
-            kind="discuss"
+            kind="reaction"
+            initialActive={reacted}
             collection={doc.collection}
             id={doc.id}
             locale={locale}
-            label={copy.discuss}
+            label={copy.reaction}
             copy={copy}
           />
-        )}
-      </div>
+          {features.forum && (
+            <MutationButton
+              kind="discuss"
+              collection={doc.collection}
+              id={doc.id}
+              locale={locale}
+              label={copy.discuss}
+              copy={copy}
+            />
+          )}
+        </div>
+      )}
       {doc.tags.length ? (
         <nav className="content-chips" aria-label={copy.related}>
           {doc.tags.map((tag) => (

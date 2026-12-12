@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import { PillButton } from '@/components/ui/primitives';
+import { postLoginDestination } from '@/modules/auth/post-return';
 
 import { accountRequest } from './api';
 import styles from './auth.module.css';
@@ -53,7 +54,10 @@ export function TelegramLogin({
     enabled: Boolean(challenge),
     queryFn: async () => {
       const result = await accountRequest('/api/auth/telegram-poll', { locale, challenge });
-      if (result.next) window.location.assign(result.next);
+      if (result.next)
+        window.location.assign(
+          !link ? postLoginDestination(result.next, locale, window.location.search) : result.next,
+        );
       return result;
     },
     refetchInterval: (query) => (query.state.error || query.state.data?.next ? false : 4_000),

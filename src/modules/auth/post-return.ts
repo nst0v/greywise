@@ -1,0 +1,18 @@
+import type { Locale } from '@/i18n/config';
+
+// Only a completed sign-in returning home can resume an in-site discussion.
+// Keep required onboarding and account-linking redirects intact.
+export function postLoginDestination(next: string, locale: Locale, search: string) {
+  const destination = new URLSearchParams(search).get('returnTo');
+  if (next !== '/' + locale + '/' || !destination?.startsWith('/' + locale + '/journal/'))
+    return next;
+  try {
+    return /^\/(?:ru|uk)\/journal\/[\p{L}\p{N}_-]+#(?:discussion|post-comments)$/u.test(
+      decodeURIComponent(destination),
+    )
+      ? destination
+      : next;
+  } catch {
+    return next;
+  }
+}
