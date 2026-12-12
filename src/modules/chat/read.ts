@@ -2,8 +2,9 @@ import 'server-only';
 
 import { createLocalReq } from 'payload';
 
+import { isStaff } from '@/access';
 import { getPayloadClient } from '@/lib/payload';
-import { canModerateForum, canWriteForum } from '@/modules/forum/policy';
+import { canWriteForum } from '@/modules/forum/policy';
 import { relationId } from '@/modules/safety/policy';
 
 import { slowMode } from './limits';
@@ -100,7 +101,7 @@ export async function readChat(headers: Headers, before?: number): Promise<ChatH
     viewer: {
       id: active?.id ?? null,
       canPost: canWriteForum(active),
-      canModerate: canModerateForum(active),
+      canModerate: isStaff(active),
     },
   };
 }

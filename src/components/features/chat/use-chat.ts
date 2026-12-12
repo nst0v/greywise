@@ -2,11 +2,20 @@
 
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import type { ChatHistory } from '@/modules/chat/model';
 
-export class ChatFailure extends Error {}
+function networkChanges(listener: () => void) {
+  window.addEventListener('online', listener);
+  window.addEventListener('offline', listener);
+  return () => {
+    window.removeEventListener('online', listener);
+    window.removeEventListener('offline', listener);
+  };
+}
+const online = () => navigator.onLine;
+
 export async function chatRequest<T>(
   path: string,
   input?: unknown,
@@ -25,9 +34,9 @@ export async function chatRequest<T>(
         }),
   });
   if (!response.ok) {
-    if (response.status === 404) throw new ChatFailure('missing');
+    if (response.status === 404) throw new Error('missing');
     const data: unknown = await response.json();
-    throw new ChatFailure(
+    throw new Error(
       data && typeof data === 'object' && 'error' in data ? String(data.error) : 'unavailable',
     );
   }
@@ -37,6 +46,7 @@ const key = ['chat'] as const;
 export function useChat() {
   const client = useQueryClient();
   const pathname = usePathname();
+  const available = useSyncExternalStore(networkChanges, online, () => true);
   const [connected, setConnected] = useState(false);
   const history = useInfiniteQuery({
     queryKey: key,
@@ -61,7 +71,7 @@ export function useChat() {
   }, [client]);
   const ready = Boolean(history.data) && !missing;
   useEffect(() => {
-    if (!ready || !('EventSource' in window)) return;
+    if (!ready || !available || !('EventSource' in window)) return;
     let source: EventSource | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
@@ -76,7 +86,7 @@ export function useChat() {
     const connect = () => {
       source?.close();
       setConnected(false);
-      if (document.hidden || !navigator.onLine) return;
+      if (document.hidden) return;
       source = new EventSource('/api/chat/events');
       source.onopen = () => {
         setConnected(true);
@@ -87,17 +97,13 @@ export function useChat() {
     };
     connect();
     document.addEventListener('visibilitychange', connect);
-    window.addEventListener('online', connect);
-    window.addEventListener('offline', connect);
     return () => {
       stopped = true;
       clearTimeout(timer);
       source?.close();
       document.removeEventListener('visibilitychange', connect);
-      window.removeEventListener('online', connect);
-      window.removeEventListener('offline', connect);
     };
-  }, [client, ready, refresh]);
+  }, [client, ready, refresh, available]);
   // Sign-in and sign-out can also happen without remounting the public layout.
   useEffect(() => {
     if (client.getQueryData(key)) void refresh();
@@ -111,5 +117,6 @@ export function useChat() {
         .reverse() ?? [],
     [history.data, page],
   );
-  return { history, entries, page, refresh, missing };
+  const reconnecting = !available || history.isError || history.isPaused;
+  return { history, entries, page, refresh, missing, reconnecting };
 }

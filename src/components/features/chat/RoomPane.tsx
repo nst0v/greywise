@@ -22,6 +22,7 @@ type Props = {
   questions: boolean;
   draft: ChatDraft;
   onDraft: (draft: ChatDraft) => void;
+  onSent: (key: string) => void;
   savedPosition: ChatPosition | null;
   remember: (position: ChatPosition | null) => void;
   close: () => void;
@@ -34,12 +35,13 @@ export function RoomPane({
   account,
   draft,
   onDraft,
+  onSent,
   close,
   savedPosition,
   remember,
 }: Props) {
   const t = useTranslations('chat');
-  const { entries, history, page, refresh } = chat;
+  const { entries, page, refresh } = chat;
   const [selected, setSelected] = useState<number>();
   const field = useRef<HTMLTextAreaElement>(null);
   const target = entries.find((entry) => entry.id === selected);
@@ -75,7 +77,7 @@ export function RoomPane({
           {slow.isError && <p role="alert">{t('failed')}</p>}
         </div>
       )}
-      {(history.isError || history.isPaused) && (
+      {chat.reconnecting && (
         <div className={styles.status} role="status">
           {t('reconnecting')}
           <button type="button" onClick={() => void refresh()}>
@@ -113,6 +115,7 @@ export function RoomPane({
             viewer={page.viewer}
             quote={quote}
             onDraft={onDraft}
+            onSent={onSent}
             field={field}
             refresh={refresh}
             close={close}

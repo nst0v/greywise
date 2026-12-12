@@ -39,11 +39,13 @@ export function History({ chat, locale, savedPosition, remember, actions, quote 
         return;
       }
       const item = node.querySelector<HTMLElement>(`[data-message="${savedPosition.id}"]`);
-      if (item)
-        node.scrollTop +=
+      if (item) {
+        const shift =
           item.getBoundingClientRect().top -
           node.getBoundingClientRect().top -
           savedPosition.offset;
+        if (Math.abs(shift) >= 1) node.scrollTop += shift;
+      }
     };
     restore();
     const observer = new ResizeObserver(restore);
@@ -93,12 +95,12 @@ export function History({ chat, locale, savedPosition, remember, actions, quote 
             {t('older')}
           </button>
         )}
-        {history.isPending && !history.isPaused && (
+        {history.isPending && !chat.reconnecting && (
           <p className={styles.empty} role="status">
             {t('loading')}
           </p>
         )}
-        {page && !entries.length && !history.isError && !history.isPaused && (
+        {page && !entries.length && !chat.reconnecting && (
           <div className={styles.empty}>
             <p>{t('empty')}</p>
             <span>{t('first')}</span>
@@ -113,9 +115,10 @@ export function History({ chat, locale, savedPosition, remember, actions, quote 
           >
             <div className={styles.row}>
               {entry.isOfficial ? (
-                <strong className={styles.author} aria-label={t('verified')}>
+                <strong className={styles.author}>
                   <BadgeCheck aria-hidden />
-                  {t('official')}
+                  <span className="sr-only">{t('verified')}</span>
+                  <span aria-hidden>{t('official')}</span>
                 </strong>
               ) : (
                 <strong className={styles.author}>

@@ -1,9 +1,9 @@
 import 'server-only';
 
+import { isStaff } from '@/access';
 import { getReadyRedis } from '@/lib/redis';
 import { AuthError } from '@/modules/auth/errors';
 import { requireUser } from '@/modules/auth/guards';
-import { canModerateForum } from '@/modules/forum/policy';
 
 import { chatChannel, signalChatChange } from './signals';
 
@@ -18,7 +18,7 @@ export async function slowMode() {
 }
 export async function setSlowMode(active: boolean, headers: Headers) {
   const { user } = await requireUser(headers);
-  if (!canModerateForum(user)) throw new AuthError('forbidden', 403);
+  if (!isStaff(user)) throw new AuthError('forbidden', 403);
   const redis = await getReadyRedis();
   if (active) await redis.set(slowKey, '1', 'EX', 900);
   else await redis.del(slowKey);

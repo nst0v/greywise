@@ -25,14 +25,25 @@ type RoomProps = { locale: Locale; questions: boolean; account: boolean };
 
 export function RoomChat(props: RoomProps) {
   const chat = useChat();
+  const [open, setOpen] = useState(false);
   if (chat.missing) return null;
-  return <Room key={String(chat.page?.viewer.id)} {...props} chat={chat} />;
+  return (
+    <Room key={String(chat.page?.viewer.id)} {...props} chat={chat} open={open} setOpen={setOpen} />
+  );
 }
 
-function Room({ chat, ...props }: RoomProps & { chat: ReturnType<typeof useChat> }) {
+function Room({
+  chat,
+  open,
+  setOpen,
+  ...props
+}: RoomProps & {
+  chat: ReturnType<typeof useChat>;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}) {
   const t = useTranslations('chat');
   const desktop = useSyncExternalStore(subscribe, isWide, () => false);
-  const [open, setOpen] = useState(false);
   useEffect(() => {
     const followHash = () => {
       if (!desktop && window.location.hash === '#chat') setOpen(true);
@@ -40,7 +51,7 @@ function Room({ chat, ...props }: RoomProps & { chat: ReturnType<typeof useChat>
     followHash();
     window.addEventListener('hashchange', followHash);
     return () => window.removeEventListener('hashchange', followHash);
-  }, [desktop]);
+  }, [desktop, setOpen]);
   const viewer = chat.page?.viewer.id;
   const [session, setSession] = useState(() => readSession(viewer ?? null));
   useEffect(() => {
@@ -62,26 +73,40 @@ function Room({ chat, ...props }: RoomProps & { chat: ReturnType<typeof useChat>
       viewport.removeEventListener('resize', resize);
       viewport.removeEventListener('scroll', resize);
     };
-  }, [open, desktop]);
+  }, [open, desktop, setOpen]);
 
+  function show(next: boolean) {
+    if (!next && window.location.hash === '#chat') {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        window.location.pathname + window.location.search,
+      );
+    }
+    setOpen(next);
+  }
   const last = chat.entries.at(-1);
-  const preview =
-    chat.history.isError || chat.history.isPaused
-      ? t('reconnecting')
-      : !chat.page
-        ? t('loading')
-        : !last
-          ? t('empty')
-          : last.pending
-            ? t('pending')
-            : last.text;
+  const preview = chat.reconnecting
+    ? t('reconnecting')
+    : !chat.page
+      ? t('loading')
+      : !last
+        ? t('empty')
+        : last.pending
+          ? t('pending')
+          : last.text;
   const pane = (
     <Pane
       {...props}
       chat={chat}
-      close={() => setOpen(false)}
+      close={() => show(false)}
       draft={session.draft}
       onDraft={(draft: ChatDraft) => setSession((current) => ({ ...current, draft }))}
+      onSent={(key: string) =>
+        setSession((current) =>
+          current.draft.clientKey === key ? { ...current, draft: { text: '' } } : current,
+        )
+      }
       savedPosition={session.position}
       remember={(position: ChatPosition | null) =>
         setSession((current) => ({ ...current, position }))
@@ -93,7 +118,7 @@ function Room({ chat, ...props }: RoomProps & { chat: ReturnType<typeof useChat>
       {desktop ? (
         pane
       ) : (
-        <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Root open={open} onOpenChange={show}>
           <Dialog.Trigger className={styles.preview}>
             <span className={styles.chatLabel}>
               <MessageCircle aria-hidden />

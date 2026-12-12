@@ -29,6 +29,7 @@ type Props = {
   draft: ChatDraft;
   quote?: ChatEntry;
   onDraft: (draft: ChatDraft) => void;
+  onSent: (key: string) => void;
   refresh: () => Promise<void>;
   close: () => void;
 };
@@ -41,16 +42,18 @@ export function Composer({
   draft,
   quote,
   onDraft,
+  onSent,
   refresh,
   close,
 }: Props) {
   const t = useTranslations('chat');
   const pathname = usePathname();
+  const returnTo = pathname.startsWith(`/${locale}/auth/`) ? `/${locale}` : pathname;
   const send = useMutation({
     networkMode: 'always',
     mutationFn: (input: ChatSend) => chatRequest<{ pending: boolean }>('/api/chat', input),
-    onSuccess: async () => {
-      onDraft({ text: '' });
+    onSuccess: async (_result, data) => {
+      onSent(data.clientKey);
       await refresh();
     },
     onError: (error) => {
@@ -64,7 +67,7 @@ export function Composer({
         className={styles.login}
         onClick={close}
         prefetch={false}
-        href={`/${locale}/auth/login?returnTo=${encodeURIComponent(pathname)}`}
+        href={`/${locale}/auth/login?returnTo=${encodeURIComponent(returnTo)}`}
       >
         {t('login')}
       </Link>

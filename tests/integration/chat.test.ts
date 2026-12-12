@@ -2,9 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
+import { getReadyRedis } from '@/lib/redis';
 import { setSafetyPreference } from '@/modules/account/safety';
+import { chatEvents } from '@/modules/chat/events';
 import { handleChatRequest } from '@/modules/chat/http';
 import { readChat } from '@/modules/chat/read';
+import { chatChannel } from '@/modules/chat/signals';
 import { sendChatMessage } from '@/modules/chat/write';
 import { userFactory } from '@/testing/factories/identity';
 
@@ -56,6 +59,9 @@ afterAll(async () => {
   if (!payload) return;
   try {
     for (const [collection, field] of [
+      ['moderationActions', 'moderator'],
+      ['reports', 'reporter'],
+      ['notifications', 'user'],
       ['chatMessages', 'author'],
       ['authAuditLogs', 'user'],
       ['users', 'id'],
@@ -140,5 +146,60 @@ describe('chat visibility and transactions', () => {
     });
     expect((await findReply())?.replyTo).toBeNull();
     expect((await readChat(mod.headers)).entries.some((item) => item.id === first.id)).toBe(false);
+  });
+
+  it('coalesces independent Redis wake-ups and closes abandoned streams', async () => {
+    const controller = new AbortController();
+    const response = chatEvents(
+      new Request('https://localhost/api/chat/events', { signal: controller.signal }),
+    );
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error('Missing stream');
+    try {
+      expect(response.headers.get('content-type')).toBe('text/event-stream');
+      expect(new TextDecoder().decode((await reader.read()).value)).toContain('retry:');
+      const redis = await getReadyRedis();
+      await expect
+        .poll(async () => redis.publish(chatChannel, 'wake'), { timeout: 3000 })
+        .toBeGreaterThan(0);
+      await redis.publish(chatChannel, 'wake');
+      expect(new TextDecoder().decode((await reader.read()).value)).toBe('data: changed\n\n');
+      controller.abort();
+      expect((await reader.read()).done).toBe(true);
+    } finally {
+      await reader.cancel();
+    }
+  });
+
+  it('supports moderation, mutes and suspension of a signed-in chat author', async () => {
+    const user = await actor('fan');
+    const sent = await sendChatMessage(entry(user.id, 'Вечерняя прогулка'), user.headers);
+    const resolve = async (action: 'approve' | 'mute24h' | 'ban') => {
+      const { handleSafetyPost } = await import('@/modules/safety/http');
+      const response = await handleSafetyPost(
+        new Request('https://localhost/api/safety/resolve', {
+          headers: mod.headers,
+          method: 'POST',
+          body: JSON.stringify({
+            targets: [{ collection: 'chatMessages', id: sent.id }],
+            action,
+            reason: 'Проверка чата',
+            locale: 'ru',
+          }),
+        }),
+        'resolve',
+      );
+      expect(response.status).toBe(200);
+    };
+    await resolve('approve');
+    expect((await readChat(new Headers())).entries.some((item) => item.id === sent.id)).toBe(true);
+    await resolve('mute24h');
+    expect((await readChat(user.headers)).viewer.canPost).toBe(false);
+    await expect(sendChatMessage(entry(user.id, 'Привет'), user.headers)).rejects.toMatchObject({
+      status: 403,
+    });
+    await resolve('ban');
+    expect((await readChat(new Headers())).entries.some((item) => item.id === sent.id)).toBe(false);
+    expect((await readChat(user.headers)).viewer.id).toBeNull();
   });
 });
