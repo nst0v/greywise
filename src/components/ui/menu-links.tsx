@@ -10,6 +10,11 @@ export type MenuItem = {
   group?: 'community' | 'projects' | 'info';
 };
 
+function closeMenu({ currentTarget }: { currentTarget: HTMLAnchorElement }) {
+  currentTarget.closest('dialog')?.close();
+  currentTarget.closest('details')?.removeAttribute('open');
+}
+
 export function MenuLinks({ items }: { items: MenuItem[] }) {
   const pathname = usePathname();
   return items.map(({ href, label, group }, index) => {
@@ -22,10 +27,7 @@ export function MenuLinks({ items }: { items: MenuItem[] }) {
         className="menu-link"
         aria-current={current ? 'page' : undefined}
         data-divider={(index > 0 && group !== items[index - 1]?.group) || undefined}
-        onClick={({ currentTarget }) => {
-          currentTarget.closest('dialog')?.close();
-          currentTarget.closest('details')?.removeAttribute('open');
-        }}
+        onClick={closeMenu}
       >
         <span className="hover-underline">{label}</span>
         <Icon size={16} strokeWidth={1.6} aria-hidden />

@@ -15,7 +15,7 @@ vi.mock('next-intl/server', () => ({
     const locale = options.locale ?? 'ru';
     return createTranslator({
       locale,
-      messages: { ru, uk }[locale],
+      messages: { ...{ ru, uk }[locale], safety: { ru: ruSafety, uk: ukSafety }[locale] },
       namespace: options.namespace,
       timeZone: 'UTC',
     });
@@ -39,7 +39,9 @@ import * as featureFlags from '@/config/features';
 import { routePath } from '@/config/routes';
 
 import ru from '../../messages/ru/common.json';
+import ruSafety from '../../messages/ru/safety.json';
 import uk from '../../messages/uk/common.json';
+import ukSafety from '../../messages/uk/safety.json';
 
 import type { Locale } from '@/i18n/config';
 import type { ComponentProps } from 'react';
@@ -97,6 +99,12 @@ describe('always-present what-next strip', () => {
   });
 });
 
+function currentLinks(markup: string) {
+  return [...markup.matchAll(/<a\s[^>]*aria-current="page"[^>]*>/gu)].map(
+    ([anchor]) => anchor.match(/href="([^"]+)"/u)?.[1],
+  );
+}
+
 describe('current-page navigation semantics', () => {
   it('marks the matching desktop header link and does not mark its siblings', async () => {
     const markup = renderToStaticMarkup(
@@ -104,8 +112,8 @@ describe('current-page navigation semantics', () => {
         <Providers>{await SiteHeader()}</Providers>
       </NextIntlClientProvider>,
     );
-    expect(markup).toMatch(/<a aria-current="page" href="\/music">/u);
-    expect(markup).not.toMatch(/<a aria-current="page" href="\/watch">/u);
+    const desktop = markup.split('class="desktop-navigation"')[1]?.split('</nav>')[0] ?? '';
+    expect(currentLinks(desktop)).toEqual(['/music']);
   });
 
   it('marks only exact mobile tab and sheet matches', () => {
@@ -122,8 +130,6 @@ describe('current-page navigation semantics', () => {
         <MobileMenu tabs={tabs} items={items} />
       </NextIntlClientProvider>,
     );
-    expect(markup.match(/aria-current="page"/gu)).toHaveLength(2);
-    expect(markup).not.toMatch(/<a aria-current="page" href="\/watch">/u);
-    expect(markup).not.toMatch(/<a aria-current="page" href="\/courses">/u);
+    expect(currentLinks(markup)).toEqual(['/music', '/music']);
   });
 });
