@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-12 — Local WSL preview
+
+- The checkout had no local configuration or data. The Docker daemon was unavailable and another PostgreSQL server owned 5432. Run a private PostgreSQL 16.11 cluster on loopback port 5433 for this checkout, keeping the existing server and the Compose defaults intact.
+- Keep Node 22.23.5, pnpm 10.34.9 and local service binaries under ignored `.local/`. The PostgreSQL binaries come from `@embedded-postgres/linux-x64` for 16.11. Redis 7.4.7, MinIO and Mailpit match the Compose releases. FFmpeg, FFprobe and the HEIC decoder support local upload processing. No package or lockfile changes are required.
+- Use the committed migrations and the normal seed. Populate fictional content once on the new database. Retain the generated credentials, original staff enrollment flow, private buckets, Mailpit and TEST/Fake payments. Restarting must preserve all data.
+- Serve a compiled build on `http://localhost:3000` under user systemd with failure restarts and readiness checks. The local units are linked from `.local/units/` only on this workstation. Use `systemctl --user start greywiese.target` in WSL after a shutdown, `systemctl --user restart greywiese.target` to restart everything, or `systemctl --user stop greywiese.target` to release the ports. No system-wide services or login startup settings change.
+- Use `systemctl --user stop greywiese-web.service` before using the same build directory for development or rebuilding. In the project directory, prefix pnpm commands with `env PATH="$PWD/.local/tools/node_modules/.bin:$PATH"`. After development, rebuild and start the web service again. The standard Docker workflow in the README is for a separate checkout.
+
 ## 2026-12-05 — Neutral example images
 
 - The user rejected the abstract sample artwork. Replace it with plain white placeholders bearing «пример карточки»; use «приклад картки» for Ukrainian interface fallbacks. Keep the existing aspect ratios and page compositions. This supersedes the earlier procedural-paper demo-art direction.

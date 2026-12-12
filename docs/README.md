@@ -1,6 +1,6 @@
 # Setup and operations
 
-The [root README](../README.md) contains the five-command first start. Prerequisites are Git, nvm and a running Docker daemon with Compose v2. Use the pinned Node in `.nvmrc` and pnpm in `packageManager`; installation uses the committed lockfile. Windows users can run the commands in WSL2 with Docker integration. Allow Docker access to this checkout. `init-env` detects the checkout owner and drops privileges before creating local files.
+The [root README](../README.md) covers first start, login and restart. The Compose setup requires Git, nvm and a running Docker daemon with Compose v2. Use the pinned Node in `.nvmrc` and pnpm in `packageManager` with the committed lockfile. Windows users can run the commands in WSL2 with Docker integration. Allow Docker access to this checkout. `init-env` detects the checkout owner and drops privileges before creating local files.
 
 ## Configuration
 
