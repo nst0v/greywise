@@ -22,11 +22,14 @@ for (const locale of locales) {
     const search = banner.locator('summary').filter({ hasText: copy.navigation.search });
     await search.focus();
     await page.keyboard.press('Enter');
-    await expect(banner.getByRole('searchbox')).toBeVisible();
+    const searchbox = banner.getByRole('searchbox');
+    await expect(searchbox).toBeInViewport({ ratio: 1 });
     await expect(banner.locator('form')).toHaveAttribute('action', `/${locale}/search`);
-    await search.focus();
-    await page.keyboard.press('Enter');
-    await expect(banner.getByRole('searchbox')).not.toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(searchbox).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(searchbox).not.toBeVisible();
+    await expect(search).toBeFocused();
     await expect(
       banner.getByRole('link', { name: copy.navigation.login, exact: true }),
     ).toHaveAttribute('href', `/${locale}/account`);
@@ -75,6 +78,11 @@ for (const locale of locales) {
           navigation.getByRole('link', { name: copy.navigation[id], exact: true }),
         ).toHaveAttribute('href', `/${locale}${routePath(id, locale)}`);
       }
+      await page.keyboard.press('Tab');
+      await expect(navigation.locator('details a').first()).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(more).toBeFocused();
+      await expect(navigation.locator('details[open]')).toHaveCount(0);
     }
     const footer = page.getByRole('contentinfo');
     for (const id of navigationGroups.footer) {
@@ -86,14 +94,38 @@ for (const locale of locales) {
   });
 }
 
-test('the empty player stays open while navigating and closes from its control', async ({
+test('only a saved track exposes the player, with keyboard access across routes', async ({
   page,
 }, testInfo) => {
-  await page.goto('/ru/music');
-  await page.getByRole('button', { name: ru.player.open, exact: true }).click();
+  await page.goto('/ru');
+  const trigger = page.getByRole('button', { name: ru.player.open, exact: true });
+  await expect(trigger).toHaveCount(0);
+  await page.route('**/api/media/audio/1', (route) => route.abort());
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'greywiese-player',
+      JSON.stringify({
+        version: 0,
+        state: {
+          queue: [{ id: 1, title: 'Проверка очереди', duration: 10 }],
+          index: 0,
+          volume: 0.8,
+          positions: {},
+          shuffle: false,
+          repeat: 'off',
+        },
+      }),
+    );
+  });
+  await page.reload();
+  await trigger.press('Enter');
   const player = page.locator('[data-mini-player]');
   await expect(player).toBeVisible();
-  await expect(player.getByRole('status')).toHaveText(ru.player.empty);
+  await expect(player.getByRole('slider', { name: ru.player.seek })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(player).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.press('Enter');
   const navigation = testInfo.project.name.startsWith('mobile')
     ? page.getByRole('navigation', { name: ru.navigation.mobile, exact: true })
     : page.getByRole('banner').getByRole('navigation', { name: ru.site.navigation, exact: true });

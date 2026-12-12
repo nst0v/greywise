@@ -43,6 +43,7 @@ export function MiniPlayerProvider({ children }: { children: ReactNode }) {
   const id = useId();
   const audio = useRef<HTMLAudioElement>(null);
   const open = usePlayerStore((state) => state.open);
+  const close = useCallback(() => usePlayerStore.getState().setOpen(false), []);
   const playTracks = (tracks: QueueTrack[], index: number) => {
     usePlayerStore.getState().setQueue(tracks, index);
     const track = tracks[usePlayerStore.getState().index];
@@ -60,12 +61,7 @@ export function MiniPlayerProvider({ children }: { children: ReactNode }) {
   return (
     <PlayerContext.Provider value={{ id, playTracks }}>
       {children}
-      <MiniPlayer
-        id={id}
-        open={open}
-        onClose={() => usePlayerStore.getState().setOpen(false)}
-        audioRef={audio}
-      />
+      <MiniPlayer id={id} open={open} onClose={close} audioRef={audio} />
     </PlayerContext.Provider>
   );
 }
@@ -107,6 +103,53 @@ export function MiniPlayer({
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState(false);
   const [showQueue, setShowQueue] = useState(false);
+  const triggerId = `${id}-trigger`;
+  const dismiss = useCallback(() => {
+    onClose();
+    document.getElementById(triggerId)?.focus({ preventScroll: true });
+  }, [onClose, triggerId]);
+  useEffect(() => {
+    if (!open) return;
+    const panel = document.getElementById(id);
+    if (!panel) return;
+    if (document.activeElement?.id === triggerId) {
+      panel.querySelector<HTMLElement>('input,button')?.focus({ preventScroll: true });
+    }
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') dismiss();
+    };
+    const revealFocus = (event: FocusEvent) => {
+      const target = event.target;
+      if (
+        !(target instanceof HTMLElement) ||
+        !target.matches(':focus-visible') ||
+        !target.closest('main, footer, .safety-links') ||
+        target.closest('dialog, [role="dialog"]')
+      )
+        return;
+      // Browser focus scrolling can ignore controls already inside the viewport
+      // but hidden behind a fixed player.
+      const box = target.getBoundingClientRect();
+      const player = panel.getBoundingClientRect();
+      if (box.bottom > player.top && box.left < player.right && box.right > player.left) {
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    };
+    panel.addEventListener('keydown', dismissOnEscape);
+    document.addEventListener('focusin', revealFocus);
+    // Queue, wrapped controls and translated song titles change the panel's height.
+    const style = document.documentElement.style;
+    const observer = new ResizeObserver(() => {
+      style.setProperty('--mini-player-height', `${panel.offsetHeight}px`);
+    });
+    observer.observe(panel);
+    return () => {
+      panel.removeEventListener('keydown', dismissOnEscape);
+      document.removeEventListener('focusin', revealFocus);
+      observer.disconnect();
+      style.removeProperty('--mini-player-height');
+    };
+  }, [dismiss, id, open, triggerId]);
   const listening = useRef({
     track: 0,
     sessionId: '',
@@ -416,7 +459,7 @@ export function MiniPlayer({
         ) : (
           <p role="status">{t('empty')}</p>
         )}
-        <button className="text-button" onClick={onClose} type="button">
+        <button className="text-button" onClick={dismiss} type="button">
           {t('close')}
         </button>
       </aside>
@@ -427,9 +470,11 @@ export function MiniPlayerButton() {
   const t = useTranslations('player');
   const player = useContext(PlayerContext);
   const open = usePlayerStore((state) => state.open);
-  if (!player) return null;
+  const hasTrack = usePlayerStore((state) => Boolean(state.queue[state.index]));
+  if (!player || !hasTrack) return null;
   return (
     <PlayCircleButton
+      id={`${player.id}-trigger`}
       aria-controls={player.id}
       aria-expanded={open}
       aria-label={t('open')}

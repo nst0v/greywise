@@ -8,6 +8,7 @@ import { MiniPlayerButton } from '@/components/features/MiniPlayer';
 import { MobileMenu } from '@/components/features/MobileMenu';
 import { getNavigationLabels } from '@/components/features/navigation-labels';
 import { NotificationBell } from '@/components/features/notifications/bell';
+import { HeaderDisclosure } from '@/components/ui/header-disclosure';
 import { isEnabled } from '@/config/features';
 import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
@@ -86,8 +87,7 @@ export async function SiteHeader({
             </Link>
           ))}
           {more.length > 0 ? (
-            <details className="more-navigation">
-              <summary>{t('navigation.more')}</summary>
+            <HeaderDisclosure className="more-navigation" label={t('navigation.more')}>
               <div className="more-navigation__links">
                 {more.map((id) => (
                   <Link
@@ -100,7 +100,7 @@ export async function SiteHeader({
                 ))}
                 <Link href="/help">{t('safety.help')}</Link>
               </div>
-            </details>
+            </HeaderDisclosure>
           ) : null}
         </nav>
         <div className="header-actions">
@@ -118,7 +118,7 @@ export async function SiteHeader({
               aria-current={isCurrent(routePath('account', locale)) ? 'page' : undefined}
               href={routePath('account', locale)}
             >
-              {t('navigation.login')}
+              {viewer?.user ? labels.account : t('navigation.login')}
             </Link>
           ) : null}
           {musicEnabled ? <MiniPlayerButton /> : null}

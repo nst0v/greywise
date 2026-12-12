@@ -234,11 +234,12 @@
 }
 .desktopAction {
   display: none;
+  margin-block: var(--space-5);
 }
 .stickyBar {
   position: fixed;
   z-index: 4;
-  bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+  bottom: calc(var(--chat-height) + var(--mobile-tabs-height));
   left: 0;
   right: 0;
   display: flex;
@@ -251,7 +252,15 @@
   color: var(--color-text-0);
 }
 :global(body:has([data-mini-player]:not([hidden]))) .stickyBar {
-  bottom: calc(var(--space-16) + var(--space-32) + env(safe-area-inset-bottom));
+  display: none;
+}
+:global(body:has([data-mini-player]:not([hidden]))) .desktopAction {
+  display: block;
+}
+@media (max-width: 47.99rem) {
+  :global(html):has(.stickyBar):not(:has(:global([data-mini-player]:not([hidden])))) {
+    --shop-action-height: var(--space-20);
+  }
 }
 .shipping {
   padding-block: var(--space-5);
@@ -382,7 +391,6 @@
   }
   .desktopAction {
     display: block;
-    margin-block: var(--space-5);
   }
   .stickyBar {
     display: none;

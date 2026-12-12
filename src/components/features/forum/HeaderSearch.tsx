@@ -2,6 +2,8 @@
 
 import { lazy, Suspense, useState } from 'react';
 
+import { HeaderDisclosure } from '@/components/ui/header-disclosure';
+
 import styles from './forum.module.css';
 
 import type { Locale } from '@/i18n/config';
@@ -19,13 +21,7 @@ export function HeaderSearch({
 }) {
   const [opened, setOpened] = useState(false);
   return (
-    <details
-      className={styles.quick}
-      onToggle={(event) => {
-        if (event.currentTarget.open) setOpened(true);
-      }}
-    >
-      <summary>{label}</summary>
+    <HeaderDisclosure className={styles.quick} label={label} onOpen={() => setOpened(true)}>
       {opened && (
         <Suspense
           fallback={
@@ -40,6 +36,6 @@ export function HeaderSearch({
       <noscript>
         <a href={`/${locale}/search`}>{label}</a>
       </noscript>
-    </details>
+    </HeaderDisclosure>
   );
 }
