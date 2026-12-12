@@ -28,6 +28,7 @@ export function PollCard({
   const t = useTranslations('polls');
   const router = useRouter();
   const id = useId();
+  const [submitted, setSubmitted] = useState<Tally>();
   const [picked, setPicked] = useState(poll.selected);
   const [closed, setClosed] = useState(!poll.open);
   const [timezone, setTimezone] = useState('UTC');
@@ -47,7 +48,7 @@ export function PollCard({
 
   const vote = useMutation({
     mutationFn: async (optionId: string): Promise<Tally> => {
-      const response = await fetch('/api/polls', {
+      const response = await fetch('/api/polls/vote', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ pollId: poll.id, optionId, locale }),
@@ -58,8 +59,9 @@ export function PollCard({
       if (!response.ok) throw new Error(String(response.status));
       return response.json();
     },
+    onSuccess: setSubmitted,
   });
-  const result = vote.data ?? poll;
+  const result = submitted ?? poll;
   const interactive = !closed && poll.canVote;
   const Heading = detail ? 'h1' : 'h2';
   const date = new Intl.DateTimeFormat(locale, {

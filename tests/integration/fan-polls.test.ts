@@ -118,7 +118,7 @@ describe('bilingual fan polls and featured works', () => {
   it('requires an authenticated voter, a same-origin request and a real poll option', async () => {
     await expect(castVote(vote(first), guest)).rejects.toMatchObject({ status: 401 });
     await expect(castVote(vote('other'), fan)).rejects.toMatchObject({ status: 400 });
-    const request = new Request(`${env.NEXT_PUBLIC_SITE_URL}/api/polls`, {
+    const request = new Request(`${env.NEXT_PUBLIC_SITE_URL}/api/polls/vote`, {
       method: 'POST',
       body: JSON.stringify(vote(first)),
       headers: { origin: 'https://other.invalid' },
