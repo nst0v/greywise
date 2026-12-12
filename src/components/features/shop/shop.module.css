@@ -171,6 +171,9 @@
   display: grid;
   gap: var(--space-8);
   padding-block: var(--space-8);
+  /* The product starts at the left edge of the centered page. Keep variant
+     selectors clear of the floating chat, accounting for the outer margin. */
+  max-width: calc(50% + 50vw - var(--chat-clearance));
 }
 .gallery {
   display: flex;
