@@ -29,6 +29,9 @@ const policies = {
     operation === 'read' ? (staff(role) ? 'allow' : 'scope') : permission(admin(role)),
   fanUpload: (role, operation) =>
     operation === 'read' ? (staff(role) ? 'allow' : 'scope') : permission(staff(role)),
+  moderatedRead: (role, operation) =>
+    operation === 'read' ? (staff(role) ? 'allow' : 'scope') : 'deny',
+  readerOnly: (role, operation) => (operation === 'read' && role !== 'guest' ? 'scope' : 'deny'),
   report: (role, operation) =>
     operation === 'read' ? (staff(role) ? 'allow' : ownerRead(role)) : permission(staff(role)),
   appeal: (role, operation) =>
@@ -69,6 +72,7 @@ const groups = {
     'news',
     'pages',
     'plans',
+    'polls',
     'postCategories',
     'posts',
     'productCategories',
@@ -77,7 +81,14 @@ const groups = {
     'tracks',
     'videos',
   ],
-  editor: ['adRequests', 'courseWaitlist', 'fanOfMonth', 'redirects', 'shortLinks'],
+  editor: [
+    'adRequests',
+    'courseWaitlist',
+    'fanOfMonth',
+    'questionAnswers',
+    'redirects',
+    'shortLinks',
+  ],
   admin: ['notificationDeliveries', 'pageViews', 'promoCodes', 'webhookEvents'],
   staff: ['moderationTemplates', 'wordFilters'],
   owner: [
@@ -91,6 +102,7 @@ const groups = {
     'notificationPrefs',
     'notifications',
     'payments',
+    'pollVotes',
     'reactions',
     'socialAccounts',
     'subscriptions',
@@ -113,6 +125,8 @@ const groups = {
   enrollment: ['courseEnrollments'],
   community: ['posts_forum', 'threads'],
   fanUpload: ['fanUploads'],
+  moderatedRead: ['chatMessages', 'fanQuestions'],
+  readerOnly: ['questionBookmarks', 'questionFollows', 'questionLikes'],
   report: ['reports'],
   appeal: ['appeals'],
   revision: ['postRevisions'],

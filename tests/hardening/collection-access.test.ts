@@ -4,6 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { createLocalReq } from 'payload';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { portalCollections } from '@/collections';
 import { getPayloadClient } from '@/lib/payload';
 import { getRedis } from '@/lib/redis';
 import { userFactory } from '@/testing/factories/identity';
@@ -56,9 +57,10 @@ describe('every authored collection access policy', () => {
         .map((name) => readFile(`src/collections/${name}`, 'utf8')),
     );
     const slugs = sources.flatMap((source) => {
-      const slug = /\bslug: '([^']+)'/u.exec(source)?.[1];
+      const slug = /\b(?:slug: |questionRelation\()'([^']+)'/u.exec(source)?.[1];
       return slug ? [slug] : [];
     });
+    expect(portalCollections.map(({ slug }) => slug).sort()).toEqual(slugs.sort());
     expect(collectionMatrix.map(({ collection }) => collection).sort()).toEqual(slugs.sort());
   });
   it('rejects native administrator deletion and retains the account for its formal lifecycle', async () => {
@@ -104,9 +106,15 @@ describe('every authored collection access policy', () => {
             expect(result, operation).not.toEqual({});
             if (
               user &&
-              ['owner', 'ownedEditorRead', 'enrollment', 'users', 'report', 'appeal'].includes(
-                group,
-              )
+              [
+                'owner',
+                'readerOnly',
+                'ownedEditorRead',
+                'enrollment',
+                'users',
+                'report',
+                'appeal',
+              ].includes(group)
             ) {
               const field =
                 collection === 'users'
