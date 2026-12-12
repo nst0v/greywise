@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { chatReadSchema, chatSendSchema, chatSlowSchema, chatTextLength } from './model';
+import {
+  chatReadSchema,
+  chatSendSchema,
+  chatSlowSchema,
+  chatTextLength,
+  chatUnreadSchema,
+} from './model';
 
 const message = { text: ' Це відповідь ', author: 1, locale: 'uk', clientKey: crypto.randomUUID() };
 
@@ -28,6 +34,15 @@ describe('chat input', () => {
     { media: 42 },
   ])('refuses forged fields or invalid relations %j', (fields) => {
     expect(chatSendSchema.safeParse({ ...message, ...fields }).success).toBe(false);
+  });
+  it('distinguishes a new closed session from a read but empty room', () => {
+    expect(chatUnreadSchema.parse({ unread: 'latest' })).toEqual({ unread: null });
+    expect(chatUnreadSchema.parse({ unread: '0' })).toEqual({ unread: 0 });
+    expect(chatUnreadSchema.parse({ unread: '128' })).toEqual({ unread: 128 });
+    for (const unread of ['-2', '4.1', '01', '2147483648', '']) {
+      expect(chatUnreadSchema.safeParse({ unread }).success).toBe(false);
+    }
+    expect(chatUnreadSchema.safeParse({ unread: '0', before: '5' }).success).toBe(false);
   });
   it('bounds pagination and moderation commands', () => {
     expect(chatReadSchema.parse({ before: '25' })).toEqual({ before: 25 });

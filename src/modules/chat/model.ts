@@ -6,6 +6,21 @@ export const chatPageSize = 25;
 export const chatTextLength = 500;
 const id = z.number().int().positive().max(2147483647);
 
+export const chatUnreadSchema = z
+  .object({
+    unread: z.union([
+      z.literal('latest').transform(() => null),
+      z
+        .string()
+        .regex(/^(0|[1-9]\d{0,9})$/u)
+        .transform(Number)
+        .pipe(z.number().int().min(0).max(2147483647)),
+    ]),
+  })
+  .strict();
+
+export type ChatUnread = { latest: number; count: number; viewer: number | null };
+
 export const chatReadSchema = z
   .object({
     before: z

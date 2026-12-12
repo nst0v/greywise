@@ -9,8 +9,8 @@ import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { chatEvents } from './events';
 import { setSlowMode } from './limits';
-import { chatReadSchema, chatSendSchema, chatSlowSchema } from './model';
-import { readChat } from './read';
+import { chatReadSchema, chatSendSchema, chatSlowSchema, chatUnreadSchema } from './model';
+import { readChat, unreadChat } from './read';
 import { sendChatMessage } from './write';
 
 export async function handleChatRequest(
@@ -24,9 +24,13 @@ export async function handleChatRequest(
     const json = (body: unknown) => Response.json(body, { headers: forumNoStore });
     if (action === 'events') return chatEvents(request);
     if (action === 'list') {
-      const result = chatReadSchema.safeParse(
-        Object.fromEntries(new URL(request.url).searchParams),
-      );
+      const query = Object.fromEntries(new URL(request.url).searchParams);
+      if ('unread' in query) {
+        const input = chatUnreadSchema.safeParse(query);
+        if (!input.success) throw new AuthError('validation', 400);
+        return json(await unreadChat(request.headers, input.data.unread));
+      }
+      const result = chatReadSchema.safeParse(query);
       if (!result.success) throw new AuthError('validation', 400);
       return json(await readChat(request.headers, result.data.before));
     }

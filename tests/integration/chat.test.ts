@@ -6,7 +6,7 @@ import { getReadyRedis } from '@/lib/redis';
 import { setSafetyPreference } from '@/modules/account/safety';
 import { chatEvents } from '@/modules/chat/events';
 import { handleChatRequest } from '@/modules/chat/http';
-import { readChat } from '@/modules/chat/read';
+import { readChat, unreadChat } from '@/modules/chat/read';
 import { chatChannel } from '@/modules/chat/signals';
 import { sendChatMessage } from '@/modules/chat/write';
 import { userFactory } from '@/testing/factories/identity';
@@ -127,12 +127,21 @@ describe('chat visibility and transactions', () => {
     );
     expect(first.pending).toBe(false);
     const reply = await sendChatMessage(entry(mod.id, 'Цікаво поглянути', first.id), mod.headers);
+    const count = () => unreadChat(fan.headers, first.id - 1);
+    expect(await count()).toEqual({ count: 2, latest: reply.id, viewer: fan.id });
+    expect((await unreadChat(artist.headers, first.id - 1)).count).toBe(1);
+    const baseline = await handleChatRequest(
+      new Request('https://localhost/api/chat?unread=latest'),
+      'list',
+    );
+    expect(await baseline.json()).toEqual({ count: 0, latest: reply.id, viewer: null });
     const findReply = async () =>
       (await readChat(fan.headers)).entries.find((item) => item.id === reply.id);
     expect((await findReply())?.replyTo).toMatchObject({ id: first.id, isOfficial: true });
     expect((await readChat(new Headers(), reply.id)).entries[0]?.id).toBe(first.id);
     const block = { locale: 'ru', active: true, id: artist.id };
     await setSafetyPreference(fan.headers, block, 'block');
+    expect((await count()).count).toBe(1);
     expect((await findReply())?.replyTo).toBeNull();
     await expect(
       sendChatMessage(entry(fan.id, 'Ответ', first.id), fan.headers),
@@ -145,6 +154,7 @@ describe('chat visibility and transactions', () => {
       data: { status: 'hidden' },
     });
     expect((await findReply())?.replyTo).toBeNull();
+    expect((await count()).count).toBe(1);
     expect((await readChat(mod.headers)).entries.some((item) => item.id === first.id)).toBe(false);
   });
 

@@ -8,7 +8,7 @@ import { canWriteForum } from '@/modules/forum/policy';
 import { relationId } from '@/modules/safety/policy';
 
 import { slowMode } from './limits';
-import { chatPageSize, type ChatExcerpt, type ChatHistory } from './model';
+import { chatPageSize, type ChatExcerpt, type ChatHistory, type ChatUnread } from './model';
 
 const projection = {
   status: true,
@@ -20,7 +20,7 @@ const projection = {
   createdAt: true,
 } as const;
 
-export async function readChat(headers: Headers, before?: number): Promise<ChatHistory> {
+async function chatReader(headers: Headers) {
   const payload = await getPayloadClient();
   const { user } = await payload.auth({ headers });
   const active = user && !user.bannedAt && !user.deletedAt && !user.anonymizedAt ? user : undefined;
@@ -28,6 +28,36 @@ export async function readChat(headers: Headers, before?: number): Promise<ChatH
     { user: active, req: { headers, context: { chatRead: true } } },
     payload,
   );
+  return { payload, active, req };
+}
+
+export async function unreadChat(headers: Headers, after: number | null): Promise<ChatUnread> {
+  const { payload, active, req } = await chatReader(headers);
+  // No message bodies or author details. Apply the same collection access as the public room.
+  const { docs } = await payload.find({
+    collection: 'chatMessages',
+    req,
+    overrideAccess: false,
+    depth: 0,
+    pagination: false,
+    select: { status: true },
+    sort: '-id',
+    limit: after === null ? 1 : 100,
+    where: {
+      status: { equals: 'visible' },
+      ...(after === null ? {} : { id: { greater_than: after } }),
+      ...(active ? { author: { not_equals: active.id } } : {}),
+    },
+  });
+  return {
+    latest: docs[0]?.id ?? after ?? 0,
+    count: after === null ? 0 : docs.length,
+    viewer: active?.id ?? null,
+  };
+}
+
+export async function readChat(headers: Headers, before?: number): Promise<ChatHistory> {
+  const { payload, active, req } = await chatReader(headers);
   const fields = {
     collection: 'chatMessages',
     req,
