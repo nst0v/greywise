@@ -53,7 +53,11 @@ test('chat window closes, stays off across languages and expands without losing 
   const panel = mobile ? page.getByRole('dialog', { name: uk.title }) : dock;
   const field = panel.getByRole('textbox', { name: uk.placeholder });
   await expect(field).toBeVisible();
-  expect((await panel.boundingBox())?.height).toBe(height);
+  const fullHeight = await panel.evaluate(async (element) => {
+    await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
+    return element.getBoundingClientRect().height;
+  });
+  expect(fullHeight).toBeCloseTo(height, 1);
   if (!mobile) {
     expect(await page.evaluate(() => getComputedStyle(document.body).paddingRight)).toBe('320px');
   }
