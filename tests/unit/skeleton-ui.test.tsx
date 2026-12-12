@@ -45,12 +45,23 @@ import type { ComponentProps } from 'react';
 afterEach(() => vi.restoreAllMocks());
 
 describe('always-present what-next strip', () => {
-  it('offers the guest a profile entry and explains that registration is pending', async () => {
+  it('brings readers from the music archive to the blog', async () => {
     const markup = renderToStaticMarkup(await WhatNext({ locale: 'ru', current: 'music' }));
     expect(markup).toContain('data-what-next');
+    expect(markup).toContain('href="/journal"');
+    expect(markup).toContain(ru.routes.journal);
+    expect(markup).not.toContain(ru.skeleton.joinHint);
+  });
+
+  it('offers the account only when the reading and community sections are unavailable', async () => {
+    vi.spyOn(featureFlags, 'isEnabled').mockImplementation((feature) => feature === 'account');
+    const markup = renderToStaticMarkup(await WhatNext({ locale: 'ru', current: 'home' }));
     expect(markup).toContain('href="/account"');
     expect(markup).toContain(ru.skeleton.join);
     expect(markup).toContain(ru.skeleton.joinHint);
+    const account = renderToStaticMarkup(await WhatNext({ locale: 'ru', current: 'account' }));
+    expect(account).toContain('href="/about"');
+    expect(account).not.toContain(ru.skeleton.joinHint);
   });
 
   it('keeps a translated destination when account and other product sections are disabled', async () => {
@@ -63,11 +74,11 @@ describe('always-present what-next strip', () => {
     expect(markup).not.toContain(uk.skeleton.joinHint);
   });
 
-  it('does not send the current account page back to itself or show its join hint', async () => {
-    const markup = renderToStaticMarkup(await WhatNext({ locale: 'ru', current: 'account' }));
-    expect(markup).toContain('href="/fans"');
-    expect(markup).toContain(ru.routes.fans);
-    expect(markup).not.toContain(ru.skeleton.joinHint);
+  it('offers questions instead of sending a blog reader back to the same section', async () => {
+    const markup = renderToStaticMarkup(await WhatNext({ locale: 'uk', current: 'journal' }));
+    expect(markup).toContain('href="/questions"');
+    expect(markup).toContain(uk.routes.questions);
+    expect(markup).not.toContain('href="/journal"');
   });
 });
 
