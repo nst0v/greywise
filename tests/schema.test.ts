@@ -22,6 +22,7 @@ const policyGroups = {
     'shortLinks',
     'fanOfMonth',
     'courseWaitlist',
+    'questionAnswers',
   ],
   content: [
     'pages',
@@ -41,11 +42,14 @@ const policyGroups = {
     'products',
     'contests',
     'announcements',
+    'polls',
   ],
 
   publicEditors: ['forumCategories', 'badges', 'plans'],
   publicStaff: ['fanUploads'],
   forum: ['threads', 'posts_forum'],
+  moderated: ['fanQuestions', 'chatMessages'],
+  privateReactions: ['questionLikes', 'questionFollows', 'questionBookmarks'],
   staff: ['wordFilters', 'moderationTemplates'],
   safety: ['reports', 'appeals'],
   copyright: ['copyrightNotices'],
@@ -67,6 +71,7 @@ const policyGroups = {
     'mentions',
     'favorites',
     'contestVotes',
+    'pollVotes',
     'userBadges',
     'xpEvents',
     'badgeEvents',
@@ -94,6 +99,7 @@ function groupFor(slug: string): PolicyGroup {
 function request(role: Role | null): PayloadRequest {
   return {
     context: {},
+    payloadAPI: 'local',
     user: role ? { id: 42, roles: [role], collection: 'users' } : null,
     payload: {
       db: { drizzle: { execute: vi.fn().mockResolvedValue({ rows: [] }) } },
@@ -140,7 +146,7 @@ describe('schema collection contract', () => {
   it('registers every requested collection exactly once with an independent access expectation', () => {
     const expected = Object.values(policyGroups).flat();
     const actual = portalCollections.map(({ slug }) => slug);
-    expect(expected).toHaveLength(71);
+    expect(expected).toHaveLength(79);
     expect(new Set(actual).size).toBe(actual.length);
     expect(actual.sort()).toEqual([...expected].sort());
   });
@@ -241,6 +247,12 @@ describe('schema collection contract', () => {
       webhookEvents: ['provider', 'eventId'],
       reactions: ['user', 'targetCollection', 'targetId', 'type'],
       contestVotes: ['contest', 'user'],
+      pollVotes: ['poll', 'user'],
+      chatMessages: ['author', 'clientKey'],
+      fanQuestions: ['author', 'requestId'],
+      questionLikes: ['question', 'user'],
+      questionFollows: ['question', 'user'],
+      questionBookmarks: ['question', 'user'],
       userBadges: ['badge', 'user'],
       pageViews: [
         'date',
@@ -265,6 +277,10 @@ describe('schema collection contract', () => {
       ).toBe(true);
     }
     const xpEvents = portalCollections.find(({ slug }) => slug === 'xpEvents');
+    const answers = portalCollections.find(({ slug }) => slug === 'questionAnswers');
+    expect(
+      answers?.fields.find((field) => 'name' in field && field.name === 'question'),
+    ).toMatchObject({ unique: true });
     expect(
       xpEvents?.fields.find((field) => 'name' in field && field.name === 'eventKey'),
     ).toMatchObject({ unique: true });
@@ -306,6 +322,7 @@ describe('schema collection contract', () => {
           'media',
           'privateMedia',
           'fanUploads',
+          'fanQuestions',
           'courseEnrollments',
           'courseWaitlist',
           'plans',
@@ -324,6 +341,19 @@ describe('schema collection contract', () => {
       expect(collection.endpoints, collection.slug).toBe(false);
     }
   });
+
+  it('only lets staff resolve question relationships over the CMS API', async () => {
+    const questions = portalCollections.find(({ slug }) => slug === 'fanQuestions');
+    for (const role of [...roles, null]) {
+      const req = request(role);
+      req.payloadAPI = 'REST';
+      expect(await check(questions?.access?.read, req)).toBe(
+        role !== null && staffRoles.includes(role),
+      );
+      for (const operation of ['create', 'update', 'delete'] as const)
+        expect(await check(questions?.access?.[operation], req)).toBe(false);
+    }
+  });
 });
 
 function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'update' | 'delete') {
@@ -335,7 +365,7 @@ function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'upd
     group === 'shopOrders'
   )
     return false;
-  if (group === 'owner') return false;
+  if (group === 'owner' || group === 'privateReactions' || group === 'moderated') return false;
   if (group === 'users')
     return operation === 'update' || (operation === 'create' && role === 'admin');
   if (group === 'admin') return role === 'admin';
@@ -353,6 +383,7 @@ function writeAllowed(group: PolicyGroup, role: Role, operation: 'create' | 'upd
 }
 
 function expectedRead(group: PolicyGroup, role: Role | null): 'owner' | 'public' | boolean {
+  if (group === 'privateReactions') return role ? 'owner' : false;
   if (group === 'audit') return role === 'admin';
   if (group === 'copyright') return role !== null && editorRoles.includes(role);
   if (group === 'shopLedger') return role !== null && editorRoles.includes(role);

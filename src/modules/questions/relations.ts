@@ -11,7 +11,7 @@ export function questionRelation(
   return defineCollection({
     slug,
     labels,
-    admin: { hidden: true },
+    admin: { hidden: true, group: { ru: 'Сообщество', uk: 'Спільнота' } },
     access: {
       create: ({ req, data }) =>
         req.context.questionMutation === true &&

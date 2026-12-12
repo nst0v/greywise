@@ -118,7 +118,7 @@ export async function readQuestions({ payload, user }: Reader, filter: Filter) {
   const result = await payload.db.drizzle.execute(sql`
     WITH visible AS (
       SELECT q.id, q.body, q.language, q.status, q.created_at AS created, q.author_id=${viewer} AS mine,
-        CASE WHEN u.anonymized_at IS NULL AND u.deleted_at IS NULL THEN u.nickname END AS nickname,
+        u.nickname AS nickname,
         coalesce(q.likes_count,0) AS likes, ${tab === 'popular' ? sql`coalesce(q.likes_count,0)` : sql`0`} AS rank,
         l.id IS NOT NULL AS liked, f.id IS NOT NULL AS following, b.id IS NOT NULL AS saved,
         CASE WHEN ${editor} THEN a.id END AS "draftId",
@@ -128,6 +128,7 @@ export async function readQuestions({ payload, user }: Reader, filter: Filter) {
           THEN a.published_at END AS answered, al.body AS answer,
         pl.slug AS "postSlug", pl.title AS "postTitle", vl.slug AS "videoSlug", vl.title AS "videoTitle"
       FROM fan_questions q JOIN users u ON u.id=q.author_id
+        AND u.anonymized_at IS NULL AND u.deleted_at IS NULL AND u.banned_at IS NULL
       LEFT JOIN question_likes l ON l.question_id=q.id AND l.user_id=${viewer}
       LEFT JOIN question_follows f ON f.question_id=q.id AND f.user_id=${viewer}
       LEFT JOIN question_bookmarks b ON b.question_id=q.id AND b.user_id=${viewer}

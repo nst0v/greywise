@@ -23,14 +23,19 @@ export const FanQuestions = defineCollection({
     defaultColumns: ['body', 'status', 'likesCount', 'createdAt'],
     listSearchableFields: ['body'],
   },
+  // Payload uses REST to resolve the question in its answer editor.
+  endpoints: [],
   access: {
     read: ({ req }) => {
       if (isStaff(req.user)) return true;
-      if (!isEnabled('questions')) return false;
+      if (req.payloadAPI !== 'local' || !isEnabled('questions')) return false;
       return {
         and: [
           ...blockedAuthorConstraints(req),
           { deletedAt: { exists: false } },
+          { 'author.bannedAt': { exists: false } },
+          { 'author.deletedAt': { exists: false } },
+          { 'author.anonymizedAt': { exists: false } },
           {
             or: [
               { status: { equals: 'visible' } },
