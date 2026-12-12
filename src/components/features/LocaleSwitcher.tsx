@@ -68,9 +68,11 @@ function LanguageStatus() {
 export function LocaleSwitcher({
   variant = 'pill',
   label,
+  prefetchWhenVisible = false,
 }: {
   variant?: 'pill' | 'text';
   label?: string;
+  prefetchWhenVisible?: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations('localeSwitcher');
@@ -127,7 +129,7 @@ export function LocaleSwitcher({
               hrefLang={localeConfig[targetLocale].hreflang}
               key={targetLocale}
               lang={targetLocale}
-              prefetch={false}
+              prefetch={targetLocale !== locale && (prefetchWhenVisible || variant === 'text')}
               onFocus={preload}
               onPointerEnter={preload}
               onClick={(event) => switchLocale(event, targetLocale, path)}

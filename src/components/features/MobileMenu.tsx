@@ -63,7 +63,7 @@ export function MenuSheet({
       ref={dialogRef}
     >
       <div className="mobile-menu__top">
-        <LocaleSwitcher />
+        <LocaleSwitcher prefetchWhenVisible />
         <button className="text-button" onClick={() => dialogRef.current?.close()} type="button">
           {t('site.closeMenu')}
         </button>
