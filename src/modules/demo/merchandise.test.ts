@@ -1,7 +1,10 @@
+import { createHash } from 'node:crypto';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { plainBody } from '@/modules/forum/content-threads';
 
+import { readDemoPhoto } from './assets';
 import { originalProduct, refreshMerchandise, seedMerchandise } from './merchandise';
 import { merchandiseCopy } from './merchandise-copy';
 import { demoTexts } from './seed-accounts';
@@ -9,7 +12,7 @@ import { demoTexts } from './seed-accounts';
 import type { DemoWriter } from './writer';
 import type { Locale } from '@/i18n/config';
 import type { Product } from '@/payload-types';
-import type { Payload } from 'payload';
+import type { File, Payload } from 'payload';
 
 vi.mock('@/lib/env', () => ({
   env: { DATABASE_URI: 'postgresql://localhost/greywiese_demo_verify', NODE_ENV: 'test' },
@@ -21,6 +24,16 @@ vi.mock('payload', async (importOriginal) => ({
 
 const batch = '12345678-1234-1234-1234-123456789abc';
 const stamp = new Date(0).toISOString();
+type Write = {
+  req: { transactionID: number; context?: { _payloadCloudStorage?: { file: File } } };
+  collection: string;
+  data: Record<string, unknown>;
+  locale: Locale;
+  file?: File;
+};
+
+const digest = (data: Buffer) => createHash('sha256').update(data).digest('hex');
+
 function sample(locale: Locale): Product {
   return {
     id: 8,
@@ -63,6 +76,7 @@ describe('demo merchandise', () => {
     const products = bilingual.mock.calls.filter(([collection]) => collection === 'products');
     const files = bilingual.mock.calls.filter(([collection]) => collection === 'media');
     expect(files).toHaveLength(13);
+    expect(new Set(files.map(([, , file]) => file && digest(file.data))).size).toBe(13);
     expect(products).toHaveLength(13);
     for (const [index, [, data]] of products.entries()) {
       expect(files[index]?.[2]?.name).toBe(`demo-${batch}-product-${index + 1}.webp`);
@@ -102,18 +116,26 @@ describe('demo merchandise', () => {
   });
   function fixture() {
     const filenames: string[] = [];
-    const create = vi.fn(
-      async ({ data, file }: { data: Record<string, unknown>; file?: { name: string } }) => {
-        if (file) filenames.push(file.name);
-        return { ...data, id: 100 + filenames.length };
-      },
-    );
-    const update = vi.fn(
-      async ({ locale, data }: { id: number; locale: Locale; data: Record<string, unknown> }) => ({
-        ...sample(locale),
-        ...data,
-      }),
-    );
+    const stored = new Map<number, string>();
+    // Mirror preserveFileData and getIncomingFiles in Payload's cloud-storage plugin.
+    function store(id: number, { req, collection, file }: Write) {
+      if (collection !== 'media') return;
+      expect(req.transactionID).toBe(1);
+      req.context ??= {};
+      if (file) req.context._payloadCloudStorage ??= { file };
+      const upload = file ?? req.context._payloadCloudStorage?.file;
+      if (upload) stored.set(id, digest(upload.data));
+    }
+    const create = vi.fn(async (write: Write) => {
+      if (write.file) filenames.push(write.file.name);
+      const id = 100 + filenames.length;
+      store(id, write);
+      return { ...write.data, id };
+    });
+    const update = vi.fn(async (write: Write & { id: number }) => {
+      store(write.id, write);
+      return { ...sample(write.locale), ...write.data };
+    });
     const commitTransaction = vi.fn();
     const rollbackTransaction = vi.fn();
     const payload = {
@@ -136,8 +158,14 @@ describe('demo merchandise', () => {
       create,
       update,
     } as unknown as Payload;
-    return { payload, update, create, commitTransaction, rollbackTransaction };
+    return { payload, update, create, commitTransaction, rollbackTransaction, stored };
   }
+  it('keeps separate upload buffers through translations in a single transaction', async () => {
+    const { payload, stored } = fixture();
+    await refreshMerchandise(payload);
+    expect(stored.get(101)).toBe(digest(await readDemoPhoto('product-8')));
+    expect(stored.get(102)).toBe(digest(await readDemoPhoto('product-13')));
+  });
   it('rolls back changes if inventory or prices drift during a refresh', async () => {
     for (const field of ['stock', 'reserved', 'amount'] as const) {
       const { payload, update, commitTransaction, rollbackTransaction } = fixture();

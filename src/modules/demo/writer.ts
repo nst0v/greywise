@@ -42,6 +42,11 @@ export function localizedRows(value: unknown, original: unknown): unknown {
 }
 
 export function demoWriter(payload: Payload, user?: User, req?: PayloadRequest) {
+  // Cloud storage retains the first upload in req.context and replays it on
+  // metadata-only writes. Share the transaction, never the upload request.
+  const request = (file?: File) =>
+    file && req ? { transactionID: req.transactionID, user: req.user } : req;
+
   async function create<C extends CollectionSlug>(
     collection: C,
     data: Record<string, unknown>,
@@ -50,7 +55,7 @@ export function demoWriter(payload: Payload, user?: User, req?: PayloadRequest) 
     return payload.create({
       locale: 'ru',
       collection,
-      req,
+      req: request(file),
       user,
       overrideAccess: true,
       depth: 0,
@@ -78,7 +83,7 @@ export function demoWriter(payload: Payload, user?: User, req?: PayloadRequest) 
         translated[field.name] = ukrainian[field.name];
     await payload.update({
       collection,
-      req,
+      req: request(file),
       user,
       id: doc.id,
       locale: 'uk',
@@ -90,7 +95,7 @@ export function demoWriter(payload: Payload, user?: User, req?: PayloadRequest) 
     if (content)
       await payload.update({
         collection,
-        req,
+        req: request(file),
         user,
         id: doc.id,
         locale: 'ru',
