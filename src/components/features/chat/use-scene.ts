@@ -6,14 +6,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { fanIdentity } from '@/modules/demo/personas';
 
 import type { Locale } from '@/i18n/config';
+import type { NamespacedTranslator } from '@/i18n/messages';
+
+type ChatCopy = NamespacedTranslator<'chat'>;
 
 const script = [
-  { line: 'line1', actor: 0, delay: 5500 },
-  { line: 'line2', actor: 3, delay: 11500 },
-  { line: 'line3', actor: 1, delay: 19000 },
-  { line: 'line4', actor: 0, delay: 27000 },
-  { line: 'line5', actor: 3, delay: 35000 },
-  { line: 'line6', actor: 1, delay: 42000 },
+  { line: (t: ChatCopy) => t('scene.line1'), actor: 0, delay: 5500 },
+  { line: (t: ChatCopy) => t('scene.line2'), actor: 3, delay: 11500 },
+  { line: (t: ChatCopy) => t('scene.line3'), actor: 1, delay: 19000 },
+  { line: (t: ChatCopy) => t('scene.line4'), actor: 0, delay: 27000 },
+  { line: (t: ChatCopy) => t('scene.line5'), actor: 3, delay: 35000 },
+  { line: (t: ChatCopy) => t('scene.line6'), actor: 1, delay: 42000 },
 ] as const;
 
 export type DemoLine = {
@@ -27,7 +30,7 @@ export type DemoLine = {
 };
 
 export function useScene(enabled: boolean, closed: boolean, locale: Locale) {
-  const t = useTranslations('chat.scene');
+  const t = useTranslations('chat');
   const [arrivals, setArrivals] = useState<string[]>([]);
   const [read, setRead] = useState(0);
   useEffect(() => {
@@ -53,11 +56,11 @@ export function useScene(enabled: boolean, closed: boolean, locale: Locale) {
                   {
                     demo: true,
                     pending: false,
-                    id: step.line,
+                    id: `line${index + 1}`,
                     createdAt,
                     nickname: fanIdentity(step.actor).nickname,
                     language: locale,
-                    text: t(step.line),
+                    text: step.line(t),
                   },
                 ]
               : [];
