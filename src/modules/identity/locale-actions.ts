@@ -6,6 +6,7 @@ import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { checkWriteRateLimit } from '@/lib/rate-limit';
 
+import { validLocaleOrigin } from './locale-origin';
 import { preferenceSchema, saveUserPreferences } from './preferences';
 
 type PreferenceResult =
@@ -16,8 +17,7 @@ export async function setLocalePreference(locale: unknown): Promise<PreferenceRe
   if (!parsed.success) return { ok: false, error: 'validation' };
   try {
     const requestHeaders = await headers();
-    const origin = requestHeaders.get('origin');
-    if (origin !== new URL(env.NEXT_PUBLIC_SITE_URL).origin) {
+    if (!validLocaleOrigin(requestHeaders, env.NEXT_PUBLIC_SITE_URL)) {
       return { ok: false, error: 'validation' };
     }
     const rateLimit = await checkWriteRateLimit(requestHeaders);

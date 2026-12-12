@@ -284,7 +284,7 @@ test('the mobile menu exposes keyboard-operable language segments in its top row
 }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('mobile'), 'The desktop header has its own pill.');
   await page.goto('/ru/about?source=menu#main-content');
-  const menu = page.getByRole('button', { name: /Открыть меню|Відкрити меню/u, exact: true });
+  const menu = page.getByRole('button', { name: /открыть меню|відкрити меню/iu });
   await menu.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();

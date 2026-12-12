@@ -396,6 +396,12 @@ export const accessRoutes = [
     policy: 'csrf',
   },
   {
+    source: 'src/app/api/locale/route.ts',
+    path: '/api/locale',
+    methods: ['POST'],
+    policy: 'csrf',
+  },
+  {
     source: 'src/app/api/content/[action]/route.ts',
     path: '/api/content/favorite',
     methods: ['POST'],
