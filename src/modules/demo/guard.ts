@@ -1,7 +1,7 @@
 export function assertDemoDatabase(
   databaseUri: string,
   nodeEnv: string,
-  mode: 'reset' | 'purge' | 'placeholders',
+  mode: 'reset' | 'purge' | 'placeholders' | 'participation',
 ) {
   const database = new URL(databaseUri);
   if (
