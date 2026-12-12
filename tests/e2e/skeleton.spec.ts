@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { navigationGroups, routeBreadcrumbs, routePath } from '@/config/routes';
+import { navigationGroups, routePath } from '@/config/routes';
 import { locales } from '@/i18n/config';
 import { ownLanguageLabels } from '@/i18n/messages';
 
@@ -136,27 +136,38 @@ test('only a saved track exposes the player, with keyboard access across routes'
   await expect(player).not.toBeVisible();
 });
 
-test('a localized track has ancestor breadcrumbs and switches to its sibling slug', async ({
-  page,
-}) => {
-  await page.goto('/ru/music/skoro/pesnya?from=instagram#main-content');
-  const breadcrumbs = page.getByRole('navigation', { name: ru.skeleton.breadcrumbs, exact: true });
-  const ids = routeBreadcrumbs('track');
-  for (const id of ids.slice(0, -1)) {
-    await expect(
-      breadcrumbs.getByRole('link', { name: ru.routes[id], exact: true }),
-    ).toHaveAttribute('href', `/ru${routePath(id, 'ru') === '/' ? '' : routePath(id, 'ru')}`);
-  }
-  await page
-    .getByRole('contentinfo')
-    .getByRole('link', { name: ownLanguageLabels.uk.label, exact: true })
-    .click();
-  await expect(page).toHaveURL('/uk/music/nezabarom/pisnia?from=instagram#main-content');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(uk.routes.track);
+test('a published track switches to its localized sibling and back', async ({ page }) => {
+  // Album and track slugs are owned by the CMS. The original skeleton uses fictional paths.
+  await page.goto('/ru/music');
+  const album = await page.locator('main a[href^="/ru/music/"]').first().getAttribute('href');
+  if (!album) throw new Error('Expected a published album');
+  await page.goto(album);
+  const track = await page.locator(`main a[href^="${album}/"]`).first().getAttribute('href');
+  if (!track) throw new Error('Expected a published track');
+  const suffix = '?from=instagram#main-content';
+  await page.goto(track + suffix);
+  const heading = page.getByRole('main').getByRole('heading', { level: 1 });
+  await expect(heading).toBeVisible();
+  const original = await heading.textContent();
+  if (!original) throw new Error('Missing track title');
+  const alternate = page.locator('link[rel="alternate"][hreflang="uk"]');
+  const target = await alternate.getAttribute('href');
+  if (!target) throw new Error('Expected the Ukrainian edition');
+  const translation = new URL(target).pathname;
+  expect(translation).toMatch(/^\/uk\/music\/[^/]+\/[^/]+$/u);
+  const footer = page.getByRole('contentinfo');
+  await footer.getByRole('link', { name: ownLanguageLabels.uk.label, exact: true }).click();
+  await expect(page).toHaveURL(translation + suffix);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await expect(heading).toBeVisible();
+  await expect(heading).not.toHaveText(original);
   await expect(page.locator('link[rel="alternate"][hreflang="ru"]')).toHaveAttribute(
     'href',
-    /\/ru\/music\/skoro\/pesnya$/u,
+    new URL(track, page.url()).href,
   );
+  await footer.getByRole('link', { name: ownLanguageLabels.ru.label, exact: true }).click();
+  await expect(page).toHaveURL(track + suffix);
+  await expect(heading).toHaveText(original);
 });
 
 test('legacy privacy redirects directly to the new legal page and developer styleguide stays private', async ({

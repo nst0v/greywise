@@ -30,11 +30,13 @@ vi.mock('@/components/features/MiniPlayer', () => ({ MiniPlayerButton: () => nul
 vi.mock('@/components/ui/theme-toggle', () => ({ ThemeToggle: () => null }));
 vi.mock('@/modules/settings/service', () => ({ getSiteSettings: async () => ({}) }));
 
+import { Breadcrumbs } from '@/components/features/Breadcrumbs';
 import { MobileMenu } from '@/components/features/MobileMenu';
 import { WhatNext } from '@/components/features/WhatNext';
 import { Providers } from '@/components/providers';
 import { SiteHeader } from '@/components/ui/site-header';
 import * as featureFlags from '@/config/features';
+import { routePath } from '@/config/routes';
 
 import ru from '../../messages/ru/common.json';
 import uk from '../../messages/uk/common.json';
@@ -43,6 +45,19 @@ import type { Locale } from '@/i18n/config';
 import type { ComponentProps } from 'react';
 
 afterEach(() => vi.restoreAllMocks());
+
+it.each(['ru', 'uk'] as const)(
+  'renders the localized track skeleton and its ancestors in %s',
+  async (locale) => {
+    const copy = { ru, uk }[locale];
+    const html = renderToStaticMarkup(await Breadcrumbs({ locale, route: 'track' }));
+    expect(html).toContain(`aria-label="${copy.skeleton.breadcrumbs}"`);
+    for (const id of ['home', 'music', 'album'] as const) {
+      expect(html).toContain(`href="${routePath(id, locale)}">${copy.routes[id]}</a>`);
+    }
+    expect(html).toContain(`aria-current="page">${copy.routes.track}</span>`);
+  },
+);
 
 describe('always-present what-next strip', () => {
   it('brings readers from the music archive to the blog', async () => {

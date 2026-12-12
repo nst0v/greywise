@@ -258,22 +258,45 @@ test('switches three equivalent pages while preserving query, fragment and scrol
     const link = page
       .getByRole('contentinfo')
       .getByRole('link', { name: ownLanguageLabels.uk.label, exact: true });
-    // Resolve fixed-tab overlap before measuring the position the real click preserves.
-    await link.click({ trial: true });
-    const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+    // Scrolling into view can move the page again as the rest of the feed streams in.
+    // Record the position at the actual click, before the router handles the link.
+    await link.evaluate((element) => {
+      element.addEventListener(
+        'click',
+        () => {
+          sessionStorage.setItem(
+            'test:click',
+            JSON.stringify({ x: window.scrollX, y: window.scrollY }),
+          );
+        },
+        { capture: true, once: true },
+      );
+    });
     await switchTo(page, 'uk');
+    const scroll = z
+      .object({ x: z.number(), y: z.number() })
+      .parse(
+        await page.evaluate(
+          () => JSON.parse(sessionStorage.getItem('test:click') ?? 'null') as unknown,
+        ),
+      );
     await expect(page).toHaveURL(
       `${expectedLocalePath('uk', pathname)}?from=instagram&tag=music&tag=live#main-content`,
     );
-    const targetMaximum = await page.evaluate(
-      () => document.documentElement.scrollHeight - window.innerHeight,
-    );
     await expect
-      .poll(async () => page.evaluate(() => window.scrollY))
-      .toBeCloseTo(Math.min(scroll.y, targetMaximum), 0);
+      .poll(() =>
+        page.evaluate((y) => {
+          const maximum = document.documentElement.scrollHeight - window.innerHeight;
+          return window.scrollY - Math.min(y, maximum);
+        }, scroll.y),
+      )
+      .toBeCloseTo(0, 0);
     expect(await page.evaluate(() => window.scrollX)).toBe(scroll.x);
-    const cookie = (await page.context().cookies()).find((item) => item.name === 'NEXT_LOCALE');
-    expect(cookie).toMatchObject({ value: 'uk', httpOnly: true, sameSite: 'Lax' });
+    await expect
+      .poll(async () =>
+        (await page.context().cookies()).find((item) => item.name === 'NEXT_LOCALE'),
+      )
+      .toMatchObject({ value: 'uk', httpOnly: true, sameSite: 'Lax' });
     await expect(page.getByRole('contentinfo').getByRole('status')).not.toBeEmpty();
     await switchTo(page, 'ru');
   }
