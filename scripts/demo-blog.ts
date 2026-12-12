@@ -1,11 +1,14 @@
 import { getPayload } from 'payload';
 import pg from 'pg';
+import { z } from 'zod';
 
 import { env } from '../src/lib/env';
 import { seedFanBlog } from '../src/modules/demo/blog';
 import { assertDemoDatabase } from '../src/modules/demo/guard';
+import { refreshTripSample } from '../src/modules/demo/refresh-trip';
 import config from '../src/payload.config';
 
+const [action] = z.union([z.tuple([]), z.tuple([z.literal('trip')])]).parse(process.argv.slice(2));
 assertDemoDatabase(env.DATABASE_URI, env.NODE_ENV, 'participation');
 if (env.PAYMENTS_MODE !== 'test' || env.PAYLOAD_JOBS_AUTORUN)
   throw new Error('Local TEST configuration required.');
@@ -18,7 +21,8 @@ try {
   if (!rows[0]?.locked) throw new Error('Another demo command is running.');
   const payload = await getPayload({ config });
   try {
-    await seedFanBlog(payload);
+    if (action === 'trip') console.info(await refreshTripSample(payload));
+    else await seedFanBlog(payload);
   } finally {
     await payload.destroy();
   }
