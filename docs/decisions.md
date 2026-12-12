@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12-12 — Fan blog and community roadmap
+
+- The owner chose greywiese’s personal blog and fan community as the primary experience. This supersedes the music-led hierarchy in the earlier information architecture. Keep every existing destination and its URLs, the visual identity, playback and access controls. Treat the seven recurring series in the [product plan](fan-blog.md) as editorial groupings. The home feed leads to the existing journal archive.
+- This is a planning pass. The [implementation sequence](plans/22-fan-blog.md) covers both a saved CMS home and the default layout. Keep author edits intact, preview changes in both languages and isolate fictional examples. No runtime, data or payment changes are part of this pass.
+- Proposed defaults for questions are two accepted submissions per account in a rolling 24-hour window and one reversible like per other user per question. Rank unanswered questions by likes and break ties by recency. Keep the blogger’s saved list private. Publish one versioned official answer with optional links to existing posts or videos. Keep support FAQ, community polls and question votes separate.
+- Plan one public bilingual text chat with signed-in writing, persistent desktop history and a continuously visible mobile preview. Use existing PostgreSQL, Redis and server-sent events. The current forum activity stream only signals reply counts. Reuse moderation and safety policies, extend their supported targets and test access revocation before enabling the new features.
+
 ## 2026-12-12 — Local WSL preview
 
 - The checkout had no local configuration or data. The Docker daemon was unavailable and another PostgreSQL server owned 5432. Run a private PostgreSQL 16.11 cluster on loopback port 5433 for this checkout, keeping the existing server and the Compose defaults intact.
