@@ -5,10 +5,13 @@ import { z } from 'zod';
 import { env } from '../src/lib/env';
 import { seedFanBlog } from '../src/modules/demo/blog';
 import { assertDemoDatabase } from '../src/modules/demo/guard';
+import { seedPollHistory } from '../src/modules/demo/poll-history';
 import { refreshTripSample } from '../src/modules/demo/refresh-trip';
 import config from '../src/payload.config';
 
-const [action] = z.union([z.tuple([]), z.tuple([z.literal('trip')])]).parse(process.argv.slice(2));
+const [action] = z
+  .union([z.tuple([]), z.tuple([z.enum(['trip', 'poll-history'])])])
+  .parse(process.argv.slice(2));
 assertDemoDatabase(env.DATABASE_URI, env.NODE_ENV, 'participation');
 if (env.PAYMENTS_MODE !== 'test' || env.PAYLOAD_JOBS_AUTORUN)
   throw new Error('Local TEST configuration required.');
@@ -22,6 +25,7 @@ try {
   const payload = await getPayload({ config });
   try {
     if (action === 'trip') console.info(await refreshTripSample(payload));
+    else if (action === 'poll-history') console.info(await seedPollHistory(payload));
     else await seedFanBlog(payload);
   } finally {
     await payload.destroy();

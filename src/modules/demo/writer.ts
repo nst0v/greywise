@@ -9,6 +9,7 @@ import type {
   DataFromCollectionSlug,
   File,
   Payload,
+  PayloadRequest,
   RequiredDataFromCollectionSlug,
 } from 'payload';
 
@@ -40,14 +41,16 @@ export function localizedRows(value: unknown, original: unknown): unknown {
   );
 }
 
-export function demoWriter(payload: Payload, user?: User) {
+export function demoWriter(payload: Payload, user?: User, req?: PayloadRequest) {
   async function create<C extends CollectionSlug>(
     collection: C,
     data: Record<string, unknown>,
     file?: File,
   ): Promise<DataFromCollectionSlug<C>> {
     return payload.create({
+      locale: 'ru',
       collection,
+      req,
       user,
       overrideAccess: true,
       depth: 0,
@@ -75,6 +78,7 @@ export function demoWriter(payload: Payload, user?: User) {
         translated[field.name] = ukrainian[field.name];
     await payload.update({
       collection,
+      req,
       user,
       id: doc.id,
       locale: 'uk',
@@ -86,6 +90,7 @@ export function demoWriter(payload: Payload, user?: User) {
     if (content)
       await payload.update({
         collection,
+        req,
         user,
         id: doc.id,
         locale: 'ru',

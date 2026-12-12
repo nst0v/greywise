@@ -3,6 +3,7 @@ import 'server-only';
 import { env } from '@/lib/env';
 
 import { assertDemoDatabase } from './guard';
+import { seedPollHistory } from './poll-history';
 import { tripPoll } from './trip';
 import { day, demoContext, demoWriter } from './writer';
 
@@ -42,6 +43,7 @@ export async function seedParticipation(payload: Payload) {
     publishedAt: new Date(now).toISOString(),
     endsAt: new Date(now + 7 * day).toISOString(),
   }));
+  await seedPollHistory(payload);
   for (const upload of uploads.docs) {
     if (upload.editorPick) continue;
     await payload.update({
