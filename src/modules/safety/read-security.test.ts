@@ -193,13 +193,21 @@ describe('moderation queue and private context projections', () => {
     ];
     records.posts_forum = [{ id: 2, moderationPriority: null, createdAt: '2026-12-03' }];
     records.fanUploads = [{ id: 3, caption: null, moderationPriority: 1, createdAt: '2026-12-01' }];
+    records.chatMessages = [
+      { id: 4, text: 'Message', moderationPriority: 1, createdAt: '2026-12-03' },
+    ];
+    records.fanQuestions = [
+      { id: 5, body: 'Question', moderationPriority: 1, createdAt: '2026-12-04' },
+    ];
     find.mockResolvedValueOnce({ docs: records.threads ?? [], hasNextPage: true });
     const result = await safetyQueue(headers, { kind: 'content', page: 3 });
     expect(result.hasNextPage).toBe(true);
-    expect(result.docs.map((row) => row.id)).toEqual([3, 1, 2]);
+    expect(result.docs.map((row) => row.id)).toEqual([3, 1, 4, 5, 2]);
     expect(result.docs.map((row) => ('summary' in row ? row.summary : undefined))).toEqual([
       '',
       '',
+      'Message',
+      'Question',
       '',
     ]);
     for (const [options] of find.mock.calls)

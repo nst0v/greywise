@@ -34,7 +34,15 @@ function fixture() {
   } as unknown as ForumWriteContext;
   return { context, payload, req, target, findByID, find, create, execute };
 }
-const input = (collection: 'threads' | 'posts_forum' | 'fanUploads' | 'users' = 'threads') =>
+const input = (
+  collection:
+    | 'threads'
+    | 'posts_forum'
+    | 'fanUploads'
+    | 'users'
+    | 'chatMessages'
+    | 'fanQuestions' = 'threads',
+) =>
   reportSchema.parse({
     collection,
     id: 8,
@@ -49,6 +57,24 @@ beforeEach(() => {
 });
 
 describe('safety report target authorization and privacy', () => {
+  it.each(['fanQuestions', 'chatMessages'] as const)(
+    'reports only visible %s through viewer access',
+    async (collection) => {
+      const f = fixture();
+      f.target.status = 'pending';
+      await expect(createSafetyReport(f.context, input(collection))).rejects.toMatchObject({
+        status: 404,
+      });
+      expect(f.create).not.toHaveBeenCalled();
+      f.target.status = 'visible';
+      await expect(createSafetyReport(f.context, input(collection))).resolves.toMatchObject({
+        ok: true,
+      });
+      expect(f.findByID).toHaveBeenCalledWith(
+        expect.objectContaining({ collection, overrideAccess: false }),
+      );
+    },
+  );
   it.each(['threads', 'posts_forum'] as const)(
     'uses the viewer forum authorization for %s',
     async (collection) => {

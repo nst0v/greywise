@@ -66,6 +66,7 @@ export default buildConfig({
   },
   admin: {
     user: Users.slug,
+    avatar: 'default',
     importMap: { baseDir: dirname },
     components: {
       afterNavLinks: [
