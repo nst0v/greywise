@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const { features } = vi.hoisted(() => ({ features: { vip: true, blog: true } }));
+vi.mock('@/modules/settings/runtime', () => ({
+  getSitePolicy: async () => ({ features }),
+}));
+
 vi.mock('payload', () => ({
   createLocalReq: vi.fn(async ({ user, req }) => ({ ...req, user, context: {} })),
 }));
@@ -28,6 +33,8 @@ const fixture = () => ({
 let payload: ReturnType<typeof fixture>;
 beforeEach(() => {
   payload = fixture();
+  features.vip = true;
+  features.blog = true;
 });
 
 describe('phone publishing and reel ordering', () => {
@@ -61,6 +68,17 @@ describe('phone publishing and reel ordering', () => {
         ...changes,
       }),
     ).rejects.toMatchObject({ status: 400 });
+    expect(payload.db.beginTransaction).not.toHaveBeenCalled();
+  });
+  it('honors feature overrides before opening a publishing transaction', async () => {
+    features.vip = false;
+    await expect(
+      publishBilingualPost(payload as unknown as Payload, artist, { ...input, minLevel: 1 }),
+    ).rejects.toMatchObject({ status: 404 });
+    features.blog = false;
+    await expect(
+      publishBilingualPost(payload as unknown as Payload, artist, input),
+    ).rejects.toMatchObject({ status: 404 });
     expect(payload.db.beginTransaction).not.toHaveBeenCalled();
   });
   it('moves a reel without mutating the source and handles boundary presses', () => {

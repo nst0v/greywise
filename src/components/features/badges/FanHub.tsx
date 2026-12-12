@@ -4,12 +4,12 @@ import { createTranslator, NextIntlClientProvider } from 'next-intl';
 
 import { FloatingReelCard, ReelsField, ViewfinderCTA } from '@/components/brand';
 import { HomeFanPicks } from '@/components/features/polls/HomePanels';
-import { isEnabled } from '@/config/features';
 import { getCatalog } from '@/i18n/messages';
 import { AuthError } from '@/modules/auth/guards';
 import { getBadgeState, getFanHubCounters } from '@/modules/badges/read';
 import { listFanOfMonth } from '@/modules/fan-creations/contests';
 import { runFanRead } from '@/modules/fan-uploads/read';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import styles from './badges.module.css';
 import { Checklist } from './Checklist';
@@ -19,7 +19,8 @@ import { badgeLabels } from './labels';
 import type { Locale } from '@/i18n/config';
 
 export async function FanHub({ locale }: { locale: Locale }) {
-  const uploadsEnabled = isEnabled('fanUploads');
+  const { features } = await getSitePolicy();
+  const uploadsEnabled = features.fanUploads;
   const requestHeaders = new Headers(await headers());
   const [catalog, counters, state, month, videos] = await Promise.all([
     getCatalog(locale, ['badges', 'polls']),
@@ -33,8 +34,8 @@ export async function FanHub({ locale }: { locale: Locale }) {
   ]);
   const t = createTranslator({ locale, messages: catalog, namespace: 'badges' });
   const participate = createTranslator({ locale, messages: catalog, namespace: 'polls' });
-  const questionsLink = isEnabled('questions') ? participate('questions') : null;
-  const pollsLink = isEnabled('polls') ? participate('title') : null;
+  const questionsLink = features.questions ? participate('questions') : null;
+  const pollsLink = features.polls ? participate('title') : null;
   const labels = badgeLabels(t);
   const monthlyFan = month?.items[0];
   const tabs = [
@@ -44,7 +45,7 @@ export async function FanHub({ locale }: { locale: Locale }) {
           { key: 'gallery', path: 'gallery' },
         ] as const)
       : []),
-    ...(isEnabled('contests') && uploadsEnabled
+    ...(features.contests && uploadsEnabled
       ? [{ key: 'contests', path: 'contests' } as const]
       : []),
     { key: 'leaderboard', path: 'leaderboard' },

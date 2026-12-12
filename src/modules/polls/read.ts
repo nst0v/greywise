@@ -1,10 +1,10 @@
 import 'server-only';
 
 import { isEditor } from '@/access';
-import { isEnabled } from '@/config/features';
 import { AuthError } from '@/modules/auth/errors';
 import { canWriteForum } from '@/modules/forum/policy';
 import { relationId } from '@/modules/public-content/sanitize';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { isAvailable, isOpen, summarize } from './model';
 import { pollTally } from './tally';
@@ -28,7 +28,8 @@ export async function listPolls(
   locale: Locale,
   { page = 1, id, featured }: PollScope = {},
 ) {
-  if (!isEnabled('polls')) throw new AuthError('forbidden', 404);
+  const { features } = await getSitePolicy();
+  if (!features.polls) throw new AuthError('forbidden', 404);
   const now = Date.now();
   const iso = new Date(now).toISOString();
   const where: Where[] = publication(iso);
@@ -57,7 +58,7 @@ export async function listPolls(
       visible.map((poll) => poll.id),
       user?.id,
     ),
-    links.length && isEnabled('blog')
+    links.length && features.blog
       ? payload.find({
           collection: 'posts',
           req,

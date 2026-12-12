@@ -7,12 +7,12 @@ import { isEditor, isStaff } from '@/access';
 import { DemoNotice } from '@/components/features/DemoNotice';
 import { QuestionQueue } from '@/components/features/questions/QuestionsTeaser';
 import { LocalDate } from '@/components/ui/local-date';
-import { isEnabled } from '@/config/features';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { env } from '@/lib/env';
 import { adminCenterCopy } from '@/modules/admin-center/copy';
 import { getBackupStatus } from '@/modules/admin-safety/backup';
 import { getDashboardMetrics } from '@/modules/analytics/dashboard';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import styles from './EditorialDesk.module.css';
 import { EditorialShortcuts } from './EditorialShortcuts';
@@ -26,10 +26,10 @@ export async function AdminDashboard(props: AdminViewServerProps) {
   const locale = isLocale(req.i18n.language) ? req.i18n.language : defaultLocale;
   const copy = adminCenterCopy[locale];
   const editor = isEditor(req.user);
-  const forum = isEnabled('forum');
-  const [data, backup] = await Promise.all([
+  const [data, backup, { features }] = await Promise.all([
     getDashboardMetrics(req.payload, req.user, locale),
     getBackupStatus(req.payload, req.user),
+    getSitePolicy(),
   ]);
   const money = (currency: string, amount: number) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount / 100);
@@ -57,8 +57,8 @@ export async function AdminDashboard(props: AdminViewServerProps) {
           </Link>
         </header>
         <div className={styles.front}>
-          <EditorialShortcuts editor={editor} locale={locale} />
-          {editor && <QuestionQueue locale={locale} />}
+          <EditorialShortcuts editor={editor} locale={locale} features={features} />
+          {editor && features.questions && <QuestionQueue locale={locale} />}
         </div>
         <h2>{copy.overview}</h2>
         {editor && env.PAYMENTS_MODE === 'test' ? <p role="note">{copy.testPayments}</p> : null}
@@ -93,7 +93,7 @@ export async function AdminDashboard(props: AdminViewServerProps) {
             <p>{churn.format(data.churn)}</p>
           </section>
         ) : null}
-        {forum && (
+        {features.forum && (
           <section>
             <h2>{copy.threads}</h2>
             {data.topThreads.length ? (

@@ -2,8 +2,8 @@ import { DefaultTemplate } from '@payloadcms/next/templates';
 import { notFound } from 'next/navigation';
 
 import { isEditor } from '@/access';
-import { isEnabled } from '@/config/features';
 import { defaultLocale, isLocale } from '@/i18n/config';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { BatchPhotos } from './BatchPhotos';
 import { QuickPublication } from './QuickPublication';
@@ -18,22 +18,22 @@ export async function CenterView(props: AdminViewServerProps) {
   const path = props.params?.segments?.at(-1);
   const rawPage = Number(props.searchParams?.page ?? 1);
   const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
-  const allowVip = isEnabled('vip');
+  const { features } = await getSitePolicy();
   const publicationCollection = path === 'news' ? 'news' : 'posts';
   let content;
   if (path === 'post' || path === 'news' || path === 'vip') {
-    if (!isEnabled('blog') || (path === 'vip' && !allowVip)) notFound();
+    if (!features.blog || (path === 'vip' && !features.vip)) notFound();
     content = (
       <QuickPublication
         key={path}
         locale={locale}
         collection={publicationCollection}
         vipOnly={path === 'vip'}
-        allowVip={allowVip}
+        allowVip={features.vip}
       />
     );
   } else if (path === 'photos') content = <BatchPhotos locale={locale} />;
-  else if (path === 'reels' && isEnabled('watch')) {
+  else if (path === 'reels' && features.watch) {
     const reels = await req.payload.find({
       collection: 'reels',
       req,

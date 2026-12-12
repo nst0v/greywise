@@ -3,9 +3,9 @@ import 'server-only';
 import { createLocalReq } from 'payload';
 
 import { isEditor } from '@/access';
-import { isEnabled } from '@/config/features';
 import { AuthError } from '@/modules/auth/errors';
 import { forumLexicalBody } from '@/modules/forum/markdown';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { quickPublicationSchema } from './schema';
 
@@ -21,10 +21,11 @@ export async function publishBilingualPost(
   if (!isEditor(user)) throw new AuthError('forbidden', 403);
   const parsed = quickPublicationSchema.safeParse(input);
   if (!parsed.success) throw new AuthError('validation', 400);
+  const { features } = await getSitePolicy();
   const { collection, ru, uk } = parsed.data;
   if (
-    !isEnabled('blog') ||
-    (parsed.data.collection === 'posts' && parsed.data.minLevel && !isEnabled('vip'))
+    !features.blog ||
+    (parsed.data.collection === 'posts' && parsed.data.minLevel && !features.vip)
   )
     throw new AuthError('forbidden', 404);
   const transactionID = await payload.db.beginTransaction();

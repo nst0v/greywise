@@ -19,7 +19,7 @@ export function PickControl({
   const router = useRouter();
   const mutation = useMutation({
     mutationFn: async (next: boolean) => {
-      const response = await fetch('/api/polls/pick', {
+      const response = await fetch('/api/fans/pick', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ id, selected: next }),

@@ -2,10 +2,10 @@ import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { createTranslator } from 'next-intl';
 
-import { isEnabled } from '@/config/features';
 import { loadNamespace } from '@/i18n/messages';
 import { listPolls } from '@/modules/polls/read';
 import { contentViewer } from '@/modules/public-content/service';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { PollCard } from './PollCard';
 import styles from './polls.module.css';
@@ -21,7 +21,8 @@ export async function PollPage({
   page?: number;
   id?: number;
 }) {
-  const forumEnabled = isEnabled('forum');
+  const { features } = await getSitePolicy();
+  if (!features.polls) notFound();
   const [polls, result] = await Promise.all([
     loadNamespace(locale, 'polls'),
     contentViewer().then((viewer) => listPolls(viewer, locale, { page, id })),
@@ -53,7 +54,7 @@ export async function PollPage({
       {!result.items.length && (
         <p className={styles.empty}>
           {t('empty')}
-          {forumEnabled && (
+          {features.forum && (
             <NextLink className={styles.more} prefetch={false} href={`/${locale}/community`}>
               {t('forum')}
             </NextLink>
