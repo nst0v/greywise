@@ -40,6 +40,15 @@ describe('poll visibility and tallies', () => {
     for (const value of ['0001', '1e2', '-1', '1.2', '2147483648'])
       expect(pollIdSchema.safeParse(value).success).toBe(false);
   });
+  it('keeps ties and empty results neutral even for a voter', () => {
+    expect(summarize(poll, []).winnerId).toBeNull();
+    expect(
+      summarize(poll, [
+        { optionId: 'one', votes: 7, selected: true },
+        { optionId: 'two', votes: 7, selected: false },
+      ]),
+    ).toMatchObject({ winnerId: null, selected: 'one' });
+  });
   it('maps public percentages and the current vote, including an empty poll', () => {
     expect(summarize(poll, []).options.map((entry) => entry.percent)).toEqual([0, 0]);
     const result = summarize(poll, [
@@ -47,6 +56,7 @@ describe('poll visibility and tallies', () => {
       { optionId: 'one', votes: 2, selected: false },
     ]);
     expect(result.total).toBe(3);
+    expect(result.winnerId).toBe('one');
     expect(result.selected).toBe('two');
     expect(result.options.map((entry) => entry.percent)).toEqual([67, 33]);
   });

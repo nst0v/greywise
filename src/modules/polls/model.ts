@@ -50,8 +50,11 @@ export function summarize(poll: Pick<Poll, 'options'>, counts: PollRow[]) {
     return [{ id, label, votes: count?.votes ?? 0, selected: count?.selected ?? false }];
   });
   const total = values.reduce((sum, option) => sum + option.votes, 0);
+  const top = Math.max(0, ...values.map((option) => option.votes));
+  const leaders = values.filter((option) => option.votes === top);
   return {
     total,
+    winnerId: top > 0 && leaders.length === 1 ? (leaders[0]?.id ?? null) : null,
     selected: values.find((choice) => choice.selected)?.id ?? null,
     options: values.map(({ id, label, votes }) => ({
       id,

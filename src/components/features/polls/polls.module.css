@@ -150,6 +150,26 @@ label.row {
   gap: var(--space-1);
   align-items: center;
 }
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+.row[data-winner] {
+  font-weight: 600;
+}
+.row[data-winner] .bar {
+  height: 5px;
+}
+.row[data-winner] .percent {
+  font-size: var(--text-h3);
+  font-family: var(--font-display);
+  font-weight: 400;
+}
 .percent {
   font-variant-numeric: tabular-nums;
   margin-inline-start: auto;

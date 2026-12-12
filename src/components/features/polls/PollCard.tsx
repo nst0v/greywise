@@ -12,7 +12,7 @@ import styles from './polls.module.css';
 import type { Locale } from '@/i18n/config';
 import type { PollDisplay } from '@/modules/polls/read';
 
-type Tally = Pick<PollDisplay, 'selected' | 'total' | 'options'>;
+type Tally = Pick<PollDisplay, 'selected' | 'total' | 'options' | 'winnerId'>;
 
 export function PollCard({
   poll,
@@ -39,12 +39,14 @@ export function PollCard({
     let timer: ReturnType<typeof setTimeout>;
     function waitForClose() {
       const remaining = Date.parse(poll.endsAt) - Date.now();
-      if (remaining <= 0) setClosed(true);
-      else timer = setTimeout(waitForClose, Math.min(remaining, 86400000));
+      if (remaining <= 0) {
+        setClosed(true);
+        router.refresh();
+      } else timer = setTimeout(waitForClose, Math.min(remaining, 86400000));
     }
     waitForClose();
     return () => clearTimeout(timer);
-  }, [poll.open, poll.endsAt]);
+  }, [poll.open, poll.endsAt, router]);
 
   const vote = useMutation({
     mutationFn: async (optionId: string): Promise<Tally> => {
@@ -55,13 +57,16 @@ export function PollCard({
       });
       if (response.status === 401)
         router.push(`/${locale}/auth/login?returnTo=${encodeURIComponent(path)}`);
-      if (response.status === 409) setClosed(true);
+      if (response.status === 409) {
+        setClosed(true);
+        router.refresh();
+      }
       if (!response.ok) throw new Error(String(response.status));
       return response.json();
     },
     onSuccess: setSubmitted,
   });
-  const result = submitted ?? poll;
+  const result = poll.open ? (submitted ?? poll) : poll;
   const interactive = !closed && poll.canVote;
   const Heading = detail ? 'h1' : 'h2';
   const date = new Intl.DateTimeFormat(locale, {
@@ -74,7 +79,7 @@ export function PollCard({
   return (
     <article className={styles.poll}>
       <header className={styles.question}>
-        <p className={styles.hand}>{featured ? t('title') : t('voting')}</p>
+        <p className={styles.hand}>{featured ? t('title') : closed ? t('results') : t('voting')}</p>
         <Heading id={id} className={styles.heading}>
           {detail ? (
             poll.title
@@ -109,11 +114,17 @@ export function PollCard({
       >
         <fieldset aria-labelledby={id} disabled={vote.isPending}>
           {result.options.map((option) => {
+            const winner = closed && !poll.open && result.winnerId === option.id;
             const saved = option.id === result.selected;
             const selected = picked === option.id;
             const content = (
               <>
                 <span className={styles.label}>
+                  {winner && (
+                    <span className={styles.verdict}>
+                      <Check size={16} aria-hidden="true" /> {t('winner')}
+                    </span>
+                  )}
                   {option.label}
                   {saved && (
                     <span className={styles.saved}>
@@ -142,7 +153,7 @@ export function PollCard({
                 {content}
               </label>
             ) : (
-              <div className={styles.row} key={option.id}>
+              <div className={styles.row} key={option.id} data-winner={winner || undefined}>
                 {content}
               </div>
             );
