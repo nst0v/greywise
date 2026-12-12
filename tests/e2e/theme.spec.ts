@@ -56,3 +56,31 @@ test('theme responds to the system until a choice is made and syncs across tabs'
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await second.close();
 });
+
+test('the language switch keeps the chosen colors in both directions', async ({ page }, info) => {
+  const mobile = info.project.name.startsWith('mobile');
+  const header = page.getByRole('banner');
+  const root = page.locator('html');
+  const changeLanguage = async (target: 'ru' | 'uk') => {
+    if (mobile) await page.locator('.mobile-tabs button').click();
+    await page
+      .locator(`${mobile ? '.mobile-menu__sheet' : '.desktop-locale'} a[lang="${target}"]`)
+      .click();
+    await expect(root).toHaveAttribute('lang', target);
+    await expect(page).toHaveURL(new RegExp('/' + target + '/polls$', 'u'));
+  };
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/ru/polls');
+  await header.getByRole('button', { name: ru.site.switchToLight }).click();
+  const day = await page.locator('body').evaluate((node) => getComputedStyle(node).backgroundColor);
+  await changeLanguage('uk');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveCSS('color-scheme', 'light');
+  await expect(page.locator('body')).toHaveCSS('background-color', day);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await header.getByRole('button', { name: uk.site.switchToDark }).click();
+  await changeLanguage('ru');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(root).toHaveCSS('color-scheme', 'dark');
+  await expect(header.getByRole('button', { name: ru.site.switchToLight })).toBeVisible();
+});

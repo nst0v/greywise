@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { currentTheme, themeKey, toggleTheme, watchTheme } from './theme';
+import { currentTheme, restoreTheme, themeKey, toggleTheme, watchTheme } from './theme';
 
 function browser(dark: boolean) {
   const scheme = Object.assign(new EventTarget(), { matches: dark });
@@ -17,18 +17,36 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('portal appearance', () => {
   it('uses the system until the first manual choice, even with no persistent storage', () => {
-    const { scheme, setItem } = browser(true);
+    const { dataset, scheme, setItem } = browser(true);
     expect(currentTheme()).toBe('dark');
     setItem.mockImplementation(() => {
       throw new Error('Storage disabled');
     });
     toggleTheme();
     expect(setItem).toHaveBeenCalledWith(themeKey, 'light');
+    delete dataset.theme;
+    restoreTheme();
+    expect(dataset.theme).toBe('light');
     expect(currentTheme()).toBe('light');
     scheme.dispatchEvent(new Event('change'));
     expect(currentTheme()).toBe('light');
     toggleTheme();
     expect(currentTheme()).toBe('dark');
+  });
+
+  it('restores a valid saved theme after the root is replaced and leaves the system default alone', () => {
+    const { dataset } = browser(true);
+    const getItem = vi.fn().mockReturnValueOnce('invalid').mockReturnValue('light');
+    vi.stubGlobal('localStorage', { getItem });
+    const update = vi.fn();
+    const stop = watchTheme(update);
+    restoreTheme();
+    expect(dataset.theme).toBeUndefined();
+    restoreTheme();
+    expect(dataset.theme).toBe('light');
+    restoreTheme();
+    expect(update).toHaveBeenCalledTimes(1);
+    stop();
   });
 
   it('accepts a choice from another tab, ignores arbitrary values and detaches listeners', () => {
