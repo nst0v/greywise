@@ -33,14 +33,7 @@ export function ThreadRow({
   const nickname = thread.author.nickname;
   return (
     <li className={styles.item}>
-      <NextLink
-        className={styles.topic}
-        href={threadHref(thread.id, locale)}
-        prefetch={false}
-        aria-labelledby={id}
-        aria-describedby={(thread.isPinned ? id + '-pin ' : '') + id + '-meta ' + id + '-count'}
-        data-pinned={thread.isPinned || undefined}
-      >
+      <div className={styles.topic} data-pinned={thread.isPinned || undefined}>
         <span
           className={styles.portrait}
           data-team={thread.isOfficial || undefined}
@@ -56,8 +49,17 @@ export function ThreadRow({
               {t('pinned')}
             </span>
           )}
-          <h2 id={id}>
-            <span className="hover-underline">{thread.title}</span>
+          <h2>
+            <NextLink
+              className={styles.open}
+              href={threadHref(thread.id, locale)}
+              prefetch={false}
+              aria-describedby={
+                (thread.isPinned ? id + '-pin ' : '') + id + '-meta ' + id + '-count'
+              }
+            >
+              <span className="hover-underline">{thread.title}</span>
+            </NextLink>
           </h2>
           <div className={styles.byline} id={id + '-meta'}>
             {nickname && (
@@ -86,7 +88,7 @@ export function ThreadRow({
           <span className="sr-only">{replies}</span>
         </span>
         <ChevronRight className={styles.chevron} size={20} aria-hidden />
-      </NextLink>
+      </div>
       <ReviewNotice
         status={thread.moderationStatus}
         reason={thread.moderationReason}

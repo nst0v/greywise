@@ -27,9 +27,15 @@ for (const [locale, copy] of [
       /returnTo=/u,
     );
     const href = await topic.getAttribute('href');
-    const heading = await topic.getByRole('heading').innerText();
+    const heading = await topic.innerText();
     expect(href).toBeTruthy();
-    await topic.locator('svg').last().click();
+    const row = main
+      .getByRole('listitem')
+      .filter({ has: page.locator('a[href*="/community/t/"]') })
+      .first();
+    const rect = await row.boundingBox();
+    if (!rect) throw new Error('Missing topic row');
+    await row.click({ position: { x: rect.width - 18, y: rect.height / 2 } });
     await expect(page).toHaveURL(new URL(href ?? '', page.url()).href);
     await expect(main.getByRole('heading', { level: 1 })).toHaveText(heading);
     await main.getByRole('link', { name: copy.title, exact: true }).click();
@@ -44,6 +50,7 @@ for (const [locale, copy] of [
     await expect(language).toHaveValue('ru');
     await expect(category).toHaveAttribute('aria-current', 'page');
     await expect(topic).toBeVisible();
+    await expect(page).toHaveTitle(/\S/u);
     await page.evaluate(() => (document.documentElement.dataset.theme = 'dark'));
     await expectAccessible(page);
     const query = main.getByRole('searchbox', { name: copy.search });

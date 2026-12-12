@@ -188,17 +188,18 @@ test('three fans create a thread, nested replies, mentions and reactions; linked
     const url = page.url();
     const threadId = Number(url.match(/\/t\/(\d+)/u)?.[1]);
     const heart = page.getByRole('button', { name: `${ru.heart}: 0`, exact: true }).first();
-    await page.route(
-      '**/api/forum/reaction',
-      (route) =>
-        route.fulfill({
-          status: 503,
-          body: JSON.stringify({ error: 'unavailable' }),
-          contentType: 'application/json',
-        }),
-      { times: 1 },
-    );
+    let failNextReaction = true;
+    await page.route('**/api/forum/reaction', (route) => {
+      if (!failNextReaction) return route.continue();
+      failNextReaction = false;
+      return route.fulfill({
+        status: 503,
+        body: JSON.stringify({ error: 'unavailable' }),
+        contentType: 'application/json',
+      });
+    });
     await heart.click();
+    await expect(heart).toBeEnabled({ timeout: 10000 });
     await expect(
       page.getByRole('button', { name: `${ru.heart}: 0`, exact: true }).first(),
     ).toHaveAttribute('aria-pressed', 'false');
