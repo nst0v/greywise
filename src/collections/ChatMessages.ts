@@ -14,7 +14,7 @@ export const ChatMessages = defineCollection({
   },
   admin: { group: { ru: 'Сообщество', uk: 'Спільнота' }, hidden: true },
   access: {
-    read: ({ req }) => isStaff(req.user) || chatVisibility(req),
+    read: ({ req }) => (isStaff(req.user) && !req.context.chatRead) || chatVisibility(req),
     create: ({ req, data }) =>
       req.context.chatMutation === true &&
       canWriteForum(req.user) &&

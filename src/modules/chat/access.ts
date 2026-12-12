@@ -4,7 +4,7 @@ import type { PayloadRequest, Where } from 'payload';
 
 // Apply the same restrictions in the public feed, its preview and quoted replies,
 // even when a moderator has broader access in the review queue.
-export function chatVisibility(req: PayloadRequest, includeOwnPending = true): Where {
+export function chatVisibility(req: PayloadRequest): Where {
   return {
     and: [
       ...blockedAuthorConstraints(req),
@@ -15,7 +15,7 @@ export function chatVisibility(req: PayloadRequest, includeOwnPending = true): W
       {
         or: [
           { status: { equals: 'visible' } },
-          ...(includeOwnPending && req.user
+          ...(req.user
             ? [{ and: [{ author: { equals: req.user.id } }, { status: { equals: 'pending' } }] }]
             : []),
         ],
