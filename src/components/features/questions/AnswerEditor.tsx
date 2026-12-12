@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useRef } from 'react';
 
 import { PillButton } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
@@ -15,13 +16,17 @@ export function AnswerEditor({ locale, item }: { locale: Locale; item: QuestionI
   const t = useTranslations('questions');
   const edit = useQuestionMutation();
   const canCreatePost = isEnabled('blog') && !item.draftId;
-  const draft = (kind: 'post' | 'answer') =>
-    edit.mutate({ action: 'draft', data: { id: item.id, kind, locale } });
+  const input = useRef<HTMLFormElement>(null);
+  const draft = (kind: 'post' | 'answer') => {
+    const body = input.current ? Object.fromEntries(new FormData(input.current)) : {};
+    edit.mutate({ action: 'draft', data: { id: item.id, kind, locale, ...body } });
+  };
   return (
     <section className={styles.compose} id="answer">
       <h2>{t('reply')}</h2>
       {!item.draftId ? (
         <form
+          ref={input}
           onSubmit={(event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
@@ -71,7 +76,7 @@ export function AnswerEditor({ locale, item }: { locale: Locale; item: QuestionI
         ) : null}
       </div>
       {edit.error ? (
-        <p role="alert">{t(edit.error.message === 'conflict' ? 'conflict' : 'error')}</p>
+        <p role="alert">{edit.error.message === 'conflict' ? t('conflict') : t('error')}</p>
       ) : null}
     </section>
   );

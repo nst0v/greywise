@@ -1,9 +1,10 @@
 import 'server-only';
 
 import { sql } from '@payloadcms/db-postgres';
+import { createLocalReq } from 'payload';
 import { z } from 'zod';
 
-import { isEditor } from '@/access';
+import { getEntitlementLevel, isEditor } from '@/access';
 import { isEnabled } from '@/config/features';
 import { getPayloadClient } from '@/lib/payload';
 import { safetyIds } from '@/modules/account/safety-policy';
@@ -107,6 +108,10 @@ export async function readQuestions({ payload, user }: Reader, filter: Filter) {
   if ((tab === 'mine' && !user) || (tab === 'saved' && !editor))
     throw new AuthError('forbidden', 403);
   const viewer = user?.id ?? 0;
+  const level =
+    user && (tab === 'answered' || tab === 'mine' || tab === 'saved' || id !== undefined)
+      ? await getEntitlementLevel(await createLocalReq({ user }, payload))
+      : 0;
   const order = tab === 'answered' ? 'answered' : 'created';
   const scope = `questions:${locale}:${tab}:${viewer}`;
   const list = !source && id === undefined && !following;
@@ -117,7 +122,9 @@ export async function readQuestions({ payload, user }: Reader, filter: Filter) {
         coalesce(q.likes_count,0) AS likes, ${tab === 'popular' ? sql`coalesce(q.likes_count,0)` : sql`0`} AS rank,
         l.id IS NOT NULL AS liked, f.id IS NOT NULL AS following, b.id IS NOT NULL AS saved,
         CASE WHEN ${editor} THEN a.id END AS "draftId",
-        CASE WHEN q.status='visible' AND (nullif(trim(al.body),'') IS NOT NULL OR pl.slug IS NOT NULL OR vl.slug IS NOT NULL)
+        CASE WHEN q.status='visible' AND (nullif(trim(al.body),'') IS NOT NULL
+          OR (pl.slug IS NOT NULL AND coalesce(p.min_level,0)=0)
+          OR (vl.slug IS NOT NULL AND coalesce(v.min_level,0)=0))
           THEN a.published_at END AS answered, al.body AS answer,
         pl.slug AS "postSlug", pl.title AS "postTitle", vl.slug AS "videoSlug", vl.title AS "videoTitle"
       FROM fan_questions q JOIN users u ON u.id=q.author_id
@@ -128,11 +135,11 @@ export async function readQuestions({ payload, user }: Reader, filter: Filter) {
       LEFT JOIN question_answers_locales al ON al._parent_id=a.id AND al._locale=${locale}
         AND a._status='published' AND a.published_at<=now() AND coalesce(a.min_level,0)=0
       LEFT JOIN posts p ON ${isEnabled('blog')} AND al.id IS NOT NULL AND p.id=a.post_id
-        AND p._status='published' AND p.deleted_at IS NULL AND coalesce(p.min_level,0)=0
+        AND p._status='published' AND p.deleted_at IS NULL AND coalesce(p.min_level,0)<=${level}
         AND (p.published_at IS NULL OR p.published_at<=now())
       LEFT JOIN posts_locales pl ON pl._parent_id=p.id AND pl._locale=${locale} AND pl.title<>'' AND pl.slug<>''
       LEFT JOIN videos v ON ${isEnabled('watch')} AND al.id IS NOT NULL AND v.id=a.video_id
-        AND v._status='published' AND v.deleted_at IS NULL AND coalesce(v.min_level,0)=0
+        AND v._status='published' AND v.deleted_at IS NULL AND coalesce(v.min_level,0)<=${level}
         AND (v.published_at IS NULL OR v.published_at<=now())
       LEFT JOIN videos_locales vl ON vl._parent_id=v.id AND vl._locale=${locale} AND vl.title<>'' AND vl.slug<>''
       WHERE q.deleted_at IS NULL AND q.author_id NOT IN (${listIds(safetyIds(user?.blockedUsers))})

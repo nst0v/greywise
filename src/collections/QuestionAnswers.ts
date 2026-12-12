@@ -1,4 +1,4 @@
-import { contentRead, editorAccess, isEditor } from '@/access';
+import { editorAccess } from '@/access';
 import { prepareAnswer } from '@/modules/questions/publication';
 import { defineCollection } from '@/modules/schema/collection';
 import { f } from '@/modules/schema/fields';
@@ -14,11 +14,8 @@ export const QuestionAnswers = defineCollection({
     defaultColumns: ['question', 'body', 'publishedAt', '_status'],
   },
   content: true,
-  access: {
-    ...editorAccess,
-    read: (args) =>
-      isEditor(args.req.user) || (args.req.context.questionRead === true && contentRead(args)),
-  },
+  // Only the ranked public projection may expose answers and their gated relationships.
+  access: editorAccess,
   hooks: { beforeChange: [prepareAnswer] },
   fields: [
     f.rel('question', ['Вопрос', 'Запитання'], 'fanQuestions', {

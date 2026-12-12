@@ -29,6 +29,7 @@ export async function prepareDraft(context: ForumWriteContext, data: z.infer<typ
   const { id, locale, kind } = data;
   const existing = await answerFor(context, id);
   const options = { req, overrideAccess: false, depth: 0, locale, draft: true };
+  if (existing && (data.ru || data.uk)) throw new AuthError('validation', 409);
   if (kind === 'answer' && existing)
     return { ok: true as const, id: existing.id, collection: 'questionAnswers' as const };
   let post = relationId(existing?.post);
@@ -42,7 +43,12 @@ export async function prepareDraft(context: ForumWriteContext, data: z.infer<typ
     });
     post = created.id;
   }
-  const link = { question: id, post, _status: 'draft' as const };
+  const link = {
+    question: id,
+    post,
+    _status: 'draft' as const,
+    ...(data[locale] ? { body: data[locale] } : {}),
+  };
   const answer = existing
     ? await payload.update({
         ...options,
@@ -51,6 +57,15 @@ export async function prepareDraft(context: ForumWriteContext, data: z.infer<typ
         data: link,
       })
     : await payload.create({ ...options, collection: 'questionAnswers', draft: true, data: link });
+  const other = locale === 'ru' ? 'uk' : 'ru';
+  if (data[other])
+    await payload.update({
+      ...options,
+      collection: 'questionAnswers',
+      locale: other,
+      id: answer.id,
+      data: { body: data[other] },
+    });
   return kind === 'post' && post
     ? { ok: true as const, id: post, collection: 'posts' as const }
     : { ok: true as const, id: answer.id, collection: 'questionAnswers' as const };

@@ -18,7 +18,12 @@ export const submitSchema = z
   .strict();
 export const targetSchema = z.object({ id }).strict();
 export const stateSchema = targetSchema.extend({ active: z.boolean() });
-export const draftSchema = targetSchema.extend({ locale, kind: z.enum(['answer', 'post']) });
+export const draftSchema = targetSchema.extend({
+  locale,
+  kind: z.enum(['answer', 'post']),
+  ru: z.string().trim().max(5000).optional(),
+  uk: z.string().trim().max(5000).optional(),
+});
 export const replySchema = targetSchema.extend({
   ru: z.string().trim().min(1).max(5000),
   uk: z.string().trim().min(1).max(5000),
@@ -44,4 +49,3 @@ export function questionQuota(dates: readonly string[], now = Date.now()) {
     next: next === undefined ? null : new Date(next + day).toISOString(),
   };
 }
-export type Quota = ReturnType<typeof questionQuota>;
