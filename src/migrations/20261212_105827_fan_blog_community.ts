@@ -26,208 +26,208 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   ALTER TYPE "public"."enum_site_settings_feature_overrides_feature" ADD VALUE 'questions' BEFORE 'realtime';
   ALTER TYPE "public"."enum_site_settings_feature_overrides_feature" ADD VALUE 'polls' BEFORE 'realtime';
   CREATE TABLE "chat_messages" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"demo" boolean DEFAULT false,
-  	"moderation_reasons" jsonb,
-  	"moderation_priority" numeric DEFAULT 3,
-  	"moderation_fingerprint" varchar,
-  	"moderation_approved_at" timestamp(3) with time zone,
-  	"author_id" integer NOT NULL,
-  	"text" varchar NOT NULL,
-  	"language" "enum_chat_messages_language" NOT NULL,
-  	"reply_to_id" integer,
-  	"client_key" varchar NOT NULL,
-  	"is_official" boolean DEFAULT false NOT NULL,
-  	"status" "enum_chat_messages_status" DEFAULT 'pending' NOT NULL,
-  	"deleted_at" timestamp(3) with time zone,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+    "id" serial PRIMARY KEY NOT NULL,
+    "demo" boolean DEFAULT false,
+    "moderation_reasons" jsonb,
+    "moderation_priority" numeric DEFAULT 3,
+    "moderation_fingerprint" varchar,
+    "moderation_approved_at" timestamp(3) with time zone,
+    "author_id" integer NOT NULL,
+    "text" varchar NOT NULL,
+    "language" "enum_chat_messages_language" NOT NULL,
+    "reply_to_id" integer,
+    "client_key" varchar NOT NULL,
+    "is_official" boolean DEFAULT false NOT NULL,
+    "status" "enum_chat_messages_status" DEFAULT 'pending' NOT NULL,
+    "deleted_at" timestamp(3) with time zone,
+    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
-  
+
   CREATE TABLE "polls_options" (
-  	"_order" integer NOT NULL,
-  	"_parent_id" integer NOT NULL,
-  	"id" varchar PRIMARY KEY NOT NULL
+    "_order" integer NOT NULL,
+    "_parent_id" integer NOT NULL,
+    "id" varchar PRIMARY KEY NOT NULL
   );
-  
+
   CREATE TABLE "polls_options_locales" (
-  	"label" varchar,
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"_locale" "_locales" NOT NULL,
-  	"_parent_id" varchar NOT NULL
+    "label" varchar,
+    "id" serial PRIMARY KEY NOT NULL,
+    "_locale" "_locales" NOT NULL,
+    "_parent_id" varchar NOT NULL
   );
-  
+
   CREATE TABLE "polls" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"demo" boolean DEFAULT false,
-  	"ends_at" timestamp(3) with time zone,
-  	"result_post_id" integer,
-  	"published_at" timestamp(3) with time zone,
-  	"min_level" numeric DEFAULT 0,
-  	"single_language" boolean DEFAULT false,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"deleted_at" timestamp(3) with time zone,
-  	"_status" "enum_polls_status" DEFAULT 'draft'
+    "id" serial PRIMARY KEY NOT NULL,
+    "demo" boolean DEFAULT false,
+    "ends_at" timestamp(3) with time zone,
+    "result_post_id" integer,
+    "published_at" timestamp(3) with time zone,
+    "min_level" numeric DEFAULT 0,
+    "single_language" boolean DEFAULT false,
+    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "deleted_at" timestamp(3) with time zone,
+    "_status" "enum_polls_status" DEFAULT 'draft'
   );
-  
+
   CREATE TABLE "polls_locales" (
-  	"title" varchar,
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"_locale" "_locales" NOT NULL,
-  	"_parent_id" integer NOT NULL
+    "title" varchar,
+    "id" serial PRIMARY KEY NOT NULL,
+    "_locale" "_locales" NOT NULL,
+    "_parent_id" integer NOT NULL
   );
-  
+
   CREATE TABLE "_polls_v_version_options" (
-  	"_order" integer NOT NULL,
-  	"_parent_id" integer NOT NULL,
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"_uuid" varchar
+    "_order" integer NOT NULL,
+    "_parent_id" integer NOT NULL,
+    "id" serial PRIMARY KEY NOT NULL,
+    "_uuid" varchar
   );
-  
+
   CREATE TABLE "_polls_v_version_options_locales" (
-  	"label" varchar,
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"_locale" "_locales" NOT NULL,
-  	"_parent_id" integer NOT NULL
+    "label" varchar,
+    "id" serial PRIMARY KEY NOT NULL,
+    "_locale" "_locales" NOT NULL,
+    "_parent_id" integer NOT NULL
   );
-  
+
   CREATE TABLE "_polls_v" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"parent_id" integer,
-  	"version_demo" boolean DEFAULT false,
-  	"version_ends_at" timestamp(3) with time zone,
-  	"version_result_post_id" integer,
-  	"version_published_at" timestamp(3) with time zone,
-  	"version_min_level" numeric DEFAULT 0,
-  	"version_single_language" boolean DEFAULT false,
-  	"version_updated_at" timestamp(3) with time zone,
-  	"version_created_at" timestamp(3) with time zone,
-  	"version_deleted_at" timestamp(3) with time zone,
-  	"version__status" "enum__polls_v_version_status" DEFAULT 'draft',
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"snapshot" boolean,
-  	"published_locale" "enum__polls_v_published_locale",
-  	"latest" boolean,
-  	"autosave" boolean
+    "id" serial PRIMARY KEY NOT NULL,
+    "parent_id" integer,
+    "version_demo" boolean DEFAULT false,
+    "version_ends_at" timestamp(3) with time zone,
+    "version_result_post_id" integer,
+    "version_published_at" timestamp(3) with time zone,
+    "version_min_level" numeric DEFAULT 0,
+    "version_single_language" boolean DEFAULT false,
+    "version_updated_at" timestamp(3) with time zone,
+    "version_created_at" timestamp(3) with time zone,
+    "version_deleted_at" timestamp(3) with time zone,
+    "version__status" "enum__polls_v_version_status" DEFAULT 'draft',
+    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "snapshot" boolean,
+    "published_locale" "enum__polls_v_published_locale",
+    "latest" boolean,
+    "autosave" boolean
   );
-  
+
   CREATE TABLE "_polls_v_locales" (
-  	"version_title" varchar,
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"_locale" "_locales" NOT NULL,
-  	"_parent_id" integer NOT NULL
+    "version_title" varchar,
+    "id" serial PRIMARY KEY NOT NULL,
+    "_locale" "_locales" NOT NULL,
+    "_parent_id" integer NOT NULL
   );
-  
+
   CREATE TABLE "poll_votes" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"demo" boolean DEFAULT false,
-  	"poll_id" integer NOT NULL,
-  	"user_id" integer NOT NULL,
-  	"option_id" varchar NOT NULL,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+    "id" serial PRIMARY KEY NOT NULL,
+    "demo" boolean DEFAULT false,
+    "poll_id" integer NOT NULL,
+    "user_id" integer NOT NULL,
+    "option_id" varchar NOT NULL,
+    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
-  
+
   CREATE TABLE "fan_questions" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"demo" boolean DEFAULT false,
-  	"moderation_reasons" jsonb,
-  	"moderation_priority" numeric DEFAULT 3,
-  	"moderation_fingerprint" varchar,
-  	"moderation_approved_at" timestamp(3) with time zone,
-  	"author_id" integer NOT NULL,
-  	"request_id" varchar NOT NULL,
-  	"body" varchar NOT NULL,
-  	"language" "enum_fan_questions_language" NOT NULL,
-  	"status" "enum_fan_questions_status" DEFAULT 'pending' NOT NULL,
-  	"likes_count" numeric DEFAULT 0,
-  	"deleted_at" timestamp(3) with time zone,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+    "id" serial PRIMARY KEY NOT NULL,
+    "demo" boolean DEFAULT false,
+    "moderation_reasons" jsonb,
+    "moderation_priority" numeric DEFAULT 3,
+    "moderation_fingerprint" varchar,
+    "moderation_approved_at" timestamp(3) with time zone,
+    "author_id" integer NOT NULL,
+    "request_id" varchar NOT NULL,
+    "body" varchar NOT NULL,
+    "language" "enum_fan_questions_language" NOT NULL,
+    "status" "enum_fan_questions_status" DEFAULT 'pending' NOT NULL,
+    "likes_count" numeric DEFAULT 0,
+    "deleted_at" timestamp(3) with time zone,
+    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
-  
+
   CREATE TABLE "question_likes" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"demo" boolean DEFAULT false,
-  	"question_id" integer NOT NULL,
-  	"user_id" integer NOT NULL,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+    "id" serial PRIMARY KEY NOT NULL,
+    "demo" boolean DEFAULT false,
+    "question_id" integer NOT NULL,
+    "user_id" integer NOT NULL,
+    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
-  
+
   CREATE TABLE "question_follows" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"demo" boolean DEFAULT false,
-  	"question_id" integer NOT NULL,
-  	"user_id" integer NOT NULL,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+    "id" serial PRIMARY KEY NOT NULL,
+    "demo" boolean DEFAULT false,
+    "question_id" integer NOT NULL,
+    "user_id" integer NOT NULL,
+    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
-  
+
   CREATE TABLE "question_bookmarks" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"demo" boolean DEFAULT false,
-  	"question_id" integer NOT NULL,
-  	"user_id" integer NOT NULL,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+    "id" serial PRIMARY KEY NOT NULL,
+    "demo" boolean DEFAULT false,
+    "question_id" integer NOT NULL,
+    "user_id" integer NOT NULL,
+    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
-  
+
   CREATE TABLE "question_answers" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"demo" boolean DEFAULT false,
-  	"question_id" integer,
-  	"post_id" integer,
-  	"video_id" integer,
-  	"answered_by_id" integer,
-  	"published_at" timestamp(3) with time zone,
-  	"min_level" numeric DEFAULT 0,
-  	"single_language" boolean DEFAULT false,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"deleted_at" timestamp(3) with time zone,
-  	"_status" "enum_question_answers_status" DEFAULT 'draft'
+    "id" serial PRIMARY KEY NOT NULL,
+    "demo" boolean DEFAULT false,
+    "question_id" integer,
+    "post_id" integer,
+    "video_id" integer,
+    "answered_by_id" integer,
+    "published_at" timestamp(3) with time zone,
+    "min_level" numeric DEFAULT 0,
+    "single_language" boolean DEFAULT false,
+    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "deleted_at" timestamp(3) with time zone,
+    "_status" "enum_question_answers_status" DEFAULT 'draft'
   );
-  
+
   CREATE TABLE "question_answers_locales" (
-  	"body" varchar,
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"_locale" "_locales" NOT NULL,
-  	"_parent_id" integer NOT NULL
+    "body" varchar,
+    "id" serial PRIMARY KEY NOT NULL,
+    "_locale" "_locales" NOT NULL,
+    "_parent_id" integer NOT NULL
   );
-  
+
   CREATE TABLE "_question_answers_v" (
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"parent_id" integer,
-  	"version_demo" boolean DEFAULT false,
-  	"version_question_id" integer,
-  	"version_post_id" integer,
-  	"version_video_id" integer,
-  	"version_answered_by_id" integer,
-  	"version_published_at" timestamp(3) with time zone,
-  	"version_min_level" numeric DEFAULT 0,
-  	"version_single_language" boolean DEFAULT false,
-  	"version_updated_at" timestamp(3) with time zone,
-  	"version_created_at" timestamp(3) with time zone,
-  	"version_deleted_at" timestamp(3) with time zone,
-  	"version__status" "enum__question_answers_v_version_status" DEFAULT 'draft',
-  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-  	"snapshot" boolean,
-  	"published_locale" "enum__question_answers_v_published_locale",
-  	"latest" boolean,
-  	"autosave" boolean
+    "id" serial PRIMARY KEY NOT NULL,
+    "parent_id" integer,
+    "version_demo" boolean DEFAULT false,
+    "version_question_id" integer,
+    "version_post_id" integer,
+    "version_video_id" integer,
+    "version_answered_by_id" integer,
+    "version_published_at" timestamp(3) with time zone,
+    "version_min_level" numeric DEFAULT 0,
+    "version_single_language" boolean DEFAULT false,
+    "version_updated_at" timestamp(3) with time zone,
+    "version_created_at" timestamp(3) with time zone,
+    "version_deleted_at" timestamp(3) with time zone,
+    "version__status" "enum__question_answers_v_version_status" DEFAULT 'draft',
+    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+    "snapshot" boolean,
+    "published_locale" "enum__question_answers_v_published_locale",
+    "latest" boolean,
+    "autosave" boolean
   );
-  
+
   CREATE TABLE "_question_answers_v_locales" (
-  	"version_body" varchar,
-  	"id" serial PRIMARY KEY NOT NULL,
-  	"_locale" "_locales" NOT NULL,
-  	"_parent_id" integer NOT NULL
+    "version_body" varchar,
+    "id" serial PRIMARY KEY NOT NULL,
+    "_locale" "_locales" NOT NULL,
+    "_parent_id" integer NOT NULL
   );
-  
+
   ALTER TABLE "posts" ADD COLUMN "series" "enum_posts_series";
   ALTER TABLE "posts" ADD COLUMN "format" "enum_posts_format";
   ALTER TABLE "_posts_v" ADD COLUMN "version_series" "enum__posts_v_version_series";
@@ -455,21 +455,21 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   ALTER TABLE "_question_answers_v" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "_question_answers_v_locales" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_chat_messages_fk";
-  
+
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_polls_fk";
-  
+
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_poll_votes_fk";
-  
+
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_fan_questions_fk";
-  
+
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_question_likes_fk";
-  
+
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_question_follows_fk";
-  
+
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_question_bookmarks_fk";
-  
+
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_question_answers_fk";
-  
+
   DROP TABLE "chat_messages" CASCADE;
   DROP TABLE "polls_options" CASCADE;
   DROP TABLE "polls_options_locales" CASCADE;
