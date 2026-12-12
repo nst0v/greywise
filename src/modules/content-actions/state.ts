@@ -2,7 +2,11 @@ import 'server-only';
 
 import type { ContentViewer } from '@/modules/access/viewer';
 
-export async function getFavoriteIds(viewer: ContentViewer, itemIds: number[]): Promise<number[]> {
+export async function getFavoriteIds(
+  viewer: ContentViewer,
+  itemIds: number[],
+  collection: 'posts' | 'galleryItems' = 'galleryItems',
+): Promise<number[]> {
   if (!viewer.user || itemIds.length === 0) return [];
   const ids = [...new Set(itemIds)];
   const result = await viewer.payload.find({
@@ -17,7 +21,7 @@ export async function getFavoriteIds(viewer: ContentViewer, itemIds: number[]): 
     where: {
       and: [
         { user: { equals: viewer.user.id } },
-        { targetCollection: { equals: 'galleryItems' } },
+        { targetCollection: { equals: collection } },
         { targetId: { in: ids } },
       ],
     },

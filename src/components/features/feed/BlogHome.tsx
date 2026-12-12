@@ -1,0 +1,110 @@
+import { ArrowDownRight, ArrowRight, ArrowUpRight, MessageCircle, PenLine } from 'lucide-react';
+import Link from 'next/link';
+import { createTranslator } from 'next-intl';
+import { Suspense } from 'react';
+
+import { HomePoll, HomeFanPicks } from '@/components/features/polls/HomePanels';
+import { QuestionsTeaser } from '@/components/features/questions/QuestionsTeaser';
+import { ArtistImage } from '@/components/ui/media';
+import { loadNamespace } from '@/i18n/messages';
+import { blogOpening } from '@/modules/feed/home';
+
+import { PostLabel, PostRows } from './Archive';
+import styles from './feed.module.css';
+import { Marginalia } from './Marginalia';
+import { Projects, ActiveTopics, BehindScenes } from './More';
+
+import type { Locale } from '@/i18n/config';
+
+export async function BlogHome({ locale }: { locale: Locale }) {
+  const [copy, { features, lead, vip, posts, thread }] = await Promise.all([
+    loadNamespace(locale, 'feed'),
+    blogOpening(locale),
+  ]);
+  const t = createTranslator({ locale, namespace: 'feed', messages: { feed: copy } });
+  const base = '/' + locale;
+  return (
+    <>
+      <div className={styles.page}>
+        <nav className={styles.topline} aria-label={t('eyebrow')}>
+          <span>
+            <PenLine size={16} aria-hidden="true" />
+            {t('eyebrow')}
+          </span>
+          {features.questions && (
+            <Link href={base + '/questions#ask'}>
+              {t('ask')}
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
+          )}
+        </nav>
+        {lead ? (
+          <article className={styles.lead}>
+            {!lead.cover && lead.slug === 'demo-blog-stories' && <Marginalia />}
+            <PostLabel post={lead} locale={locale} />
+            <h1>
+              <Link href={base + lead.pathname}>{lead.title}</Link>
+            </h1>
+            {lead.cover && (
+              <ArtistImage
+                {...lead.cover}
+                aspect="16:9"
+                className={styles.cover}
+                placeholderLabel={lead.title}
+                priority
+              />
+            )}
+            {lead.description && <p>{lead.description}</p>}
+            <div className={styles.actions}>
+              <Link className={styles.primary} href={base + lead.pathname}>
+                {t('lead')}
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              {features.forum && (
+                <Link
+                  href={
+                    thread
+                      ? base + '/community/t/' + thread + '-discussion'
+                      : base + lead.pathname + '#discussion'
+                  }
+                >
+                  <MessageCircle size={17} aria-hidden="true" />
+                  {t('discuss')}
+                </Link>
+              )}
+            </div>
+          </article>
+        ) : (
+          <header className={styles.lead}>
+            <h1>{t('eyebrow')}</h1>
+            {features.blog && <p>{t('empty')}</p>}
+          </header>
+        )}
+        {features.blog && (
+          <section className={styles.list}>
+            <div className={styles.bar}>
+              <h2>{t('latest')}</h2>
+              <Link href={base + '/journal'}>
+                {t('archive')}
+                <ArrowUpRight size={19} aria-hidden="true" />
+              </Link>
+            </div>
+            <PostRows posts={posts} locale={locale} />
+            <Link className={styles.indexLink} href={base + '/journal?rubrics=1#series'}>
+              {t('series')}
+              <ArrowDownRight size={18} aria-hidden="true" />
+            </Link>
+          </section>
+        )}
+      </div>
+      <Suspense fallback={null}>
+        {features.questions && <QuestionsTeaser locale={locale} />}
+        {features.watch && <BehindScenes locale={locale} />}
+        {features.forum && <ActiveTopics locale={locale} />}
+        {features.fans && features.fanUploads && <HomeFanPicks locale={locale} />}
+        {features.polls && <HomePoll locale={locale} />}
+        <Projects locale={locale} vip={vip} />
+      </Suspense>
+    </>
+  );
+}

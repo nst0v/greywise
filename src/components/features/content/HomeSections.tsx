@@ -26,10 +26,9 @@ export async function HomeSections({
   children: ReactNode;
 }) {
   const needs = (type: string) => blocks.some((block) => record(block).blockType === type);
-  const [stats, videos, albums, film, featuredReels] = await Promise.all([
+  const [stats, posts, film, featuredReels] = await Promise.all([
     needs('statsRow') ? getHomeStats(locale) : undefined,
-    needs('episodeCarousel') ? getContentList('videos', locale) : undefined,
-    needs('episodeCarousel') ? getContentList('albums', locale) : undefined,
+    needs('episodeCarousel') ? getContentList('posts', locale) : undefined,
     needs('filmStrip') ? getHomeFilm(locale) : [],
     reels,
   ]);
@@ -41,7 +40,7 @@ export async function HomeSections({
         locale={locale}
         headingLevel={headingLevel}
         liveStats={stats}
-        latestItems={[...(videos?.docs.slice(0, 3) ?? []), ...(albums?.docs.slice(0, 3) ?? [])]}
+        latestItems={posts?.docs.slice(0, 6) ?? []}
         filmItems={film}
         reels={featuredReels}
       />

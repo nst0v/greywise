@@ -1,5 +1,5 @@
 import NextLink from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import {
   ChatFAQ,
@@ -13,11 +13,15 @@ import {
   Annotation,
   ViewfinderCTA,
 } from '@/components/brand';
+import { ArchiveLinks, PostRows, SavedEmpty } from '@/components/features/feed/Archive';
 import { ContentDiscussion } from '@/components/features/forum/ContentDiscussion';
+import { getNavigationLabels } from '@/components/features/navigation-labels';
 import { PlayTracksButton } from '@/components/features/player/PlayTracksButton';
+import { QuestionLinks } from '@/components/features/questions/QuestionsTeaser';
 import { StructuredData } from '@/components/features/StructuredData';
 import { ArtistImage } from '@/components/ui/media';
 import { getFavoriteIds, hasHeartReaction, isGoing } from '@/modules/content-actions/state';
+import { series, formatSchema, seriesSchema } from '@/modules/feed/series';
 import { contentCopy } from '@/modules/public-content/copy';
 import { eventGoogleUrl, tableOfContents } from '@/modules/public-content/editorial';
 import { contentSectionLabel, musicPlatformLabel } from '@/modules/public-content/labels';
@@ -28,9 +32,11 @@ import {
   getContentDetail,
   getContentList,
   getGalleryItems,
+  savedPosts,
 } from '@/modules/public-content/service';
 import { contentJsonLd } from '@/modules/seo/content';
 import { pageJsonLd } from '@/modules/seo/metadata';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { ContentCards, formatContentDate as formatDate } from './ContentCards';
 import { EventLocalTime, ShareButton, StoredInterests } from './ContentInteractions';
@@ -66,6 +72,8 @@ export function contentQuery(params: ContentSearchParams): ContentQuery {
     q: scalar(params.q)?.slice(0, 100),
     category: scalar(params.category),
     tag: scalar(params.tag),
+    format: formatSchema.safeParse(params.format).data,
+    series: seriesSchema.safeParse(params.series).data,
     city: scalar(params.city),
     past: scalar(params.tab) === 'past',
   };
@@ -122,7 +130,17 @@ export async function ContentRoutePage({
   const copy = contentCopy(locale);
   const filters = { ...contentQuery(query), ...route.query };
   if (!route.slug) {
-    const list = await getContentList(route.collection, locale, filters);
+    const saved = route.collection === 'posts' && query.saved === '1';
+    if (saved && !(await contentViewer()).user)
+      redirect(
+        '/' +
+          locale +
+          '/auth/login?returnTo=' +
+          encodeURIComponent('/' + locale + '/journal?saved=1'),
+      );
+    const list = saved
+      ? await savedPosts(locale, filters.page)
+      : await getContentList(route.collection, locale, filters);
     const base =
       route.collection === 'albums'
         ? '/music'
@@ -137,7 +155,7 @@ export async function ContentRoutePage({
                 : route.collection === 'courses'
                   ? '/courses'
                   : '/fans/gallery';
-    const categories = route.collection === 'posts' ? await getCategories(locale) : [];
+    const categories = route.collection === 'posts' && !saved ? await getCategories(locale) : [];
     const listPath = route.query?.category
       ? `${base}/category/${encodeURIComponent(route.query.category)}`
       : route.query?.tag
@@ -158,29 +176,53 @@ export async function ContentRoutePage({
         <SectionShell title={collectionTitle} headingLevel={1}>
           {route.collection === 'posts' ? (
             <>
-              <form className="content-search" role="search">
-                <label>
-                  {copy.search}
-                  <input name="q" type="search" defaultValue={filters.q} maxLength={100} />
-                </label>
-                <button className="pill-button pill-button--ink" type="submit">
-                  {copy.searchButton}
-                </button>
-              </form>
-              <nav className="content-chips" aria-label={copy.categories}>
-                <NextLink className="pill-button pill-button--outline" href={`/${locale}/journal`}>
-                  {copy.all}
-                </NextLink>
-                {categories.map((category) => (
-                  <NextLink
-                    className="pill-button pill-button--outline"
-                    key={category.id}
-                    href={`/${locale}/journal/category/${encodeURIComponent(category.slug)}`}
-                  >
-                    {category.title}
-                  </NextLink>
-                ))}
-              </nav>
+              <ArchiveLinks
+                locale={locale}
+                selected={filters}
+                expanded={query.rubrics === '1'}
+                saved={saved}
+              />
+              {!saved && (
+                <details
+                  className="archive-search"
+                  open={Boolean(filters.q || filters.category || filters.tag)}
+                >
+                  <summary>{copy.search}</summary>
+                  <form className="content-search" role="search">
+                    {filters.series && <input type="hidden" name="series" value={filters.series} />}
+                    {filters.format && <input type="hidden" name="format" value={filters.format} />}
+                    <label>
+                      <input
+                        aria-label={copy.search}
+                        name="q"
+                        type="search"
+                        defaultValue={filters.q}
+                        maxLength={100}
+                      />
+                    </label>
+                    <button className="pill-button pill-button--ink" type="submit">
+                      {copy.searchButton}
+                    </button>
+                  </form>
+                  <nav className="content-chips" aria-label={copy.categories}>
+                    <NextLink
+                      className="pill-button pill-button--outline"
+                      href={`/${locale}/journal`}
+                    >
+                      {copy.all}
+                    </NextLink>
+                    {categories.map((category) => (
+                      <NextLink
+                        className="pill-button pill-button--outline"
+                        key={category.id}
+                        href={`/${locale}/journal/category/${encodeURIComponent(category.slug)}`}
+                      >
+                        {category.title}
+                      </NextLink>
+                    ))}
+                  </nav>
+                </details>
+              )}
             </>
           ) : null}
           {route.collection === 'events' ? (
@@ -220,11 +262,15 @@ export async function ContentRoutePage({
             </div>
           ) : null}
           {list.docs.length ? (
-            calendar && route.collection === 'events' ? (
+            route.collection === 'posts' ? (
+              <PostRows posts={list.docs} locale={locale} headingLevel={2} />
+            ) : calendar && route.collection === 'events' ? (
               <EventsCalendar events={list.docs} locale={locale} />
             ) : (
               <ContentCards docs={list.docs} locale={locale} copy={copy} headingLevel={2} />
             )
+          ) : saved ? (
+            <SavedEmpty locale={locale} />
           ) : (
             <p className="content-empty">{copy.empty}</p>
           )}
@@ -349,14 +395,16 @@ export async function ContentRoutePage({
           copy={copy}
         />
         {doc.transcript ? <RichText value={doc.transcript} locale={locale} copy={copy} /> : null}
-        <MutationButton
-          kind="discuss"
-          collection={doc.collection}
-          id={doc.id}
-          locale={locale}
-          label={copy.discuss}
-          copy={copy}
-        />
+        {(await getSitePolicy()).features.forum && (
+          <MutationButton
+            kind="discuss"
+            collection={doc.collection}
+            id={doc.id}
+            locale={locale}
+            label={copy.discuss}
+            copy={copy}
+          />
+        )}
       </>
     ) : null;
   else if (doc.collection === 'galleryAlbums') {
@@ -401,7 +449,13 @@ export async function ContentRoutePage({
       <article className={`content-detail content-detail--${doc.collection}`}>
         <header className="content-detail__header">
           <p className="brand-overline">
-            {doc.category?.title || contentSectionLabel(copy, doc.collection)}
+            {doc.collection === 'posts' && doc.series ? (
+              <NextLink href={'/' + locale + '/journal?series=' + doc.series}>
+                {series[doc.series][locale]}
+              </NextLink>
+            ) : (
+              doc.category?.title || contentSectionLabel(copy, doc.collection)
+            )}
           </p>
           <h1 className="brand-title">{doc.title}</h1>
           {doc.subtitle ? <p className="content-subtitle">{doc.subtitle}</p> : null}
@@ -426,8 +480,13 @@ export async function ContentRoutePage({
         {!unlocked && doc.collection !== 'galleryAlbums' ? (
           <VipLock state={lockedState(doc.gate)} locale={locale} minLevel={doc.minLevel} />
         ) : null}
+        {unlocked &&
+        (doc.collection === 'posts' || doc.collection === 'videos') &&
+        (await getSitePolicy()).features.questions ? (
+          <QuestionLinks collection={doc.collection} id={doc.id} locale={locale} />
+        ) : null}
         {content}
-        {unlocked ? (
+        {unlocked && (await getSitePolicy()).features.forum ? (
           <ContentDiscussion collection={doc.collection} id={doc.id} locale={locale} />
         ) : null}
       </article>
@@ -455,6 +514,17 @@ async function EditorialPage({
   copy: ContentCopy;
 }) {
   const viewer = await contentViewer();
+  const { features } = await getSitePolicy();
+  const destination =
+    doc.series === 'together' && features.polls
+      ? 'polls'
+      : doc.series === 'answers' && features.questions
+        ? 'questions'
+        : doc.series === 'fans' && features.fans
+          ? 'fans'
+          : doc.series === 'backstage' && features.watch
+            ? 'watch'
+            : undefined;
   const reacted =
     doc.collection === 'posts' || doc.collection === 'news'
       ? await hasHeartReaction(viewer, doc.collection, doc.id)
@@ -482,7 +552,26 @@ async function EditorialPage({
         </nav>
       ) : null}
       <RichText value={doc.body} locale={locale} copy={copy} />
-      <div className="content-actions">
+      {destination && (
+        <NextLink className="text-button" href={'/' + locale + '/' + destination}>
+          {(await getNavigationLabels(locale))[destination]}
+        </NextLink>
+      )}
+      <div id="discussion" className="content-actions">
+        {doc.collection === 'posts' && (
+          <>
+            <MutationButton
+              kind="favorite"
+              initialActive={(await getFavoriteIds(viewer, [doc.id], 'posts')).includes(doc.id)}
+              collection={doc.collection}
+              id={doc.id}
+              locale={locale}
+              label={copy.favorite}
+              copy={copy}
+            />
+            <ShareButton title={doc.title} copy={copy} />
+          </>
+        )}
         <MutationButton
           kind="reaction"
           initialActive={reacted}
@@ -492,14 +581,16 @@ async function EditorialPage({
           label={copy.reaction}
           copy={copy}
         />
-        <MutationButton
-          kind="discuss"
-          collection={doc.collection}
-          id={doc.id}
-          locale={locale}
-          label={copy.discuss}
-          copy={copy}
-        />
+        {features.forum && (
+          <MutationButton
+            kind="discuss"
+            collection={doc.collection}
+            id={doc.id}
+            locale={locale}
+            label={copy.discuss}
+            copy={copy}
+          />
+        )}
       </div>
       {doc.tags.length ? (
         <nav className="content-chips" aria-label={copy.related}>

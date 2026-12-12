@@ -40,6 +40,7 @@ import {
   getHomeStats,
   getPageLayout,
   listContentPaths,
+  savedPosts,
   toPublicContent,
 } from './service';
 
@@ -497,3 +498,51 @@ it.each(['ru', 'uk'] as const)(
     );
   },
 );
+
+describe('personal blog navigation', () => {
+  it('preserves authored blocks and honours an explicit layout on demo and real pages', async () => {
+    for (const [demo, homePresentation, expected] of [
+      [true, null, 0],
+      [true, 'blocks', 1],
+      [false, 'feed', 0],
+      [false, null, 1],
+    ] as const) {
+      io.find.mockResolvedValue(
+        page([{ demo, homePresentation, layout: [{ blockType: 'hero', title: 'Запись' }] }]),
+      );
+      expect(await getPageLayout('home', 'ru')).toHaveLength(expected);
+    }
+  });
+  it('keeps personal post bookmarks separate from other readers and the shared index', async () => {
+    expect((await savedPosts('uk')).docs).toEqual([]);
+    expect(io.find).not.toHaveBeenCalled();
+    io.user = { id: 112, roles: ['fan'] };
+    io.find
+      .mockResolvedValueOnce(page([{ targetId: 12 }, { targetId: 7 }]))
+      .mockResolvedValueOnce(page([summary, { ...summary, id: 12 }]));
+    const items = await savedPosts('uk');
+    expect(io.find.mock.calls[0]?.[0]).toMatchObject({
+      collection: 'favorites',
+      overrideAccess: false,
+      where: { user: { equals: 112 }, targetCollection: { equals: 'posts' } },
+    });
+    expect(io.find.mock.calls[1]?.[0]).toMatchObject({
+      collection: 'posts',
+      locale: 'uk',
+      overrideAccess: false,
+    });
+    expect(items.docs.map((doc) => doc.id)).toEqual([12, 7]);
+    expect(io.cache).not.toHaveBeenCalled();
+  });
+  it('separates the post series and formats in both the SQL predicate and public cache', async () => {
+    await getContentList('posts', 'ru', { format: 'personal' });
+    await getContentList('posts', 'ru', { series: 'stories' });
+    expect(io.find).toHaveBeenCalledTimes(2);
+    expect(io.find.mock.calls[0]?.[0].where).toMatchObject({
+      and: expect.arrayContaining([{ format: { equals: 'personal' } }]),
+    });
+    expect(io.find.mock.calls[1]?.[0].where).toMatchObject({
+      and: expect.arrayContaining([{ series: { equals: 'stories' } }]),
+    });
+  });
+});

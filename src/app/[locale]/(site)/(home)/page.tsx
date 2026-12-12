@@ -1,28 +1,16 @@
-import { headers } from 'next/headers';
-import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
-import { FilmStrip, SectionShell, StatsRow } from '@/components/brand';
-import { ContentCards } from '@/components/features/content/ContentCards';
 import { HomeSections, HomeSectionsLoading } from '@/components/features/content/HomeSections';
 import { PageBlocks } from '@/components/features/content/PageBlocks';
+import { BlogHome } from '@/components/features/feed/BlogHome';
 import { StructuredData } from '@/components/features/StructuredData';
 import { WhatNext } from '@/components/features/WhatNext';
-import { PortalHome } from '@/components/templates/portal-home';
 import { routePath } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
-import { getPreferredHomeRoutes } from '@/modules/feed/viewer';
-import { contentCopy } from '@/modules/public-content/copy';
 import { record } from '@/modules/public-content/sanitize';
-import {
-  getContentList,
-  getHomeFilm,
-  getHomeLayout,
-  getHomeReels,
-  getHomeStats,
-} from '@/modules/public-content/service';
+import { getHomeLayout, getHomeReels } from '@/modules/public-content/service';
 import { localizedMetadata, pageJsonLd } from '@/modules/seo/metadata';
 
 import type { ReactNode } from 'react';
@@ -39,7 +27,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations();
-  const copy = contentCopy(locale);
   const layout = await getHomeLayout(locale);
   const ending = (
     <div className="section-shell surface-ink">
@@ -77,45 +64,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </>
     );
   } else {
-    const [preferredRoutes, stats, news, latestVideos, latestAlbums, film] = await Promise.all([
-      getPreferredHomeRoutes(await headers()),
-      getHomeStats(locale),
-      getContentList('news', locale),
-      getContentList('videos', locale),
-      getContentList('albums', locale),
-      getHomeFilm(locale),
-    ]);
-    content = (
-      <>
-        <PortalHome locale={locale} preferredRoutes={preferredRoutes} />
-        <SectionShell title={copy.manifesto} surface="olive">
-          <StatsRow items={stats} />
-        </SectionShell>
-        {film.length ? (
-          <SectionShell title={copy.film}>
-            <FilmStrip label={copy.film} items={film} />
-          </SectionShell>
-        ) : null}
-        {latestVideos.docs.length || latestAlbums.docs.length ? (
-          <SectionShell title={copy.latest}>
-            <ContentCards
-              docs={[...latestVideos.docs.slice(0, 3), ...latestAlbums.docs.slice(0, 3)]}
-              locale={locale}
-              copy={copy}
-            />
-          </SectionShell>
-        ) : null}
-        {news.docs.length ? (
-          <SectionShell title={copy.sections.news}>
-            <ContentCards docs={news.docs.slice(0, 3)} locale={locale} copy={copy} />
-            <NextLink className="pill-button pill-button--outline" href={`/${locale}/news`}>
-              {copy.readNews}
-            </NextLink>
-          </SectionShell>
-        ) : null}
-        {ending}
-      </>
-    );
+    content = <BlogHome locale={locale} />;
   }
   return (
     <main id="main-content">

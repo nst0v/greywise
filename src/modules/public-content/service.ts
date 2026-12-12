@@ -8,6 +8,7 @@ import { isStaff } from '@/access';
 import { getPayloadClient } from '@/lib/payload';
 import { decide } from '@/modules/access/decide';
 import { getContentViewer } from '@/modules/access/viewer';
+import { formatSchema, seriesSchema } from '@/modules/feed/series';
 
 import { contentCopy } from './copy';
 import { contentPath, resolveContentRoute } from './paths';
@@ -69,6 +70,8 @@ const summaries = {
   category: true,
   tags: true,
   pinned: true,
+  series: true,
+  format: true,
   releaseDate: true,
   duration: true,
   playCount: true,
@@ -161,6 +164,8 @@ export function toPublicContent(
       : undefined,
     tags: rows(doc.tags).map((tag) => text(tag.text)),
     pinned: doc.pinned === true,
+    series: seriesSchema.safeParse(doc.series).data,
+    format: formatSchema.safeParse(doc.format).data,
     releaseDate: text(doc.releaseDate) || undefined,
     links: rows(doc.links).flatMap((link) => {
       const href = publicHref(link.url);
@@ -235,6 +240,8 @@ export async function getContentList(
           parentPublished(),
         );
       if (collection === 'albums') filters.push({ isPublished: { equals: true } });
+      if (collection === 'posts' && query.access)
+        filters.push({ minLevel: query.access === 'open' ? { equals: 0 } : { greater_than: 0 } });
       if (query.q)
         filters.push({
           or: [
@@ -243,6 +250,10 @@ export async function getContentList(
           ],
         });
       if (query.category) filters.push({ 'category.slug': { equals: query.category } });
+      if (collection === 'posts' && query.series)
+        filters.push({ series: { equals: query.series } });
+      if (collection === 'posts' && query.format)
+        filters.push({ format: { equals: query.format } });
       if (query.tag) filters.push({ 'tags.text': { equals: query.tag } });
       if (query.city) filters.push({ city: { equals: query.city } });
       if (query.album) filters.push({ album: { equals: query.album } });
@@ -297,6 +308,50 @@ export async function getContentList(
           doc.minLevel,
         ),
       })),
+  };
+}
+
+// Personal lists never enter the shared public-content cache.
+export async function savedPosts(locale: Locale, page = 1): Promise<ContentList> {
+  const { payload, req, user, level } = await contentViewer();
+  if (!user) return { docs: [], page: 1, totalDocs: 0, totalPages: 0, hasNextPage: false };
+  const records = await payload.find({
+    collection: 'favorites',
+    req,
+    user,
+    overrideAccess: false,
+    depth: 0,
+    limit: 18,
+    page,
+    sort: '-id',
+    where: { user: { equals: user.id }, targetCollection: { equals: 'posts' } },
+    select: { targetId: true },
+  });
+  const ids = records.docs.map((f) => f.targetId);
+  const items = ids.length
+    ? await payload.find({
+        collection: 'posts',
+        req,
+        user,
+        overrideAccess: false,
+        locale,
+        fallbackLocale: false,
+        depth: 1,
+        limit: ids.length,
+        where: { and: [publicWhere(), { id: { in: ids } }] },
+        select: summaries,
+      })
+    : null;
+  const docs = (items?.docs ?? [])
+    .map((doc) => toPublicContent(doc, 'posts', locale, level, user.id))
+    .filter((doc) => Boolean(doc.slug && doc.title))
+    .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  return {
+    docs,
+    page: records.page ?? page,
+    totalPages: records.totalPages,
+    totalDocs: records.totalDocs,
+    hasNextPage: records.hasNextPage,
   };
 }
 
@@ -430,9 +485,15 @@ export async function getPageLayout(key: 'home' | 'about', locale: Locale): Prom
     where: {
       and: [{ key: { equals: key } }, ...(draft ? [] : [{ status: { equals: 'published' } }])],
     },
-    select: { layout: true },
+    select: { layout: true, homePresentation: true, demo: true },
   });
-  return editorialBlocks(result.docs[0]?.layout);
+  const doc = result.docs[0];
+  if (
+    key === 'home' &&
+    (doc?.homePresentation === 'feed' || (doc?.demo && doc.homePresentation !== 'blocks'))
+  )
+    return [];
+  return editorialBlocks(doc?.layout);
 }
 
 export const getHomeLayout = (locale: Locale) => getPageLayout('home', locale);

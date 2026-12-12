@@ -16,7 +16,11 @@ export const contentActionSchemas = {
     })
     .strict(),
   favorite: z
-    .object({ ...common, collection: z.literal('galleryItems'), active: z.boolean().optional() })
+    .object({
+      ...common,
+      collection: z.enum(['galleryItems', 'posts']),
+      active: z.boolean().optional(),
+    })
     .strict(),
   attendance: z
     .object({ ...common, collection: z.literal('events'), active: z.boolean().optional() })

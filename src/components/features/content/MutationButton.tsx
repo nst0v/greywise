@@ -46,7 +46,7 @@ export function MutationButton({
       });
       if (response.status === 401) {
         router.push(
-          `/${locale}/auth/login?returnTo=${encodeURIComponent(window.location.pathname)}`,
+          `/${locale}/auth/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`,
         );
         return;
       }
@@ -56,6 +56,7 @@ export function MutationButton({
         if ('url' in result && typeof result.url === 'string' && /^\/(?!\/)/u.test(result.url))
           router.push(result.url);
         if ('active' in result && typeof result.active === 'boolean') setActive(result.active);
+        if (action === 'favorite' && collection === 'posts') router.refresh();
         if ('count' in result && typeof result.count === 'number') setCount(result.count);
       }
     } catch {

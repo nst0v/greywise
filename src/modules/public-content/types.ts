@@ -1,4 +1,5 @@
 import type { Currency, Locale } from '@/i18n/config';
+import type { PostFormat, PostSeries } from '@/modules/feed/series';
 
 export const contentCollections = [
   'albums',
@@ -64,6 +65,8 @@ export type PublicContent = {
   category?: { id: number; title: string; slug: string };
   tags: string[];
   pinned: boolean;
+  series?: PostSeries;
+  format?: PostFormat;
   releaseDate?: string;
   links: ContentLink[];
   duration?: number;
@@ -105,9 +108,12 @@ export type ContentQuery = {
   q?: string;
   category?: string;
   tag?: string;
+  series?: PostSeries;
+  format?: PostFormat;
   city?: string;
   past?: boolean;
   album?: number;
+  access?: 'open' | 'vip';
 };
 export type ContentRoute = {
   collection: ContentCollection;

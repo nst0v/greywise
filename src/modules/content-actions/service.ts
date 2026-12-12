@@ -164,6 +164,8 @@ export async function runContentAction<A extends Action>(
       });
       result = { ok: true, active: next, count: event.goingCount ?? 0 };
     } else if (action === 'favorite') {
+      if (data.collection !== 'posts' && data.collection !== 'galleryItems')
+        throw new AuthError('validation', 400);
       const rows = await payload.find({
         collection: 'favorites',
         req,
@@ -186,7 +188,7 @@ export async function runContentAction<A extends Action>(
           req,
           overrideAccess: false,
           depth: 0,
-          data: { user: user.id, targetCollection: 'galleryItems', targetId: data.id },
+          data: { user: user.id, targetCollection: data.collection, targetId: data.id },
         });
       if (!next && existing)
         await payload.delete({

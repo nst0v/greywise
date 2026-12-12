@@ -1,0 +1,321 @@
+.page,
+.section,
+.projects {
+  width: min(100%, 66rem);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+.page a,
+.section a,
+.projects a,
+.rows a,
+.filters a {
+  color: inherit;
+  text-decoration: none;
+}
+.topline,
+.bar,
+.actions,
+.topic,
+.entry,
+.indexLink,
+.meta,
+.projects a,
+.filters summary,
+.filters a,
+.clips span,
+.bar a,
+.actions a,
+.topline a,
+.topline span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.topline,
+.bar,
+.topic,
+.projects a {
+  justify-content: space-between;
+}
+.topline {
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-line);
+}
+.topline span,
+.meta {
+  font: 500 var(--text-overline)/1.5 var(--font-ui);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.topline a,
+.bar a,
+.indexLink,
+.actions a,
+.filters a,
+.filters summary {
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  min-height: var(--touch-target);
+  width: fit-content;
+}
+.lead {
+  position: relative;
+  text-align: center;
+  padding-block: clamp(2rem, 4vw, 4rem) clamp(2.5rem, 5vw, 5rem);
+}
+.lead .meta {
+  justify-content: center;
+  margin-bottom: var(--space-5);
+}
+.meta time:not(:first-child)::before {
+  content: '';
+  margin: 0 var(--space-3) 0 var(--space-1);
+  display: inline-block;
+  vertical-align: middle;
+  width: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+.lead h1,
+.bar h2,
+.entry h2,
+.entry h3,
+.topic,
+.projects h2,
+.projects a,
+.clips span {
+  font-family: var(--font-display);
+  line-height: var(--leading-heading);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  margin: 0;
+  text-wrap: balance;
+}
+.lead h1 {
+  margin-inline: auto;
+  max-width: 14ch;
+  font-size: clamp(2.65rem, 6.6vw, 5.75rem);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.lead p {
+  margin: var(--space-5) auto 0;
+  max-width: 47ch;
+  font-size: clamp(1rem, 1.3vw, 1.125rem);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.sketch {
+  width: clamp(6.6rem, 10vw, 9rem);
+  color: var(--color-link);
+  margin: 0 auto var(--space-3);
+  transform: rotate(-2deg);
+  display: block;
+}
+.actions {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: var(--space-6);
+  gap: var(--space-5);
+}
+.actions a.primary {
+  background: var(--color-action-background);
+  color: var(--color-action-text);
+  border-radius: var(--radius-pill);
+  padding: var(--space-3) var(--space-5);
+  gap: var(--space-4);
+  min-height: 3rem;
+}
+.primary svg,
+.entry > svg,
+.bar a svg {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.primary:hover svg {
+  transform: translateX(var(--space-1));
+}
+.bar a:hover svg,
+.entry:hover > svg {
+  transform: translate(var(--space-1), calc(-1 * var(--space-1)));
+}
+.lead .cover {
+  max-width: 44rem;
+  margin: var(--space-6) auto;
+}
+.list {
+  padding-bottom: var(--space-10);
+  border-top: 1px solid var(--color-border);
+}
+.bar {
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+}
+.list .bar {
+  margin-top: var(--space-6);
+}
+.bar h2,
+.projects h2 {
+  font-size: clamp(2rem, 4vw, 3.3rem);
+}
+.bar a {
+  flex-shrink: 0;
+}
+.entry,
+.topic {
+  padding: var(--space-6) 0;
+  gap: var(--space-4);
+  border-top: 1px solid var(--color-line);
+  align-items: flex-start;
+}
+.entry > :global(.artist-image) {
+  flex: 0 0 clamp(4.5rem, 15vw, 9rem);
+}
+.entry > div:not(:global(.artist-image)) {
+  flex: 1;
+  min-width: 0;
+}
+.entry h3,
+.entry h2 {
+  margin-top: var(--space-2);
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+}
+.entry p,
+.clips p,
+.section > p {
+  margin: var(--space-2) 0 0;
+  max-width: 64ch;
+  font-size: var(--text-body);
+  color: var(--color-muted);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.entry > svg,
+.topic small {
+  flex-shrink: 0;
+}
+.rows,
+.topic:last-child {
+  border-bottom: 1px solid var(--color-line);
+}
+.meta {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+.indexLink {
+  margin-top: var(--space-3);
+}
+.section,
+.projects {
+  padding-block: clamp(2.5rem, 5vw, 5rem);
+}
+.section + .section {
+  padding-top: 0;
+}
+.topic {
+  font-size: clamp(1.55rem, 2.7vw, 2.2rem);
+  align-items: center;
+}
+.topic small {
+  font: 400 var(--text-small) var(--font-ui);
+  color: var(--color-muted);
+  letter-spacing: normal;
+}
+.section > .meta {
+  margin-bottom: var(--space-4);
+}
+.clips {
+  display: flex;
+  gap: var(--space-5);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: var(--space-1);
+}
+.clips a {
+  flex: 1 0 72%;
+  scroll-snap-align: start;
+}
+.clips span {
+  font-size: clamp(1.5rem, 2vw, 1.9rem);
+  margin-block: var(--space-4);
+}
+.clips a:not(:has(figure, img)) {
+  border-top: 1px solid var(--color-border);
+}
+.clips span svg {
+  flex-shrink: 0;
+}
+.projects h2 {
+  margin-bottom: var(--space-6);
+  color: var(--color-cream);
+}
+.projects a {
+  border-top: 1px solid var(--color-line-on-dark);
+  font-size: clamp(1.6rem, 2.7vw, 2.4rem);
+  padding: var(--space-4) 0;
+}
+.filters {
+  margin: 0 auto;
+}
+.filters nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.filters summary {
+  cursor: pointer;
+  color: var(--color-muted);
+}
+.filters [aria-current] {
+  text-decoration: underline;
+  text-underline-offset: var(--space-2);
+}
+@media (min-width: 48rem) {
+  .clips a {
+    flex: 1;
+    min-width: 0;
+  }
+  .entry {
+    padding-block: var(--space-8);
+    gap: var(--space-8);
+  }
+  .entry > svg {
+    margin-top: var(--space-8);
+  }
+  .projects {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-8);
+  }
+  .topline a,
+  .bar a,
+  .indexLink,
+  .actions a,
+  .filters a,
+  .filters summary {
+    font-size: 0.9375rem;
+  }
+}
+@media (max-width: 23rem) {
+  .topline span svg {
+    display: none;
+  }
+  .entry > svg {
+    display: none;
+  }
+  .topline {
+    flex-wrap: wrap;
+  }
+}
+@media (hover: hover) {
+  .topic:hover span,
+  .filters a:hover,
+  .topline a:hover,
+  .projects a:hover,
+  .indexLink:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+}

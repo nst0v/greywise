@@ -23,6 +23,7 @@ vi.mock('@/components/features/content/CoursePlans', () => ({ CoursePlans: () =>
 import HomePage from '@/app/[locale]/(site)/(home)/page';
 import { HomeSections, HomeSectionsLoading } from '@/components/features/content/HomeSections';
 import { PageBlocks } from '@/components/features/content/PageBlocks';
+import { BlogHome } from '@/components/features/feed/BlogHome';
 
 const hero = { blockType: 'hero', title: 'Тиха кімната' };
 const manifesto = { blockType: 'manifesto', title: 'Поруч', text: 'Тут є музика.' };
@@ -121,21 +122,17 @@ describe('homepage critical path', () => {
       headingLevel: 2,
       children: null,
     });
-    expect(reads.getContentList.mock.calls).toEqual([
-      ['videos', 'ru'],
-      ['albums', 'ru'],
-    ]);
+    expect(reads.getContentList).toHaveBeenCalledExactlyOnceWith('posts', 'ru');
     expect(reads.getHomeFilm).toHaveBeenCalledExactlyOnceWith('ru');
   });
 
-  it('keeps preferred routes and news for the empty-layout portal fallback', async () => {
-    await HomePage({ params: Promise.resolve({ locale: 'ru' }) });
-    expect(reads.preferences).toHaveBeenCalledOnce();
-    expect(reads.getContentList.mock.calls).toEqual([
-      ['news', 'ru'],
-      ['videos', 'ru'],
-      ['albums', 'ru'],
-    ]);
+  it('uses the blog feed for an empty layout without waiting for news, video or album requests', async () => {
+    const page = await HomePage({ params: Promise.resolve({ locale: 'ru' }) });
+    expect(page).toMatchObject({
+      props: { children: [{ type: BlogHome, props: { locale: 'ru' } }, expect.anything()] },
+    });
+    expect(reads.preferences).not.toHaveBeenCalled();
+    expect(reads.getContentList).not.toHaveBeenCalled();
     expect(reads.getHomeReels).not.toHaveBeenCalled();
   });
 
