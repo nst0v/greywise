@@ -176,7 +176,7 @@
     width: min(100% - var(--chat-clearance), var(--column));
     margin-inline-start: max(0px, (100% - var(--chat-clearance) - var(--column)) / 2);
   }
-  .teaser {
+  section.teaser {
     padding-inline-end: max(var(--page-gutter), var(--chat-clearance));
   }
 }

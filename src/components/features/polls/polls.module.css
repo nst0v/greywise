@@ -242,8 +242,8 @@ label.row {
   text-decoration: underline;
 }
 @media (min-width: 64rem) {
-  .spread,
-  .picks {
+  section.spread,
+  section.picks {
     padding-inline-end: max(var(--page-gutter), var(--chat-clearance));
   }
   .page {
