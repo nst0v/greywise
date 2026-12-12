@@ -4,6 +4,41 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 import { env } from '@/lib/env';
+import { tripNote, tripPoll } from '@/modules/demo/trip';
+
+for (const locale of ['ru', 'uk'] as const) {
+  test(`travel poll stays clear of chat and leads to the right archive in ${locale}`, async ({
+    page,
+  }) => {
+    const sample = tripPoll(locale);
+    await page.goto('/' + locale);
+    const panel = page
+      .getByRole('article')
+      .filter({ has: page.getByRole('heading', { name: sample.title }) });
+    const window = page.locator('[data-chat="window"]');
+    await expect(window).toBeVisible();
+    for (const { label } of sample.options) {
+      await expect(panel.getByText(label, { exact: true })).toBeVisible();
+    }
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await panel.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect
+        .poll(async () => {
+          const [form, chat] = await Promise.all([
+            panel.locator('form').boundingBox(),
+            window.boundingBox(),
+          ]);
+          return form && chat && (form.x + form.width <= chat.x || form.y + form.height <= chat.y);
+        })
+        .toBe(true);
+    }
+    await panel.locator(`a[href="/${locale}/polls"]`).click();
+    await expect(page.getByRole('main').getByRole('heading', { name: sample.title })).toBeVisible();
+    await page.goto(`/${locale}/journal/demo-blog-together`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(tripNote[locale][0]);
+  });
+}
 
 const paths = [
   '',
