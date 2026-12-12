@@ -11,7 +11,13 @@ for (const locale of ['ru', 'uk'] as const) {
     page,
   }) => {
     const sample = tripPoll(locale);
+    const analytics: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/analytics/visit') analytics.push(request.url());
+    });
     await page.goto('/' + locale);
+    await expect(page.getByTestId('demo-notice')).toBeVisible();
+    await expect(page.locator('.cookie-notice, #cookie-settings')).toHaveCount(0);
     const panel = page
       .getByRole('article')
       .filter({ has: page.getByRole('heading', { name: sample.title }) });
@@ -35,6 +41,20 @@ for (const locale of ['ru', 'uk'] as const) {
     }
     await panel.locator(`a[href="/${locale}/polls"]`).click();
     await expect(page.getByRole('main').getByRole('heading', { name: sample.title })).toBeVisible();
+    const previous =
+      locale === 'ru'
+        ? { title: 'Что показать в следующем влоге?', winner: 'Прогулку по любимым местам' }
+        : { title: 'Про що зняти наступний влог?', winner: 'Прогулянка улюбленими місцями' };
+    const recap = page
+      .getByRole('article')
+      .filter({ has: page.getByRole('heading', { name: previous.title }) });
+    const winner = recap.locator('[data-winner]');
+    await expect(winner).toHaveCount(1);
+    await expect(winner).toContainText(previous.winner);
+    await expect(winner).toContainText('53%');
+    await expect(recap.getByRole('radio')).toHaveCount(0);
+    for (const share of ['29%', '53%', '18%']) await expect(recap).toContainText(share);
+    expect(analytics).toEqual([]);
     await page.goto(`/${locale}/journal/demo-blog-together`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(tripNote[locale][0]);
   });
