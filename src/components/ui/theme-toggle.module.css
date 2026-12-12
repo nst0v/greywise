@@ -1,0 +1,25 @@
+.toggle {
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  flex-shrink: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--color-link);
+  cursor: pointer;
+}
+.toggle:is(:hover, :focus-visible) {
+  background: var(--color-ghost);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toggle {
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  .toggle svg {
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+  .toggle:active svg {
+    transform: rotate(20deg);
+  }
+}

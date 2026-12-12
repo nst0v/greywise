@@ -9,6 +9,7 @@ import { MobileMenu } from '@/components/features/MobileMenu';
 import { getNavigationLabels } from '@/components/features/navigation-labels';
 import { NotificationBell } from '@/components/features/notifications/bell';
 import { HeaderDisclosure } from '@/components/ui/header-disclosure';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { isEnabled } from '@/config/features';
 import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
@@ -107,6 +108,7 @@ export async function SiteHeader({
           <div className="desktop-locale">
             <LocaleSwitcher />
           </div>
+          <ThemeToggle />
           {forum ? (
             <NextIntlClientProvider locale={locale} messages={{ forum }}>
               <HeaderSearch locale={locale} label={labels.search} loadingLabel={forum.loading} />

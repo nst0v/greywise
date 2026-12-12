@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { NextIntlClientProvider } from 'next-intl';
@@ -8,6 +9,7 @@ import { Providers } from '@/components/providers';
 import { portalFonts } from '@/config/fonts';
 import { isLocale, locales } from '@/i18n/config';
 import { getClientMessages, type Catalog } from '@/i18n/messages';
+import { themeBootstrap } from '@/modules/presentation/theme';
 import { localizedMetadata } from '@/modules/seo/metadata';
 import { ogAssets } from '@/modules/seo/og-assets';
 
@@ -48,10 +50,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   const messages = await getMessages();
 
   return (
     <html className={portalFonts} lang={locale} suppressHydrationWarning>
+      <head>
+        <script nonce={nonce}>{themeBootstrap}</script>
+      </head>
       <body>
         <NextIntlClientProvider messages={getClientMessages(messages as Catalog)}>
           <Providers>

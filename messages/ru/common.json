@@ -1,6 +1,8 @@
 {
   "site": {
     "name": "greywiese",
+    "switchToLight": "Включить светлую тему",
+    "switchToDark": "Включить тёмную тему",
     "title": "Блог greywiese",
     "description": "Личные записи greywiese и разговоры в фан-клубе.",
     "skipToContent": "К содержанию",

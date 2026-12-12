@@ -1,6 +1,8 @@
 {
   "site": {
     "name": "greywiese",
+    "switchToLight": "Увімкнути світлу тему",
+    "switchToDark": "Увімкнути темну тему",
     "title": "Блог greywiese",
     "description": "Дописами greywiese можна ділитися й обговорювати їх у клубі.",
     "skipToContent": "До вмісту",
