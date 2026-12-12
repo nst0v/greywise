@@ -55,7 +55,7 @@ export function ProductTile({
           placeholderLabel={t('noImage')}
           aspect="4:5"
           priority={priority}
-          sizes="(min-width: 1200px) 42vw, (min-width: 768px) 45vw, 90vw"
+          sizes="(min-width: 1200px) 24rem, (min-width: 960px) 33vw, (min-width: 600px) 46vw, min(90vw, 20rem)"
         />
         {product.isDrop ? <span className={styles.tag}>{t('drop')}</span> : null}
       </NextLink>
@@ -208,7 +208,7 @@ export function Catalog({
           <p>{t('noProductsBody')}</p>
         </div>
       ) : null}
-      <div className={styles.grid}>
+      <div className={styles.grid} data-testid="shop-catalog">
         {data.products.map((product, index) => (
           <ProductTile
             key={product.id}
