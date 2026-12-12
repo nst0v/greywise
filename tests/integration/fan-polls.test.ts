@@ -5,6 +5,7 @@ import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getContentViewer } from '@/modules/access/viewer';
 import { demoWriter } from '@/modules/demo/writer';
+import { forumLexicalBody } from '@/modules/forum/markdown';
 import { handlePollWrite } from '@/modules/polls/http';
 import { listPicks } from '@/modules/polls/picks';
 import { listPolls } from '@/modules/polls/read';
@@ -24,6 +25,7 @@ const artist = new Headers();
 const guest = new Headers();
 let pollId = 0;
 let uploadId = 0;
+let postId = 0;
 let first = '';
 let second = '';
 const vote = (optionId: string) => ({ pollId, optionId, locale: 'ru' });
@@ -84,6 +86,15 @@ afterAll(async () => {
       overrideAccess: true,
     });
     await payload.delete({ collection: 'polls', id: pollId, overrideAccess: true, trash: true });
+  }
+  if (postId) {
+    await payload.delete({ collection: 'posts', id: postId, trash: true, overrideAccess: true });
+    await payload.delete({
+      collection: 'threads',
+      where: { linkedCollection: { equals: 'posts' }, linkedId: { equals: postId } },
+      context: { forumMutation: true },
+      overrideAccess: true,
+    });
   }
   if (uploadId) {
     await payload.db.drizzle.execute(
@@ -152,16 +163,42 @@ describe('bilingual fan polls and featured works', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
   it('allows publishing the follow-up without changing answers and stops at the deadline', async () => {
+    const post = await demoWriter(payload).bilingual('posts', (locale) => ({
+      title: locale === 'ru' ? `Итоги ${run}` : `Підсумки ${run}`,
+      body: forumLexicalBody(locale === 'ru' ? 'Выбрали влог.' : 'Обрали відеоблог.'),
+      author: users[1]?.id,
+      slug: `poll-${run}-${locale}`,
+      publishedAt: new Date().toISOString(),
+      minLevel: 0,
+    }));
+    postId = post.id;
     await payload.update({
       collection: 'polls',
       id: pollId,
       overrideAccess: true,
-      data: { resultPost: null, _status: 'published' },
+      data: { resultPost: postId, _status: 'published' },
     });
+    const current = await listPolls(await getContentViewer(guest), 'ru', { id: pollId });
+    expect(current.items[0]?.result).toBeNull();
     await payload.db.drizzle.execute(sql`UPDATE polls SET ends_at = now() WHERE id = ${pollId}`);
     await expect(castVote(vote(first), fan)).rejects.toMatchObject({ status: 409 });
     const archive = await listPolls(await getContentViewer(fan), 'ru', { id: pollId });
-    expect(archive.items[0]).toMatchObject({ selected: second, open: false, canVote: false });
+    expect(archive.items[0]).toMatchObject({
+      selected: second,
+      open: false,
+      canVote: false,
+      result: { title: `Итоги ${run}` },
+    });
+    const translated = await listPolls(await getContentViewer(guest), 'uk', { id: pollId });
+    expect(translated.items[0]?.result?.title).toBe(`Підсумки ${run}`);
+    await payload.update({
+      collection: 'posts',
+      id: postId,
+      overrideAccess: true,
+      data: { minLevel: 1, _status: 'published' },
+    });
+    const gated = await listPolls(await getContentViewer(guest), 'ru', { id: pollId });
+    expect(gated.items[0]?.result).toBeNull();
   });
   it('restricts editorial choices and immediately drops a hidden work from the public view', async () => {
     const input = { id: uploadId, selected: true };

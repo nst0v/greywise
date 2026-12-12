@@ -8,7 +8,7 @@ export const PollVotes = defineCollection({
     singular: { ru: 'Голос в опросе', uk: 'Голос в опитуванні' },
     plural: { ru: 'Голоса в опросах', uk: 'Голоси в опитуваннях' },
   },
-  admin: { hidden: true },
+  admin: { hidden: true, group: { ru: 'Блог', uk: 'Блог' } },
   access: {
     read: ownerAccess('user').read,
     create: ({ req, data }) => req.context.pollMutation === true && isOwner(req.user, data?.user),
