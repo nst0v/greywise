@@ -3,6 +3,7 @@ import 'server-only';
 import { createLocalReq } from 'payload';
 
 import { isEditor } from '@/access';
+import { isEnabled } from '@/config/features';
 import { AuthError } from '@/modules/auth/errors';
 import { forumLexicalBody } from '@/modules/forum/markdown';
 
@@ -21,6 +22,11 @@ export async function publishBilingualPost(
   const parsed = quickPublicationSchema.safeParse(input);
   if (!parsed.success) throw new AuthError('validation', 400);
   const { collection, ru, uk } = parsed.data;
+  if (
+    !isEnabled('blog') ||
+    (parsed.data.collection === 'posts' && parsed.data.minLevel && !isEnabled('vip'))
+  )
+    throw new AuthError('forbidden', 404);
   const transactionID = await payload.db.beginTransaction();
   if (transactionID == null) throw new AuthError('unavailable', 503);
   try {
@@ -28,7 +34,13 @@ export async function publishBilingualPost(
       { user, req: { transactionID, ...(requestHeaders ? { headers: requestHeaders } : {}) } },
       payload,
     );
-    const data = (value: typeof ru) => ({ title: value.title, body: forumLexicalBody(value.body) });
+    const data = (value: typeof ru) => ({
+      title: value.title,
+      body: forumLexicalBody(value.body),
+      ...('excerpt' in value && typeof value.excerpt === 'string'
+        ? { excerpt: value.excerpt }
+        : {}),
+    });
     const document = await payload.create({
       collection,
       req,
@@ -39,7 +51,15 @@ export async function publishBilingualPost(
       depth: 0,
       data: {
         ...data(ru),
-        ...(collection === 'posts' ? { author: user.id } : {}),
+        ...(parsed.data.collection === 'posts'
+          ? {
+              author: user.id,
+              format: parsed.data.format,
+              series: parsed.data.series,
+              minLevel: parsed.data.minLevel,
+              pinned: parsed.data.pinned,
+            }
+          : {}),
         _status: 'draft',
       },
     });

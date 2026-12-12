@@ -6,34 +6,58 @@ import { useState } from 'react';
 import { localeConfig, locales } from '@/i18n/config';
 import { publishQuickPost } from '@/modules/admin-center/actions';
 import { adminCenterCopy } from '@/modules/admin-center/copy';
+import { formats, series } from '@/modules/feed/series';
+
+import styles from './EditorialDesk.module.css';
 
 import type { Locale } from '@/i18n/config';
 
 export function QuickPublication({
   locale,
   collection,
+  vipOnly,
+  allowVip,
 }: {
   locale: Locale;
   collection: 'posts' | 'news';
+  vipOnly: boolean;
+  allowVip: boolean;
 }) {
   const copy = adminCenterCopy[locale];
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; id?: number }>();
+  const [vip, setVip] = useState(vipOnly);
+  const post = collection === 'posts';
+  const heading = post ? (vip ? copy.vip : copy.article) : copy.news;
   return (
     <form
-      className="greywiese-admin-form"
+      className={`greywiese-admin-form ${styles.editor}`}
       data-testid="quick-publication"
       onSubmit={async (event) => {
         event.preventDefault();
+        if (pending || result?.ok) return;
         const form = new FormData(event.currentTarget);
+        const translation = (language: Locale) => ({
+          title: form.get(`${language}-title`),
+          body: form.get(`${language}-body`),
+          ...(post ? { excerpt: form.get(`${language}-excerpt`) || undefined } : {}),
+        });
         setPending(true);
         setResult(undefined);
         try {
           setResult(
             await publishQuickPost({
               collection,
-              ru: { title: form.get('ru-title'), body: form.get('ru-body') },
-              uk: { title: form.get('uk-title'), body: form.get('uk-body') },
+              ru: translation('ru'),
+              uk: translation('uk'),
+              ...(post
+                ? {
+                    series: form.get('series') || undefined,
+                    format: form.get('format'),
+                    minLevel: vip ? 1 : 0,
+                    pinned: form.has('pinned'),
+                  }
+                : {}),
             }),
           );
         } catch {
@@ -43,14 +67,63 @@ export function QuickPublication({
         }
       }}
     >
-      <h1>{collection === 'posts' ? copy.article : copy.news}</h1>
+      <h1>{heading}</h1>
+      {post && (
+        <fieldset className={styles.settings} disabled={pending || result?.ok}>
+          <label>
+            {copy.format}
+            <select name="format" defaultValue="personal">
+              {Object.entries(formats).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label[locale]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {copy.series}
+            <select name="series" defaultValue="">
+              <option value="">{copy.noSeries}</option>
+              {Object.entries(series).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label[locale]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {allowVip && (
+            <label>
+              {copy.audience}
+              <select
+                name="audience"
+                value={vip ? 'vip' : 'open'}
+                onChange={(event) => setVip(event.target.value === 'vip')}
+              >
+                <option value="open">{copy.everyone}</option>
+                <option value="vip">{copy.members}</option>
+              </select>
+            </label>
+          )}
+          <label className={styles.check}>
+            <input type="checkbox" name="pinned" />
+            {copy.pinPost}
+          </label>
+        </fieldset>
+      )}
+      {vip && <p className={styles.visibility}>{copy.visibility}</p>}
       {locales.map((language) => (
-        <fieldset key={language} lang={language}>
+        <fieldset key={language} lang={language} disabled={pending || result?.ok}>
           <legend>{localeConfig[language].name}</legend>
           <label>
             {adminCenterCopy[language].titleField}
             <input required maxLength={200} name={`${language}-title`} />
           </label>
+          {post && (
+            <label>
+              {adminCenterCopy[language].publicNote}
+              <textarea maxLength={600} rows={2} name={`${language}-excerpt`} />
+            </label>
+          )}
           <label>
             {adminCenterCopy[language].body}
             <textarea required maxLength={50000} rows={7} name={`${language}-body`} />

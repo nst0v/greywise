@@ -1,12 +1,28 @@
 import { z } from 'zod';
 
+import { formatSchema, seriesSchema } from '@/modules/feed/series';
+
 const translation = z.object({
   title: z.string().trim().min(1).max(200),
   body: z.string().trim().min(1).max(50000),
 });
-export const quickPublicationSchema = z
-  .object({ collection: z.enum(['posts', 'news']), ru: translation, uk: translation })
-  .strict();
+const note = translation.extend({ excerpt: z.string().trim().max(600).optional() }).strict();
+export const quickPublicationSchema = z.discriminatedUnion('collection', [
+  z
+    .object({ collection: z.literal('news'), ru: translation.strict(), uk: translation.strict() })
+    .strict(),
+  z
+    .object({
+      collection: z.literal('posts'),
+      ru: note,
+      uk: note,
+      format: formatSchema.default('personal'),
+      series: seriesSchema.optional(),
+      minLevel: z.union([z.literal(0), z.literal(1)]).default(0),
+      pinned: z.boolean().default(false),
+    })
+    .strict(),
+]);
 export const reelOrderSchema = z
   .object({
     ids: z

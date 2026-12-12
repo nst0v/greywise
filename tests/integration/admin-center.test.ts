@@ -125,6 +125,60 @@ describe('real bilingual quick publication', () => {
       ).linkedPublished,
     ).toBe(true);
   });
+  it('keeps a pinned VIP post private and saves the teasers and series for both languages', async () => {
+    const ru = {
+      title: `Плёнка ${index}`,
+      excerpt: 'Несколько кадров из поездки.',
+      body: 'Текст для подписчиков.',
+    };
+    const uk = {
+      title: `Плівка ${index}`,
+      excerpt: 'Світлини з подорожі.',
+      body: 'Для тих, хто має підписку.',
+    };
+    const { id } = await publishBilingualPost(payload, artist, {
+      collection: 'posts',
+      ru,
+      uk,
+      minLevel: 1,
+      pinned: true,
+      format: 'photo',
+      series: 'week',
+    });
+    posts.push(id);
+    for (const [locale, text] of [
+      ['ru', ru],
+      ['uk', uk],
+    ] as const) {
+      const doc = await payload.findByID({
+        collection: 'posts',
+        id,
+        user: artist,
+        locale,
+        fallbackLocale: false,
+        overrideAccess: false,
+        depth: 0,
+      });
+      expect(doc).toMatchObject({
+        title: text.title,
+        excerpt: text.excerpt,
+        minLevel: 1,
+        pinned: true,
+        format: 'photo',
+        series: 'week',
+        _status: 'published',
+      });
+      const guest = await payload.find({
+        collection: 'posts',
+        locale,
+        fallbackLocale: false,
+        overrideAccess: false,
+        where: { id: { equals: id } },
+        depth: 0,
+      });
+      expect(guest.totalDocs).toBe(0);
+    }
+  });
   it('denies moderators and incomplete translations before writing', async () => {
     await expect(
       publishBilingualPost(payload, { ...artist, roles: ['moderator'] }, {}),

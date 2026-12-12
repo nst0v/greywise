@@ -39,6 +39,30 @@ describe('phone publishing and reel ordering', () => {
     expect(reelOrderSchema.safeParse({ ids: [1, 1] }).success).toBe(false);
     expect(batchCaptionSchema.safeParse({ ru: 'Подпись', uk: '' }).success).toBe(false);
   });
+  it('uses the public personal format by default', () => {
+    expect(quickPublicationSchema.parse(input)).toMatchObject({
+      format: 'personal',
+      minLevel: 0,
+      pinned: false,
+    });
+  });
+  it.each([
+    { collection: 'news', minLevel: 1 },
+    { minLevel: 200 },
+    { minLevel: '1' },
+    { pinned: 'false' },
+    { series: 'unknown' },
+    { format: 'unknown' },
+    { ru: { ...input.ru, excerpt: 'A'.repeat(601) } },
+  ])('rejects invalid quick post options %o', async (changes) => {
+    await expect(
+      publishBilingualPost(payload as unknown as Payload, artist, {
+        ...input,
+        ...changes,
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(payload.db.beginTransaction).not.toHaveBeenCalled();
+  });
   it('moves a reel without mutating the source and handles boundary presses', () => {
     const source = [1, 2, 3];
     expect(moveReel(source, 0, 2)).toEqual([2, 3, 1]);

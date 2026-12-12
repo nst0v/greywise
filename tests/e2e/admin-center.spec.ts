@@ -81,8 +81,22 @@ test('artist publishes both languages and approves an upload from a phone', asyn
   context,
 }) => {
   await actor(context, 0);
+  await page.goto('/admin');
+  const panel = page.getByTestId('admin-center');
+  await expect(panel.locator('a[href="/admin/collections/polls/create"]')).toBeVisible();
+  await expect(panel.locator('a[href="/ru/questions?tab=saved"]')).toBeVisible();
+  await expect(panel.locator('a[href="/ru#chat"]')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: '.local/admin-blog-390.png' });
+  await panel.locator('a[href="/admin/center/vip"]').click();
+  await expect(page.getByTestId('quick-publication').locator('[name="audience"]')).toHaveValue(
+    'vip',
+  );
   await page.goto('/admin/center/post');
   const form = page.getByTestId('quick-publication');
+  await expect(form.locator('[name="audience"]')).toHaveValue('open');
+  await form.locator('[name="format"]').selectOption('backstage');
+  await form.locator('[name="series"]').selectOption('stories');
   await form.locator('[name="ru-title"]').fill(`Письмо ${fixture.marker}`);
   await form.locator('[name="ru-body"]').fill('Сегодня делюсь новой песней.');
   await form.locator('[name="uk-title"]').fill(`Лист ${fixture.marker}`);
@@ -98,7 +112,13 @@ test('artist publishes both languages and approves an upload from a phone', asyn
     );
     expect(response.ok()).toBe(true);
     const doc = z
-      .object({ title: z.string(), _status: z.literal('published') })
+      .object({
+        title: z.string(),
+        _status: z.literal('published'),
+        format: z.literal('backstage'),
+        series: z.literal('stories'),
+        minLevel: z.literal(0),
+      })
       .parse(await response.json());
     expect(doc.title).toBe(`${locale === 'ru' ? 'Письмо' : 'Лист'} ${fixture.marker}`);
   }
@@ -129,6 +149,12 @@ test('role navigation keeps finance and settings away from moderators', async ({
     const settings = page.locator('a[href="/admin/globals/site-settings"]');
     const payments = page.locator('a[href="/admin/collections/payments"]');
     if (index === 1) {
+      await expect(
+        page.getByTestId('admin-center').locator('a[href="/admin/center/vip"]'),
+      ).toHaveCount(0);
+      await expect(
+        page.getByTestId('admin-center').locator('a[href="/ru/questions?tab=saved"]'),
+      ).toHaveCount(0);
       await expect(settings).toHaveCount(0);
       await expect(payments).toHaveCount(0);
       await expect(page.getByRole('heading', { name: 'MRR · по валютам' })).toHaveCount(0);

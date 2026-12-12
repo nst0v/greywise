@@ -1,0 +1,250 @@
+.dashboard[class],
+.editor[class] {
+  margin-inline: auto;
+  font-family: var(--font-ui);
+  color: var(--color-ink);
+  --color-text: var(--color-ink);
+  --color-focus: var(--color-ink);
+  --color-border: var(--color-line-strong);
+  --color-surface: var(--color-paper-2);
+}
+
+.dashboard header.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  background: none;
+  padding: 0 0 var(--space-3);
+  border-bottom: 1px solid var(--color-ink);
+  color: inherit;
+}
+
+.masthead h1,
+.editor h1 {
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(1.875rem, 4vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.masthead a,
+.actions a,
+.actions summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  gap: var(--space-2);
+  line-height: 1.3;
+  color: inherit;
+  text-decoration: none;
+}
+
+.masthead a,
+.actions summary {
+  color: var(--color-olive);
+  font-weight: 600;
+}
+
+.front {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-5) 0 var(--space-8);
+}
+
+.dashboard .front section {
+  margin: 0;
+  min-width: 0;
+}
+
+.dashboard h2 {
+  font-size: var(--text-h3);
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 0 0 var(--space-3);
+}
+
+.actions nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+}
+
+.actions a {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.actions svg {
+  flex-shrink: 0;
+  color: var(--color-olive);
+}
+
+.actions .lead {
+  grid-column: 1 / -1;
+  min-height: var(--space-12);
+  background: var(--color-olive);
+  color: var(--color-on-olive);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+
+.actions .lead svg {
+  color: inherit;
+}
+
+.actions summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.actions summary::-webkit-details-marker {
+  display: none;
+}
+
+.actions summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: var(--space-1);
+}
+
+.actions details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.front > section + section {
+  align-self: start;
+  background: var(--color-peach);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+}
+
+.front :global(.greywiese-admin-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.front :global(.greywiese-admin-button) {
+  border-radius: var(--radius-pill);
+  background: var(--color-film);
+  color: var(--color-ink);
+  border: none;
+  padding: var(--space-2) var(--space-3);
+}
+
+.front ol {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard :global(.greywiese-admin-stats) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+
+.dashboard :global(.greywiese-admin-stats) > div {
+  padding-block: 0 var(--space-3);
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: start;
+}
+
+.dashboard :global(.greywiese-admin-stats) dd {
+  font-size: var(--text-h2);
+  line-height: 1.2;
+  color: var(--color-olive);
+}
+
+.editor fieldset,
+.editor label {
+  margin: 0;
+}
+
+.editor fieldset {
+  border-radius: var(--radius-frame);
+  gap: var(--space-4);
+}
+
+.editor legend {
+  padding-inline: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+}
+
+.editor .settings {
+  align-items: end;
+  border: none;
+  background: var(--color-peach);
+}
+
+.editor .check {
+  min-height: var(--touch-target);
+  display: flex;
+  align-items: center;
+}
+
+.editor .check input {
+  width: var(--space-5);
+  height: var(--space-5);
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--color-olive);
+}
+
+.visibility {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--space-1) solid var(--color-olive);
+}
+
+.editor :is(button[type='submit'], a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+}
+
+.editor button[type='submit'] {
+  background: var(--color-olive);
+  color: var(--color-on-olive);
+  font-size: var(--text-admin-body);
+}
+
+@media (hover: hover) {
+  .masthead a:hover,
+  .actions a:not(.lead):hover,
+  .actions summary:hover {
+    text-decoration: underline;
+    text-underline-offset: var(--space-1);
+  }
+
+  .actions .lead:hover,
+  .editor button[type='submit']:hover {
+    background: var(--color-ink);
+  }
+}
+
+@media (min-width: 42rem) {
+  .editor .settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 72rem) {
+  .front {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+    margin-block: var(--space-8);
+  }
+
+  .front > section:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .actions a {
+    padding-block: var(--space-4);
+  }
+}

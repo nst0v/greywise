@@ -1,16 +1,21 @@
 import { DefaultTemplate } from '@payloadcms/next/templates';
+import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { isEditor, isStaff } from '@/access';
 import { DemoNotice } from '@/components/features/DemoNotice';
+import { QuestionQueue } from '@/components/features/questions/QuestionsTeaser';
 import { LocalDate } from '@/components/ui/local-date';
+import { isEnabled } from '@/config/features';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { env } from '@/lib/env';
 import { adminCenterCopy } from '@/modules/admin-center/copy';
 import { getBackupStatus } from '@/modules/admin-safety/backup';
 import { getDashboardMetrics } from '@/modules/analytics/dashboard';
 
+import styles from './EditorialDesk.module.css';
+import { EditorialShortcuts } from './EditorialShortcuts';
 import { PinThread } from './PinThread';
 
 import type { AdminViewServerProps } from 'payload';
@@ -21,6 +26,7 @@ export async function AdminDashboard(props: AdminViewServerProps) {
   const locale = isLocale(req.i18n.language) ? req.i18n.language : defaultLocale;
   const copy = adminCenterCopy[locale];
   const editor = isEditor(req.user);
+  const forum = isEnabled('forum');
   const [data, backup] = await Promise.all([
     getDashboardMetrics(req.payload, req.user, locale),
     getBackupStatus(req.payload, req.user),
@@ -40,41 +46,22 @@ export async function AdminDashboard(props: AdminViewServerProps) {
     [copy.pendingUploads, data.pendingUploads],
     ...(data.courseSales === null ? [] : [[copy.sales, data.courseSales] as const]),
   ] as const;
-  const actions = [
-    ...(editor
-      ? [
-          [copy.article, '/admin/center/post'],
-          [copy.news, '/admin/center/news'],
-          [copy.event, '/admin/collections/events/create'],
-          [copy.forum, `/${locale}/community?compose=1`],
-          [copy.announcement, '/admin/collections/announcements/create'],
-          [copy.contest, '/admin/collections/contests/create'],
-          [copy.photos, '/admin/center/photos'],
-          [copy.reels, '/admin/center/reels'],
-        ]
-      : []),
-    [copy.uploads, '/admin/moderation'],
-    [copy.pin, `/${locale}/community`],
-  ];
   return (
     <DefaultTemplate {...props} req={req} visibleEntities={visibleEntities}>
-      <main className="greywiese-admin-center" data-testid="admin-center">
+      <main className={`greywiese-admin-center ${styles.dashboard}`} data-testid="admin-center">
         <DemoNotice locale={locale} />
-        <header>
-          <h1>{copy.title}</h1>
-          <p>{copy.intro}</p>
-          {editor && env.PAYMENTS_MODE === 'test' ? <p role="note">{copy.testPayments}</p> : null}
+        <header className={styles.masthead}>
+          <h1>{editor ? copy.title : copy.moderation}</h1>
+          <Link href={`/${locale}`} prefetch={false}>
+            {copy.openSite} <ArrowUpRight size={18} aria-hidden="true" />
+          </Link>
         </header>
-        <section aria-label={copy.quick}>
-          <h2>{copy.quick}</h2>
-          <nav className="greywiese-admin-actions">
-            {actions.map(([title, href]) => (
-              <Link className="greywiese-admin-button" key={title} href={href ?? '/admin'}>
-                {title}
-              </Link>
-            ))}
-          </nav>
-        </section>
+        <div className={styles.front}>
+          <EditorialShortcuts editor={editor} locale={locale} />
+          {editor && <QuestionQueue locale={locale} />}
+        </div>
+        <h2>{copy.overview}</h2>
+        {editor && env.PAYMENTS_MODE === 'test' ? <p role="note">{copy.testPayments}</p> : null}
         <dl className="greywiese-admin-stats">
           {stats.map(([title, count]) => (
             <div key={title}>
@@ -106,24 +93,26 @@ export async function AdminDashboard(props: AdminViewServerProps) {
             <p>{churn.format(data.churn)}</p>
           </section>
         ) : null}
-        <section>
-          <h2>{copy.threads}</h2>
-          {data.topThreads.length ? (
-            <ol>
-              {data.topThreads.map((thread) => (
-                <li key={thread.id}>
-                  <Link href={`/${locale}/community/t/${thread.id}-discussion`}>
-                    {thread.title}
-                  </Link>{' '}
-                  <span>{format(thread.count)}</span>
-                  <PinThread id={thread.id} initial={thread.isPinned} locale={locale} />
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p>{copy.empty}</p>
-          )}
-        </section>
+        {forum && (
+          <section>
+            <h2>{copy.threads}</h2>
+            {data.topThreads.length ? (
+              <ol>
+                {data.topThreads.map((thread) => (
+                  <li key={thread.id}>
+                    <Link href={`/${locale}/community/t/${thread.id}-discussion`}>
+                      {thread.title}
+                    </Link>{' '}
+                    <span>{format(thread.count)}</span>
+                    <PinThread id={thread.id} initial={thread.isPinned} locale={locale} />
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p>{copy.empty}</p>
+            )}
+          </section>
+        )}
         <section>
           <h2>{copy.top}</h2>
           {data.topContent.length ? (
