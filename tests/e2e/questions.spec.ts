@@ -10,6 +10,7 @@ import { env } from '@/lib/env';
 
 import ru from '../../messages/ru/questions.json' with { type: 'json' };
 import uk from '../../messages/uk/questions.json' with { type: 'json' };
+import { expectAccessible } from '../helpers/axe';
 
 import type { BrowserContext } from '@playwright/test';
 
@@ -62,15 +63,25 @@ test('one question across languages, fan likes and the official answer on a phon
 }) => {
   const main = page.getByRole('main');
   const prompt = 'Как получилась эта фотография на окне?';
+  const missing: string[] = [];
+  page.on('console', (entry) => {
+    if (entry.text().includes('MISSING_MESSAGE')) missing.push(entry.text());
+  });
   await page.goto('/ru/questions');
   await expect(main.getByRole('link', { name: ru.signIn })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  for (const width of [360, 768, 1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  }
   await signIn(page.context(), 0);
   await page.reload();
   const field = main.getByRole('textbox', { name: ru.write });
   const publish = main.getByRole('button', { name: ru.publish, exact: true });
   const quota = main.getByText(ru.quota);
   await expect(quota).toContainText('2/2');
+  await expectAccessible(page);
   await field.fill(prompt);
   await publish.click();
   await expect(main.getByText(ru.sent)).toBeVisible();
@@ -106,4 +117,7 @@ test('one question across languages, fan likes and the official answer on a phon
   await expect(entry).toContainText(translated);
   await expect(entry.getByRole('button')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await expectAccessible(page);
+  expect(missing).toEqual([]);
 });

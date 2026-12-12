@@ -10,6 +10,7 @@ import { userFactory } from '@/testing/factories/identity';
 
 import { issueFixtureSession } from './auth-session';
 import { acceptFixtureRules } from './forum-trust';
+import { assertQuestionCleanup, removeQuestionJobs } from './question-cleanup';
 
 const [action, file] = process.argv.slice(2);
 const url = new URL(env.DATABASE_URI);
@@ -86,6 +87,7 @@ try {
       if (user.demo || user.email !== email) throw new Error('Unexpected non-fixture account.');
     }
     const ids = users.map((row) => row.id);
+    await removeQuestionJobs(payload, ids);
     for (const [collection, field] of [
       ['questionLikes', 'user'],
       ['questionFollows', 'user'],
@@ -97,6 +99,7 @@ try {
       ['users', 'id'],
     ] as const)
       await payload.delete({ collection, overrideAccess: true, where: { [field]: { in: ids } } });
+    await assertQuestionCleanup(payload, ids);
   }
 } finally {
   getRedis().disconnect();

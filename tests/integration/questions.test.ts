@@ -15,6 +15,7 @@ import { userFactory } from '@/testing/factories/identity';
 
 import { issueFixtureSession } from '../helpers/auth-session';
 import { acceptFixtureRules } from '../helpers/forum-trust';
+import { assertQuestionCleanup, removeQuestionJobs } from '../helpers/question-cleanup';
 
 import type { User } from '@/payload-types';
 import type { Payload } from 'payload';
@@ -49,6 +50,7 @@ afterAll(async () => {
   try {
     const ids = users.map((row) => row.id);
     if (!ids.length) return;
+    await removeQuestionJobs(payload, ids);
     const questions = (
       await payload.find({
         collection: 'fanQuestions',
@@ -86,6 +88,7 @@ afterAll(async () => {
     for (const collection of ['notifications', 'authAuditLogs'] as const)
       await payload.delete({ collection, overrideAccess: true, where: { user: { in: ids } } });
     await payload.delete({ collection: 'users', overrideAccess: true, where: { id: { in: ids } } });
+    await assertQuestionCleanup(payload, ids);
   } finally {
     await payload.destroy();
   }
