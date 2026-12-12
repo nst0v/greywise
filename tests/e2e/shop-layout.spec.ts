@@ -16,7 +16,6 @@ for (const locale of ['ru', 'uk']) {
         await new Promise<void>((done) => requestAnimationFrame(() => done()));
         await document.fonts.ready;
         const bounds = root.getBoundingClientRect();
-        const chat = document.querySelector('[data-chat="window"]');
         const cards = [...root.querySelectorAll(':scope > article')].map((tile) => {
           const photo = tile.querySelector('.artist-image')?.getBoundingClientRect();
           const title = tile.querySelector('h2')?.getBoundingClientRect();
@@ -32,7 +31,7 @@ for (const locale of ['ru', 'uk']) {
         return {
           width: bounds.width,
           right: bounds.right,
-          limit: chat && innerWidth >= 1024 ? chat.getBoundingClientRect().left : innerWidth,
+          limit: innerWidth,
           columns: getComputedStyle(root).gridTemplateColumns.split(' ').length,
           cards,
         };

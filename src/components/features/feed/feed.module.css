@@ -297,24 +297,6 @@
     font-size: 0.9375rem;
   }
 }
-/* Keep the story centred until the text would meet the floating chat. */
-@media (min-width: 64rem) {
-  .lead {
-    padding-inline-end: clamp(
-      0px,
-      2 * var(--chat-clearance) + 32rem - 100vw,
-      var(--chat-clearance)
-    );
-  }
-  .list {
-    margin-inline-end: max(0px, var(--chat-clearance) - max(0px, (100vw - 66rem) / 2));
-  }
-  .section,
-  .projects {
-    width: min(100% - var(--chat-clearance), 66rem);
-    margin-inline-start: max(0px, (100% - var(--chat-clearance) - 66rem) / 2);
-  }
-}
 @media (max-width: 23rem) {
   .topline > span svg {
     display: none;

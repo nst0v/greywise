@@ -167,16 +167,6 @@
 .links .link {
   font-size: var(--text-body);
 }
-@media (min-width: 64rem) {
-  .page {
-    --column: calc(var(--reading-width) + 2 * var(--page-gutter));
-    width: min(100% - var(--chat-clearance), var(--column));
-    margin-inline-start: max(0px, (100% - var(--chat-clearance) - var(--column)) / 2);
-  }
-  section.teaser {
-    padding-inline-end: max(var(--page-gutter), var(--chat-clearance));
-  }
-}
 .teaser {
   padding-block: var(--space-12);
 }
@@ -229,6 +219,6 @@
   overflow-wrap: anywhere;
 }
 
-.control[aria-pressed='true'] svg {
+.control[aria-pressed='true'] svg:not([data-reaction]) {
   fill: currentColor;
 }

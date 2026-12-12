@@ -23,7 +23,7 @@ export function ThemeToggle() {
       title={label}
       onClick={toggleTheme}
     >
-      <Icon aria-hidden size={20} strokeWidth={1.6} />
+      <Icon aria-hidden size={22} strokeWidth={1.6} />
     </button>
   );
 }

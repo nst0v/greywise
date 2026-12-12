@@ -6,8 +6,11 @@ import { expect, test } from '@playwright/test';
 import { env } from '@/lib/env';
 import { tripNote, tripPoll } from '@/modules/demo/trip';
 
+import ruChat from '../../messages/ru/chat.json' with { type: 'json' };
+import ukChat from '../../messages/uk/chat.json' with { type: 'json' };
+
 for (const locale of ['ru', 'uk'] as const) {
-  test(`travel poll stays clear of chat and leads to the right archive in ${locale}`, async ({
+  test(`travel poll stays in place under chat and leads to the right archive in ${locale}`, async ({
     page,
   }) => {
     const sample = tripPoll(locale);
@@ -29,15 +32,13 @@ for (const locale of ['ru', 'uk'] as const) {
     for (const width of [390, 1024, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       await panel.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      await expect
-        .poll(async () => {
-          const [form, chat] = await Promise.all([
-            panel.locator('form').boundingBox(),
-            window.boundingBox(),
-          ]);
-          return form && chat && (form.x + form.width <= chat.x || form.y + form.height <= chat.y);
-        })
-        .toBe(true);
+      const chat = locale === 'ru' ? ruChat : ukChat;
+      const before = await panel.boundingBox();
+      await window.getByRole('button', { name: chat.close }).click();
+      const reopen = page.getByRole('button', { name: chat.open });
+      await expect(reopen).toBeVisible();
+      expect(await panel.boundingBox()).toEqual(before);
+      if (width !== 1440) await reopen.click();
     }
     await panel.locator(`a[href="/${locale}/polls"]`).click();
     await expect(page.getByRole('main').getByRole('heading', { name: sample.title })).toBeVisible();

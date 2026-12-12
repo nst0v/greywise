@@ -123,9 +123,6 @@
 }
 @media (min-width: 64rem) {
   .site-footer {
-    padding-inline-end: max(
-      var(--page-gutter),
-      calc(var(--chat-floating-width) + 2 * var(--chat-gap))
-    );
+    padding-inline-end: max(var(--page-gutter), calc(20rem + 2 * var(--space-4)));
   }
 }

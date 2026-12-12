@@ -59,7 +59,7 @@ test('chat window closes, stays off across languages and expands without losing 
   });
   expect(fullHeight).toBeCloseTo(height, 1);
   if (!mobile) {
-    expect(await page.evaluate(() => getComputedStyle(document.body).paddingRight)).toBe('320px');
+    expect(await page.evaluate(() => getComputedStyle(document.body).paddingRight)).toBe('0px');
   }
   await field.fill('Повернуся до розмови');
   if (mobile) {
