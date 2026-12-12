@@ -6,12 +6,13 @@ import { env } from '../src/lib/env';
 import { seedFanBlog } from '../src/modules/demo/blog';
 import { assertDemoDatabase } from '../src/modules/demo/guard';
 import { seedPollHistory } from '../src/modules/demo/poll-history';
+import { seedPostConversations } from '../src/modules/demo/post-comments';
 import { refreshCommunity } from '../src/modules/demo/refresh-community';
 import { refreshTripSample } from '../src/modules/demo/refresh-trip';
 import config from '../src/payload.config';
 
 const [action] = z
-  .union([z.tuple([]), z.tuple([z.enum(['trip', 'poll-history', 'community'])])])
+  .union([z.tuple([]), z.tuple([z.enum(['trip', 'poll-history', 'community', 'post-comments'])])])
   .parse(process.argv.slice(2));
 assertDemoDatabase(env.DATABASE_URI, env.NODE_ENV, 'participation');
 if (env.PAYMENTS_MODE !== 'test' || env.PAYLOAD_JOBS_AUTORUN)
@@ -28,6 +29,7 @@ try {
     if (action === 'trip') console.info(await refreshTripSample(payload));
     else if (action === 'poll-history') console.info(await seedPollHistory(payload));
     else if (action === 'community') console.info(await refreshCommunity(payload));
+    else if (action === 'post-comments') console.info(await seedPostConversations(payload));
     else await seedFanBlog(payload);
   } finally {
     await payload.destroy();

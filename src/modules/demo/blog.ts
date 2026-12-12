@@ -1,10 +1,9 @@
 import 'server-only';
 
-import { plainBody } from '@/modules/forum/content-threads';
-
 import { seedChat } from './chat';
 import { seedParticipation } from './participation';
 import { blogPhotos, notePhoto, clipPhoto } from './photo-catalog';
+import { seedPostConversations } from './post-comments';
 import { seedQuestions } from './questions';
 import { richText } from './seed-content';
 import { tripNote } from './trip';
@@ -230,56 +229,7 @@ export async function seedFanBlog(payload: Payload) {
         });
     }
   }
-  if (!active.totalDocs) {
-    const [post] = (
-      await payload.find({
-        collection: 'posts',
-        overrideAccess: true,
-        depth: 0,
-        limit: 1,
-        where: {
-          demo: { equals: true },
-          slug: { equals: 'demo-blog-stories' },
-          _status: { equals: 'published' },
-          minLevel: { equals: 0 },
-        },
-      })
-    ).docs;
-    const [category] = (
-      await payload.find({
-        collection: 'forumCategories',
-        overrideAccess: true,
-        depth: 0,
-        limit: 1,
-        where: { slug: { equals: 'news' }, _status: { equals: 'published' } },
-      })
-    ).docs;
-    if (post && category) {
-      const linked = await payload.count({
-        collection: 'threads',
-        overrideAccess: true,
-        trash: true,
-        where: { linkedCollection: { equals: 'posts' }, linkedId: { equals: post.id } },
-      });
-      if (!linked.totalDocs) {
-        const opening = 'Какие вещи у вас дома случайно нашли вторую жизнь?';
-        await writer.create('threads', {
-          category: category.id,
-          author: artist.id,
-          title: post.title,
-          markdown: opening,
-          body: plainBody(opening),
-          language: 'ru',
-          status: 'visible',
-          isOfficial: true,
-          linkedCollection: 'posts',
-          linkedId: post.id,
-          linkedPublished: true,
-          lastPostAt: post.publishedAt,
-        });
-      }
-    }
-  }
+  await seedPostConversations(payload);
   await seedParticipation(payload);
   await seedQuestions(payload);
   await seedChat(payload);
