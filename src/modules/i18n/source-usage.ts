@@ -170,10 +170,12 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
   }
   function dictionaryNamespace(node: ts.Node): string | undefined {
     if (ts.isIdentifier(node)) return bindingNamespace(dictionaries, node.text, node);
-    const path = propertyPath(node);
-    if (path && path.length > 1 && path[0]) {
-      const namespace = bindingNamespace(dictionaries, path[0], node);
-      if (namespace !== undefined) return [namespace, ...path.slice(1)].filter(Boolean).join('.');
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const key = ts.isPropertyAccessExpression(node)
+        ? node.name.text
+        : staticText(node.argumentExpression);
+      const parent = dictionaryNamespace(node.expression);
+      if (key && parent !== undefined) return parent ? parent + '.' + key : key;
     }
     if (ts.isAwaitExpression(node)) return dictionaryNamespace(node.expression);
     if (ts.isConditionalExpression(node)) {
@@ -308,14 +310,9 @@ export function collectMessageUsage(source: string, filename = 'source.ts'): Set
       const key = staticText(node.arguments[0]);
       if (namespace !== undefined && key) used.add(namespace ? `${namespace}.${key}` : key);
     }
-    const path = propertyPath(node);
-    if (path && path.length > 1) {
-      const first = path[0];
-      const namespace = first ? bindingNamespace(dictionaries, first, node) : undefined;
-      if (namespace !== undefined) {
-        const key = path.slice(1).join('.');
-        used.add(namespace ? `${namespace}.${key}` : key);
-      }
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const message = dictionaryNamespace(node);
+      if (message) used.add(message);
     }
     ts.forEachChild(node, calls);
   }

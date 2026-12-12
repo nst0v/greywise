@@ -198,6 +198,20 @@ describe('message catalogs', () => {
     },
   );
 
+  it('recognizes static paths read directly from the catalog without accepting dynamic keys', () => {
+    const source = `getCommonMessages('ru').mediaPlaceholder.exampleCard;
+      getCommonMessages('uk')['site'].name;
+      getCommonMessages('ru')[variable].unknown;
+      otherFactory('ru').mediaPlaceholder.unused;`;
+    const used = collectMessageUsage(source);
+    expect([...used].sort()).toEqual([
+      'mediaPlaceholder',
+      'mediaPlaceholder.exampleCard',
+      'site',
+      'site.name',
+    ]);
+  });
+
   it('does not mark dictionaries by type names alone, dynamic lookups, unused Pick keys or ambiguous props', () => {
     const source = `import type { ContentCopy } from '@/modules/public-content/copy';
       import type { ContentCopy as Unrelated } from 'unrelated-package';
