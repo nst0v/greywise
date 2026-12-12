@@ -16,7 +16,7 @@ export function useUnread(closed: boolean, page: ChatHistory | undefined) {
     cursor.current = { latest, viewer: page.viewer.id };
     saveCursor(cursor.current);
   }, [closed, page]);
-  const count = useQuery({
+  const count = useQuery<number>({
     queryKey: ['chat-unread', closed],
     enabled: closed,
     gcTime: 0,
