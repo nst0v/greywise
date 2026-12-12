@@ -56,7 +56,11 @@ export function PresentationRuntime({
     setStep(requestedStep);
     const home = pathname === `/${locale}` || pathname === `/${locale}/`;
     const state = browserVisitState();
-    setWelcome(home && !state.welcomed && requestedStep === null);
+    setWelcome(
+      home &&
+        new URLSearchParams(location.search).get('interests') === '1' &&
+        requestedStep === null,
+    );
     setFirstPost(
       pathname === `/${locale}/community` &&
         canOfferFirstPost &&

@@ -93,6 +93,15 @@ describe('portal route registry', () => {
     }
   });
 
+  it('puts posts and people first while keeping the music library reachable', () => {
+    expect(navigationGroups.mobile).toEqual(['home', 'watch', 'community', 'fans']);
+    expect(navigationGroups.desktop.slice(0, 3)).toEqual(['home', 'watch', 'questions']);
+    expect(navigationGroups.more).toContain('music');
+    expect(navigationGroups.sheet).toEqual(
+      expect.arrayContaining(['questions', 'journal', 'music', 'polls']),
+    );
+  });
+
   it('uses only declared route IDs in every navigation group', () => {
     for (const group of Object.values(navigationGroups)) {
       expect(new Set(group).size).toBe(group.length);
@@ -111,6 +120,8 @@ describe('portal route registry', () => {
 });
 
 const disabledSections: [Feature, RouteId[]][] = [
+  ['questions', ['questions']],
+  ['polls', ['polls']],
   ['music', ['music', 'album', 'track']],
   ['watch', ['watch', 'video']],
   [

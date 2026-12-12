@@ -6,7 +6,14 @@ import { getRouteLabels } from '@/modules/skeleton/labels';
 
 import type { Locale } from '@/i18n/config';
 
-const relatedSections: readonly RouteId[] = ['music', 'watch', 'journal', 'courses', 'fans'];
+const relatedSections: readonly RouteId[] = [
+  'journal',
+  'questions',
+  'fans',
+  'community',
+  'watch',
+  'courses',
+];
 
 export async function ContentLinks({ locale, current }: { locale: Locale; current?: RouteId }) {
   const t = await getTranslations({ locale, namespace: 'skeleton' });

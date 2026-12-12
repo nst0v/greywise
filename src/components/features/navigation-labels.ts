@@ -9,6 +9,8 @@ export async function getNavigationLabels(locale?: Locale) {
   });
   return {
     home: t('home'),
+    questions: t('questions'),
+    polls: t('polls'),
     music: t('music'),
     watch: t('watch'),
     journal: t('journal'),

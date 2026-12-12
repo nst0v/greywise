@@ -17,11 +17,15 @@ describe('portal skeleton feature flags', () => {
     'contests',
     'courses',
     'blog',
-  ])('exposes the empty %s section', (feature) => {
+    'chat',
+    'polls',
+    'questions',
+    'demoTour',
+  ])('enables the %s feature', (feature) => {
     expect(isEnabled(feature)).toBe(true);
   });
 
-  it.each<Feature>(['shopCheckout', 'giftSubscriptions', 'realtime', 'demoTour', 'authVk'])(
+  it.each<Feature>(['shopCheckout', 'giftSubscriptions', 'realtime', 'authVk'])(
     'keeps the unimplemented %s capability disabled',
     (feature) => {
       expect(isEnabled(feature)).toBe(false);

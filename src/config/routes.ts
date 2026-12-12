@@ -15,6 +15,8 @@ type RouteDefinition = {
 // Dynamic slots have explicit, empty preview URLs, never invented published records.
 export const routes = {
   home: { pattern: '/', kind: 'list' },
+  questions: { pattern: '/questions', feature: 'questions', kind: 'list' },
+  polls: { pattern: '/polls', feature: 'polls', kind: 'list' },
   music: { pattern: '/music', feature: 'music', kind: 'list' },
   album: {
     pattern: '/music/[album]',
@@ -172,13 +174,26 @@ export const routeIds = Object.keys(routes) as RouteId[];
 const definitions: Record<RouteId, RouteDefinition> = routes;
 
 export const navigationGroups = {
-  desktop: ['music', 'watch', 'journal', 'courses'],
-  more: ['fans', 'community', 'events', 'shop', 'vip'],
-  mobile: ['home', 'music', 'watch', 'fans'],
+  desktop: ['home', 'watch', 'questions', 'fans', 'courses', 'vip'],
+  more: [
+    'community',
+    'polls',
+    'journal',
+    'music',
+    'events',
+    'shop',
+    'about',
+    'press',
+    'faq',
+    'rules',
+  ],
+  mobile: ['home', 'watch', 'community', 'fans'],
   sheet: [
+    'questions',
+    'polls',
     'journal',
     'courses',
-    'community',
+    'music',
     'events',
     'shop',
     'vip',

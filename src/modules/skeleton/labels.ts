@@ -9,6 +9,8 @@ export async function getRouteLabels(locale: Locale): Promise<Record<RouteId, st
   const t = await getTranslations({ locale, namespace: 'routes' });
   return {
     home: t('home'),
+    questions: t('questions'),
+    polls: t('polls'),
     music: t('music'),
     album: t('album'),
     track: t('track'),

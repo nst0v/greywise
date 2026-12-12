@@ -8,7 +8,15 @@ import type { Locale } from '@/i18n/config';
 
 export async function WhatNext({ locale, current }: { locale: Locale; current: RouteId }) {
   const t = await getTranslations({ locale, namespace: 'skeleton' });
-  const candidates: readonly RouteId[] = ['account', 'fans', 'music', 'watch', 'about', 'home'];
+  const candidates: readonly RouteId[] = [
+    'journal',
+    'questions',
+    'community',
+    'fans',
+    'watch',
+    'about',
+    'home',
+  ];
   const destination = candidates.find((id) => id !== current && isRouteEnabled(id)) ?? 'home';
   const label = destination === 'account' ? t('join') : (await getRouteLabels(locale))[destination];
   return (

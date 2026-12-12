@@ -4,6 +4,17 @@ import { disabledPath, policyRouteEnabled, resolveSitePolicy } from './policy';
 import { siteSettingsWriteSchema } from './validation';
 
 describe('editable runtime policy', () => {
+  it('hides questions and polls with all their details in both languages', () => {
+    const policy = resolveSitePolicy({
+      featureOverrides: [
+        { feature: 'questions', enabled: false },
+        { feature: 'polls', enabled: false },
+      ],
+    });
+    expect(disabledPath('/ru/polls/12', policy)).toBe(true);
+    expect(disabledPath('/uk/questions/42', policy)).toBe(true);
+    expect(disabledPath('/uk/faq', policy)).toBe(false);
+  });
   it('disables sections and descendants without enabling deployment-disabled features', () => {
     const policy = resolveSitePolicy({
       featureOverrides: [
