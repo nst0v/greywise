@@ -48,7 +48,9 @@ export async function HomeFanPicks({
   if (!picks.length) return null;
   const t = createTranslator({ locale, messages: { polls }, namespace: 'polls' });
   return (
-    <section className={`section-shell ${compact ? styles.inline : 'surface-peach'}`}>
+    <section
+      className={`section-shell ${compact ? styles.inline : `surface-peach ${styles.picks}`}`}
+    >
       <div className="section-shell__inner">
         <header className={styles.workHeader}>
           <div>

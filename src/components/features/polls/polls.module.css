@@ -241,10 +241,23 @@ label.row {
 .work:hover .caption span:last-child {
   text-decoration: underline;
 }
-@container (min-width: 46rem) {
+@media (min-width: 64rem) {
+  .spread,
+  .picks {
+    padding-inline-end: max(var(--page-gutter), var(--chat-clearance));
+  }
+  .page {
+    width: calc(100% - var(--chat-clearance));
+    margin-inline-start: max(0px, (100% - var(--chat-clearance) - var(--content-width)) / 2);
+  }
+  .question .heading {
+    font-size: clamp(2.25rem, 5cqi, 4.25rem);
+  }
+}
+@container (min-width: 40rem) {
   .poll {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(2.5rem, 6vw, 7.5rem);
+    gap: clamp(2rem, 6cqi, 7.5rem);
   }
   .work:nth-child(2) {
     margin-top: var(--space-8);
