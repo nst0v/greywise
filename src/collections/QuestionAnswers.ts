@@ -1,9 +1,9 @@
-import { editorAccess } from '@/access';
+import { editorAccess, editorsOnly } from '@/access';
 import { prepareAnswer } from '@/modules/questions/publication';
 import { defineCollection } from '@/modules/schema/collection';
 import { f } from '@/modules/schema/fields';
 
-export const QuestionAnswers = defineCollection({
+const answers = defineCollection({
   slug: 'questionAnswers',
   labels: {
     singular: { ru: 'Ответ greywiese', uk: 'Відповідь greywiese' },
@@ -32,3 +32,9 @@ export const QuestionAnswers = defineCollection({
     }),
   ],
 });
+
+// Payload authorizes the versions endpoint separately from the answer itself.
+export const QuestionAnswers = {
+  ...answers,
+  access: { ...answers.access, readVersions: editorsOnly },
+};

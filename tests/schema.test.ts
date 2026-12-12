@@ -236,6 +236,8 @@ describe('schema collection contract', () => {
       expect(await check(collection.access?.readVersions, request('artist')), collection.slug).toBe(
         true,
       );
+      if (collection.slug === 'questionAnswers')
+        expect(await check(collection.access?.readVersions, request('moderator'))).toBe(false);
     }
   });
 
