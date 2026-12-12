@@ -7,6 +7,7 @@ import { localeConfig, locales } from '@/i18n/config';
 import { publishQuickPost } from '@/modules/admin-center/actions';
 import { adminCenterCopy } from '@/modules/admin-center/copy';
 import { formats, series } from '@/modules/feed/series';
+import { textCheckCopy } from '@/modules/text-audit/admin-copy';
 
 import styles from './EditorialDesk.module.css';
 
@@ -25,7 +26,8 @@ export function QuickPublication({
 }) {
   const copy = adminCenterCopy[locale];
   const [pending, setPending] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; id?: number }>();
+  const [result, setResult] = useState<{ ok: boolean; id?: number; blockedText?: boolean }>();
+  const failure = result?.blockedText ? textCheckCopy[locale].blocked : copy.error;
   const [vip, setVip] = useState(vipOnly);
   const post = collection === 'posts';
   const heading = post ? (vip ? copy.vip : copy.article) : copy.news;
@@ -134,7 +136,7 @@ export function QuickPublication({
         {pending ? copy.saving : copy.publish}
       </button>
       <p role="status" aria-live="polite">
-        {result ? (result.ok ? copy.saved : copy.error) : ''}
+        {result ? (result.ok ? copy.saved : failure) : ''}
       </p>
       {result?.ok && result.id ? (
         <Link href={`/admin/collections/${collection}/${result.id}?locale=${locale}`}>
