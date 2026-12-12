@@ -1,23 +1,11 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 
-import { fanIdentity } from '@/modules/demo/personas';
+import { chatScene } from '@/modules/demo/chat-scene.ru';
+import { firstFans } from '@/modules/demo/fan-handles';
 
 import type { Locale } from '@/i18n/config';
-import type { NamespacedTranslator } from '@/i18n/messages';
-
-type ChatCopy = NamespacedTranslator<'chat'>;
-
-const script = [
-  { line: (t: ChatCopy) => t('scene.line1'), actor: 0, delay: 5500 },
-  { line: (t: ChatCopy) => t('scene.line2'), actor: 3, delay: 11500 },
-  { line: (t: ChatCopy) => t('scene.line3'), actor: 1, delay: 19000 },
-  { line: (t: ChatCopy) => t('scene.line4'), actor: 0, delay: 27000 },
-  { line: (t: ChatCopy) => t('scene.line5'), actor: 3, delay: 35000 },
-  { line: (t: ChatCopy) => t('scene.line6'), actor: 1, delay: 42000 },
-] as const;
 
 export type DemoLine = {
   demo: true;
@@ -29,13 +17,12 @@ export type DemoLine = {
   pending: false;
 };
 
-export function useScene(enabled: boolean, closed: boolean, locale: Locale) {
-  const t = useTranslations('chat');
+export function useScene(enabled: boolean, closed: boolean) {
   const [arrivals, setArrivals] = useState<string[]>([]);
   const [read, setRead] = useState(0);
   useEffect(() => {
     if (!enabled) return;
-    const timers = script.map(({ delay }) =>
+    const timers = chatScene.map(({ delay }) =>
       setTimeout(() => {
         const now = new Date().toISOString();
         setArrivals((previous) => [...previous, now]);
@@ -50,7 +37,7 @@ export function useScene(enabled: boolean, closed: boolean, locale: Locale) {
     () =>
       enabled
         ? arrivals.flatMap((createdAt, index) => {
-            const step = script[index];
+            const step = chatScene[index];
             return step
               ? [
                   {
@@ -58,15 +45,15 @@ export function useScene(enabled: boolean, closed: boolean, locale: Locale) {
                     pending: false,
                     id: `line${index + 1}`,
                     createdAt,
-                    nickname: fanIdentity(step.actor).nickname,
-                    language: locale,
-                    text: step.line(t),
+                    nickname: firstFans[step.actor],
+                    language: 'ru',
+                    text: step.text,
                   },
                 ]
               : [];
           })
         : [],
-    [enabled, arrivals, locale, t],
+    [enabled, arrivals],
   );
   return { lines, unread: enabled && closed ? Math.max(0, arrivals.length - read) : 0 };
 }

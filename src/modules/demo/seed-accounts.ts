@@ -10,6 +10,7 @@ import { fanCities } from '@/modules/fan-creations/cities';
 import { readDemoPhoto, uploadFile } from './assets';
 import { ru } from './content.ru';
 import { uk } from './content.uk';
+import { staffHandles } from './fan-handles';
 import { fanIdentity } from './personas';
 import { demoPhoto, photoAlt } from './photos';
 import { at, demoContext, demoDate } from './writer';
@@ -50,7 +51,7 @@ export async function seedAccounts(
         ? fanIdentity(fanIndex)
         : {
             locale: index === 3 ? ('uk' as const) : ('ru' as const),
-            nickname: index === 0 ? ru.artist : at(ru.moderators, index - 1),
+            nickname: at(staffHandles, index),
           };
     const locale: Locale = identity.locale;
     const city = at(fanCities, Math.max(0, fanIndex));
@@ -71,7 +72,7 @@ export async function seedAccounts(
       email,
       password,
       nickname: identity.nickname,
-      bio: demoTexts[locale].bio,
+      bio: ru.bio,
       locale,
       roles: [role],
       currency: locale === 'ru' ? 'RUB' : 'UAH',

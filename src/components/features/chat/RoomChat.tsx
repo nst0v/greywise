@@ -140,7 +140,7 @@ export function RoomChat(props: RoomProps) {
   }
 
   const closed = mode === 'closed';
-  const scene = useScene(props.demo && mode !== null, closed, props.locale);
+  const scene = useScene(props.demo && mode !== null, closed);
   const chat = useChat(mode !== null && !closed, scene.lines);
   const unread = useUnread(closed, chat.page);
   const count = unread.count + scene.unread;

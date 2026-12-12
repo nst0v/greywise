@@ -1,15 +1,10 @@
 import 'server-only';
 
+import { questions } from './fan-posts.ru';
 import { at, demoWriter } from './writer';
 
 import type { Payload } from 'payload';
 
-const examples = [
-  ['ru', 'Сколько дублей понадобилось на самую первую сторис?', 4],
-  ['uk', 'А можеш показати, що зазвичай залишається по той бік камери?', 8],
-  ['ru', 'Как выбираешь фото, если нравятся сразу пять?', 5],
-  ['uk', 'Якби можна було повернути один день з архіву, який саме?', 2],
-] as const;
 const answer = {
   ru: 'У этой вымышленной сторис было четыре дубля. В последнем в кадр заглянул кот. Его и оставили.',
   uk: 'У нашій демоісторії до четвертого дубля в кадр встиг забігти кіт. Тож обирати довго не довелося.',
@@ -35,11 +30,8 @@ export async function seedQuestions(payload: Payload) {
   const fans = accounts.filter((user) => user.roles.includes('fan'));
   if (!artist || fans.length < 12) return;
   const writer = demoWriter(payload, artist);
-  for (const [index, [language, body, likes]] of examples.entries()) {
-    const author = at(
-      fans.filter((user) => user.locale === language),
-      Math.floor(index / 2),
-    );
+  for (const [index, { text: body, likes, actor }] of questions.entries()) {
+    const author = at(fans, actor);
     const requestId = `demo:question:${index}`;
     const previous = await payload.find({
       collection: 'fanQuestions',
@@ -52,7 +44,7 @@ export async function seedQuestions(payload: Payload) {
     const question = await writer.create('fanQuestions', {
       author: author.id,
       body,
-      language,
+      language: 'ru',
       status: 'visible',
       requestId,
     });

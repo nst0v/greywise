@@ -409,11 +409,21 @@ describe('community demo ownership and privacy invariants', () => {
     );
     const uploads = graph.collection('fanUploads');
     expect(uploads).toHaveLength(100);
+    expect(uploads.slice(-2).map((row) => row.data.caption)).toEqual([
+      'Тихо у окна',
+      'Круг в тетради',
+    ]);
+    for (const upload of uploads) {
+      expect(String(upload.data.caption)).not.toMatch(/[іїєґ]/iu);
+      expect(String(upload.data.textBody)).not.toMatch(/[іїєґ]/iu);
+      expect(Boolean(upload.data.textBody)).toBe(upload.data.kind === 'text');
+    }
     expect(uploads.filter((row) => row.data.kind === 'video')).toHaveLength(40);
     expect(uploads.filter((row) => row.data.source === 'fanCam')).toHaveLength(20);
     const locations = new Map<string, Set<unknown>>();
     for (const upload of uploads) {
       expect(upload.data).toMatchObject({
+        language: 'ru',
         cityOptIn: true,
         shareAttribution: true,
         rightsConfirmed: true,
@@ -463,7 +473,9 @@ describe('community demo ownership and privacy invariants', () => {
     for (const post of graph.collection('posts_forum')) {
       const thread = threadRows.find((entry) => entry.id === post.data.thread);
       const author = allUsers.get(Number(post.data.author));
-      expect(author?.locale).toBe(thread?.data.language);
+      expect(author).toBeDefined();
+      expect(thread?.data.language).toBe('ru');
+      expect(post.data.markdown).not.toMatch(/[іїєґ]/iu);
       if (thread?.data.isVipOnly) expect(author?.roles).toContain('vip');
       expect(Date.parse(String(post.data.createdAt))).toBeGreaterThan(
         Date.parse(author?.createdAt ?? ''),

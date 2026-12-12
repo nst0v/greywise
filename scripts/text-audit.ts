@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { validateDemoCopy } from '../src/modules/demo/copy-validation';
 import { ruThreads } from '../src/modules/demo/forum.ru';
-import { ukThreads } from '../src/modules/demo/forum.uk';
+import { moreThreads } from '../src/modules/demo/more-threads.ru';
 import {
   applyAllowlist,
   auditReport,
@@ -203,11 +203,11 @@ const posts: TextEntry[] = [
     seed: true,
     demo: true,
   })),
-  ...ukThreads.map((thread, index) => ({
-    file: 'src/modules/demo/forum.uk.ts',
+  ...moreThreads.map((thread, index) => ({
+    file: 'src/modules/demo/more-threads.ru.ts',
     key: `thread.${index}.body`,
     screen: 'demo/forum',
-    locale: 'uk' as const,
+    locale: 'ru' as const,
     text: thread[2],
     seed: true,
     demo: true,

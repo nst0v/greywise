@@ -1,27 +1,39 @@
+import { nicknameSchema } from '@/modules/account/policies';
+
+import { chatScene } from './chat-scene.ru';
 import { ru } from './content.ru';
 import { uk } from './content.uk';
+import { staffHandles } from './fan-handles';
+import { chatReply, questions, wallPosts } from './fan-posts.ru';
 import { ruThreads } from './forum.ru';
-import { ukThreads } from './forum.uk';
+import { moreThreads } from './more-threads.ru';
 import { fanIdentity, personas, replyPersona } from './personas';
 
 export function validateDemoCopy(): string[] {
   const issues: string[] = [];
-  if (/[ыэъё]/iu.test(JSON.stringify([uk, ukThreads])))
+  if (/[ыэъё]/iu.test(JSON.stringify(uk)))
     issues.push('Demo Ukrainian copy contains Russian-only letters.');
   if (JSON.stringify(Object.keys(ru).sort()) !== JSON.stringify(Object.keys(uk).sort()))
     issues.push('Demo locale fields differ.');
   if (personas.length !== 12) issues.push('Demo requires twelve personas.');
   const fans = Array.from({ length: 300 }, (_, index) => fanIdentity(index));
-  if (new Set(fans.map((fan) => fan.nickname)).size !== 300)
-    issues.push('Demo nicknames must be unique.');
-  if (fans.some((fan) => fan.nickname.length > 24))
-    issues.push('Demo nickname exceeds profile limit.');
-  if (ruThreads.length !== 24 || ukThreads.length !== 16)
-    issues.push('Demo conversations must keep a 60/40 language split.');
-  const replies = [...ruThreads, ...ukThreads].flatMap((thread) => thread[3].split(' | '));
+  const handles = [...staffHandles, ...fans.map((fan) => fan.nickname)];
+  if (new Set(handles).size !== 304) issues.push('Demo nicknames must be unique.');
+  if (
+    handles.some(
+      (name) =>
+        !nicknameSchema.safeParse(name).success || !/^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/u.test(name),
+    )
+  )
+    issues.push('Use lowercase Latin demo handles without empty segments.');
+  const threads = [...ruThreads, ...moreThreads];
+  if (threads.length !== 40) issues.push('Demo requires forty conversations.');
+  if (/[іїєґ]/iu.test(JSON.stringify([threads, questions, chatReply, chatScene, wallPosts, ru])))
+    issues.push('Demo fan content must be in Russian.');
+  const replies = threads.flatMap((thread) => thread[3].split(' | '));
   if (replies.length !== 400 || new Set(replies).size !== 400)
     issues.push('Demo requires four hundred distinct authored replies.');
-  if ([...ruThreads, ...ukThreads].some((thread) => thread[3].split(' | ').length < 6))
+  if (threads.some((thread) => thread[3].split(' | ').length < 6))
     issues.push('Each demo thread requires a complete conversation.');
   for (const copy of [ru, uk]) {
     if (
@@ -88,7 +100,7 @@ function contentStrings(value: unknown): string[] {
 /** Authored source passages; repeated shared notices in seeded records are counted once. */
 export function demoCopyMetrics() {
   const locales = (['ru', 'uk'] as const).map((locale) => {
-    const threads = locale === 'ru' ? ruThreads : ukThreads;
+    const threads = locale === 'ru' ? [...ruThreads, ...moreThreads] : [];
     const posts = threads.flatMap((thread) => [thread[2], ...thread[3].split(' | ')]);
     const authored = [
       ...contentStrings(locale === 'ru' ? ru : uk),
@@ -103,7 +115,7 @@ export function demoCopyMetrics() {
   const voices = personas.map((persona) => {
     const threads = [
       ...ruThreads.map((thread) => ({ locale: 'ru' as const, thread })),
-      ...ukThreads.map((thread) => ({ locale: 'uk' as const, thread })),
+      ...moreThreads.map((thread) => ({ locale: 'uk' as const, thread })),
     ];
     const texts = threads.flatMap(({ locale, thread }, threadIndex) =>
       thread[3]

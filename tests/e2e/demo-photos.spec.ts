@@ -49,10 +49,8 @@ for (const locale of ['ru', 'uk'] as const) {
 
     // Fan captions stay in the author's language in both locales.
     const picks = page.locator(`main a[href^="/${locale}/fans/videos/"] figure`);
-    const windowPhoto = await readPhoto(
-      picks.filter({ hasText: 'Біля вікна тихо' }).locator('img'),
-    );
-    const notebook = await readPhoto(picks.filter({ hasText: 'Коло в зошиті' }).locator('img'));
+    const windowPhoto = await readPhoto(picks.filter({ hasText: 'Тихо у окна' }).locator('img'));
+    const notebook = await readPhoto(picks.filter({ hasText: 'Круг в тетради' }).locator('img'));
     const difference = windowPhoto.levels.reduce(
       (sum, level, i) => sum + Math.abs(level - (notebook.levels[i] ?? level)),
       0,

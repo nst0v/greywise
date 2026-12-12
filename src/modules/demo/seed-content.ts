@@ -214,7 +214,7 @@ export async function seedContent(
         ],
         audienceChecklist: index === 0 ? copy.checklist.map((text) => ({ text })) : [],
         outcomes: copy.outcomes.map((text) => ({ text })),
-        instructor: { user: accounts.artist.id, name: copy.artist, bio: copy.bio },
+        instructor: { user: accounts.artist.id, name: accounts.artist.nickname, bio: copy.bio },
         faqItems: faqs,
         reels,
         tariffs: copy.tariffs.map((name, tariff) => ({
@@ -262,7 +262,7 @@ export async function seedContent(
       const body = richText(text);
       body.root.children.push(
         ...[
-          { blockType: 'pullQuote', text: quote, attribution: copy.artist },
+          { blockType: 'pullQuote', text: quote, attribution: accounts.artist.nickname },
           {
             blockType: 'gallery',
             images: [at(art, index + 16), at(art, index + 17), at(art, index + 18)],

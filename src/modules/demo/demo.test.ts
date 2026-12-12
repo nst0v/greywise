@@ -109,7 +109,7 @@ describe('fictional presentation fixtures', () => {
     expect(isValidPrivateUpload(uploadFile(video, 'demo-motion.mp4', 'video/mp4'))).toBe(true);
   });
   it('keeps the dedicated Ukrainian fixture files free of Russian-only letters', async () => {
-    for (const file of ['content.uk.ts', 'forum.uk.ts'])
+    for (const file of ['content.uk.ts', 'previous-forum.uk.ts'])
       expect(await readFile(new URL(file, import.meta.url), 'utf8')).not.toMatch(/[ыэъё]/iu);
   });
 });

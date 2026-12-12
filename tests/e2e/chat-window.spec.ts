@@ -137,8 +137,8 @@ test('the demo dialogue adds six local replies and keeps them separate from real
   await dock.getByRole('button', { name: ru.expand }).click();
   const lines = page.locator('[data-chat-demo]');
   await expect(lines).toHaveCount(6);
-  await expect(lines.first()).toContainText(ru.scene.line1);
-  await expect(lines.last()).toContainText(ru.scene.line6);
+  await expect(lines.first()).toContainText('Кто за поездку в Грецию?');
+  await expect(lines.last()).toContainText('Вот с него и начнём влог.');
   await expect(lines.getByRole('button')).toHaveCount(0);
   await page.clock.fastForward(50000);
   await expect(lines).toHaveCount(6);

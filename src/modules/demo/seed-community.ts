@@ -9,9 +9,10 @@ import { fanCities } from '@/modules/fan-creations/cities';
 import { plainBody } from '@/modules/forum/content-threads';
 
 import { placeholderVideo } from './assets';
+import { wallPosts } from './fan-posts.ru';
 import { ruThreads } from './forum.ru';
-import { ukThreads } from './forum.uk';
-import { replyPersona } from './personas';
+import { moreThreads } from './more-threads.ru';
+import { fanIdentity, replyPersona } from './personas';
 import { fanPhotoCaption } from './photos';
 import { demoTexts } from './seed-accounts';
 import { at, demoContext, demoDate } from './writer';
@@ -22,9 +23,10 @@ import type { DemoWriter } from './writer';
 import type { Locale } from '@/i18n/config';
 import type { Payload } from 'payload';
 
+// Keep the original groups of authors. Both groups now write in Russian.
 export const demoThreads = [
   ...ruThreads.map((thread) => ({ locale: 'ru' as const, thread })),
-  ...ukThreads.map((thread) => ({ locale: 'uk' as const, thread })),
+  ...moreThreads.map((thread) => ({ locale: 'uk' as const, thread })),
 ];
 
 export async function seedCommunity(
@@ -70,7 +72,7 @@ export async function seedCommunity(
   const entries: { id: number; author: number }[] = [];
   const videoCursor = { ru: 0, uk: 0 };
   const wallCursor = { ru: 0, uk: 0 };
-  const textCursor = { ru: 0, uk: 0 };
+  let textCursor = 0;
   for (let index = 0; index < 100; index++) {
     const video = index < 40;
     const wallIndex = index - 40;
@@ -87,7 +89,7 @@ export async function seedCommunity(
         : cityIndex + 90;
     const author = at(accounts.fans, authorIndex);
     const locale: Locale = author.locale;
-    const copy = demoTexts[locale];
+    const copy = demoTexts.ru;
     const kind = video ? 'video' : wallIndex % 4 === 0 ? 'text' : 'image';
     const contestIndex = !video && wallIndex < 12 ? 0 : !video && wallIndex < 18 ? 1 : undefined;
     const captions = [
@@ -101,10 +103,18 @@ export async function seedCommunity(
       ...copy.wallTexts,
       ...copy.posts.map((post) => post[2].split('\n\n')[0] ?? post[2]),
     ];
-    const videoTopics = demoThreads.filter((entry) => entry.locale === locale);
-    const caption = video
-      ? at(videoTopics, videoCursor[locale]++).thread[1]
-      : at(captions, wallCursor[locale]++);
+    const [caption, textBody] = video
+      ? [
+          at(
+            demoThreads.filter((entry) => entry.locale === locale),
+            videoCursor[locale]++,
+          ).thread[1],
+        ]
+      : locale === 'uk'
+        ? at(wallPosts, wallCursor.uk++)
+        : [at(captions, wallCursor.ru++), kind === 'text' ? at(texts, textCursor++) : undefined];
+    if (!caption || (kind === 'text') !== Boolean(textBody))
+      throw new Error('Missing demo wall copy');
     const prefix = `fans/processed/demo-${batch}/${index}`;
     const imageKey = `${prefix}/paper.webp`;
     const videoKey = `${prefix}/motion.mp4`;
@@ -112,9 +122,9 @@ export async function seedCommunity(
       author: author.id,
       kind,
       source: video && index % 2 === 0 ? 'fanCam' : 'upload',
-      caption: kind === 'image' ? fanPhotoCaption(index, locale, caption) : caption,
+      caption: kind === 'image' ? fanPhotoCaption(index, 'ru', caption) : caption,
       ...(kind === 'text'
-        ? { textBody: at(texts, textCursor[locale]++) }
+        ? { textBody }
         : {
             originalKey: video ? videoKey : imageKey,
             processedKey: video ? videoKey : imageKey,
@@ -129,7 +139,7 @@ export async function seedCommunity(
       shareAttribution: true,
       city: city.id,
       countryCode: 'ZZ',
-      language: locale,
+      language: 'ru',
       status: 'approved',
       processingStatus: 'ready',
       approvedAt: demoDate(now, contestIndex === 1 ? 18 : 0.25 + (index % 8) / 4),
@@ -224,6 +234,9 @@ export async function seedCommunity(
     limit: 10,
     sort: 'sort',
   });
+  const voicesByAuthor = new Map(
+    accounts.fans.map((fan, index) => [fan.id, fanIdentity(index).persona]),
+  );
   const threadIds: number[] = [];
   let linkedVideos = 0;
   let linkedPosts = 0;
@@ -252,7 +265,7 @@ export async function seedCommunity(
       title,
       body: plainBody(opening),
       markdown: opening,
-      language: locale,
+      language: 'ru',
       status: 'visible',
       isOfficial: index === 0,
       isPinned: index === 0,
@@ -278,9 +291,7 @@ export async function seedCommunity(
     const replyList = replies.split(' | ');
     for (const [replyIndex, text] of replyList.entries()) {
       const persona = replyPersona(locale, index, replyIndex, category.isVipOnly ?? false, text);
-      const voices = pool.filter((fan) =>
-        persona.aliases.some((alias) => fan.nickname.startsWith(`${alias}_`)),
-      );
+      const voices = pool.filter((fan) => voicesByAuthor.get(fan.id) === persona.key);
       const responder = at(voices, index + replyIndex * 7);
       const reply = await writer.create('posts_forum', {
         thread: doc.id,

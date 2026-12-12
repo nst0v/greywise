@@ -87,7 +87,7 @@ export async function assertDemoDataset(payload: Payload) {
   assert.equal(fans.totalDocs, 300);
   assert.equal(artists.totalDocs, 1);
   assert.equal(moderators.totalDocs, 3);
-  assert.equal(ukThreads.totalDocs, 16);
+  assert.equal(ukThreads.totalDocs, 0);
   assert.equal(vipGallery.totalDocs, 12);
   assert.equal(videos.totalDocs, 40);
   const cities = await listFanCities('ru');
