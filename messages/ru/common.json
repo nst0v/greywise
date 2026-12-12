@@ -65,7 +65,9 @@
     "footerLabel": "Язык внизу страницы"
   },
   "footer": {
-    "description": "Личный блог и фан-клуб greywiese",
+    "description": "Личный блог и фан-клуб",
+    "portal": "На сайте",
+    "documents": "Документы",
     "navigation": "Ссылки внизу страницы",
     "telegram": "Канал в Telegram"
   },

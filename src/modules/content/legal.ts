@@ -20,6 +20,29 @@ export const legalPaths = {
   'age-policy': '/legal/age',
 } as const;
 
+export const publishedLegalPaths = cache(async (locale: Locale) => {
+  const payload = await getPayloadClient();
+  const result = await payload.find({
+    collection: 'pages',
+    overrideAccess: false,
+    locale,
+    fallbackLocale: false,
+    depth: 0,
+    limit: legalDocuments.length,
+    select: { key: true },
+    where: {
+      and: [
+        { key: { in: legalDocuments.map((document) => document.key) } },
+        { status: { equals: 'published' } },
+      ],
+    },
+  });
+  const published = new Set(result.docs.map((page) => page.key));
+  return new Set<string>(
+    legalDocuments.filter(({ key }) => published.has(key)).map(({ path }) => path),
+  );
+});
+
 export const getLegalDocument = cache(async (key: LegalDocumentKey, locale: Locale) => {
   const payload = await getPayloadClient();
   const result = await payload.find({

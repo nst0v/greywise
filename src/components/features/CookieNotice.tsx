@@ -13,7 +13,7 @@ import {
   readAnalyticsConsent,
 } from '@/modules/legal/analytics-consent';
 
-export function CookieNotice() {
+export function CookieNotice({ privacy, cookies }: { privacy: boolean; cookies: boolean }) {
   const locale = useLocale();
   const t = useTranslations('cookies');
   const [dismissed, setDismissed] = useState(false);
@@ -76,15 +76,17 @@ export function CookieNotice() {
         <p>{t('description')}</p>
         <p>{t('optional')}</p>
         {choices}
-        <Link href={routePath('cookies', locale)}>{t('policy')}</Link>
+        {cookies && <Link href={routePath('cookies', locale)}>{t('policy')}</Link>}
         <button className="text-button" onClick={() => settings.current?.close()} type="button">
           {t('close')}
         </button>
       </dialog>
       <div className="cookie-notice" hidden={dismissed}>
-        <p>{t('description')}</p>
-        <p>{t('optional')}</p>
-        <Link href={routePath('privacy', locale)}>{t('details')}</Link>
+        <div>
+          <p>{t('description')}</p>
+          <p>{t('optional')}</p>
+        </div>
+        {privacy && <Link href={routePath('privacy', locale)}>{t('details')}</Link>}
         {choices}
       </div>
     </>

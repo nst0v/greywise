@@ -9,7 +9,6 @@ import { RoomChat } from '@/components/features/chat/RoomChat';
 import { DemoNotice } from '@/components/features/DemoNotice';
 import { PresentationRuntime } from '@/components/features/presentation/PresentationRuntime';
 import { PwaRuntime } from '@/components/features/pwa/PwaRuntime';
-import { SafetyLink } from '@/components/features/safety/SafetyLink';
 import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { commonMessages } from '@/i18n/generated-catalogs';
@@ -88,7 +87,6 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         </NextIntlClientProvider>
       )}
       {isLocale(locale) && <AnalyticsRuntime locale={locale} />}
-      {isLocale(locale) && <SafetyLink locale={locale} />}
       {rewards}
     </>
   );

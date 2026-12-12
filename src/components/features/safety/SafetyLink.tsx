@@ -1,18 +1,23 @@
+import { LifeBuoy, ShieldCheck } from 'lucide-react';
 import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
 
 import type { Locale } from '@/i18n/config';
 
-export async function SafetyLink({ locale }: { locale: Locale }) {
+export async function SafetyLink({ locale, account }: { locale: Locale; account: boolean }) {
   const t = await getTranslations({ locale, namespace: 'safety' });
   return (
-    <nav className="content-actions safety-links" aria-label={t('title')}>
-      <NextLink className="pill-button pill-button--outline" href={`/${locale}/help`}>
+    <nav className="safety-links" aria-label={t('title')}>
+      <NextLink href={`/${locale}/help`}>
+        <LifeBuoy aria-hidden size={18} strokeWidth={1.6} />
         {t('help')}
       </NextLink>
-      <NextLink className="pill-button pill-button--outline" href={`/${locale}/account/safety`}>
-        {t('center')}
-      </NextLink>
+      {account && (
+        <NextLink href={`/${locale}/account/safety`}>
+          <ShieldCheck aria-hidden size={18} strokeWidth={1.6} />
+          {t('center')}
+        </NextLink>
+      )}
     </nav>
   );
 }

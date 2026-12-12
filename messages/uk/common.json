@@ -65,7 +65,9 @@
     "footerLabel": "Мова внизу сторінки"
   },
   "footer": {
-    "description": "Блог greywiese та спільнота шанувальників",
+    "description": "Блог і спільнота шанувальників",
+    "portal": "На сайті",
+    "documents": "Документи",
     "navigation": "Посилання внизу сторінки",
     "telegram": "Канал у Telegram"
   },
