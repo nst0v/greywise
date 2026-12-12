@@ -103,7 +103,25 @@ test('one bilingual chat delivers and retracts replies across windows, reloads d
     await dialog.getByRole('button', { name: ru.close }).click();
     await page.goto('/ru/watch#chat');
     await expect(field).toHaveValue(first);
+    await side.getByRole('button', { name: uk.close }).click();
+    const reopen = side.getByRole('button', { name: uk.open });
+    await expect(reopen).toBeVisible();
+    const unread = other.waitForResponse(
+      async (response) => {
+        if (!response.url().includes('/api/chat?unread=') || !response.ok()) return false;
+        const body: unknown = await response.json();
+        return z
+          .object({ count: z.number().positive(), latest: z.number(), viewer: z.number() })
+          .strict()
+          .safeParse(body).success;
+      },
+      { timeout: 25000 },
+    );
     await dialog.getByRole('button', { name: ru.send }).click();
+    await unread;
+    await expect(side.locator('#chat-unread')).toBeVisible();
+    await reopen.click();
+    await expect(side.locator('#chat-unread')).toHaveCount(0);
     const message = side.locator('[data-message]').filter({ hasText: first });
     await expect(message).toHaveCount(1, { timeout: 10000 });
     await page.context().setOffline(true);

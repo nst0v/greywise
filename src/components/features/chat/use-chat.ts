@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
+import type { DemoLine } from './use-scene';
 import type { ChatHistory } from '@/modules/chat/model';
 
 function networkChanges(listener: () => void) {
@@ -43,7 +44,7 @@ export async function chatRequest<T>(
   return response.json() as Promise<T>;
 }
 const key = ['chat'] as const;
-export function useChat(enabled: boolean) {
+export function useChat(enabled: boolean, demo: DemoLine[]) {
   const client = useQueryClient();
   const pathname = usePathname();
   const available = useSyncExternalStore(networkChanges, online, () => true);
@@ -120,6 +121,13 @@ export function useChat(enabled: boolean) {
         .reverse() ?? [],
     [history.data, page],
   );
+  const timeline = useMemo(
+    () =>
+      !page || !demo.length
+        ? entries
+        : [...entries, ...demo].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    [entries, page, demo],
+  );
   const reconnecting = !available || history.isError || history.isPaused;
-  return { history, entries, page, refresh, missing, reconnecting };
+  return { history, entries, timeline, page, refresh, missing, reconnecting };
 }

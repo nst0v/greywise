@@ -18,6 +18,9 @@ import {
   type ChatPosition,
 } from './session';
 import { useChat } from './use-chat';
+import { useChatMotion } from './use-chat-motion';
+import { useScene } from './use-scene';
+import { useUnread } from './use-unread';
 
 import type { Locale } from '@/i18n/config';
 
@@ -38,7 +41,7 @@ const viewport = () =>
       ? 'desktop'
       : 'mobile';
 
-type RoomProps = { locale: Locale; questions: boolean; account: boolean };
+type RoomProps = { demo: boolean; locale: Locale; questions: boolean; account: boolean };
 
 export function RoomChat(props: RoomProps) {
   const t = useTranslations('chat');
@@ -118,7 +121,12 @@ export function RoomChat(props: RoomProps) {
     return () => cancelAnimationFrame(frame);
   }, [modal, mode]);
 
+  const { animate: animateMode, attach } = useChatMotion(mode, dock, panel);
   function change(next: ChatMode, focus = true) {
+    if (!focus) commit(next, false);
+    else animateMode(next, () => commit(next, true));
+  }
+  function commit(next: ChatMode, focus: boolean) {
     if (next !== 'expanded' && window.location.hash === '#chat') {
       window.history.replaceState(
         window.history.state,
@@ -131,20 +139,24 @@ export function RoomChat(props: RoomProps) {
     setMode(next);
   }
 
-  const chat = useChat(mode !== null && mode !== 'closed');
+  const closed = mode === 'closed';
+  const scene = useScene(props.demo && mode !== null, closed, props.locale);
+  const chat = useChat(mode !== null && !closed, scene.lines);
+  const unread = useUnread(closed, chat.page);
+  const count = unread.count + scene.unread;
   const viewer = chat.page?.viewer.id;
   const [session, setSession] = useState(() => readSession(viewer ?? null));
   if (viewer !== undefined && session.viewer !== viewer) setSession(readSession(viewer));
   useEffect(() => {
     if (session.viewer === viewer) saveSession(session);
   }, [session, viewer]);
-  if (chat.missing) return null;
+  if (chat.missing || unread.missing) return null;
   const toggleLabel = expanded ? t('restore') : t('expand');
   const restore = () => change('window');
   const leave = () => {
     if (modal) change('window', false);
   };
-  const last = chat.entries.at(-1);
+  const last = chat.timeline.at(-1);
   const preview = chat.reconnecting
     ? t('reconnecting')
     : !chat.page
@@ -185,7 +197,10 @@ export function RoomChat(props: RoomProps) {
       </div>
       {compact ? (
         <button type="button" className={styles.snippet} onClick={() => change('expanded')}>
-          <span dir="auto">{preview}</span>
+          <span dir="auto">
+            {last && 'demo' in last && !chat.reconnecting && <b>{last.nickname} </b>}
+            {preview}
+          </span>
         </button>
       ) : (
         <Pane
@@ -224,10 +239,17 @@ export function RoomChat(props: RoomProps) {
           className={styles.launch}
           data-chat-primary=""
           aria-label={t('open')}
+          aria-describedby={count ? 'chat-unread' : undefined}
           onClick={restore}
         >
           <MessageCircle aria-hidden />
           {t('short')}
+          {count > 0 && (
+            <span id="chat-unread" className={styles.unread} role="status">
+              <span aria-hidden>{count > 99 ? '99+' : count}</span>
+              <span className="sr-only">{t('new', { count })}</span>
+            </span>
+          )}
         </button>
       ) : modal ? (
         <Dialog.Root
@@ -240,7 +262,7 @@ export function RoomChat(props: RoomProps) {
             <Dialog.Overlay className={styles.overlay} />
             <Dialog.Content
               className={styles.modal}
-              ref={panel}
+              ref={attach}
               aria-describedby={undefined}
               onCloseAutoFocus={(event) => event.preventDefault()}
             >

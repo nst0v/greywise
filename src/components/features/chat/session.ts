@@ -60,3 +60,24 @@ export function saveMode(value: ChatMode) {
     // The in-memory choice is still applied.
   }
 }
+
+const cursorKey = 'greywiese:chat-read';
+const cursor = z.object({
+  latest: z.number().int().min(0).max(2147483647),
+  viewer: z.number().int().nullable(),
+});
+type Cursor = z.infer<typeof cursor>;
+export function readCursor(): Cursor | undefined {
+  try {
+    return cursor.safeParse(JSON.parse(sessionStorage.getItem(cursorKey) ?? 'null')).data;
+  } catch {
+    return undefined;
+  }
+}
+export function saveCursor(value: Cursor) {
+  try {
+    sessionStorage.setItem(cursorKey, JSON.stringify(value));
+  } catch {
+    // The open tab still has its own baseline.
+  }
+}
