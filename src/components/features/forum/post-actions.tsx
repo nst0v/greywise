@@ -1,15 +1,18 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Ellipsis, Reply } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { ReportButton, SafetyPreferenceButton } from '@/components/features/safety/tools';
+import { Dialog } from '@/components/ui/overlays';
 
 import { postForum } from './api';
 import { Composer } from './composer';
 import styles from './forum.module.css';
 import { ForumSheet } from './sheet';
+import detail from './thread-detail.module.css';
 
 import type { Locale } from '@/i18n/config';
 import type { ForumPost, ForumThread, ForumViewer } from '@/modules/forum/types';
@@ -21,6 +24,7 @@ export function PostActions({
   viewer,
   locale,
   canReply,
+  children,
 }: {
   item: ForumPost | ForumThread;
   collection: 'threads' | 'posts_forum';
@@ -28,6 +32,7 @@ export function PostActions({
   viewer: ForumViewer;
   locale: Locale;
   canReply: boolean;
+  children?: ReactNode;
 }) {
   const t = useTranslations('forum');
   const client = useQueryClient();
@@ -46,15 +51,23 @@ export function PostActions({
     },
   });
   const own = viewer.id === item.author.id;
+  const topic = collection === 'threads';
+  const canReport = !own && !item.deletedAt;
   const editable = own && Date.now() - Date.parse(item.createdAt) <= 15 * 60_000 && !item.deletedAt;
   return (
     <>
-      <div className={styles.actions}>
+      <div className={detail.actions}>
         {canReply && !item.deletedAt ? (
-          <button className={styles.button} type="button" onClick={() => setReply(true)}>
-            {t('reply')}
+          <button
+            className={topic ? detail.primary : detail.reply}
+            type="button"
+            onClick={() => setReply(true)}
+          >
+            <Reply size={17} aria-hidden />
+            <span className="hover-underline">{t('reply')}</span>
           </button>
         ) : null}
+        {children}
         {editable ? (
           <button className={styles.button} type="button" onClick={() => setEdit(true)}>
             {t('edit')}
@@ -65,11 +78,34 @@ export function PostActions({
             {t('delete')}
           </button>
         ) : null}
-        {viewer.id && !own && !item.deletedAt ? (
-          <>
-            <ReportButton collection={collection} id={item.id} locale={locale} />
-            <SafetyPreferenceButton kind="block" id={item.author.id} locale={locale} />
-          </>
+        {viewer.id && (topic || canReport) ? (
+          <Dialog
+            trigger={
+              <button
+                type="button"
+                className={detail.icon}
+                aria-label={t('moreActions')}
+                title={t('moreActions')}
+              >
+                <Ellipsis aria-hidden />
+              </button>
+            }
+            title={t('moreActions')}
+            closeLabel={t('close')}
+          >
+            <div className={detail.options}>
+              {item.author.nickname && <bdi>{`@${item.author.nickname}`}</bdi>}
+              {topic ? (
+                <SafetyPreferenceButton kind="mute-thread" id={thread} locale={locale} />
+              ) : null}
+              {canReport ? (
+                <>
+                  <ReportButton collection={collection} id={item.id} locale={locale} />
+                  <SafetyPreferenceButton kind="block" id={item.author.id} locale={locale} />
+                </>
+              ) : null}
+            </div>
+          </Dialog>
         ) : null}
         {viewer.canModerate && !own ? (
           <>

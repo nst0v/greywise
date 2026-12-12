@@ -1,17 +1,27 @@
 'use client';
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Bell,
+  BellRing,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  LockKeyhole,
+  Pin,
+  Send,
+} from 'lucide-react';
 import Image from 'next/image';
 import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 
 import { BadgeChips } from '@/components/features/badges/BadgeChips';
-import { SafetyPreferenceButton } from '@/components/features/safety/tools';
 import { LocalDate } from '@/components/ui/local-date';
 
 import { postForum, readForum } from './api';
-import { Composer } from './composer';
 import { ForumError, ForumLoading } from './feedback';
 import styles from './forum.module.css';
 import { useNextPage } from './hooks';
@@ -20,6 +30,8 @@ import { Moderation } from './moderation';
 import { PostActions } from './post-actions';
 import { Reactions } from './reactions';
 import { ReviewNotice } from './review-notice';
+import detail from './thread-detail.module.css';
+import { threadHref } from './thread-row';
 
 import type { Locale } from '@/i18n/config';
 import type { ForumPost, ForumPostSort, ForumThreadPage, ForumViewer } from '@/modules/forum/types';
@@ -43,19 +55,21 @@ function PostBody({ post }: { post: ForumPost | ForumThreadPage['thread'] }) {
         <blockquote className={styles.quote}>{post.quote}</blockquote>
       ) : null}
       <div className={styles.body} dangerouslySetInnerHTML={{ __html: post.html }} />
-      <div className={styles.attachments}>
-        {post.images.map((image) => (
-          <a href={image.url} key={image.id} target="_blank" rel="noopener">
-            <Image
-              src={image.url}
-              alt={image.alt || t('imageAlt')}
-              width={128}
-              height={128}
-              unoptimized
-            />
-          </a>
-        ))}
-      </div>
+      {post.images.length > 0 && (
+        <div className={styles.attachments}>
+          {post.images.map((image) => (
+            <a href={image.url} key={image.id} target="_blank" rel="noopener">
+              <Image
+                src={image.url}
+                alt={image.alt || t('imageAlt')}
+                width={128}
+                height={128}
+                unoptimized
+              />
+            </a>
+          ))}
+        </div>
+      )}
     </>
   );
 }
@@ -82,7 +96,7 @@ function PostBranch({
       className={`${styles.post} ${post.isOfficial ? styles.official : ''}`}
       id={`post-${post.id}`}
     >
-      <div className={styles.meta}>
+      <div className={detail.byline}>
         <strong>{`@${post.author.nickname}`}</strong>
         <BadgeChips badges={post.author.badges} />
         {post.isOfficial ? <span className={styles.label}>{t('official')}</span> : null}
@@ -110,7 +124,10 @@ function PostBranch({
       />
       {children.length ? (
         <details className={styles.children} open={children.length < 4}>
-          <summary>{t('expand', { count: children.length })}</summary>
+          <summary>
+            <ChevronDown size={16} aria-hidden />
+            <span className="hover-underline">{t('replies', { count: children.length })}</span>
+          </summary>
           {children.map((child) => (
             <PostBranch
               key={child.id}
@@ -143,7 +160,6 @@ export function ForumThreadView({
   const labels = useForumLabels();
   const client = useQueryClient();
   const [sort, setSort] = useState<ForumPostSort>('oldest');
-  const [composing, setComposing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [sseConnected, setSseConnected] = useState(false);
   const [liveCount, setLiveCount] = useState(0);
@@ -241,61 +257,58 @@ export function ForumThreadView({
     }
   }
   return (
-    <div className={styles.reading}>
+    <div className={`${styles.reading} ${detail.thread}`}>
       <nav aria-label={t('back')}>
-        <ol className={styles.breadcrumbs}>
+        <ol className={`${styles.breadcrumbs} ${detail.crumbs}`}>
           <li>
-            <NextLink href={`/${locale}/community`}>{t('title')}</NextLink>
+            <NextLink href={`/${locale}/community`}>
+              <ArrowLeft size={17} aria-hidden />
+              <span className="hover-underline">{t('title')}</span>
+            </NextLink>
           </li>
           {thread.category.slug && thread.category.title && (
             <li>
-              <span aria-hidden="true">{'/ '}</span>
+              <ChevronRight size={15} aria-hidden />
               <NextLink href={`/${locale}/community/${thread.category.slug}`}>
-                {thread.category.title}
+                <span className="hover-underline">{thread.category.title}</span>
               </NextLink>
             </li>
           )}
         </ol>
       </nav>
-      <header className={styles.header}>
-        <div>
+      <header className={detail.headline}>
+        {thread.isPinned || thread.isLocked ? (
           <div className={styles.meta}>
-            {thread.isPinned ? <span className={styles.label}>{t('pinned')}</span> : null}
-            {thread.isOfficial ? <span className={styles.label}>{t('official')}</span> : null}
-            {thread.isLocked ? <span>{t('locked')}</span> : null}
+            {thread.isPinned && (
+              <span className={styles.label}>
+                <Pin size={14} aria-hidden />
+                {t('pinned')}
+              </span>
+            )}
+            {thread.isLocked && (
+              <span className={styles.label}>
+                <LockKeyhole size={14} aria-hidden />
+                {t('locked')}
+              </span>
+            )}
           </div>
-          <h1>{thread.title}</h1>
-        </div>
-      </header>
-      {thread.linkedContent ? (
-        <NextLink className={styles.linked} href={thread.linkedContent.url}>
-          <span>{t('linked')}</span>
-          <strong>{thread.linkedContent.title}</strong>
-        </NextLink>
-      ) : null}
-      <div className={styles.actions}>
-        <button type="button" className={styles.button} onClick={() => void share()}>
-          {copied ? t('copied') : t('share')}
-        </button>
-        {viewer.id ? (
-          <button
-            type="button"
-            className={styles.button}
-            aria-pressed={thread.following}
-            disabled={follow.isPending}
-            onClick={() => follow.mutate()}
-          >
-            {thread.following ? t('unfollow') : t('follow')}
-          </button>
         ) : null}
-        {viewer.id && <SafetyPreferenceButton kind="mute-thread" id={id} locale={locale} />}
-        <Moderation thread={thread} viewer={viewer} locale={locale} />
-      </div>
-      {follow.isError ? <p role="alert">{t('errorBody')}</p> : null}
+        <h1>{thread.title}</h1>
+        {thread.linkedContent ? (
+          <NextLink className={detail.source} href={thread.linkedContent.url}>
+            <span className="hover-underline">{t('openSource')}</span>
+            <span className={thread.linkedContent.title === thread.title ? 'sr-only' : undefined}>
+              {thread.linkedContent.title}
+            </span>
+            <ArrowUpRight size={18} aria-hidden />
+          </NextLink>
+        ) : null}
+      </header>
       <article className={`${styles.post} ${thread.isOfficial ? styles.official : ''}`}>
-        <div className={styles.meta}>
+        <div className={detail.byline}>
           <strong>{`@${thread.author.nickname}`}</strong>
           <BadgeChips badges={thread.author.badges} />
+          {thread.isOfficial ? <span className={styles.label}>{t('official')}</span> : null}
           <LocalDate value={thread.createdAt} locale={locale} />
           {thread.editedAt ? <span>{t('edited')}</span> : null}
         </div>
@@ -317,24 +330,61 @@ export function ForumThreadView({
           viewer={viewer}
           locale={locale}
           canReply={canReply}
-        />
+        >
+          {!viewer.id && !thread.isLocked && !thread.deletedAt && (
+            <NextLink
+              className={detail.primary}
+              href={`/${locale}/auth/login?returnTo=${encodeURIComponent(threadHref(id, locale))}`}
+            >
+              <span className="hover-underline">{t('login')}</span>
+            </NextLink>
+          )}
+          {viewer.id ? (
+            <button
+              type="button"
+              className={detail.follow}
+              aria-pressed={thread.following}
+              aria-label={thread.following ? t('unfollow') : t('follow')}
+              title={thread.following ? t('unfollow') : t('follow')}
+              disabled={follow.isPending}
+              onClick={() => follow.mutate()}
+            >
+              {thread.following ? (
+                <BellRing size={17} aria-hidden />
+              ) : (
+                <Bell size={17} aria-hidden />
+              )}
+              <span>{thread.following ? t('unfollow') : t('follow')}</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={detail.icon}
+            aria-label={copied ? t('copied') : t('share')}
+            title={copied ? t('copied') : t('share')}
+            onClick={() => void share()}
+          >
+            {copied ? <Check size={18} aria-hidden /> : <Send size={18} aria-hidden />}
+          </button>
+          <Moderation thread={thread} viewer={viewer} locale={locale} />
+        </PostActions>
+        {follow.isError ? <p role="alert">{t('errorBody')}</p> : null}
       </article>
-      <div className={styles.controls}>
-        <label>
-          {t('sort')}
-          <select value={sort} onChange={(event) => setSort(event.target.value as ForumPostSort)}>
+      <div className={detail.sort}>
+        <h2>{t('replies', { count: thread.repliesCount })}</h2>
+        {thread.repliesCount > 1 && (
+          <select
+            aria-label={t('sort')}
+            value={sort}
+            onChange={(event) => setSort(event.target.value as ForumPostSort)}
+          >
             {sorts.map((value) => (
               <option value={value} key={value}>
                 {labels[sortLabelKeys[value]]}
               </option>
             ))}
           </select>
-        </label>
-        {canReply ? (
-          <button type="button" className={styles.button} onClick={() => setComposing(true)}>
-            {t('reply')}
-          </button>
-        ) : null}
+        )}
       </div>
       {newCount > 0 ? (
         <button
@@ -374,21 +424,6 @@ export function ForumThreadView({
           </button>
         ) : null}
       </div>
-      {!viewer.id ? (
-        <NextLink className={styles.button} href={`/${locale}/auth/login`}>
-          {t('login')}
-        </NextLink>
-      ) : null}
-      {canReply ? (
-        <Composer
-          key={viewer.id}
-          locale={locale}
-          ownerId={viewer.id}
-          open={composing}
-          onOpenChange={setComposing}
-          mode={{ kind: 'reply', thread: id }}
-        />
-      ) : null}
     </div>
   );
 }
