@@ -23,6 +23,8 @@ export function VideoPlayer({
     const [owner, id] = video.externalId?.split('_') ?? [];
     embed = `https://vk.com/video_ext.php?oid=${owner}&id=${id}&autoplay=1&t=${startAt}`;
   }
+  if (video.externalId?.startsWith('demo-placeholder-'))
+    return <p className="content-video__privacy">{copy.noPreview}</p>;
   return (
     <section className="content-video" aria-label={video.title}>
       {loaded ? (

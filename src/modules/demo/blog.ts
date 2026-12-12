@@ -121,6 +121,45 @@ const notes: Example[] = [
   },
 ];
 
+const clips = [
+  {
+    ru: [
+      'Куда мы всё-таки пошли',
+      'Спросила у вас, куда свернуть на первом перекрёстке. К концу прогулки мы трижды обошли один и тот же дом.',
+      'На четвёртом круге вышла хозяйка кофейни. «Вы нас ищете?» Теперь думаю, что да.',
+    ],
+    uk: [
+      'Куди привела ваша порада',
+      'На першому перехресті ви обирали, куди мені йти. Під кінець прогулянки я вже втретє опинилася біля того самого будинку.',
+      'А за четвертим разом з кав’ярні вийшла власниця. «Ви, мабуть, до нас?» Схоже, що так.',
+    ],
+  },
+  {
+    ru: [
+      'Камера осталась на столе',
+      'Показываю, что видно из кухни, пока все во дворе пытаются снять семь секунд видео.',
+      'Вот мой локоть. Вот дверь. А это сосед, который решил её подержать. Теперь вы знаете всю съёмочную группу.',
+    ],
+    uk: [
+      'Камеру залишили на столі',
+      'Поки ми надворі знімали сім секунд відео, на кухні тривало своє кіно.',
+      'У кадрі мій лікоть, далі двері. А ось і сусід, що зголосився їх потримати. Тепер ви знайомі з усією командою.',
+    ],
+  },
+  {
+    ru: [
+      'Что в коробке из-под обуви',
+      'Мы с подругой нашли письма, которые писали друг другу за одной партой.',
+      'Читаю первое. «Скажи, когда будешь готова». Второе. «К чему?» А третьего листочка в коробке нет.',
+    ],
+    uk: [
+      'Що зберігає коробка від взуття',
+      'Знайшли з подругою записки зі школи. Сиділи ж за однією партою, а листувалися цілими уроками.',
+      'На першому аркушику написано «Скажи, коли будеш готова». На другому «До чого?» Третього в коробці немає.',
+    ],
+  },
+] as const;
+
 export async function seedFanBlog(payload: Payload) {
   const {
     docs: [artist],
@@ -166,6 +205,37 @@ export async function seedFanBlog(payload: Payload) {
           publishedAt: demoDate(now, (index + 1) / 5),
         };
       });
+    }
+  }
+  const realVideos = await payload.count({
+    collection: 'videos',
+    trash: true,
+    overrideAccess: true,
+    where: { demo: { not_equals: true } },
+  });
+  if (!realVideos.totalDocs) {
+    for (const [index, clip] of clips.entries()) {
+      const slug = 'demo-vlog-' + (index + 1);
+      const existing = await payload.count({
+        collection: 'videos',
+        trash: true,
+        locale: 'ru',
+        overrideAccess: true,
+        where: { slug: { equals: slug } },
+      });
+      if (!existing.totalDocs)
+        await writer.bilingual('videos', (locale) => {
+          const [title, description, transcript] = clip[locale];
+          return {
+            slug,
+            title,
+            description,
+            transcript: richText(transcript),
+            provider: 'youtube',
+            externalId: 'demo-placeholder-vlog-' + index,
+            publishedAt: demoDate(now, (index + 1) / 4),
+          };
+        });
     }
   }
   if (!active.totalDocs) {
