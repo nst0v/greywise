@@ -1,6 +1,7 @@
 import { ArrowUpRight, Heart } from 'lucide-react';
 import { headers } from 'next/headers';
 import Link from 'next/link';
+import { createTranslator } from 'next-intl';
 
 import { isEditor } from '@/access';
 import { SectionShell } from '@/components/brand/compositions';
@@ -18,15 +19,16 @@ type Props = { locale: Locale };
 export async function QuestionsTeaser({ locale }: Props) {
   if (!isEnabled('questions')) return null;
   const reader = await questionReader(new Headers(await headers()));
-  const [copy, recent, popular] = await Promise.all([
+  const [questions, recent, popular] = await Promise.all([
     loadNamespace(locale, 'questions'),
     readQuestions(reader, { locale, tab: 'answered', limit: 1 }),
     readQuestions(reader, { locale, tab: 'popular', limit: 1 }),
   ]);
   const items = [...recent.entries, ...popular.entries];
   if (!items.length) return null;
+  const t = createTranslator({ locale, messages: { questions }, namespace: 'questions' });
   return (
-    <SectionShell title={copy.teaser} surface="olive" className={styles.teaser} id="questions">
+    <SectionShell title={t('teaser')} surface="olive" className={styles.teaser} id="questions">
       <div className={styles.excerpts}>
         {items.map((item) => (
           <Link
@@ -36,7 +38,7 @@ export async function QuestionsTeaser({ locale }: Props) {
             prefetch={false}
           >
             <span className={styles.meta}>
-              {item.answer ? copy.answer : copy.waiting}{' '}
+              {item.answer ? t('answer') : t('waiting')}{' '}
               <ArrowUpRight aria-hidden="true" size={18} />
             </span>
             <h3 lang={item.language === 'other' ? undefined : item.language}>{item.body}</h3>
@@ -45,7 +47,7 @@ export async function QuestionsTeaser({ locale }: Props) {
             ) : (
               <span className={styles.meta}>
                 <Heart size={18} aria-hidden="true" />
-                {item.likes} · {copy.like}
+                {item.likes} · {t('like')}
               </span>
             )}
           </Link>
@@ -53,10 +55,10 @@ export async function QuestionsTeaser({ locale }: Props) {
       </div>
       <div className={styles.controls}>
         <PillButton variant="cream" href={`/${locale}/questions#ask`} icon="plus">
-          {copy.ask}
+          {t('ask')}
         </PillButton>
         <Link href={`/${locale}/questions`} className={styles.link} prefetch={false}>
-          {copy.all}
+          {t('all')}
         </Link>
       </div>
     </SectionShell>
@@ -77,10 +79,11 @@ export async function QuestionLinks({
     limit: 3,
   });
   if (!entries.length) return null;
-  const copy = await loadNamespace(locale, 'questions');
+  const questions = await loadNamespace(locale, 'questions');
+  const t = createTranslator({ locale, messages: { questions }, namespace: 'questions' });
   return (
     <aside className={styles.links}>
-      <strong>{copy.from}</strong>
+      <strong>{t('from')}</strong>
       {entries.map((item) => (
         <Link
           key={item.id}
@@ -101,13 +104,14 @@ export async function QuestionQueue({ locale }: Props) {
   if (!isEnabled('questions')) return null;
   const reader = await questionReader(new Headers(await headers()));
   if (!isEditor(reader.user)) return null;
-  const [copy, { entries }] = await Promise.all([
+  const [questions, { entries }] = await Promise.all([
     loadNamespace(locale, 'questions'),
     readQuestions(reader, { locale, tab: 'popular', limit: 3 }),
   ]);
+  const t = createTranslator({ locale, messages: { questions }, namespace: 'questions' });
   return (
-    <section aria-label={copy.queue}>
-      <h2>{copy.queue}</h2>
+    <section aria-label={t('queue')}>
+      <h2>{t('queue')}</h2>
       <nav className="greywiese-admin-actions">
         {queueTabs.map((tab) => (
           <Link
@@ -116,7 +120,7 @@ export async function QuestionQueue({ locale }: Props) {
             className="greywiese-admin-button"
             prefetch={false}
           >
-            {copy[tab]}
+            {t(tab)}
           </Link>
         ))}
       </nav>
@@ -138,7 +142,7 @@ export async function QuestionQueue({ locale }: Props) {
           ))}
         </ol>
       ) : (
-        <p>{copy.empty}</p>
+        <p>{t('empty')}</p>
       )}
     </section>
   );

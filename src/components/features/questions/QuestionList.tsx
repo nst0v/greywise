@@ -16,14 +16,6 @@ import type { Locale } from '@/i18n/config';
 import type { QuestionTab } from '@/modules/questions/policy';
 import type { QuestionPage } from '@/modules/questions/read';
 
-const emptyMessages = {
-  answered: 'emptyAnswered',
-  mine: 'emptyMine',
-  saved: 'emptySaved',
-  popular: 'empty',
-  new: 'empty',
-} as const;
-
 export function QuestionList({
   locale,
   initial,
@@ -34,6 +26,13 @@ export function QuestionList({
   tab: QuestionTab;
 }) {
   const t = useTranslations('questions');
+  const tabs = {
+    popular: { title: t('popular'), empty: t('empty') },
+    new: { title: t('new'), empty: t('empty') },
+    answered: { title: t('answered'), empty: t('emptyAnswered') },
+    mine: { title: t('mine'), empty: t('emptyMine') },
+    saved: { title: t('saved'), empty: t('emptySaved') },
+  };
   const list = useInfiniteQuery({
     queryKey: ['questions', locale, initial.viewer.id, tab],
     queryFn: ({ pageParam }) => fetchQuestions(locale, tab, pageParam),
@@ -48,9 +47,9 @@ export function QuestionList({
     },
   });
   const viewer = list.data.pages[0]?.viewer ?? initial.viewer;
-  const tabs: QuestionTab[] = ['popular', 'new', 'answered'];
-  if (viewer.id) tabs.push('mine');
-  if (viewer.editor) tabs.push('saved');
+  const visible: QuestionTab[] = ['popular', 'new', 'answered'];
+  if (viewer.id) visible.push('mine');
+  if (viewer.editor) visible.push('saved');
   const seen = new Set<number>();
   const entries = list.data.pages
     .flatMap((page) => page.entries)
@@ -60,7 +59,7 @@ export function QuestionList({
     <>
       <Composer locale={locale} viewer={viewer} />
       <nav className={styles.tabs} aria-label={t('tabs')}>
-        {tabs.map((name) => (
+        {visible.map((name) => (
           <Link
             href={`/${locale}/questions?tab=${name}`}
             key={name}
@@ -68,7 +67,7 @@ export function QuestionList({
             prefetch={false}
             scroll={false}
           >
-            {t(name)}
+            {tabs[name].title}
           </Link>
         ))}
       </nav>
@@ -81,7 +80,7 @@ export function QuestionList({
           <PillButton onClick={() => void list.refetch()}>{t('retry')}</PillButton>
         </div>
       ) : !entries.length ? (
-        <p className={styles.empty}>{t(emptyMessages[tab])}</p>
+        <p className={styles.empty}>{tabs[tab].empty}</p>
       ) : null}
       {list.hasNextPage ? (
         <PillButton

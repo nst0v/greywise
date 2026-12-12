@@ -87,13 +87,11 @@ export function Composer({ locale, viewer }: { locale: Locale; viewer: QuestionP
         {submit.isSuccess ? <p role="status">{t('sent')}</p> : null}
         {submit.error ? (
           <p role="alert">
-            {t(
-              submit.error.message === 'rules'
-                ? 'rules'
-                : submit.error.message === 'validation'
-                  ? 'validation'
-                  : 'error',
-            )}
+            {submit.error.message === 'rules'
+              ? t('rules')
+              : submit.error.message === 'validation'
+                ? t('validation')
+                : t('error')}
           </p>
         ) : null}
       </form>

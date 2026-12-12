@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { createTranslator } from 'next-intl';
+
 import { isEnabled } from '@/config/features';
 import { loadNamespace } from '@/i18n/messages';
 import { queueUniqueNotification } from '@/modules/notifications/producers';
@@ -7,6 +9,7 @@ import { relationId } from '@/modules/public-content/sanitize';
 
 import { readQuestions } from './read';
 
+import type { Locale } from '@/i18n/config';
 import type { User } from '@/payload-types';
 import type { Payload } from 'payload';
 
@@ -17,6 +20,12 @@ export async function visibleAnswerNotices(payload: Payload, user: User, followi
     { locale: user.locale, tab: 'answered', following, limit: following.length },
   );
   return new Set(entries.map((row) => row.id));
+}
+
+async function notice(locale: Locale) {
+  const questions = await loadNamespace(locale, 'questions');
+  const t = createTranslator({ locale, messages: { questions }, namespace: 'questions' });
+  return { title: t('notification.title'), body: t('notification.body') };
 }
 
 export async function notifyAnswer(payload: Payload, id: number) {
@@ -36,8 +45,8 @@ export async function notifyAnswer(payload: Payload, id: number) {
   const question = relationId(docs[0]?.question);
   if (!question) return;
   const [ru, uk, visibleRu, visibleUk] = await Promise.all([
-    loadNamespace('ru', 'questions'),
-    loadNamespace('uk', 'questions'),
+    notice('ru'),
+    notice('uk'),
     readQuestions({ payload }, { locale: 'ru', tab: 'answered', id: question }),
     readQuestions({ payload }, { locale: 'uk', tab: 'answered', id: question }),
   ]);
@@ -46,7 +55,7 @@ export async function notifyAnswer(payload: Payload, id: number) {
     kind: 'answer',
     questionId: question,
     href: `/questions/${question}`,
-    localized: { ru: ru.notification, uk: uk.notification },
+    localized: { ru, uk },
   };
   const send = (userId: number) =>
     queueUniqueNotification(payload, userId, 'reply', `answer:${question}:${userId}`, data);

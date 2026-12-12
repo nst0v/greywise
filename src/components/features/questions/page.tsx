@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { NextIntlClientProvider } from 'next-intl';
+import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 
 import { isEditor } from '@/access';
@@ -24,12 +24,13 @@ type Props = {
 export async function questionMetadata({ params }: Props) {
   const { locale, id } = await params;
   if (!isLocale(locale) || !isEnabled('questions')) notFound();
-  const copy = await loadNamespace(locale, 'questions');
+  const questions = await loadNamespace(locale, 'questions');
+  const t = createTranslator({ locale, messages: { questions }, namespace: 'questions' });
   return localizedMetadata({
     locale,
     pathname: id ? `/questions/${id}` : '/questions',
-    title: copy.title,
-    description: copy.intro,
+    title: t('title'),
+    description: t('intro'),
   });
 }
 

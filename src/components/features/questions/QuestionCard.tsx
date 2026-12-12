@@ -39,6 +39,7 @@ export function QuestionCard({
   const url = `/${locale}/questions/${item.id}`;
   const toggle = (action: 'like' | 'follow' | 'bookmark', active: boolean) =>
     mutation.mutate({ action, data: { id: item.id, active: !active } });
+  const statuses = { visible: t('visible'), pending: t('pending'), hidden: t('hidden') };
   const visible = item.status === 'visible';
   const canReact = visible && viewer.canPost && !item.mine;
   const pending = mutation.isPending ? mutation.variables : null;
@@ -59,7 +60,7 @@ export function QuestionCard({
       <header className={styles.meta}>
         <strong>{item.nickname ? `@${item.nickname}` : t('author')}</strong>
         <LocalDate locale={locale} value={item.created} />
-        {item.mine ? <span>{t(item.status)}</span> : null}
+        {item.mine ? <span>{statuses[item.status]}</span> : null}
       </header>
       <h2 className={styles.body} lang={item.language === 'other' ? undefined : item.language}>
         {visible && !detail ? (
