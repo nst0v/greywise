@@ -6,9 +6,9 @@ import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getDiscussion, plainBody } from '@/modules/content-actions/discussion';
 import { handleContentPost } from '@/modules/content-actions/http';
+import { readPostComments } from '@/modules/content-actions/post-comments';
 import { runContentAction } from '@/modules/content-actions/service';
 import { postHearts } from '@/modules/content-actions/state';
-import { readPostComments } from '@/modules/content-actions/post-comments';
 import { forumContext, runForumRead } from '@/modules/forum/read';
 import { userFactory } from '@/testing/factories/identity';
 

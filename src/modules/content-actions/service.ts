@@ -124,7 +124,9 @@ export async function runContentAction<A extends Action>(
     const session = payload.db.sessions?.[String(tx)];
     if (!session) throw new AuthError('unavailable', 503);
     const db = session.db as Pick<PostgresAdapter['drizzle'], 'execute'>;
-    await db.execute(sql`SELECT id FROM users WHERE id=${user.id} FOR UPDATE`);
+    // Serialize writes by this user while letting another first comment
+    // reference the same user as the author of the new linked thread.
+    await db.execute(sql`SELECT id FROM users WHERE id=${user.id} FOR NO KEY UPDATE`);
     const req = await createLocalReq(
       {
         user,
