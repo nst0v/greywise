@@ -18,9 +18,12 @@ for (const [locale, copy] of [
     const toggle = menu.locator('button[aria-expanded]');
     const filter = main.getByRole('combobox', { name: copy.filter });
     const language = main.getByRole('combobox', { name: copy.language });
+    await expect(filter).toBeVisible();
     await expect(filter.locator('option[value="mine"],option[value="followed"]')).toHaveCount(0);
     const topic = main.locator('a[href*="/community/t/"]').first();
-    test.skip(!(await topic.count()), 'Requires public topics');
+    const empty = main.getByText(copy.empty, { exact: true });
+    await expect(topic.or(empty)).toBeVisible();
+    test.skip(await empty.isVisible(), 'Requires public topics');
     await expect(topic).toBeInViewport();
     await expect(main.getByRole('link', { name: copy.signInToStart })).toHaveAttribute(
       'href',
