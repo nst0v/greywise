@@ -21,6 +21,7 @@ import { useChat } from './use-chat';
 import { useChatMotion } from './use-chat-motion';
 import { useScene } from './use-scene';
 import { useUnread } from './use-unread';
+import { useWindowResize } from './use-window-resize';
 
 import type { Locale } from '@/i18n/config';
 
@@ -50,7 +51,7 @@ export function RoomChat(props: RoomProps) {
   const layout = useSyncExternalStore(subscribe, viewport, () => 'mobile');
   const expanded = mode === 'expanded';
   const modal = expanded && layout !== 'wide';
-  const compact = !expanded && layout === 'mobile';
+  const { handles, compact } = useWindowResize(dock, mode, layout === 'mobile');
   const panel = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);
 
@@ -281,6 +282,7 @@ export function RoomChat(props: RoomProps) {
             }
           }}
         >
+          {handles}
           {room}
         </div>
       )}
