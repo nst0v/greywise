@@ -13,10 +13,20 @@ import uk from '../../messages/uk/auth.json' with { type: 'json' };
 import { adminCredentialsFile, loginAdminRequest } from '../helpers/admin-login';
 import { expectAccessible } from '../helpers/axe';
 
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 
 const origin = { Origin: new URL(env.NEXT_PUBLIC_SITE_URL).origin };
 test.use({ extraHTTPHeaders: origin });
+
+async function openSettings(page: Page, label: string) {
+  const back = page.getByRole('button', { name: ru.backSettings, exact: true });
+  if (await back.isVisible()) await back.click();
+  await page
+    .getByRole('navigation', { name: ru.settings, exact: true })
+    .getByRole('button', { name: label, exact: true })
+    .click();
+  await expect(page.getByRole('heading', { name: label, exact: true })).toBeVisible();
+}
 
 async function waitForCredentialWindow() {
   const redis = new Redis(env.REDIS_URL);
@@ -188,11 +198,18 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
   expect(cookie?.expires).toBeGreaterThan(Date.now() / 1000 + 86_400);
 
   await page.goto('/ru/account');
+  await openSettings(page, ru.profileTitle);
   await page.getByLabel(ru.bio, { exact: true }).fill('Слушаю музыку и рисую.');
-  await page.getByLabel(ru.publicProfile, { exact: true }).check();
-  await page.getByLabel(ru.showUploads, { exact: true }).check();
   await page.getByRole('button', { name: ru.save, exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: ru.saved })).toBeVisible();
+  await openSettings(page, ru.privacyTitle);
+  await page.getByRole('switch', { name: ru.publicProfile, exact: true }).check();
+  await page.getByRole('switch', { name: ru.showUploads, exact: true }).check();
+  await page.getByRole('button', { name: ru.save, exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: ru.saved })).toBeVisible();
+  const back = page.getByRole('button', { name: ru.backSettings, exact: true });
+  if (await back.isVisible()) await back.click();
+  await page.getByRole('button', { name: ru.editAvatar, exact: true }).click();
   const avatar = await sharp({
     create: { width: 256, height: 128, channels: 3, background: { r: 77, g: 77, b: 36 } },
   })
@@ -202,7 +219,9 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
     .getByLabel(ru.avatar, { exact: true })
     .setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: avatar });
   await page.getByRole('button', { name: ru.saveAvatar, exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: ru.saved })).toHaveCount(2);
+  await expect(
+    page.getByRole('dialog').getByRole('status').filter({ hasText: ru.saved }),
+  ).toBeVisible();
   await page.goto(`/ru/fans/${nickname}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(nickname);
   await expect(page.getByText('Слушаю музыку и рисую.', { exact: true })).toBeVisible();
@@ -220,6 +239,7 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
     .toBe(true);
   await expectAccessible(page);
   await page.goto('/ru/account');
+  await openSettings(page, ru.dataTitle);
   await page.getByRole('button', { name: ru.export, exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: ru.exportRequested })).toBeVisible();
 
@@ -245,6 +265,7 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
     await administrator.dispose();
   }
 
+  await page.getByText(ru.removeAccount, { exact: true }).click();
   await page.getByLabel(ru.deleteConfirm, { exact: true }).check();
   await page.getByRole('button', { name: ru.delete, exact: true }).click();
   await expect(page).toHaveURL('/ru/auth/login');
@@ -254,5 +275,6 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
   await page.getByRole('button', { name: ru.signIn, exact: true }).click();
   await expect(page).toHaveURL('/ru');
   await page.goto('/ru/account');
+  await openSettings(page, ru.profileTitle);
   await expect(page.getByLabel(ru.nickname, { exact: true })).toHaveValue(nickname);
 });

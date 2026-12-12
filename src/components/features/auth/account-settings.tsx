@@ -1,336 +1,213 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { useFormatter, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Award,
+  Bell,
+  Bookmark,
+  Camera,
+  ChevronRight,
+  CreditCard,
+  Database,
+  GraduationCap,
+  Languages,
+  LockKeyhole,
+  LogOut,
+  MonitorSmartphone,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
+import NextLink from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useRef } from 'react';
 
-import { Checkbox, Input, Textarea } from '@/components/ui/overlays';
-import { PillButton } from '@/components/ui/primitives';
-import { portal } from '@/config/portal';
+import { Dialog } from '@/components/ui/overlays';
+import { Avatar } from '@/components/ui/primitives';
+import { isEnabled } from '@/config/features';
 
+import { AccountAccess } from './account-access';
+import { ProfileForms } from './account-forms';
+import ui from './account.module.css';
 import { accountRequest } from './api';
-import styles from './auth.module.css';
 import { AvatarEditor } from './avatar-editor';
 import { RequestFeedback } from './feedback';
-import { Interests } from './interests';
-import { NicknameField } from './nickname-field';
-import { LocalePreferences } from './preferences';
-import { TelegramLogin } from './telegram';
 
-import type { Currency, Locale } from '@/i18n/config';
+import type { Locale } from '@/i18n/config';
 import type { getAccountSettings } from '@/modules/account/profile';
-import type { FormEvent } from 'react';
 
-type Settings = Awaited<ReturnType<typeof getAccountSettings>>;
-
-export function AccountSettings({
-  locale,
-  settings,
-  challenge,
-}: {
+export type AccountProps = {
   locale: Locale;
-  settings: Settings;
+  settings: Awaited<ReturnType<typeof getAccountSettings>>;
   challenge?: string;
-}) {
+};
+
+function AccountHeader({ locale, settings }: AccountProps) {
+  const { user } = settings;
   const t = useTranslations('auth');
-  const safety = useTranslations('safety');
-  const hideActivityLabel = safety('hideActivity');
-  const format = useFormatter();
   const router = useRouter();
-  const [nickname, setNickname] = useState(settings.user.nickname);
-  const [language, setLanguage] = useState<Locale>(settings.user.locale);
-  const [currency, setCurrency] = useState<Currency>(settings.user.currency);
-  const [interests, setInterests] = useState<string[]>(settings.user.interests);
-  const [pinned, setPinned] = useState(settings.user.pinnedBadges);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const save = useMutation({
-    mutationFn: (data: Record<string, unknown>) =>
-      accountRequest('/api/account/profile', {
-        ...data,
-        nickname,
-        locale: language,
-        currency,
-        interests,
-        pinnedBadges: pinned,
-      }),
-    onSuccess: () => {
-      if (language !== locale) window.location.assign(`/${language}/account`);
-      else router.refresh();
-    },
-  });
-  const action = useMutation({
-    mutationFn: ({ name, data = {} }: { name: string; data?: Record<string, unknown> }) =>
-      accountRequest(`/api/account/${name}`, { ...data, locale }),
-    onSuccess: (_result, { name }) => {
-      if (name === 'delete') window.location.assign(`/${locale}/auth/login`);
-      else router.refresh();
-    },
-  });
+  const fans = isEnabled('fans');
   const logout = useMutation({
     mutationFn: () => accountRequest('/api/auth/logout', { locale }),
     onSuccess: () => window.location.assign(`/${locale}`),
   });
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    save.mutate({
-      bio: form.get('bio'),
-      city: form.get('city'),
-      timezone: form.get('timezone'),
-      privacy: {
-        publicProfile: form.get('publicProfile') === 'on',
-        hideActivity: form.get('hideActivity') === 'on',
-        showBadges: form.get('showBadges') === 'on',
-        showUploads: form.get('showUploads') === 'on',
-        showCity: form.get('showCity') === 'on',
-      },
-      adultConfirmed: form.get('adultConfirmed') === 'on',
-    });
-  }
-  const methods = Object.values(settings.providers).filter(Boolean).length;
-  const providers = [
-    ['email', t('providerEmail')],
-    ['telegram', t('providerTelegram')],
-    ['vk', t('providerVk')],
+  const quick = [
+    [isEnabled('blog'), '/journal?saved=1', Bookmark, t('savedPosts')],
+    [isEnabled('courses'), '/account/courses', GraduationCap, t('shortCourses')],
+    [true, '/account/billing', CreditCard, t('shortBilling')],
   ] as const;
-  const disconnect = (provider: string) =>
-    action.mutate({ name: 'disconnect', data: { provider } });
-  const logoutOthers = () => action.mutate({ name: 'logout-others' });
-  const exportData = () => action.mutate({ name: 'export' });
-  const deleteAccount = () => action.mutate({ name: 'delete' });
   return (
     <>
-      <h1>{t('accountTitle')}</h1>
-      <a className={styles.link} href={`/${locale}/account/notifications`}>
-        {t('notificationLink')}
-      </a>
-      {settings.user.privacy.publicProfile && (
-        <a
-          className={styles.link}
-          href={`/${locale}/fans/${encodeURIComponent(settings.user.nickname)}`}
+      <header className={ui.header}>
+        <Dialog
+          trigger={
+            <button
+              type="button"
+              className={ui.photo}
+              aria-label={t('editAvatar')}
+              title={t('editAvatar')}
+            >
+              <Avatar name={user.nickname} src={user.avatarUrl ?? undefined} />
+              <span>
+                <Camera size={16} aria-hidden />
+              </span>
+            </button>
+          }
+          title={t('editAvatar')}
+          closeLabel={t('close')}
         >
-          {t('viewProfile')}
-        </a>
-      )}
-      <section className={styles.section}>
-        <h2>{t('avatar')}</h2>
-        <AvatarEditor locale={locale} />
-      </section>
-      <form className={styles.form} onSubmit={submit} aria-busy={save.isPending}>
-        <section className={styles.section} aria-labelledby="profile-title">
-          <h2 id="profile-title">{t('profileTitle')}</h2>
-          <NicknameField value={nickname} onChange={setNickname} />
-          <Textarea label={t('bio')} name="bio" maxLength={280} defaultValue={settings.user.bio} />
-          <Input
-            label={t('city')}
-            name="city"
-            maxLength={100}
-            autoComplete="address-level2"
-            defaultValue={settings.user.city}
-          />
-          <LocalePreferences
-            locale={language}
-            currency={currency}
-            onLocale={setLanguage}
-            onCurrency={setCurrency}
-          />
-          <Input
-            label={t('timezone')}
-            name="timezone"
-            autoComplete="off"
-            required
-            defaultValue={settings.user.timezone}
-          />
-          <Interests value={interests} onChange={setInterests} />
-        </section>
-        <fieldset className={styles.section}>
-          <legend>{t('pinnedBadges')}</legend>
-          <p className={styles.hint}>{t('pinnedBadgesHint')}</p>
-          {settings.badges.length ? (
-            settings.badges.map((badge) => (
-              <Checkbox
-                key={badge.id}
-                label={badge.title}
-                checked={pinned.includes(badge.id)}
-                disabled={pinned.length >= 3 && !pinned.includes(badge.id)}
-                onCheckedChange={(checked) =>
-                  setPinned(
-                    checked === true
-                      ? [...pinned, badge.id]
-                      : pinned.filter((id) => id !== badge.id),
-                  )
-                }
-              />
-            ))
+          <div className={ui.editor}>
+            <AvatarEditor locale={locale} onSaved={() => router.refresh()} />
+          </div>
+        </Dialog>
+        <div className={ui.identity}>
+          <p className={ui.handle}>
+            <bdi>{'@' + user.nickname}</bdi>
+          </p>
+          {user.privacy.publicProfile && fans ? (
+            <NextLink
+              className={ui.link}
+              href={`/${locale}/fans/${encodeURIComponent(user.nickname)}`}
+            >
+              <span className="hover-underline">{t('viewProfile')}</span>
+              <ArrowUpRight size={16} aria-hidden />
+            </NextLink>
           ) : (
-            <p>{t('noBadges')}</p>
+            !user.privacy.publicProfile && (
+              <p className={ui.hint}>
+                <LockKeyhole size={14} aria-hidden />
+                {t('privateProfile')}
+              </p>
+            )
           )}
-        </fieldset>
-        <fieldset className={styles.section}>
-          <legend>{t('privacyTitle')}</legend>
-          <Checkbox
-            name="hideActivity"
-            defaultChecked={settings.user.privacy.hideActivity}
-            label={hideActivityLabel}
-          />
-          <Checkbox
-            name="publicProfile"
-            defaultChecked={settings.user.privacy.publicProfile}
-            label={t('publicProfile')}
-          />
-          <Checkbox
-            name="showBadges"
-            defaultChecked={settings.user.privacy.showBadges}
-            label={t('showBadges')}
-          />
-          <Checkbox
-            name="showUploads"
-            defaultChecked={settings.user.privacy.showUploads}
-            label={t('showUploads')}
-          />
-          <Checkbox
-            name="showCity"
-            defaultChecked={settings.user.privacy.showCity}
-            label={t('showCity')}
-          />
-          <Checkbox
-            name="adultConfirmed"
-            defaultChecked={Boolean(settings.user.adultConfirmedAt)}
-            label={t('adultConsent', { age: portal.adultAge })}
-          />
-        </fieldset>
-        <RequestFeedback error={save.error} success={save.isSuccess} />
-        <PillButton type="submit" disabled={save.isPending}>
-          {save.isPending ? t('pending') : t('save')}
-        </PillButton>
-      </form>
-      <section className={styles.section} aria-labelledby="accounts-title">
-        <h2 id="accounts-title">{t('connectedAccounts')}</h2>
-        <p className={styles.hint}>{t('lastMethodHint')}</p>
-        <ul className={styles.list}>
-          {providers.map(([id, name]) => (
-            <li key={id}>
-              <div className={styles.actions}>
-                <span>{name}</span>
-                <span className={styles.hint}>
-                  {settings.providers[id] ? t('connected') : t('disconnected')}
-                </span>
-                {settings.providers[id] && (
-                  <PillButton
-                    variant="outline"
-                    disabled={methods <= 1 || action.isPending}
-                    onClick={() => disconnect(id)}
-                  >
-                    {t('disconnect')}
-                  </PillButton>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-        {!settings.providers.email && <ConnectEmail locale={locale} />}
-        {(!settings.providers.telegram || !settings.providers.vk) && (
-          <TelegramLogin locale={locale} link initialChallenge={challenge} />
-        )}
-      </section>
-      <section className={styles.section} aria-labelledby="sessions-title">
-        <h2 id="sessions-title">{t('sessionsTitle')}</h2>
-        {settings.sessions.length ? (
-          <ul className={styles.list}>
-            {settings.sessions.map((session) => (
-              <li key={session.id}>
-                {session.current && <strong>{t('currentSession')}</strong>}
-                {session.createdAt && (
-                  <p>
-                    {t('sessionStarted', {
-                      date: format.dateTime(new Date(session.createdAt), {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                        timeZone: settings.user.timezone,
-                      }),
-                    })}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>{t('noSessions')}</p>
-        )}
-        <PillButton variant="outline" disabled={action.isPending} onClick={logoutOthers}>
-          {t('logoutOthers')}
-        </PillButton>
-        <PillButton variant="outline" disabled={logout.isPending} onClick={() => logout.mutate()}>
-          {t('logout')}
-        </PillButton>
-      </section>
-      <section className={styles.section} aria-labelledby="data-title">
-        <h2 id="data-title">{t('dataTitle')}</h2>
-        <p>{t('exportHint')}</p>
-        <PillButton variant="outline" disabled={action.isPending} onClick={exportData}>
-          {t('export')}
-        </PillButton>
-        {action.isSuccess && action.variables.name === 'export' && (
-          <p role="status">{t('exportRequested')}</p>
-        )}
-        <p>{t('deleteHint')}</p>
-        <Checkbox
-          checked={confirmDelete}
-          onCheckedChange={(checked) => setConfirmDelete(checked === true)}
-          label={t('deleteConfirm')}
-        />
-        <PillButton
-          variant="outline"
-          disabled={!confirmDelete || action.isPending}
-          onClick={deleteAccount}
+        </div>
+        <button
+          className={ui.logout}
+          type="button"
+          disabled={logout.isPending}
+          onClick={() => logout.mutate()}
         >
-          {t('delete')}
-        </PillButton>
-        <RequestFeedback
-          error={action.error ?? logout.error}
-          success={action.isSuccess && action.variables.name !== 'export'}
-        />
-      </section>
+          <LogOut aria-hidden size={18} />
+          <span className="hover-underline">{t('logout')}</span>
+        </button>
+      </header>
+      <RequestFeedback error={logout.error} />
+      <nav className={ui.quick} aria-label={t('quickLinks')}>
+        {quick.map(
+          ([enabled, path, Icon, label]) =>
+            enabled && (
+              <NextLink key={path} href={'/' + locale + path} prefetch={false}>
+                <Icon size={21} aria-hidden />
+                <span className="hover-underline">{label}</span>
+              </NextLink>
+            ),
+        )}
+      </nav>
     </>
   );
 }
 
-function ConnectEmail({ locale }: { locale: Locale }) {
+export function AccountSettings(props: AccountProps) {
+  const { locale } = props;
   const t = useTranslations('auth');
-  const mutation = useMutation({
-    mutationFn: (data: Record<string, unknown>) =>
-      accountRequest('/api/auth/connect-email', { ...data, locale }),
-  });
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    mutation.mutate({ email: data.get('email'), password: data.get('password') });
+  const safety = useTranslations('safety');
+  const safetyLabel = safety('center');
+  const search = useSearchParams();
+  const menu = useRef<HTMLElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const panels = [
+    ['profile', UserRound, t('profileTitle')],
+    ['preferences', Languages, t('preferences')],
+    ['badges', Award, t('pinnedBadges')],
+    ['privacy', LockKeyhole, t('privacyTitle')],
+    ['access', MonitorSmartphone, t('access')],
+    ['data', Database, t('dataTitle')],
+  ] as const;
+  const requested = search.has('telegramChallenge') ? 'access' : search.get('tab');
+  const selected = panels.find(([key]) => key === requested);
+  const [active, , label] = selected ?? panels[0];
+  const base = '/' + locale + '/account';
+  function show(key?: string) {
+    const target = base + (key ? '?tab=' + key : '');
+    if (key) window.history.pushState(null, '', target);
+    else window.history.replaceState(null, '', target);
+    requestAnimationFrame(() => {
+      if (key) title.current?.focus({ preventScroll: true });
+      else
+        menu.current
+          ?.querySelector<HTMLButtonElement>('[data-tab="' + active + '"]')
+          ?.focus({ preventScroll: true });
+      if (window.matchMedia('(max-width: 53.99rem)').matches)
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    });
   }
   return (
-    <form className={styles.form} onSubmit={submit} aria-busy={mutation.isPending}>
-      <Input
-        label={t('email')}
-        type="email"
-        name="email"
-        autoComplete="email"
-        required
-        maxLength={254}
-      />
-      <Input
-        label={t('password')}
-        type="password"
-        name="password"
-        autoComplete="new-password"
-        minLength={10}
-        maxLength={256}
-        required
-      />
-      <PillButton type="submit" disabled={mutation.isPending}>
-        {mutation.isPending ? t('pending') : t('connectEmail')}
-      </PillButton>
-      {mutation.isSuccess && <p role="status">{t('checkInbox')}</p>}
-      <RequestFeedback error={mutation.error} />
-    </form>
+    <div className={ui.layout} data-open={Boolean(selected)}>
+      <h1 className="sr-only">{t('accountTitle')}</h1>
+      <div className={ui.overview}>
+        <AccountHeader {...props} />
+      </div>
+      <nav className={ui.menu} ref={menu} aria-label={t('settings')}>
+        <h2>{t('settings')}</h2>
+        {panels.map(([key, Icon, name]) => (
+          <button
+            key={key}
+            type="button"
+            data-tab={key}
+            onClick={() => show(key)}
+            aria-current={active === key ? 'page' : undefined}
+          >
+            <Icon size={20} aria-hidden />
+            <span className="hover-underline">{name}</span>
+            <ChevronRight size={18} aria-hidden />
+          </button>
+        ))}
+        <NextLink href={base + '/notifications'} prefetch={false}>
+          <Bell size={20} aria-hidden />
+          <span className="hover-underline">{t('notificationLink')}</span>
+          <ArrowUpRight size={18} aria-hidden />
+        </NextLink>
+        <NextLink href={base + '/safety'} prefetch={false}>
+          <ShieldCheck size={20} aria-hidden />
+          <span className="hover-underline">{safetyLabel}</span>
+          <ArrowUpRight size={18} aria-hidden />
+        </NextLink>
+      </nav>
+      <div className={ui.detail}>
+        <button className={ui.back} type="button" onClick={() => show()}>
+          <ArrowLeft size={18} aria-hidden />
+          <span>{t('backSettings')}</span>
+        </button>
+        <h2 ref={title} tabIndex={-1}>
+          {label}
+        </h2>
+        <ProfileForms {...props} active={active} />
+        {(active === 'data' || active === 'access') && (
+          <AccountAccess {...props} key={active} dataOnly={active === 'data'} />
+        )}
+      </div>
+    </div>
   );
 }

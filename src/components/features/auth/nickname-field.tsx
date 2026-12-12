@@ -18,9 +18,11 @@ export function NicknameField({
   value,
   onChange,
   onValidityChange,
+  initialNickname,
 }: {
   value: string;
   onChange: (value: string) => void;
+  initialNickname?: string;
   onValidityChange?: (valid: boolean) => void;
 }) {
   const t = useTranslations('auth');
@@ -31,7 +33,7 @@ export function NicknameField({
   }, [value]);
   const check = useQuery({
     queryKey: ['nickname', checked],
-    enabled: checked.length >= 3,
+    enabled: checked.length >= 3 && checked !== initialNickname,
     queryFn: async () =>
       nicknameResult.parse(
         await accountRequest(`/api/account/nickname?value=${encodeURIComponent(checked)}`),
@@ -58,13 +60,13 @@ export function NicknameField({
       <p id="nickname-status" className={styles.status} role="status">
         {check.isFetching
           ? t('nicknameChecking')
-          : check.data && checked === value
+          : check.data && checked === value && checked !== initialNickname
             ? check.data.available
               ? t('nicknameAvailable')
               : t('errors.nicknameTaken')
             : ''}
       </p>
-      {check.data && !check.data.available && checked === value && (
+      {check.data && !check.data.available && checked === value && checked !== initialNickname && (
         <div className={styles.actions} aria-label={t('nicknameSuggestions')}>
           {check.data.suggestions.map((nickname) => (
             <PillButton key={nickname} variant="outline" onClick={() => onChange(nickname)}>

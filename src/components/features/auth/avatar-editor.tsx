@@ -17,7 +17,7 @@ import type { ChangeEvent } from 'react';
 
 type SelectedImage = { file: File; url: string; width: number; height: number };
 
-export function AvatarEditor({ locale }: { locale: Locale }) {
+export function AvatarEditor({ locale, onSaved }: { locale: Locale; onSaved?: () => void }) {
   const t = useTranslations('auth');
   const [image, setImage] = useState<SelectedImage>();
   const [crop, setCrop] = useState({ x: 0, y: 0, size: 1 });
@@ -39,6 +39,7 @@ export function AvatarEditor({ locale }: { locale: Locale }) {
       body.set('cropSize', String(crop.size));
       return accountRequest('/api/account/avatar', body);
     },
+    onSuccess: onSaved,
   });
   async function select(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];

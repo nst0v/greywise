@@ -1,0 +1,119 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rm } from 'node:fs/promises';
+import path from 'node:path';
+
+import { expect, test } from '@playwright/test';
+import { z } from 'zod';
+
+import { env } from '@/lib/env';
+
+import ru from '../../messages/ru/auth.json' with { type: 'json' };
+import uk from '../../messages/uk/auth.json' with { type: 'json' };
+import { expectAccessible } from '../helpers/axe';
+
+const file = path.resolve('.local', `account-e2e-${randomUUID()}.json`);
+function fixtures(action: 'create' | 'delete') {
+  execFileSync(
+    process.execPath,
+    [
+      '--loader=./tests/helpers/server-only-loader.mjs',
+      '--import=tsx',
+      'tests/helpers/chat-fixtures.ts',
+      action,
+      file,
+    ],
+    {
+      env: { ...process.env, NODE_ENV: 'test', PAYLOAD_JOBS_AUTORUN: 'false' },
+      timeout: 60000,
+      stdio: 'pipe',
+    },
+  );
+}
+
+test('private account sections send visitors to the sign-in page', async ({ page }) => {
+  await page.goto('/ru/account?tab=data');
+  await expect(page).toHaveURL(/\/ru\/auth\/login/u);
+  await expect(page.getByRole('button', { name: ru.export, exact: true })).toHaveCount(0);
+});
+
+test.describe('member settings', () => {
+  test.skip(
+    !['/greywiese_demo_verify', '/greywiese_fan_blog_test'].includes(
+      new URL(env.DATABASE_URI).pathname,
+    ),
+    'Requires an isolated verification database',
+  );
+  test.setTimeout(120000);
+  let token: string | undefined;
+  test.beforeAll(async () => {
+    await mkdir('.local', { recursive: true });
+    fixtures('create');
+    const users = z
+      .array(z.object({ cookie: z.string() }))
+      .parse(JSON.parse(await readFile(file, 'utf8')));
+    token = users[0]?.cookie.split(';')[0]?.split('=')[1];
+  });
+  test.afterAll(async () => {
+    try {
+      if (token) fixtures('delete');
+    } finally {
+      await rm(file, { force: true });
+    }
+  });
+  for (const [locale, copy] of [
+    ['ru', ru],
+    ['uk', uk],
+  ] as const) {
+    test(`${locale} menu keeps drafts, separates privacy and confirms destructive actions`, async ({
+      page,
+    }) => {
+      if (!token) throw new Error('Missing fixture token');
+      await page
+        .context()
+        .addCookies([{ name: 'payload-token', value: token, url: env.NEXT_PUBLIC_SITE_URL }]);
+      await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'closed'));
+      await page.goto('/' + locale + '/account');
+      const main = page.getByRole('main');
+      const back = main.getByRole('button', { name: copy.backSettings, exact: true });
+      const menu = main.getByRole('navigation', { name: copy.settings, exact: true });
+      async function choose(label: string) {
+        if (await back.isVisible()) await back.click();
+        await menu.getByRole('button', { name: label, exact: true }).click();
+        await expect(main.getByRole('heading', { name: label, exact: true })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+          true,
+        );
+      }
+      await expect(menu).toBeVisible();
+      await expectAccessible(page);
+      await choose(copy.profileTitle);
+      const note = main.getByLabel(copy.bio, { exact: true });
+      await note.fill('Мой черновик');
+      await choose(copy.privacyTitle);
+      const privacy = main.getByRole('switch', { name: copy.showCity, exact: true });
+      await privacy.click();
+      await page.route('**/api/account/profile', async (route) => {
+        expect(Object.keys(route.request().postDataJSON() as object).sort()).toEqual([
+          'adultConfirmed',
+          'privacy',
+        ]);
+        await route.fulfill({ json: { ok: true } });
+      });
+      await main.getByRole('button', { name: copy.save, exact: true }).click();
+      await expect(main.getByRole('status').filter({ hasText: copy.saved })).toBeVisible();
+      await choose(copy.profileTitle);
+      await expect(note).toHaveValue('Мой черновик');
+      await choose(copy.preferences);
+      await expect(main.getByLabel(copy.timezone, { exact: true })).toBeVisible();
+      await choose(copy.pinnedBadges);
+      await choose(copy.access);
+      await expect(main.getByRole('heading', { name: copy.sessionsTitle })).toBeVisible();
+      await choose(copy.dataTitle);
+      const remove = main.getByRole('button', { name: copy.delete, exact: true });
+      await expect(remove).toBeHidden();
+      await main.getByText(copy.removeAccount, { exact: true }).click();
+      await expect(remove).toBeDisabled();
+    });
+  }
+});
