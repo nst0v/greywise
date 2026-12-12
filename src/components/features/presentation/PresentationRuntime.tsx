@@ -23,24 +23,13 @@ export type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
-export function PresentationRuntime({
-  locale,
-  demoTour,
-  signedIn,
-  canOfferFirstPost,
-}: {
-  locale: Locale;
-  demoTour: boolean;
-  signedIn: boolean;
-  canOfferFirstPost: boolean;
-}) {
+export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demoTour: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const counted = useRef(false);
   const [welcome, setWelcome] = useState(false);
   const [step, setStep] = useState<number | null>(null);
   const [install, setInstall] = useState<InstallPrompt | null>(null);
-  const [firstPost, setFirstPost] = useState(false);
   const [installEligible, setInstallEligible] = useState(false);
 
   useEffect(() => {
@@ -55,22 +44,14 @@ export function PresentationRuntime({
       : null;
     setStep(requestedStep);
     const home = pathname === `/${locale}` || pathname === `/${locale}/`;
-    const state = browserVisitState();
     setWelcome(
       home &&
         new URLSearchParams(location.search).get('interests') === '1' &&
         requestedStep === null,
     );
-    setFirstPost(
-      pathname === `/${locale}/community` &&
-        canOfferFirstPost &&
-        !state.firstPostDismissed &&
-        requestedStep === null &&
-        new URLSearchParams(location.search).get('compose') !== '1',
-    );
     if (requestedStep === 0 && pathname !== `/${locale}/fans`)
       router.replace(`/${locale}/fans?tour=1`);
-  }, [canOfferFirstPost, demoTour, locale, pathname, router]);
+  }, [demoTour, locale, pathname, router]);
 
   useEffect(() => {
     const restoreTour = () =>
@@ -105,12 +86,11 @@ export function PresentationRuntime({
     router.push(`/${locale}${tourRoutes[next] ?? ''}?tour=${next + 1}`);
   }
 
-  if (!welcome && step === null && !firstPost && !(install && installEligible)) return null;
+  if (!welcome && step === null && !(install && installEligible)) return null;
   return (
     <div data-presentation-runtime>
       <Panels
         locale={locale}
-        signedIn={signedIn}
         welcome={welcome}
         onWelcomeClose={(interests) => {
           saveVisitState({ ...browserVisitState(), welcomed: true, interests });
@@ -118,11 +98,6 @@ export function PresentationRuntime({
         }}
         step={step}
         onTourMove={moveTour}
-        firstPost={firstPost}
-        onFirstPostClose={() => {
-          saveVisitState({ ...browserVisitState(), firstPostDismissed: true });
-          setFirstPost(false);
-        }}
         install={!welcome && step === null && installEligible ? install : null}
         onInstallClose={() => {
           saveVisitState({ ...browserVisitState(), installDismissed: true });

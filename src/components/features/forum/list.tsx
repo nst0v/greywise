@@ -1,28 +1,24 @@
 'use client';
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import {
-  CalendarDays,
-  Clapperboard,
-  Image as ImageIcon,
-  MessageCircle,
-  Music2,
-  Newspaper,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowDownWideNarrow, ChevronDown, Languages, LogIn, Plus, Search } from 'lucide-react';
+import Form from 'next/form';
 import NextLink from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { LocalDate } from '@/components/ui/local-date';
+import { directoryQuery, directorySelection, forumLanguages } from '@/modules/forum/directory';
 
 import { readForum } from './api';
 import { Composer } from './composer';
+import ui from './directory.module.css';
 import { ForumEmpty, ForumError, ForumLoading } from './feedback';
+import { FirstPostHint } from './first-post';
 import styles from './forum.module.css';
 import { useNextPage, useScrollRestoration } from './hooks';
 import { useForumLabels } from './labels';
+import { ForumSections } from './sections';
 import { ThreadRow } from './thread-row';
 
 import type { Locale } from '@/i18n/config';
@@ -33,27 +29,6 @@ import type {
   ForumThreadSummary,
   ForumViewer,
 } from '@/modules/forum/types';
-
-const filters = ['new', 'hot', 'top', 'unanswered', 'mine', 'followed'] as const;
-const languageOptions = ['ru', 'uk'] as const;
-
-function CategoryIcon({ name }: { name: string }) {
-  const icons: Record<string, typeof MessageCircle> = {
-    news: Newspaper,
-    music: Music2,
-    clips: Clapperboard,
-    concerts: CalendarDays,
-    events: CalendarDays,
-    'fan-art': ImageIcon,
-    fanArt: ImageIcon,
-    'off-topic': MessageCircle,
-    offTopic: MessageCircle,
-    vip: Sparkles,
-    'vip-lounge': Sparkles,
-  };
-  const Icon = icons[name] ?? MessageCircle;
-  return <Icon aria-hidden="true" />;
-}
 
 export function ForumList({
   locale,
@@ -68,9 +43,9 @@ export function ForumList({
 }) {
   const t = useTranslations('forum');
   const labels = useForumLabels();
-  const [filter, setFilter] = useState<ForumListFilter>('new');
-  const [language, setLanguage] = useState('');
   const search = useSearchParams();
+  const showHint = !categorySlug && !search.has('tour');
+  const composeRequested = search.has('compose');
   const [composing, setComposing] = useState(search.get('compose') === '1');
   const categories = useQuery({
     queryKey: ['forum', 'categories', locale],
@@ -78,6 +53,14 @@ export function ForumList({
     queryFn: () =>
       readForum<{ categories: ForumCategory[]; viewer: ForumViewer }>('categories', { locale }),
   });
+  const viewer = categories.data?.viewer;
+  const { filter, language, choices } = directorySelection(search, Boolean(viewer?.id));
+  const query = directoryQuery(filter, language);
+  const route = '/' + locale + '/community' + (categorySlug ? '/' + categorySlug : '');
+  const login = `/${locale}/auth/login?returnTo=${encodeURIComponent(route + '?compose=1')}`;
+  function updateView(next: ForumListFilter, lang: string) {
+    window.history.replaceState(null, '', route + directoryQuery(next, lang));
+  }
   const list = useInfiniteQuery({
     queryKey: ['forum', 'threads', locale, categorySlug ?? '', filter, language],
     initialPageParam: undefined as string | undefined,
@@ -104,120 +87,129 @@ export function ForumList({
   const threads = list.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <>
-      <header className={styles.header}>
-        <div>
-          <h1>{category?.title ?? t('title')}</h1>
-          <p>{category?.description ?? t('intro')}</p>
-        </div>
-        <div className={styles.actions}>
-          {categories.data?.viewer.canPost ? (
-            <button
-              className="pill-button pill-button--ink"
-              type="button"
-              onClick={() => setComposing(true)}
-            >
-              {t('newThread')}
-            </button>
-          ) : (
-            <NextLink className={styles.button} href={`/${locale}/auth/login`}>
-              {t('login')}
-            </NextLink>
-          )}
-          <NextLink className={styles.button} href={`/${locale}/search`}>
-            {t('search')}
-          </NextLink>
-        </div>
-      </header>
-      {categorySlug ? (
-        <NextLink className={styles.button} href={`/${locale}/community`}>
-          {t('all')}
-        </NextLink>
-      ) : (
-        <section aria-label={t('categories')} className={styles.categories}>
-          {categories.data?.categories.map((item) => (
-            <article key={item.id} className={styles.category}>
-              <NextLink href={`/${locale}/community/${item.slug}`}>
-                <CategoryIcon name={item.icon || item.slug} />
-                <span>{item.title}</span>
-              </NextLink>
-              <p>{item.description}</p>
-              <div className={styles.meta}>
-                <span>{t('threads', { count: item.threadsCount })}</span>
-                <span>{t('replies', { count: item.postsCount })}</span>
-                {item.isVipOnly ? <span>{t('vip')}</span> : null}
-                {item.isAdult ? <span>{t('adult')}</span> : null}
-              </div>
-              <p className={styles.meta}>
-                {item.lastPostAt ? (
-                  <>
-                    <span>{t('lastActivity')}</span>
-                    <LocalDate value={item.lastPostAt} locale={locale} />
-                  </>
-                ) : (
-                  t('noActivity')
-                )}
-              </p>
-            </article>
-          ))}
-        </section>
-      )}
-      <div className={styles.controls}>
-        <label>
-          {t('filter')}
-          <select
-            value={filter}
-            onChange={(event) => setFilter(event.target.value as ForumListFilter)}
-          >
-            {filters.map((value) => (
-              <option key={value} value={value}>
-                {labels[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('language')}
-          <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-            <option value="">{t('anyLanguage')}</option>
-            {languageOptions.map((value) => (
-              <option key={value} value={value}>
-                {labels[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {categories.isPending || list.isPending ? <ForumLoading /> : null}
-      {categories.isError || list.isError ? (
-        <ForumError retry={() => Promise.all([categories.refetch(), list.refetch()])} />
-      ) : null}
-      {!list.isPending && !list.isError && !threads.length ? (
-        <ForumEmpty search={filter !== 'new' || Boolean(language)} />
-      ) : null}
-      <ul className={styles.list}>
-        {threads.map((thread) => (
-          <ThreadRow key={thread.id} thread={thread} locale={locale} />
-        ))}
-      </ul>
-      <div ref={sentinel}>
-        {list.hasNextPage ? (
-          <button
-            type="button"
-            className={styles.button}
-            disabled={list.isFetchingNextPage}
-            onClick={() => void list.fetchNextPage()}
-          >
-            {list.isFetchingNextPage ? t('loading') : t('more')}
+      <header className={ui.heading}>
+        <h1>{category?.title ?? t('title')}</h1>
+        <Form
+          action={`/${locale}/search`}
+          className={ui.lookup}
+          role="search"
+          aria-label={t('search')}
+        >
+          <input
+            type="search"
+            name="q"
+            maxLength={100}
+            minLength={2}
+            placeholder={t('find')}
+            aria-label={t('search')}
+            autoComplete="off"
+          />
+          <button type="submit" aria-label={t('search')} title={t('search')}>
+            <Search size={19} aria-hidden />
           </button>
-        ) : null}
+        </Form>
+        {viewer?.canPost ? (
+          <button className={ui.compose} type="button" onClick={() => setComposing(true)}>
+            <Plus size={19} aria-hidden />
+            <span className="hover-underline">{t('newThread')}</span>
+          </button>
+        ) : (
+          !viewer?.id && (
+            <NextLink className={ui.compose} href={login}>
+              <LogIn size={18} aria-hidden />
+              <span className="hover-underline">{t('signInToStart')}</span>
+            </NextLink>
+          )
+        )}
+      </header>
+      <div className={ui.layout}>
+        <ForumSections
+          locale={locale}
+          items={categories.data?.categories ?? []}
+          current={category}
+          query={query}
+        >
+          {showHint && (
+            <FirstPostHint viewer={viewer} login={login} compose={() => setComposing(true)} />
+          )}
+        </ForumSections>
+        <div className={ui.results}>
+          <div className={ui.filters}>
+            <label>
+              <ArrowDownWideNarrow size={18} aria-hidden />
+              <span aria-hidden>{labels[filter]}</span>
+              <ChevronDown size={16} aria-hidden />
+              <select
+                aria-label={t('filter')}
+                value={filter}
+                onChange={(event) => updateView(event.target.value as ForumListFilter, language)}
+              >
+                {choices.map((value) => (
+                  <option key={value} value={value}>
+                    {labels[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <Languages size={18} aria-hidden />
+              <span aria-hidden>{language ? labels[language] : t('anyLanguage')}</span>
+              <ChevronDown size={16} aria-hidden />
+              <select
+                aria-label={t('language')}
+                value={language}
+                onChange={(event) => updateView(filter, event.target.value)}
+              >
+                <option value="">{t('anyLanguage')}</option>
+                {forumLanguages.map((value) => (
+                  <option key={value} value={value}>
+                    {labels[value]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {categories.isPending || list.isPending ? <ForumLoading /> : null}
+          {categories.isError || list.isError ? (
+            <ForumError retry={() => Promise.all([categories.refetch(), list.refetch()])} />
+          ) : null}
+          {!list.isPending && !list.isError && !threads.length ? (
+            <ForumEmpty search={filter !== 'new' || Boolean(language)} />
+          ) : null}
+          <ul className={ui.topics} aria-label={category?.title ?? t('all')}>
+            {threads.map((thread) => (
+              <ThreadRow
+                key={thread.id}
+                thread={thread}
+                locale={locale}
+                showCategory={!categorySlug}
+              />
+            ))}
+          </ul>
+          <div ref={sentinel}>
+            {list.hasNextPage ? (
+              <button
+                type="button"
+                className={styles.button}
+                disabled={list.isFetchingNextPage}
+                onClick={() => void list.fetchNextPage()}
+              >
+                {list.isFetchingNextPage ? t('loading') : t('more')}
+              </button>
+            ) : null}
+          </div>
+        </div>
       </div>
       {categories.data?.viewer.canPost ? (
         <Composer
-          key={categories.data.viewer.id}
+          key={route + categories.data.viewer.id}
           locale={locale}
           ownerId={categories.data.viewer.id}
           open={composing}
-          onOpenChange={setComposing}
+          onOpenChange={(open) => {
+            setComposing(open);
+            if (!open && composeRequested) updateView(filter, language);
+          }}
           mode={{ kind: 'new', categories: categories.data.categories, category: category?.id }}
         />
       ) : null}

@@ -19,3 +19,22 @@ it.each([
 ])('ignores a non-post login target %s', (path) => {
   expect(postLoginDestination('/ru/', 'ru', query(path))).toBe('/ru/');
 });
+
+it.each([
+  '/ru/community?compose=1',
+  '/ru/community/fan-art?compose=1',
+  '/ru/community/t/23-discussion',
+])('resumes a forum action after sign-in at %s', (path) => {
+  expect(postLoginDestination('/ru/', 'ru', query(path))).toBe(path);
+  expect(postLoginDestination('/ru/onboarding', 'ru', query(path))).toBe('/ru/onboarding');
+  expect(postLoginDestination('/uk/', 'uk', query(path))).toBe('/uk/');
+});
+it.each([
+  '/ru/community/%2F?compose=1',
+  '/ru/community/..?compose=1',
+  '/ru/community?compose=1&next=evil',
+  '/ru/community/t/0-discussion',
+  '/ru/community/t/123-discussion?other=1',
+])('ignores a malformed forum redirect %s', (path) => {
+  expect(postLoginDestination('/ru/', 'ru', query(path))).toBe('/ru/');
+});

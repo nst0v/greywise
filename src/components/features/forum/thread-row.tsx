@@ -1,13 +1,14 @@
 'use client';
 
-import { LockKeyhole, Pin } from 'lucide-react';
+import { BadgeCheck, ChevronRight, LockKeyhole, MessageCircle, Pin } from 'lucide-react';
 import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
-import { BadgeChips } from '@/components/features/badges/BadgeChips';
 import { LocalDate } from '@/components/ui/local-date';
+import { Avatar } from '@/components/ui/primitives';
 
-import styles from './forum.module.css';
+import styles from './directory.module.css';
 import { ReviewNotice } from './review-notice';
 
 import type { Locale } from '@/i18n/config';
@@ -17,46 +18,80 @@ export function threadHref(id: number, locale: Locale) {
   return `/${locale}/community/t/${id}-discussion`;
 }
 
-export function ThreadRow({ thread, locale }: { thread: ForumThreadSummary; locale: Locale }) {
+export function ThreadRow({
+  thread,
+  locale,
+  showCategory = true,
+}: {
+  thread: ForumThreadSummary;
+  locale: Locale;
+  showCategory?: boolean;
+}) {
   const t = useTranslations('forum');
+  const id = useId();
+  const replies = t('replies', { count: thread.repliesCount });
+  const nickname = thread.author.nickname;
   return (
-    <li className={`${styles.thread} ${thread.isOfficial ? styles.official : ''}`}>
-      <div className={styles.meta}>
-        {thread.isPinned ? (
-          <span className={styles.label}>
-            <Pin size={14} aria-hidden="true" />
-            {t('pinned')}
-          </span>
-        ) : null}
-        {thread.isOfficial ? <span className={styles.label}>{t('official')}</span> : null}
-        {thread.isLocked ? (
-          <span>
-            <LockKeyhole size={14} aria-hidden="true" />
-            {t('locked')}
-          </span>
-        ) : null}
-        {thread.category.slug && thread.category.title && (
-          <NextLink href={`/${locale}/community/${thread.category.slug}`}>
-            {thread.category.title}
-          </NextLink>
-        )}
-      </div>
+    <li className={styles.item}>
+      <NextLink
+        className={styles.topic}
+        href={threadHref(thread.id, locale)}
+        prefetch={false}
+        aria-labelledby={id}
+        aria-describedby={(thread.isPinned ? id + '-pin ' : '') + id + '-meta ' + id + '-count'}
+        data-pinned={thread.isPinned || undefined}
+      >
+        <span
+          className={styles.portrait}
+          data-team={thread.isOfficial || undefined}
+          data-tone={thread.author.id % 3}
+          aria-hidden
+        >
+          {nickname ? <Avatar name={nickname} /> : <MessageCircle size={20} />}
+        </span>
+        <div className={styles.summary}>
+          {thread.isPinned && (
+            <span id={id + '-pin'} className={styles.pin}>
+              <Pin size={14} aria-hidden />
+              {t('pinned')}
+            </span>
+          )}
+          <h2 id={id}>
+            <span className="hover-underline">{thread.title}</span>
+          </h2>
+          <div className={styles.byline} id={id + '-meta'}>
+            {nickname && (
+              <span className={styles.author}>
+                <bdi>{'@' + nickname}</bdi>
+                {thread.isOfficial && (
+                  <BadgeCheck role="img" aria-label={t('official')} size={16} />
+                )}
+              </span>
+            )}
+            {showCategory && thread.category.title && <span>{thread.category.title}</span>}
+            <span className={styles.activity}>
+              <LocalDate value={thread.lastPostAt ?? thread.createdAt} locale={locale} short />
+            </span>
+            {thread.isLocked && (
+              <span>
+                <LockKeyhole size={14} aria-hidden />
+                {t('locked')}
+              </span>
+            )}
+          </div>
+        </div>
+        <span id={id + '-count'} className={styles.count} title={replies}>
+          <MessageCircle size={18} aria-hidden />
+          <span aria-hidden>{thread.repliesCount}</span>
+          <span className="sr-only">{replies}</span>
+        </span>
+        <ChevronRight className={styles.chevron} size={20} aria-hidden />
+      </NextLink>
       <ReviewNotice
         status={thread.moderationStatus}
         reason={thread.moderationReason}
         minutes={thread.averageReviewMinutes}
       />
-      <h2>
-        <NextLink href={threadHref(thread.id, locale)}>{thread.title}</NextLink>
-      </h2>
-      <div className={styles.meta}>
-        <span>{`@${thread.author.nickname}`}</span>
-        <BadgeChips badges={thread.author.badges} />
-        <span>{t('replies', { count: thread.repliesCount })}</span>
-        <span>{t('reactions', { count: thread.reactionsCount })}</span>
-        <span>{t('views', { count: thread.viewsCount })}</span>
-        <LocalDate value={thread.lastPostAt ?? thread.createdAt} locale={locale} />
-      </div>
     </li>
   );
 }

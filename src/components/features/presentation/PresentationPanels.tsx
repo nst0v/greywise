@@ -16,24 +16,18 @@ import type { Locale } from '@/i18n/config';
 
 export function PresentationPanels({
   locale,
-  signedIn,
   welcome,
   onWelcomeClose,
   step,
   onTourMove,
-  firstPost,
-  onFirstPostClose,
   install,
   onInstallClose,
 }: {
   locale: Locale;
-  signedIn: boolean;
   welcome: boolean;
   onWelcomeClose: (interests: string[]) => void;
   step: number | null;
   onTourMove: (step: number | null) => void;
-  firstPost: boolean;
-  onFirstPostClose: () => void;
   install: InstallPrompt | null;
   onInstallClose: () => void;
 }) {
@@ -75,7 +69,6 @@ export function PresentationPanels({
     if (modal && !element.open) element.showModal();
     else if (!modal && element.open) element.close();
   }, [modal]);
-  const firstPostHref = `/${locale}/${signedIn ? 'community?compose=1' : 'auth/login'}`;
   const title = stop?.title ?? t('welcomeTitle');
   const description = stop?.text ?? t('welcomeIntro');
   function close() {
@@ -159,36 +152,7 @@ export function PresentationPanels({
           <X aria-hidden="true" />
         </button>
       </dialog>
-      {!modal && firstPost && (
-        <aside className={styles.nudge} aria-labelledby="presentation-first-post">
-          <h2 id="presentation-first-post">{t('firstPostTitle')}</h2>
-          <p>{t('firstPostText')}</p>
-          <div className={styles.actions}>
-            <PillButton
-              href={firstPostHref}
-              onClick={(event) => {
-                onFirstPostClose();
-                if (
-                  event.button !== 0 ||
-                  event.metaKey ||
-                  event.ctrlKey ||
-                  event.shiftKey ||
-                  event.altKey
-                )
-                  return;
-                event.preventDefault();
-                window.location.assign(firstPostHref);
-              }}
-            >
-              {t('firstPostAction')}
-            </PillButton>
-            <button type="button" className="text-button" onClick={onFirstPostClose}>
-              {t('dismiss')}
-            </button>
-          </div>
-        </aside>
-      )}
-      {!modal && !firstPost && install && (
+      {!modal && install && (
         <aside className={styles.nudge} aria-labelledby="presentation-install">
           <h2 id="presentation-install">{t('installTitle')}</h2>
           <p>{t('installText')}</p>

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { readForum } from './api';
+import ui from './directory.module.css';
 import { ForumEmpty, ForumError, ForumLoading } from './feedback';
 import styles from './forum.module.css';
 import { useDebounced, useNextPage } from './hooks';
@@ -85,7 +86,7 @@ export function ForumSearch({
               </li>
             </ul>
           ) : (
-            <ul className={styles.list}>
+            <ul className={ui.topics}>
               {items.map((thread) => (
                 <ThreadRow key={thread.id} locale={locale} thread={thread} />
               ))}

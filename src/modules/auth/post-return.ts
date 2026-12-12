@@ -4,8 +4,12 @@ import type { Locale } from '@/i18n/config';
 // Keep required onboarding and account-linking redirects intact.
 export function postLoginDestination(next: string, locale: Locale, search: string) {
   const destination = new URLSearchParams(search).get('returnTo');
-  if (next !== '/' + locale + '/' || !destination?.startsWith('/' + locale + '/journal/'))
-    return next;
+  if (next !== '/' + locale + '/' || !destination?.startsWith('/' + locale + '/')) return next;
+  if (
+    /^\/(?:ru|uk)\/community(?:\/[a-z0-9_-]+)?\?compose=1$/u.test(destination) ||
+    /^\/(?:ru|uk)\/community\/t\/[1-9]\d*-discussion$/u.test(destination)
+  )
+    return destination;
   try {
     return /^\/(?:ru|uk)\/journal\/[\p{L}\p{N}_-]+#(?:discussion|post-comments)$/u.test(
       decodeURIComponent(destination),

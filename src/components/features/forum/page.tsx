@@ -1,4 +1,6 @@
+import { ArrowLeft } from 'lucide-react';
 import { headers } from 'next/headers';
+import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
@@ -11,6 +13,7 @@ import { forumViewer, listThreads, readCategories } from '@/modules/forum/querie
 import { forumContext } from '@/modules/forum/read';
 import { recordForumView } from '@/modules/forum/views';
 
+import ui from './directory.module.css';
 import styles from './forum.module.css';
 import { ForumList } from './list';
 import { ForumSearch } from './search';
@@ -40,9 +43,10 @@ export async function ForumPage({
   const { locale, category, slug } = await params;
   if (!isLocale(locale) || !isEnabled('forum')) notFound();
   setRequestLocale(locale);
-  const [forum, safety] = await Promise.all([
+  const [forum, safety, presentation] = await Promise.all([
     loadNamespace(locale, 'forum'),
     loadNamespace(locale, 'safety'),
+    mode === 'list' && !category ? loadNamespace(locale, 'presentation') : undefined,
   ]);
   const t = createTranslator({ locale, messages: { forum }, namespace: 'forum' });
   const query = await searchParams;
@@ -50,12 +54,20 @@ export async function ForumPage({
   let content: ReactNode;
   if (mode === 'search')
     content = (
-      <>
-        <header className={styles.header}>
+      <div className={ui.searchPage}>
+        <NextLink href={`/${locale}/community`} className={ui.back}>
+          <ArrowLeft size={18} aria-hidden />
+          <span className="hover-underline">{t('back')}</span>
+        </NextLink>
+        <header className={ui.heading}>
           <h1>{t('search')}</h1>
         </header>
-        <ForumSearch locale={locale} initial={typeof query?.q === 'string' ? query.q : ''} />
-      </>
+        <ForumSearch
+          key={String(query?.q ?? '')}
+          locale={locale}
+          initial={typeof query?.q === 'string' ? query.q : ''}
+        />
+      </div>
     );
   else {
     const { payload, req } = await forumContext(new Headers(await headers()));
@@ -85,7 +97,7 @@ export async function ForumPage({
     }
   }
   return (
-    <NextIntlClientProvider messages={{ forum, safety }}>
+    <NextIntlClientProvider messages={{ forum, safety, ...(presentation ? { presentation } : {}) }}>
       <main className={styles.page} id="main-content">
         {content}
       </main>

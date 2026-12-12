@@ -138,9 +138,10 @@ test('install nudge waits for the third visit and invokes the browser prompt', a
 test('first-post prompt sends a guest through sign-in', async ({ page }) => {
   test.skip(test.info().project.name !== 'light-390', 'Guest first-post entry');
   await page.goto('/ru/community');
-  await expect(page.getByRole('heading', { name: ru.firstPostTitle })).toBeVisible();
+  await page.locator('main nav button[aria-expanded]').click();
+  await page.getByText(ru.firstPostTitle, { exact: true }).click();
   await page.getByRole('link', { name: ru.firstPostAction, exact: true }).click();
-  await expect(page).toHaveURL(/\/ru\/auth\/login$/u);
+  await expect(page).toHaveURL(/\/ru\/auth\/login\?returnTo=%2Fru%2Fcommunity%3Fcompose%3D1$/u);
 });
 
 test('invalid tour query values do not open a tour', async ({ page }) => {

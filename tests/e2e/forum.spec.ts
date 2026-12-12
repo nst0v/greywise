@@ -11,6 +11,7 @@ import { env } from '@/lib/env';
 
 import ru from '../../messages/ru/forum.json' with { type: 'json' };
 import uk from '../../messages/uk/forum.json' with { type: 'json' };
+import ukSafety from '../../messages/uk/safety.json' with { type: 'json' };
 import { expectAccessible } from '../helpers/axe';
 
 import type { BrowserContext } from '@playwright/test';
@@ -71,9 +72,16 @@ for (const [locale, copy] of [
   test(`${locale} forum categories and search fit 360 px`, async ({ page }) => {
     await page.goto(`/${locale}/community`);
     await expect(page.getByRole('heading', { name: copy.title, exact: true })).toBeVisible();
-    expect(
-      await page.getByRole('region', { name: copy.categories }).getByRole('article').count(),
-    ).toBeGreaterThanOrEqual(6);
+    const sections = page.getByRole('navigation', { name: copy.categories });
+    const toggle = sections.getByRole('button', { name: copy.all });
+    await toggle.click();
+    expect(await sections.getByRole('link').count()).toBeGreaterThanOrEqual(7);
+    await expect(sections.getByRole('link', { name: copy.all, exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await toggle.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('combobox', { name: copy.language })).toHaveValue('');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
@@ -205,6 +213,12 @@ test('three fans create a thread, nested replies, mentions and reactions; linked
     await expect(page.getByRole('button', { name: ru.unfollow, exact: true })).toBeVisible();
     const secondPage = await second.newPage();
     await secondPage.goto(url.replace('/ru/', '/uk/'));
+    await secondPage.getByRole('button', { name: uk.moreActions, exact: true }).first().click();
+    await expect(
+      secondPage.getByRole('dialog').getByRole('button', { name: ukSafety.report }),
+    ).toBeVisible();
+    await secondPage.keyboard.press('Escape');
+    await expect(secondPage.getByRole('dialog')).toHaveCount(0);
     await secondPage.getByRole('button', { name: uk.reply, exact: true }).first().click();
     const secondComposer = secondPage.getByRole('dialog');
     const artistNickname = fixture.users[2]?.nickname;

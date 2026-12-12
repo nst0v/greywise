@@ -14,7 +14,6 @@ import { isLocale } from '@/i18n/config';
 import { commonMessages } from '@/i18n/generated-catalogs';
 import { loadNamespace } from '@/i18n/messages';
 import { isDemoSite } from '@/modules/demo/status';
-import { canWriteForum } from '@/modules/forum/policy';
 import { contentViewer } from '@/modules/public-content/service';
 import { getSitePolicy } from '@/modules/settings/runtime';
 
@@ -81,12 +80,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
             localeSwitcher: commonMessages[selectedLocale].localeSwitcher,
           }}
         >
-          <PresentationRuntime
-            locale={locale}
-            demoTour={demoTourEnabled}
-            signedIn={Boolean(viewer?.user)}
-            canOfferFirstPost={!viewer?.user || canWriteForum(viewer.user)}
-          />
+          <PresentationRuntime locale={locale} demoTour={demoTourEnabled} />
         </NextIntlClientProvider>
       )}
       {!demo && isLocale(locale) && <AnalyticsRuntime locale={locale} />}
