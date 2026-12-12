@@ -202,6 +202,11 @@ export async function getPublicProfile(
           sort: ['-likesCount', '-id'],
           select: {
             caption: true,
+            editorPick: true,
+            status: true,
+            deletedAt: true,
+            isAdult: true,
+            rightsConfirmed: true,
             media: true,
             poster: true,
             processingStatus: true,
@@ -255,6 +260,14 @@ export async function getPublicProfile(
       uploads?.docs.map((upload) => ({
         id: upload.id,
         caption: upload.caption ?? '',
+        editorPick: Boolean(
+          upload.editorPick &&
+          upload.status === 'approved' &&
+          !upload.isAdult &&
+          !upload.deletedAt &&
+          upload.rightsConfirmed &&
+          upload.processingStatus === 'ready',
+        ),
         url:
           upload.processingStatus === 'ready' && !upload.externalUrl && upload.kind !== 'text'
             ? fanMediaUrl(upload.id, upload.kind === 'image' ? '800' : 'poster')

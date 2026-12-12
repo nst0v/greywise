@@ -39,6 +39,40 @@ describe('hidden activity projections', () => {
     expect(mocks.count).not.toHaveBeenCalled();
     expect(mocks.find).toHaveBeenCalledTimes(1);
   });
+  it('labels only ready, approved work on an opted-in fan profile', async () => {
+    const work = {
+      id: 20,
+      kind: 'text',
+      editorPick: true,
+      status: 'approved',
+      processingStatus: 'ready',
+      rightsConfirmed: true,
+    };
+    mocks.count.mockResolvedValue({ totalDocs: 0 });
+    mocks.find
+      .mockResolvedValueOnce({
+        docs: [
+          {
+            id: 8,
+            nickname: 'тиха_дівчина',
+            createdAt: '2026-01-01T00:00:00Z',
+            privacy: { publicProfile: true, showUploads: true },
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        docs: [
+          work,
+          { ...work, id: 21, deletedAt: '2026-02-02T00:00:00Z' },
+          { ...work, id: 22, status: 'rejected' },
+          { ...work, id: 23, isAdult: true },
+          { ...work, id: 24, rightsConfirmed: false },
+          { ...work, id: 25, processingStatus: 'failed' },
+        ],
+      });
+    const profile = await getPublicProfile('тиха_дівчина', 'uk');
+    expect(profile?.uploads.filter((item) => item.editorPick).map((item) => item.id)).toEqual([20]);
+  });
   it('omits activity-derived awards from visible forum author identities', async () => {
     mocks.find.mockResolvedValue({
       docs: [

@@ -17,6 +17,7 @@ import { resolveRoute } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
 import { getCatalog } from '@/i18n/messages';
 import { getPublicProfile } from '@/modules/account/profile';
+import { getSitePolicy } from '@/modules/settings/runtime';
 import { skeletonMetadata } from '@/modules/skeleton/service';
 
 export async function generateMetadata({
@@ -67,14 +68,18 @@ export default async function FanProfilePage({
   const page = rawPage && /^\d{1,5}$/u.test(rawPage) ? Math.max(1, Number(rawPage)) : 1;
   const profile = await getPublicProfile(nickname, locale, page, new Headers(await headers()));
   if (!profile) notFound();
+  const [messages, { features }] = await Promise.all([
+    getCatalog(locale, ['auth', 'badges', 'fans', 'polls']),
+    getSitePolicy(),
+  ]);
   const t = createTranslator({
     locale,
-    messages: await getCatalog(locale, ['auth']),
+    messages,
     namespace: 'auth',
   });
   const badgeT = createTranslator({
     locale,
-    messages: await getCatalog(locale, ['badges']),
+    messages,
     namespace: 'badges',
   });
   const memberSince = badgeT('memberSince', {
@@ -86,7 +91,7 @@ export default async function FanProfilePage({
     number: String(profile.memberNumber).padStart(4, '0'),
   });
   const fanCardLabel = badgeT('fanCard');
-  const fanCopy = (await getCatalog(locale, ['fans'])).fans;
+  const fanCopy = messages.fans;
   const profileTarget = 'users';
   const stats = [
     [t('posts'), profile.stats.posts],
@@ -136,48 +141,53 @@ export default async function FanProfilePage({
           ))}
         </dl>
       )}
-      <section className={styles.section} aria-labelledby="uploads-title">
-        <h2 id="uploads-title">{t('uploadsTitle')}</h2>
-        <NextLink className="pill-button pill-button--outline" href={`/${locale}/fans/mine`}>
-          {fanCopy.mine}
-        </NextLink>
-        {profile.uploads.length ? (
-          <div className={styles.uploads}>
-            {profile.uploads.map((upload) => (
-              <figure key={upload.id}>
-                {upload.url && (
-                  <Image
-                    src={upload.url}
-                    width={512}
-                    height={512}
-                    alt={upload.caption}
-                    unoptimized
-                  />
-                )}
-                <figcaption>
-                  <NextLink href={`/${locale}/fans/videos/${upload.id}`}>
-                    {upload.caption || t('uploadsTitle')}
-                  </NextLink>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        ) : (
-          <p>{t('noUploads')}</p>
-        )}
-        <nav className={styles.actions} aria-label={t('uploadsTitle')}>
-          {profile.page > 1 && (
-            <NextLink className={styles.link} href={`?page=${profile.page - 1}`}>
-              {t('previousPage')}
-            </NextLink>
+      {features.fanUploads && (
+        <section className={styles.section} aria-labelledby="uploads-title">
+          <h2 id="uploads-title">{t('uploadsTitle')}</h2>
+          <NextLink className="pill-button pill-button--outline" href={`/${locale}/fans/mine`}>
+            {fanCopy.mine}
+          </NextLink>
+          {profile.uploads.length ? (
+            <div className={styles.uploads}>
+              {profile.uploads.map((upload) => (
+                <figure key={upload.id}>
+                  {upload.url && (
+                    <Image
+                      src={upload.url}
+                      width={512}
+                      height={512}
+                      alt={upload.caption}
+                      unoptimized
+                    />
+                  )}
+                  <figcaption>
+                    {upload.editorPick && (
+                      <BadgeChip tone="olive">{messages.polls.editorPick}</BadgeChip>
+                    )}{' '}
+                    <NextLink href={`/${locale}/fans/videos/${upload.id}`}>
+                      {upload.caption || t('uploadsTitle')}
+                    </NextLink>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : (
+            <p>{t('noUploads')}</p>
           )}
-          {profile.page < profile.totalPages && (
-            <NextLink className={styles.link} href={`?page=${profile.page + 1}`}>
-              {t('nextPage')}
-            </NextLink>
-          )}
-        </nav>
-      </section>
+          <nav className={styles.actions} aria-label={t('uploadsTitle')}>
+            {profile.page > 1 && (
+              <NextLink className={styles.link} href={`?page=${profile.page - 1}`}>
+                {t('previousPage')}
+              </NextLink>
+            )}
+            {profile.page < profile.totalPages && (
+              <NextLink className={styles.link} href={`?page=${profile.page + 1}`}>
+                {t('nextPage')}
+              </NextLink>
+            )}
+          </nav>
+        </section>
+      )}
     </main>
   );
 }
