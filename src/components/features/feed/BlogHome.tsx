@@ -1,11 +1,11 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, MessageCircle, PenLine } from 'lucide-react';
-import Link from 'next/link';
 import { createTranslator } from 'next-intl';
 import { Suspense } from 'react';
 
 import { HomePoll, HomeFanPicks } from '@/components/features/polls/HomePanels';
 import { QuestionsTeaser } from '@/components/features/questions/QuestionsTeaser';
 import { ArtistImage } from '@/components/ui/media';
+import { PageLink as Link } from '@/components/ui/page-link';
 import { loadNamespace } from '@/i18n/messages';
 import { blogOpening } from '@/modules/feed/home';
 
@@ -92,11 +92,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
               </Link>
             </div>
             <PostRows posts={posts} locale={locale} />
-            <Link
-              className={styles.indexLink}
-              prefetch={false}
-              href={base + '/journal?rubrics=1#series'}
-            >
+            <Link className={styles.indexLink} href={base + '/journal?rubrics=1#series'}>
               <span className="hover-underline">{t('series')}</span>
               <ArrowDownRight size={18} aria-hidden="true" />
             </Link>

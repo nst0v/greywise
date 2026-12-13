@@ -1,4 +1,4 @@
-import NextLink from 'next/link';
+import Form from 'next/form';
 import { notFound, redirect } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 
@@ -22,6 +22,7 @@ import { QuestionLinks } from '@/components/features/questions/QuestionsTeaser';
 import { StructuredData } from '@/components/features/StructuredData';
 import { LocalDate } from '@/components/ui/local-date';
 import { ArtistImage } from '@/components/ui/media';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { isEnabled } from '@/config/features';
 import { loadNamespace } from '@/i18n/messages';
 import { readPostComments } from '@/modules/content-actions/post-comments';
@@ -149,9 +150,10 @@ export async function ContentRoutePage({
           '/auth/login?returnTo=' +
           encodeURIComponent('/' + locale + '/journal?saved=1'),
       );
-    const list = saved
-      ? await savedPosts(locale, filters.page)
-      : await getContentList(route.collection, locale, filters);
+    const [list, categories] = await Promise.all([
+      saved ? savedPosts(locale, filters.page) : getContentList(route.collection, locale, filters),
+      route.collection === 'posts' && !saved ? getCategories(locale) : [],
+    ]);
     const base =
       route.collection === 'albums'
         ? '/music'
@@ -166,7 +168,6 @@ export async function ContentRoutePage({
                 : route.collection === 'courses'
                   ? '/courses'
                   : '/fans/gallery';
-    const categories = route.collection === 'posts' && !saved ? await getCategories(locale) : [];
     const listPath = route.query?.category
       ? `${base}/category/${encodeURIComponent(route.query.category)}`
       : route.query?.tag
@@ -184,57 +185,20 @@ export async function ContentRoutePage({
     return (
       <main id="main-content" className="public-content">
         <StructuredData json={json} />
-        <SectionShell title={collectionTitle} headingLevel={1}>
+        <SectionShell
+          title={collectionTitle}
+          headingLevel={1}
+          className={route.collection === 'posts' ? 'content-list content-archive' : 'content-list'}
+        >
           {route.collection === 'posts' ? (
-            <>
-              <ArchiveLinks
-                locale={locale}
-                selected={filters}
-                expanded={query.rubrics === '1'}
-                saved={saved}
-              />
-              {!saved && (
-                <details
-                  className="archive-search"
-                  open={Boolean(filters.q || filters.category || filters.tag)}
-                >
-                  <summary>{copy.search}</summary>
-                  <form className="content-search" role="search">
-                    {filters.series && <input type="hidden" name="series" value={filters.series} />}
-                    {filters.format && <input type="hidden" name="format" value={filters.format} />}
-                    <label>
-                      <input
-                        aria-label={copy.search}
-                        name="q"
-                        type="search"
-                        defaultValue={filters.q}
-                        maxLength={100}
-                      />
-                    </label>
-                    <button className="pill-button pill-button--ink" type="submit">
-                      {copy.searchButton}
-                    </button>
-                  </form>
-                  <nav className="content-chips" aria-label={copy.categories}>
-                    <NextLink
-                      className="pill-button pill-button--outline"
-                      href={`/${locale}/journal`}
-                    >
-                      {copy.all}
-                    </NextLink>
-                    {categories.map((category) => (
-                      <NextLink
-                        className="pill-button pill-button--outline"
-                        key={category.id}
-                        href={`/${locale}/journal/category/${encodeURIComponent(category.slug)}`}
-                      >
-                        {category.title}
-                      </NextLink>
-                    ))}
-                  </nav>
-                </details>
-              )}
-            </>
+            <ArchiveLinks
+              locale={locale}
+              selected={filters}
+              expanded={query.rubrics === '1'}
+              saved={saved}
+              categories={categories}
+              listPath={listPath}
+            />
           ) : null}
           {route.collection === 'events' ? (
             <div className="content-event-filters">
@@ -260,16 +224,22 @@ export async function ContentRoutePage({
                   {calendar ? copy.list : copy.calendar}
                 </NextLink>
               </nav>
-              <form>
+              <Form action={`/${locale}/events`} prefetch={false}>
+                {calendar && <input type="hidden" name="view" value="calendar" />}
                 <input type="hidden" name="tab" value={filters.past ? 'past' : 'upcoming'} />
                 <label>
                   {copy.city}
-                  <input name="city" defaultValue={filters.city} maxLength={120} />
+                  <input
+                    key={filters.city}
+                    name="city"
+                    defaultValue={filters.city}
+                    maxLength={120}
+                  />
                 </label>
                 <button type="submit" className="pill-button pill-button--outline">
                   {copy.searchButton}
                 </button>
-              </form>
+              </Form>
             </div>
           ) : null}
           {list.docs.length ? (

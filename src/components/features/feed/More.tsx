@@ -1,10 +1,10 @@
 import { ArrowUpRight, LockKeyhole, Play } from 'lucide-react';
 import { headers } from 'next/headers';
-import Link from 'next/link';
 import { createTranslator } from 'next-intl';
 
 import { getNavigationLabels } from '@/components/features/navigation-labels';
 import { ArtistImage } from '@/components/ui/media';
+import { PageLink as Link } from '@/components/ui/page-link';
 import { routePath } from '@/config/routes';
 import { loadNamespace } from '@/i18n/messages';
 import { activeTopics } from '@/modules/feed/home';
@@ -36,7 +36,7 @@ export async function BehindScenes({ locale }: { locale: Locale }) {
       </div>
       <div className={styles.clips}>
         {docs.slice(0, 3).map((video) => (
-          <Link key={video.id} prefetch={false} href={'/' + locale + video.pathname}>
+          <Link key={video.id} href={'/' + locale + video.pathname}>
             {video.cover && (
               <ArtistImage {...video.cover} aspect="16:9" placeholderLabel={video.title} />
             )}
@@ -74,7 +74,6 @@ export async function ActiveTopics({ locale }: { locale: Locale }) {
           className={styles.topic}
           href={'/' + locale + '/community/t/' + item.id + '-discussion'}
           key={item.id}
-          prefetch={false}
         >
           <span className="hover-underline">{item.title}</span>
           <small>{t('replies', { count: item.repliesCount })}</small>
