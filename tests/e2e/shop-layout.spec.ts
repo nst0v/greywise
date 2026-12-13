@@ -9,6 +9,8 @@ for (const locale of ['ru', 'uk']) {
       (await grid.locator(':scope > article').count()) < 3,
       'Needs three published products',
     );
+    // A streamed grid can already be in the DOM while it still has no layout.
+    await expect(grid).toBeVisible();
 
     for (const width of [390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
