@@ -5,6 +5,9 @@ import uk from '../../messages/uk/common.json' with { type: 'json' };
 
 import type { Page } from '@playwright/test';
 
+// Route interception must own the delayed requests in these scenarios.
+test.use({ serviceWorkers: 'block' });
+
 async function holdNavigation(page: Page, path: string) {
   let release: (() => void) | undefined;
   const gate = new Promise<void>((resolve) => {
@@ -110,7 +113,9 @@ test('reduced motion keeps the loading layout static and the translated status a
 test('a query change keeps the archive available, anchors and history do not flash a skeleton', async ({
   page,
 }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.goto('/ru/journal');
+  await expect(page.getByRole('button', { name: ru.site.switchToLight })).toBeVisible();
   const main = page.getByRole('main');
   const link = main.locator('a[href$="?format=photo"]');
   const release = await holdNavigation(page, '/ru/journal');

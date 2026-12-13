@@ -19,6 +19,7 @@ test('fan frames pass the seam, pause and respect reduced motion without duplica
 }) => {
   await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'closed'));
   await page.goto('/ru/fans');
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
   const rail = page.getByRole('group', { name: badges.latestVideos });
   test.skip(!(await rail.count()), 'No fan uploads');
   await page.mouse.move(1, 1);
@@ -60,6 +61,7 @@ test('fan frames pass the seam, pause and respect reduced motion without duplica
 test('opening chat does not resize or move the poll or its archive', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/ru/polls');
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
   const winner = page.locator('main [data-winner]').first();
   test.skip(!(await winner.count()), 'No closed polls');
   const poll = winner.locator('xpath=ancestor::article');
