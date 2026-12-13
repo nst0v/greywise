@@ -176,7 +176,7 @@ export function FanWall({
             </div>
           )}
           {!feed.isLoading && !feed.isError && !items.length && <p>{t('empty')}</p>}
-          <div className={mode === 'videos' ? styles.reels : styles.masonry}>
+          <div className={mode === 'videos' ? styles.reels : styles.gallery}>
             {items.map((item) => (
               <article key={item.id} className={styles.creation}>
                 <NextLink
@@ -206,18 +206,20 @@ export function FanWall({
                   {item.isFanVideoOfTheWeek && <p>{t('pinned')}</p>}
                   <h2>{item.caption || t('open')}</h2>
                 </NextLink>
-                <NextLink href={`/${locale}/fans/${item.author.nickname}`}>
-                  @{item.author.nickname}
-                </NextLink>
-                {item.owned && (
-                  <p>
-                    {fanStatus(t)[item.status]}
-                    {item.rejectedReason &&
-                      ` — ${fanErrors(t)[item.rejectedReason] ?? item.rejectedReason}`}
-                  </p>
-                )}
-                <p>{t('views', { count: item.viewsCount })}</p>
-                {item.votesCount != null && <p>{t('votesCount', { count: item.votesCount })}</p>}
+                <div>
+                  <NextLink href={`/${locale}/fans/${item.author.nickname}`}>
+                    @{item.author.nickname}
+                  </NextLink>
+                  {item.owned && (
+                    <p>
+                      {fanStatus(t)[item.status]}
+                      {item.rejectedReason &&
+                        ` — ${fanErrors(t)[item.rejectedReason] ?? item.rejectedReason}`}
+                    </p>
+                  )}
+                  <p>{t('views', { count: item.viewsCount })}</p>
+                  {item.votesCount != null && <p>{t('votesCount', { count: item.votesCount })}</p>}
+                </div>
                 <FanActions key={item.id} item={item} locale={locale} />
               </article>
             ))}

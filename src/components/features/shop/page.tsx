@@ -109,7 +109,7 @@ export async function ShopPage({
         {data.related.length ? (
           <section className={styles.related}>
             <h2>{t('related')}</h2>
-            <div className={styles.relatedGrid}>
+            <div className={styles.grid}>
               {data.related.map((product) => (
                 <ProductTile
                   key={product.id}

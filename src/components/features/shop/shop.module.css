@@ -99,10 +99,6 @@
   display: flex;
   align-items: center;
 }
-.relatedGrid {
-  display: grid;
-  gap: var(--space-12) var(--space-8);
-}
 .page:has(.grid) {
   container-type: inline-size;
 }
@@ -429,9 +425,6 @@
 @media (min-width: 48rem) {
   .filters {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .relatedGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .product {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);

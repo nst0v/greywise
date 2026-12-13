@@ -70,12 +70,20 @@
   width: var(--space-6);
   flex-shrink: 0;
 }
-.masonry {
-  columns: 1;
+.gallery,
+.reels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   column-gap: var(--space-6);
 }
 .creation {
-  break-inside: avoid;
+  /* The caption, author details and actions each share a row across adjacent cards. */
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: 1fr auto auto;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   padding-block: var(--space-4) var(--space-8);
   border-bottom: 1px solid var(--color-line-strong);
   margin-bottom: var(--space-6);
@@ -85,6 +93,19 @@
   font-size: var(--text-h3);
   font-family: var(--font-display);
 }
+.creation .actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  font-variant-numeric: tabular-nums;
+}
+.creation .actions > :global(.pill-button) {
+  /* A wrapped count fits on a second line inside the existing touch target. */
+  padding: 0 var(--space-2);
+}
+.creation .actions > :not(:global(.pill-button--outline)) {
+  grid-column: 1 / -1;
+}
 .image {
   display: block;
   width: 100%;
@@ -92,8 +113,6 @@
   border-radius: var(--radius-reel);
 }
 .reels {
-  display: grid;
-  gap: var(--space-6);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 }
 .reels .image {
@@ -173,13 +192,13 @@
   border-block-start: 1px solid var(--color-line-strong);
 }
 @media (min-width: 48rem) {
-  .masonry {
-    columns: 2;
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (min-width: 75rem) {
-  .masonry {
-    columns: 3;
+  .gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -193,7 +212,7 @@
   min-height: var(--touch-target);
 }
 
-.masonry .image {
+.gallery :is(.image, .videoPlaceholder) {
   aspect-ratio: 1;
   object-fit: cover;
 }

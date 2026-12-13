@@ -42,6 +42,18 @@
   gap: var(--space-4);
   padding-block: var(--space-4);
 }
+.badge > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: var(--space-2);
+}
+.badge .button {
+  align-self: flex-start;
+  margin-block-start: auto;
+  max-width: 100%;
+}
 .art {
   width: 4rem;
   height: 4rem;

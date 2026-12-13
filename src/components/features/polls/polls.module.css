@@ -303,7 +303,4 @@ label.row:hover {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: clamp(2rem, 6cqi, 7.5rem);
   }
-  .work:nth-child(2) {
-    margin-top: var(--space-8);
-  }
 }

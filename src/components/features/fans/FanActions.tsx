@@ -71,13 +71,6 @@ export function FanActions({ item, locale }: { item: FanItem; locale: Locale }) 
       <div className={styles.actions}>
         {item.status === 'approved' && (
           <>
-            {(item.editorPick || item.canChoose) && (
-              <PickControl
-                id={item.id}
-                selected={Boolean(item.editorPick)}
-                canChoose={Boolean(item.canChoose)}
-              />
-            )}
             <button
               className="pill-button pill-button--outline"
               aria-pressed={liked}
@@ -112,6 +105,13 @@ export function FanActions({ item, locale }: { item: FanItem; locale: Locale }) 
               <PillButton disabled={vote.isPending} onClick={() => vote.mutate()}>
                 {t('vote')}
               </PillButton>
+            )}
+            {(item.editorPick || item.canChoose) && (
+              <PickControl
+                id={item.id}
+                selected={Boolean(item.editorPick)}
+                canChoose={Boolean(item.canChoose)}
+              />
             )}
           </>
         )}
