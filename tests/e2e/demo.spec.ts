@@ -8,6 +8,76 @@ import { tripNote, tripPoll } from '@/modules/demo/trip';
 
 import ruChat from '../../messages/ru/chat.json' with { type: 'json' };
 import ukChat from '../../messages/uk/chat.json' with { type: 'json' };
+import { expectAlignedCards } from '../helpers/card-layout';
+
+for (const locale of ['ru', 'uk']) {
+  test(`card alignment with short, long and missing video summaries in ${locale}`, async ({
+    page,
+  }) => {
+    await page.goto(`/${locale}/watch`);
+    const cards = page.locator('.content-grid > article');
+    for (const [width, columns] of [
+      [390, 1],
+      [700, 2],
+      [768, 3],
+      [1440, 3],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectAlignedCards(cards, columns);
+    }
+
+    // Exercise optional CMS fields in the rendered page only.
+    await cards
+      .nth(1)
+      .locator('p')
+      .evaluate((node) => node.remove());
+    await cards
+      .nth(2)
+      .locator('.artist-image')
+      .evaluate((node) => node.remove());
+    await cards
+      .first()
+      .locator('h2 a')
+      .evaluate((node) => {
+        node.textContent = (node.textContent ?? '').repeat(6);
+      });
+    await expectAlignedCards(cards, 3);
+    const titles = await cards
+      .locator('h2')
+      .evaluateAll((items) => items.slice(0, 3).map((item) => item.getBoundingClientRect().top));
+    expect(Math.max(...titles) - Math.min(...titles)).toBeLessThan(1);
+    const link = cards.nth(1).locator('.pill-button');
+    const href = await link.getAttribute('href');
+    if (!href) throw new Error('Missing video link');
+    await link.click();
+    await expect(page).toHaveURL(href);
+  });
+
+  test(`card alignment across the portal in ${locale}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const path of ['news', 'events?tab=past', 'courses', 'journal/demo-notebook-1']) {
+      await page.goto(`/${locale}/${path}`);
+      await expectAlignedCards(page.locator('.content-grid > article'), 3);
+    }
+    await page.goto(`/${locale}/courses/demo-voice-room`);
+    const episodes = page.locator('.episode-card');
+    await expect(episodes.nth(1)).toBeVisible();
+    await expectAlignedCards(episodes, await episodes.count());
+    await expectAlignedCards(page.locator('.content-tariffs > article'), 3);
+    await page.goto(`/${locale}/vip`);
+    await expectAlignedCards(page.locator('.plan-card'), 3);
+    await page.goto(`/${locale}/shop/p/demo-object-13`);
+    await expectAlignedCards(page.locator('main article:has(a[href*="/shop/p/"])'), 3);
+    for (const path of ['gallery', 'videos']) {
+      await page.goto(`/${locale}/fans/${path}`);
+      const works = page.locator('main article:has(> a[href*="/fans/videos/"])');
+      await expectAlignedCards(works, 3, 'button[aria-pressed]');
+    }
+    await page.goto(`/${locale}/fans/gallery/demo-gallery-1`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectAlignedCards(page.locator('.content-gallery__item'), 2, '.content-mutation button');
+  });
+}
 
 for (const locale of ['ru', 'uk'] as const) {
   test(`travel poll stays in place under chat and leads to the right archive in ${locale}`, async ({
