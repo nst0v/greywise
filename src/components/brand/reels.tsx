@@ -1,7 +1,6 @@
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Media tracks need keyboard scrolling in Safari. */
-import NextLink from 'next/link';
-
 import { ArtistImage } from '@/components/ui/media';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { isPageHref } from '@/modules/i18n/path';
 
 import type { ArtistImageProps } from '@/components/ui/media';

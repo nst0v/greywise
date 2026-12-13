@@ -1,8 +1,8 @@
 import { headers } from 'next/headers';
-import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { createTranslator } from 'next-intl';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { getCatalog } from '@/i18n/messages';
 import { Link } from '@/i18n/navigation';
 import { getDiscussion } from '@/modules/content-actions/discussion';

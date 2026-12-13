@@ -1,7 +1,7 @@
-import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { createTranslator } from 'next-intl';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { loadNamespace } from '@/i18n/messages';
 import { listPolls } from '@/modules/polls/read';
 import { contentViewer } from '@/modules/public-content/service';
@@ -33,7 +33,7 @@ export async function PollPage({
     <main className={styles.page} id="main-content">
       <header className={styles.top}>
         {id ? (
-          <NextLink className={styles.more} prefetch={false} href={`/${locale}/polls`}>
+          <NextLink className={styles.more} href={`/${locale}/polls`}>
             {t('archive')}
           </NextLink>
         ) : (
@@ -55,7 +55,7 @@ export async function PollPage({
         <p className={styles.empty}>
           {t('empty')}
           {features.forum && (
-            <NextLink className={styles.more} prefetch={false} href={`/${locale}/community`}>
+            <NextLink className={styles.more} href={`/${locale}/community`}>
               {t('forum')}
             </NextLink>
           )}

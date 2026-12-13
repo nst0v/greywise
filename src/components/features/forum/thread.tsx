@@ -14,12 +14,12 @@ import {
   Send,
 } from 'lucide-react';
 import Image from 'next/image';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 
 import { BadgeChips } from '@/components/features/badges/BadgeChips';
 import { LocalDate } from '@/components/ui/local-date';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 
 import { postForum, readForum } from './api';
 import { ForumError, ForumLoading } from './feedback';

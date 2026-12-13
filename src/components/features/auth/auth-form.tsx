@@ -1,10 +1,10 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { Checkbox, Input } from '@/components/ui/overlays';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { PillButton } from '@/components/ui/primitives';
 import { postLoginDestination } from '@/modules/auth/post-return';
 

@@ -1,9 +1,11 @@
 'use client';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
-import NextLink from 'next/link';
+import Form from 'next/form';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+
+import { PageLink as NextLink } from '@/components/ui/page-link';
 
 import { readForum } from './api';
 import ui from './directory.module.css';
@@ -14,6 +16,7 @@ import { ThreadRow, threadHref } from './thread-row';
 
 import type { Locale } from '@/i18n/config';
 import type { ForumPage, ForumThreadSummary } from '@/modules/forum/types';
+import type { FormEvent } from 'react';
 
 export function ForumSearch({
   locale,
@@ -45,13 +48,13 @@ export function ForumSearch({
     results.fetchNextPage,
   );
   const items = results.data?.pages.flatMap((page) => page.items) ?? [];
+  function submit(event: FormEvent<HTMLFormElement>) {
+    if (!quick) event.preventDefault();
+    else event.currentTarget.closest('details')?.removeAttribute('open');
+  }
   const content = (
     <div className={styles.search}>
-      <form
-        action={`/${locale}/search`}
-        method="GET"
-        onSubmit={quick ? undefined : (event) => event.preventDefault()}
-      >
+      <Form action={`/${locale}/search`} prefetch={false} onSubmit={submit}>
         <label className={styles.field}>
           {quick ? <span className="sr-only">{t('search')}</span> : t('searchHint')}
           <input
@@ -66,10 +69,10 @@ export function ForumSearch({
             autoComplete="off"
           />
         </label>
-      </form>
+      </Form>
       {q.length >= 2 ? (
         <>
-          {results.isPending ? <ForumLoading /> : null}
+          {results.isPending ? <ForumLoading compact={quick} /> : null}
           {results.isError ? <ForumError retry={results.refetch} /> : null}
           {!results.isPending && !results.isError && !items.length ? <ForumEmpty search /> : null}
           {quick ? (

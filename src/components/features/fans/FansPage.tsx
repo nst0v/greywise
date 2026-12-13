@@ -1,12 +1,12 @@
 import { headers } from 'next/headers';
 import Image from 'next/image';
-import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 
 import { BadgesPage, LeaderboardPage } from '@/components/features/badges/BadgePages';
 import { FanHub } from '@/components/features/badges/FanHub';
 import { ContentDiscussion } from '@/components/features/forum/ContentDiscussion';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { isEnabled } from '@/config/features';
 import { getCatalog } from '@/i18n/messages';
 import { listContests, listFanOfMonth } from '@/modules/fan-creations/contests';
@@ -94,13 +94,13 @@ export async function FansPage({
         <p>{t('mapPrivacy')}</p>
         <svg className={styles.map} viewBox="0 0 360 180" role="group" aria-label={t('map')}>
           {cities.map((city) => (
-            <a key={city.id} href={`/${locale}/fans/gallery?city=${city.id}`}>
+            <NextLink key={city.id} href={`/${locale}/fans/gallery?city=${city.id}`}>
               <title>{`${city.name}: ${city.fansCount}`}</title>
               <circle cx={city.lng + 180} cy={90 - city.lat} r={3} />
               <text x={city.lng + 184} y={90 - city.lat}>
                 {city.name}
               </text>
-            </a>
+            </NextLink>
           ))}
         </svg>
         {!cities.length && <p>{t('empty')}</p>}

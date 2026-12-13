@@ -1,8 +1,9 @@
 'use client';
 
 import { Check, Circle } from 'lucide-react';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
+
+import { PageLink as NextLink } from '@/components/ui/page-link';
 
 import styles from './badges.module.css';
 import { badgeLabels } from './labels';

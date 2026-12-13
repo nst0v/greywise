@@ -1,13 +1,13 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { z } from 'zod';
 
 import { Input, Select } from '@/components/ui/overlays';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { PillButton } from '@/components/ui/primitives';
 
 import { navigateToCheckout } from '../payments/api';

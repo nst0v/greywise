@@ -1,6 +1,5 @@
 import { headers } from 'next/headers';
 import Image from 'next/image';
-import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { createTranslator } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
@@ -11,6 +10,7 @@ import { LevelAvatar, LevelProgress } from '@/components/features/badges/Level';
 import { FansPage } from '@/components/features/fans/FansPage';
 import { ReportButton, SafetyPreferenceButton } from '@/components/features/safety/tools';
 import { SkeletonPage } from '@/components/features/SkeletonPage';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { BadgeChip } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
 import { resolveRoute } from '@/config/routes';

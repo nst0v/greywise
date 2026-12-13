@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Share2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -18,6 +19,7 @@ import type { FanItem } from '@/modules/fan-uploads/client';
 
 export function FanActions({ item, locale }: { item: FanItem; locale: Locale }) {
   const t = useTranslations('fans');
+  const router = useRouter();
   const cache = useQueryClient();
   const [liked, setLiked] = useState(item.liked ?? false);
   const [count, setCount] = useState(item.likesCount);
@@ -44,7 +46,11 @@ export function FanActions({ item, locale }: { item: FanItem; locale: Locale }) 
       }
       if (action === 'favorite') setFavorite(Boolean(result.active));
       if (action === 'delete') window.location.assign(`/${locale}/fans/mine`);
-      if (result.url) window.location.assign(result.url);
+      if (action === discussAction) {
+        if (!result.url?.startsWith(`/${locale}/community/t/`)) throw new Error('fan_discussion');
+        router.push(result.url);
+        return;
+      }
       await cache.invalidateQueries({ queryKey: ['fans'] });
     },
     onError: () => setNotice(t('forbidden')),

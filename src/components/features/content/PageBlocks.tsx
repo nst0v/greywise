@@ -1,4 +1,3 @@
-import NextLink from 'next/link';
 import { Fragment } from 'react';
 
 import {
@@ -14,6 +13,7 @@ import {
   ViewfinderCTA,
 } from '@/components/brand';
 import { ArtistImage } from '@/components/ui/media';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { localeConfig } from '@/i18n/config';
 import { contentCopy } from '@/modules/public-content/copy';
 import {

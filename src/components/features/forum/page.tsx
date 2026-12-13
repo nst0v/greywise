@@ -1,10 +1,10 @@
 import { ArrowLeft } from 'lucide-react';
 import { headers } from 'next/headers';
-import NextLink from 'next/link';
 import { notFound } from 'next/navigation';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';

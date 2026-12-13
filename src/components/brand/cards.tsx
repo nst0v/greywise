@@ -1,6 +1,5 @@
-import NextLink from 'next/link';
-
 import { ArtistImage } from '@/components/ui/media';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { BadgeChip, PillButton } from '@/components/ui/primitives';
 import { Tooltip } from '@/components/ui/tooltip';
 import { isPageHref } from '@/modules/i18n/path';

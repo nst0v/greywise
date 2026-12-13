@@ -2,12 +2,12 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { ArrowUpRight, LocateFixed } from 'lucide-react';
-import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Checkbox, Input, Switch, Textarea } from '@/components/ui/overlays';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { PillButton } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
 import { portal } from '@/config/portal';

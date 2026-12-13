@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
-import NextLink from 'next/link';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { getCatalog } from '@/i18n/messages';
 import { AuthError } from '@/modules/auth/guards';
 import { getBadgeCatalog, getBadgeState, getLeaderboard } from '@/modules/badges/read';
@@ -57,7 +57,7 @@ export async function LeaderboardPage({
       <main className={styles.page} id="main-content">
         <h1>{t('leaderboard')}</h1>
         {state && <LeaderboardPrivacy optOut={state.leaderboardOptOut} />}
-        <nav className={styles.tabs}>
+        <nav className={`segmented-control ${styles.period}`}>
           <NextLink href="?period=weekly" aria-current={period === 'weekly' ? 'page' : undefined}>
             {t('weekly')}
           </NextLink>

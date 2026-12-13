@@ -1,6 +1,6 @@
-import NextLink from 'next/link';
 import { createTranslator } from 'next-intl';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { isEnabled } from '@/config/features';
 import { loadNamespace } from '@/i18n/messages';
 import { forumBodyText } from '@/modules/forum/markdown';

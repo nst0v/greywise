@@ -11,6 +11,7 @@ import ruBadges from '../../messages/ru/badges.json';
 import ukBadges from '../../messages/uk/badges.json';
 
 const mocks = vi.hoisted(() => ({ cities: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/components/features/badges/BadgePages', () => ({
   BadgesPage: () => null,
   LeaderboardPage: () => null,

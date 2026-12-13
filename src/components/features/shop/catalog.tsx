@@ -1,6 +1,7 @@
-import NextLink from 'next/link';
+import Form from 'next/form';
 
 import { ArtistImage } from '@/components/ui/media';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { PillButton } from '@/components/ui/primitives';
 import { currencies } from '@/i18n/config';
 
@@ -127,7 +128,12 @@ export function Catalog({
   }
   return (
     <>
-      <form className={styles.filters} action={`/${locale}/shop`}>
+      <Form
+        key={pageHref(1)}
+        prefetch={false}
+        className={styles.filters}
+        action={`/${locale}/shop`}
+      >
         <label>
           {t('category')}
           <select name="category" defaultValue={selectedCategory}>
@@ -203,7 +209,7 @@ export function Catalog({
           <PillButton type="submit">{t('filter')}</PillButton>
           <NextLink href={`/${locale}/shop`}>{t('reset')}</NextLink>
         </div>
-      </form>
+      </Form>
       {!data.products.length ? (
         <div className={styles.empty}>
           <h2>{t('noProducts')}</h2>

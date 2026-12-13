@@ -1,9 +1,9 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { PillButton } from '@/components/ui/primitives';
 
 import { formatMoney } from '../payments/format';

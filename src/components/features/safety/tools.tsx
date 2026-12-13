@@ -1,12 +1,12 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import styles from '@/components/features/forum/forum.module.css';
 import { ForumSheet } from '@/components/features/forum/sheet';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 
 import type { Locale } from '@/i18n/config';
 import type { SafetyTarget } from '@/modules/safety/schemas';

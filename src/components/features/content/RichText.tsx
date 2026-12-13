@@ -1,7 +1,7 @@
-import NextLink from 'next/link';
 import { Fragment } from 'react';
 
 import { ArtistImage } from '@/components/ui/media';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { isPageHref } from '@/modules/i18n/path';
 import { headingId } from '@/modules/public-content/editorial';
 import {

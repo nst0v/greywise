@@ -16,7 +16,7 @@
   justify-content: space-between;
 }
 .hero {
-  padding-block: var(--space-12);
+  padding-block: clamp(1.5rem, 4vw, 3rem);
   text-align: center;
 }
 .hero h1 {
@@ -29,7 +29,7 @@
 }
 .intro {
   max-width: 38rem;
-  margin: var(--space-6) auto;
+  margin: var(--space-4) auto 0;
 }
 .overline {
   font-size: var(--text-overline);

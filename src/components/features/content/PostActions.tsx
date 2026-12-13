@@ -2,13 +2,13 @@
 
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { ArrowUp, MessageCircle, Send } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { readForum } from '@/components/features/forum/api';
 import { RulesAcceptance } from '@/components/features/safety/tools';
 import { LocalDate } from '@/components/ui/local-date';
+import { PageLink as Link } from '@/components/ui/page-link';
 import { Avatar } from '@/components/ui/primitives';
 import { ReactionIcon } from '@/components/ui/reaction-icon';
 import { commentOnPost, likePost, sharePost } from '@/modules/content-actions/post-client';

@@ -2,12 +2,14 @@
 
 import { useTranslations } from 'next-intl';
 
+import { ListSkeleton } from '@/components/ui/page-skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/primitives';
 
 import styles from './forum.module.css';
 
-export function ForumLoading() {
+export function ForumLoading({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('forum');
+  if (!compact) return <ListSkeleton label={t('loading')} variant="rows" />;
   return (
     <p className={styles.status} role="status">
       {t('loading')}

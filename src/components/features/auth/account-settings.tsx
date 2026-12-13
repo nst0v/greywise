@@ -19,12 +19,12 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
-import NextLink from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 
 import { Dialog } from '@/components/ui/overlays';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { Avatar } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
 
@@ -118,7 +118,7 @@ function AccountHeader({ locale, settings }: AccountProps) {
         {quick.map(
           ([enabled, path, Icon, label]) =>
             enabled && (
-              <NextLink key={path} href={'/' + locale + path} prefetch={false}>
+              <NextLink key={path} href={'/' + locale + path}>
                 <Icon size={21} aria-hidden />
                 <span className="hover-underline">{label}</span>
               </NextLink>
@@ -184,12 +184,12 @@ export function AccountSettings(props: AccountProps) {
             <ChevronRight size={18} aria-hidden />
           </button>
         ))}
-        <NextLink href={base + '/notifications'} prefetch={false}>
+        <NextLink href={base + '/notifications'}>
           <Bell size={20} aria-hidden />
           <span className="hover-underline">{t('notificationLink')}</span>
           <ArrowUpRight size={18} aria-hidden />
         </NextLink>
-        <NextLink href={base + '/safety'} prefetch={false}>
+        <NextLink href={base + '/safety'}>
           <ShieldCheck size={20} aria-hidden />
           <span className="hover-underline">{safetyLabel}</span>
           <ArrowUpRight size={18} aria-hidden />

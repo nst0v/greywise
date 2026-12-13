@@ -11,9 +11,10 @@ import {
   Newspaper,
   Sparkles,
 } from 'lucide-react';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, useRef, useState } from 'react';
+
+import { PageLink as NextLink } from '@/components/ui/page-link';
 
 import styles from './directory.module.css';
 
@@ -99,7 +100,6 @@ export function ForumSections({
           <li key={item.id}>
             <NextLink
               href={home + '/' + item.slug + query}
-              prefetch={false}
               onKeyDown={closeOnEscape}
               onClick={() => setExpanded(false)}
               aria-current={current?.id === item.id ? 'page' : undefined}

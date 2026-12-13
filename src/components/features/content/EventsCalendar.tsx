@@ -1,4 +1,4 @@
-import NextLink from 'next/link';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 
 import type { Locale } from '@/i18n/config';
 import type { PublicContent } from '@/modules/public-content/types';

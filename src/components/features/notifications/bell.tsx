@@ -2,7 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Bell } from 'lucide-react';
-import NextLink from 'next/link';
+
+import { PageLink as NextLink } from '@/components/ui/page-link';
 
 import { notificationUiCopy } from './copy';
 import styles from './notifications.module.css';

@@ -3,11 +3,11 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowDownWideNarrow, ChevronDown, Languages, LogIn, Plus, Search } from 'lucide-react';
 import Form from 'next/form';
-import NextLink from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { directoryQuery, directorySelection, forumLanguages } from '@/modules/forum/directory';
 
 import { readForum } from './api';
@@ -90,6 +90,7 @@ export function ForumList({
       <header className={ui.heading}>
         <h1>{category?.title ?? t('title')}</h1>
         <Form
+          prefetch={false}
           action={`/${locale}/search`}
           className={ui.lookup}
           role="search"

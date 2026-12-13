@@ -1,6 +1,7 @@
 import { LifeBuoy, ShieldCheck } from 'lucide-react';
-import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
+
+import { PageLink as NextLink } from '@/components/ui/page-link';
 
 import type { Locale } from '@/i18n/config';
 

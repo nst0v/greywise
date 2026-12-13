@@ -1,9 +1,9 @@
 import { headers } from 'next/headers';
-import NextLink from 'next/link';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 
 import { FloatingReelCard, ViewfinderCTA } from '@/components/brand';
 import { HomeFanPicks } from '@/components/features/polls/HomePanels';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { getCatalog } from '@/i18n/messages';
 import { AuthError } from '@/modules/auth/guards';
 import { getBadgeState, getFanHubCounters } from '@/modules/badges/read';
@@ -74,16 +74,8 @@ export async function FanHub({ locale }: { locale: Locale }) {
           <p>{t('hubIntro')}</p>
           <HubCounters initial={counters} locale={locale} />
           <nav className={styles.tabs}>
-            {questionsLink && (
-              <NextLink prefetch={false} href={`/${locale}/questions`}>
-                {questionsLink}
-              </NextLink>
-            )}
-            {pollsLink && (
-              <NextLink prefetch={false} href={`/${locale}/polls`}>
-                {pollsLink}
-              </NextLink>
-            )}
+            {questionsLink && <NextLink href={`/${locale}/questions`}>{questionsLink}</NextLink>}
+            {pollsLink && <NextLink href={`/${locale}/polls`}>{pollsLink}</NextLink>}
             {tabs.map((tab) => (
               <NextLink key={tab.path} href={`/${locale}/fans/${tab.path}`}>
                 {labels[tab.key]}

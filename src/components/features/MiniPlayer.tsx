@@ -11,7 +11,6 @@ import {
   SkipForward,
   Volume2,
 } from 'lucide-react';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import {
   createContext,
@@ -24,6 +23,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { PlayCircleButton } from '@/components/ui/primitives';
 import { isPageHref } from '@/modules/i18n/path';
 import { playCurrentTrack } from '@/modules/player/playback';

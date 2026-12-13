@@ -1,8 +1,8 @@
 'use client';
 
-import NextLink from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { Avatar, PillButton } from '@/components/ui/primitives';
 import { ReactionIcon } from '@/components/ui/reaction-icon';
 import { isPageHref } from '@/modules/i18n/path';

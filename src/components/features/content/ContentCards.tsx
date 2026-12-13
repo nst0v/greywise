@@ -1,7 +1,6 @@
-import NextLink from 'next/link';
-
 import { CourseCard, EventCard, PostCard } from '@/components/brand/cards';
 import { ArtistImage } from '@/components/ui/media';
+import { PageLink as NextLink } from '@/components/ui/page-link';
 
 import type { Locale } from '@/i18n/config';
 import type { ContentCopy } from '@/modules/public-content/copy';

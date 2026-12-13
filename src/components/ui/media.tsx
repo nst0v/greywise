@@ -1,6 +1,6 @@
 import dynamic from 'next/dynamic';
-import NextLink from 'next/link';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
 import { getCommonMessages } from '@/i18n/common';
 import { isPageHref } from '@/modules/i18n/path';
 import { blurhashPlaceholder } from '@/modules/uploads/blur-placeholder';

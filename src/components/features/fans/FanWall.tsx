@@ -2,10 +2,11 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Image from 'next/image';
-import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
+import { PageLink as NextLink } from '@/components/ui/page-link';
+import { ListSkeleton } from '@/components/ui/page-skeleton';
 import { PillButton } from '@/components/ui/primitives';
 import { fanCities } from '@/modules/fan-creations/cities';
 import { fanRequest } from '@/modules/fan-uploads/client';
@@ -164,7 +165,7 @@ export function FanWall({
               </label>
             )}
           </div>
-          {feed.isLoading && <p role="status">{t('loading')}</p>}
+          {feed.isLoading && <ListSkeleton label={t('loading')} variant="gallery" />}
           {feed.isError && (
             <div role="alert">
               <p>
