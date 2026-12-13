@@ -12,7 +12,10 @@ import { refreshTripSample } from '../src/modules/demo/refresh-trip';
 import config from '../src/payload.config';
 
 const [action] = z
-  .union([z.tuple([]), z.tuple([z.enum(['trip', 'poll-history', 'community', 'post-comments'])])])
+  .union([
+    z.tuple([]),
+    z.tuple([z.enum(['trip', 'poll-history', 'poll-activity', 'community', 'post-comments'])]),
+  ])
   .parse(process.argv.slice(2));
 assertDemoDatabase(env.DATABASE_URI, env.NODE_ENV, 'participation');
 if (env.PAYMENTS_MODE !== 'test' || env.PAYLOAD_JOBS_AUTORUN)
@@ -28,6 +31,7 @@ try {
   try {
     if (action === 'trip') console.info(await refreshTripSample(payload));
     else if (action === 'poll-history') console.info(await seedPollHistory(payload));
+    else if (action === 'poll-activity') console.info(await seedPollHistory(payload, 'groom'));
     else if (action === 'community') console.info(await refreshCommunity(payload));
     else if (action === 'post-comments') console.info(await seedPostConversations(payload));
     else await seedFanBlog(payload);

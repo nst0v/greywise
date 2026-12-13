@@ -54,6 +54,7 @@
     "demo:community": "pnpm run demo:blog community",
     "demo:trip": "pnpm run demo:blog trip",
     "demo:poll-history": "pnpm run demo:blog poll-history",
+    "demo:poll-activity": "pnpm run demo:blog poll-activity",
     "demo:reset": "PAYLOAD_JOBS_AUTORUN=false node --loader ./tests/helpers/server-only-loader.mjs --import tsx scripts/demo.ts reset",
     "demo:purge": "PAYLOAD_JOBS_AUTORUN=false node --loader ./tests/helpers/server-only-loader.mjs --import tsx scripts/demo.ts purge",
     "text:audit": "tsx scripts/text-audit.ts",

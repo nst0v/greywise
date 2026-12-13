@@ -44,6 +44,7 @@ export async function seedParticipation(payload: Payload) {
     endsAt: new Date(now + 7 * day).toISOString(),
   }));
   await seedPollHistory(payload);
+  await seedPollHistory(payload, 'groom');
   for (const upload of uploads.docs) {
     if (upload.editorPick) continue;
     await payload.update({
