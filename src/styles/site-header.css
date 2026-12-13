@@ -70,10 +70,15 @@
   border: 1px solid var(--color-border);
   font-weight: 500;
 }
-.header-actions summary:hover,
 .header-actions details[open] summary,
-.header-actions > a:is(:hover, :focus-visible, [aria-current]) {
+.header-actions > a:is(:focus-visible, [aria-current]) {
   background: var(--color-ghost);
+}
+@media (hover: hover) {
+  .header-actions summary:hover,
+  .header-actions > a:hover {
+    background: var(--color-ghost);
+  }
 }
 @media (max-width: 74.99rem) {
   .header-actions .header-profile {
@@ -162,10 +167,9 @@
   font-weight: 600;
   color: var(--color-navigation-active);
 }
-.desktop-navigation > a[aria-current]::after,
-.more-navigation:has(.menu-link[aria-current]) summary::after,
-.mobile-tabs [aria-current]::after,
-.mobile-menu:has(.menu-link[aria-current]) .mobile-tabs button::after {
+.desktop-navigation > a::after,
+.more-navigation summary::after,
+.mobile-tabs :is(a, button)::after {
   content: '';
   position: absolute;
   height: 3px;
@@ -173,14 +177,31 @@
   margin-inline: auto;
   border-radius: var(--radius-pill);
   background: currentColor;
+  opacity: 0;
+  transform: scaleX(0.55);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .desktop-navigation > a::after,
+  .more-navigation summary::after,
+  .mobile-tabs :is(a, button)::after {
+    transition:
+      opacity var(--duration-fast) var(--ease-response),
+      transform var(--duration-fast) var(--ease-response);
+  }
+}
+.desktop-navigation > a[aria-current]::after,
+.more-navigation:has(.menu-link[aria-current]) summary::after,
 .mobile-tabs [aria-current]::after,
 .mobile-menu:has(.menu-link[aria-current]) .mobile-tabs button::after {
+  opacity: 1;
+  transform: none;
+}
+.mobile-tabs :is(a, button)::after {
   top: calc(-1 * var(--space-2));
   width: var(--space-8);
 }
-.desktop-navigation > a[aria-current]::after,
-.more-navigation:has(.menu-link[aria-current]) summary::after {
+.desktop-navigation > a::after,
+.more-navigation summary::after {
   bottom: var(--space-1);
 }
 .more-navigation:has(.menu-link[aria-current]) summary .hover-underline {

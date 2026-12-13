@@ -5,6 +5,7 @@
 @import './site-footer.css';
 @import './site-header.css';
 @import './menu.css';
+@import './controls.css';
 
 * {
   box-sizing: border-box;
@@ -686,10 +687,6 @@ select {
 button,
 summary {
   touch-action: manipulation;
-}
-button:active:not(:disabled),
-.pill-button:active:not(:disabled) {
-  transform: translateY(0);
 }
 body:has(dialog[open]) {
   overflow: hidden;

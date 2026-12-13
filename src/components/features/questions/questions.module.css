@@ -59,7 +59,6 @@
 .compose small {
   color: var(--color-muted);
 }
-.tabs,
 .actions,
 .controls,
 .meta {
@@ -69,10 +68,8 @@
   flex-wrap: wrap;
 }
 .tabs {
-  gap: var(--space-1) var(--space-4);
-  margin-block: var(--space-6) var(--space-1);
+  margin-block: var(--space-6) var(--space-4);
 }
-.tabs a,
 .control,
 .link {
   display: inline-flex;
@@ -90,16 +87,6 @@
   cursor: pointer;
   line-height: var(--leading-small);
 }
-.tabs a {
-  font-size: var(--text-body);
-  color: var(--color-muted);
-}
-.tabs a[aria-current='page'] {
-  text-decoration: underline;
-  text-underline-offset: var(--space-2);
-  text-decoration-thickness: 2px;
-  color: var(--color-text);
-}
 .link {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
@@ -115,17 +102,6 @@
 }
 .control[aria-pressed='true'] .bookmark {
   fill: currentColor;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .control,
-  .submit button {
-    transition: transform var(--duration-fast) ease-out;
-  }
-  .control:enabled:active,
-  .submit button:enabled:active {
-    transform: scale(0.96);
-    transition-duration: 80ms;
-  }
 }
 .controls {
   justify-content: space-between;

@@ -193,7 +193,6 @@
   padding: var(--space-8);
   background: var(--color-paper);
   color: var(--color-text-0);
-  animation: brand-appear var(--duration-normal) var(--ease-out);
 }
 .brand-dialog--sheet {
   top: auto;
@@ -462,6 +461,15 @@
 .artist-image img {
   object-fit: cover;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .artist-image img {
+    transition: opacity var(--duration-fast) var(--ease-response);
+  }
+  .artist-image img[data-pending] {
+    opacity: 0.4;
+    transition: none;
+  }
+}
 .artist-image__placeholder {
   position: absolute;
   inset: 0;
@@ -579,7 +587,9 @@ html[lang='uk'] .example-image-uk {
     background-repeat: no-repeat;
     background-position: left bottom;
     background-size: 0% 1px;
-    transition: background-size var(--duration-normal) var(--ease-out);
+    transition:
+      background-size var(--duration-normal) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-response);
   }
   :is(a, button, summary):hover:not(:disabled, [aria-disabled='true'], [aria-current])
     .hover-underline,

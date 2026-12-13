@@ -126,6 +126,9 @@
   --color-rarity-epic: var(--color-accent);
   --color-rarity-legendary: var(--color-text-0);
   --duration-unlock: 600ms;
+  --duration-press: 80ms;
+  --delay-loading: 160ms;
+  --duration-breathe: 1400ms;
   --duration-fast: 200ms;
   --duration-normal: 300ms;
   --duration-reveal: 500ms;
@@ -133,6 +136,7 @@
   --duration-drift: 4000ms;
   --duration-film: 70000ms;
   --duration-typing: 1000ms;
+  --ease-response: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.6, 0, 0.2, 1);
   --shadow-floating: 0 18px 30px -18px rgba(31, 29, 24, 0.45);
   --header-blur: 8px;

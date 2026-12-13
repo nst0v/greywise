@@ -86,7 +86,7 @@ export function QuestionList({
   return (
     <>
       <Composer locale={locale} viewer={viewer} />
-      <nav className={styles.tabs} aria-label={t('tabs')}>
+      <nav className={`segmented-control ${styles.tabs}`} aria-label={t('tabs')}>
         {visible.map((name) => (
           <Link
             href={`/${locale}/questions?tab=${name}`}
@@ -95,7 +95,7 @@ export function QuestionList({
             prefetch={false}
             scroll={false}
           >
-            <span className="hover-underline">{tabs[name].title}</span>
+            {tabs[name].title}
           </Link>
         ))}
       </nav>

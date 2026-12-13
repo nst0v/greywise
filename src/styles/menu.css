@@ -6,9 +6,6 @@
   cursor: pointer;
   border-radius: var(--radius-control);
 }
-.more-navigation summary svg {
-  transition: transform var(--duration-fast) var(--ease-out);
-}
 .more-navigation[open] summary svg {
   transform: rotate(180deg);
 }
@@ -27,15 +24,6 @@
   border-radius: var(--radius-frame);
   box-shadow: var(--shadow-floating);
   font-size: 0.9375rem;
-}
-.more-navigation[open] .more-navigation__links {
-  animation: menu-open var(--duration-fast) var(--ease-out);
-}
-@keyframes menu-open {
-  from {
-    opacity: 0;
-    transform: translateY(calc(-1 * var(--space-2)));
-  }
 }
 .mobile-menu__sheet {
   width: min(100%, var(--reading-width));
@@ -84,7 +72,6 @@
   gap: var(--space-2);
   color: var(--color-text);
   text-decoration: none;
-  transition: background-color var(--duration-fast) var(--ease-out);
 }
 .menu-link[data-divider] {
   margin-top: var(--space-3);

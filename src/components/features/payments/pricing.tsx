@@ -42,10 +42,9 @@ export function Pricing({
             ))}
           </select>
         </label>
-        <div className="content-actions">
+        <div className="segmented-control">
           <button
             type="button"
-            className="pill-button pill-button--outline"
             aria-pressed={interval === 'month'}
             onClick={() => setInterval('month')}
           >
@@ -53,7 +52,6 @@ export function Pricing({
           </button>
           <button
             type="button"
-            className="pill-button pill-button--outline"
             aria-pressed={interval === 'year'}
             onClick={() => setInterval('year')}
           >
