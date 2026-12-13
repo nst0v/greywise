@@ -23,9 +23,7 @@ export function ContentCards({
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
-    <div
-      className={`content-grid ${docs[0]?.collection === 'posts' ? 'content-grid--editorial' : ''}`}
-    >
+    <div className="content-grid">
       {docs.map((doc, index) => {
         const common = {
           title: doc.title,

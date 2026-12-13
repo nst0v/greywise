@@ -220,6 +220,26 @@
   font-family: var(--font-script);
   font-size: var(--text-script);
 }
+.plan-card,
+.plan-card__body,
+.content-card,
+.content-card__body {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.plan-card__body,
+.plan-features,
+.content-card__body {
+  flex-grow: 1;
+}
+.content-card__body > .pill-button,
+.plan-card__body > .badge-chip {
+  align-self: flex-start;
+}
+.content-card__body > .pill-button {
+  margin-block-start: auto;
+}
 .plan-card {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-frame);
@@ -300,18 +320,28 @@
   min-width: 0;
 }
 .episode-carousel__track {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(82%, 22rem);
   position: relative;
-  gap: var(--space-6);
+  column-gap: var(--space-6);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
   padding-bottom: var(--space-4);
 }
 .episode-card {
-  flex: 0 0 min(82%, 22rem);
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: subgrid;
+  overflow-wrap: anywhere;
   min-width: 0;
   scroll-snap-align: start;
+}
+.episode-card > .pill-button {
+  justify-self: start;
+  margin-block-start: var(--space-4);
 }
 .episode-card__image {
   position: relative;
