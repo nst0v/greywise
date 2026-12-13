@@ -142,7 +142,7 @@
 }
 .lead .cover {
   max-width: 44rem;
-  margin: var(--space-6) auto;
+  margin: var(--space-6) auto 0;
 }
 .list {
   padding-bottom: var(--space-10);

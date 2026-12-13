@@ -4,6 +4,7 @@
 }
 .heading {
   display: flex;
+  min-height: var(--touch-target);
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
@@ -93,6 +94,5 @@
   }
   .rail {
     scrollbar-width: thin;
-    padding-block: var(--space-4) var(--space-8);
   }
 }

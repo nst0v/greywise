@@ -47,15 +47,6 @@ export async function BlogHome({ locale }: { locale: Locale }) {
                 {lead.title}
               </Link>
             </h1>
-            {lead.cover && (
-              <ArtistImage
-                {...lead.cover}
-                aspect="16:9"
-                className={styles.cover}
-                placeholderLabel={lead.title}
-                priority
-              />
-            )}
             {lead.description && <p>{lead.description}</p>}
             <div className={styles.actions}>
               <Link className={styles.primary} href={base + lead.pathname}>
@@ -75,6 +66,16 @@ export async function BlogHome({ locale }: { locale: Locale }) {
                 </Link>
               )}
             </div>
+            {lead.cover && (
+              <ArtistImage
+                {...lead.cover}
+                aspect="16:9"
+                sizes="(min-width: 48rem) 44rem, 90vw"
+                className={styles.cover}
+                placeholderLabel={lead.title}
+                priority
+              />
+            )}
           </article>
         ) : (
           <header className={styles.lead}>
