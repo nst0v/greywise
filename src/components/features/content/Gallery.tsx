@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- Protected images require cookies and must bypass the shared Next image cache. */
 
 import { Dialog } from 'radix-ui';
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 
 import { blurhashPlaceholder } from '@/modules/uploads/blur-placeholder';
 
@@ -14,6 +14,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 const favoriteAction = 'favorite';
 const galleryCollection = 'galleryItems';
+const subscribe = () => () => undefined;
 
 export function Gallery({
   items,
@@ -28,6 +29,12 @@ export function Gallery({
   locks: ReactNode[];
   favoriteIds: number[];
 }) {
+  // Keep the full thumbnail in place while its lightbox handler loads.
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [activeId, setActiveId] = useState<number | null>(null);
   const [failedIds, setFailedIds] = useState<number[]>([]);
   const [zoom, setZoom] = useState(1);
@@ -94,6 +101,7 @@ export function Gallery({
               ) : unlocked ? (
                 <button
                   type="button"
+                  disabled={!ready}
                   aria-label={item.title || copy.photo}
                   onClick={(event) => {
                     opener.current = event.currentTarget;

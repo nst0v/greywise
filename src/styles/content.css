@@ -285,6 +285,9 @@
   color: inherit;
   width: 100%;
 }
+.content-gallery__item > button:disabled {
+  cursor: progress;
+}
 .content-gallery__item .vip-lock {
   padding: var(--space-3);
 }

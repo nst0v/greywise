@@ -2,6 +2,36 @@ import { expect, test } from '@playwright/test';
 
 import type { Page } from '@playwright/test';
 
+test('a gallery thumbnail keeps its size while the lightbox loads', async ({ page }) => {
+  let releaseScripts: (() => void) | undefined;
+  const scripts = new Promise<void>((resolve) => {
+    releaseScripts = resolve;
+  });
+  await page.route('**/_next/static/chunks/**', async (route) => {
+    if (route.request().resourceType() === 'script') await scripts;
+    await route.continue();
+  });
+  const opener = page.locator('.content-gallery__item > button').first();
+  const size = () =>
+    opener.evaluate((button) => {
+      const { width, height } = button.getBoundingClientRect();
+      return [width, height];
+    });
+  let initialSize: number[];
+  try {
+    await page.goto('/uk/fans/gallery/demo-gallery-1', { waitUntil: 'commit' });
+    await expect(opener).toBeVisible();
+    await expect(opener).toBeDisabled();
+    initialSize = await size();
+  } finally {
+    releaseScripts?.();
+  }
+  await expect(opener).toBeEnabled();
+  expect(await size()).toEqual(initialSize);
+  await opener.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
 async function openGallery(page: Page, locale: string) {
   await page.goto(`/${locale}/fans/gallery/demo-gallery-1`);
   await expect(page.locator('main h1')).toBeVisible();
