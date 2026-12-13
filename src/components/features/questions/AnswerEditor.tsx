@@ -21,6 +21,7 @@ export function AnswerEditor({
   canDraftPost: boolean;
 }) {
   const t = useTranslations('questions');
+  const languageLabels = { ru: t('ru'), uk: t('uk') };
   const edit = useQuestionMutation();
   const canCreatePost = canDraftPost && !item.draftId;
   const input = useRef<HTMLFormElement>(null);
@@ -45,7 +46,7 @@ export function AnswerEditor({
         >
           {locales.map((lang) => (
             <label key={lang}>
-              {t(lang)}
+              {languageLabels[lang]}
               <textarea
                 name={lang}
                 lang={lang}

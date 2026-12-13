@@ -17,7 +17,6 @@ export function Composer({ locale, viewer }: { locale: Locale; viewer: QuestionP
   const t = useTranslations('questions');
   const key = useRef<string | null>(null);
   const [body, setBody] = useState('');
-  const [language, setLanguage] = useState(locale);
   const submit = useQuestionMutation(() => {
     key.current = null;
     setBody('');
@@ -36,7 +35,10 @@ export function Composer({ locale, viewer }: { locale: Locale; viewer: QuestionP
         onSubmit={(event) => {
           event.preventDefault();
           key.current ??= crypto.randomUUID();
-          submit.mutate({ action: 'submit', data: { language, body, requestId: key.current } });
+          submit.mutate({
+            action: 'submit',
+            data: { language: locale, body, requestId: key.current },
+          });
         }}
       >
         <div className={styles.controls}>
@@ -61,20 +63,7 @@ export function Composer({ locale, viewer }: { locale: Locale; viewer: QuestionP
             submit.reset();
           }}
         />
-        <div className={styles.controls}>
-          <select
-            aria-label={t('language')}
-            value={language}
-            disabled={submit.isPending}
-            onChange={(event) => {
-              key.current = null;
-              setLanguage(event.target.value === 'uk' ? 'uk' : 'ru');
-              submit.reset();
-            }}
-          >
-            <option value="ru">{t('ru')}</option>
-            <option value="uk">{t('uk')}</option>
-          </select>
+        <div className={styles.submit}>
           <PillButton type="submit" disabled={!quota.remaining || !body.trim() || submit.isPending}>
             {submit.isPending ? t('sending') : t('publish')}
           </PillButton>

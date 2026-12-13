@@ -63,6 +63,7 @@ test('one question across languages, fan likes and the official answer on a phon
 }) => {
   const main = page.getByRole('main');
   const prompt = 'Как получилась эта фотография на окне?';
+  const ukPrompt = 'А покажеш кадри до монтажу?';
   const missing: string[] = [];
   page.on('console', (entry) => {
     if (entry.text().includes('MISSING_MESSAGE')) missing.push(entry.text());
@@ -76,23 +77,34 @@ test('one question across languages, fan likes and the official answer on a phon
     );
   }
   await signIn(page.context(), 0);
-  await page.reload();
-  const field = main.getByRole('textbox', { name: ru.write });
-  const publish = main.getByRole('button', { name: ru.publish, exact: true });
-  const quota = main.getByText(ru.quota);
-  await expect(quota).toContainText('2/2');
+  await page.goto('/uk/questions');
+  const ukForm = main.getByRole('region', { name: uk.ask });
+  await expect(ukForm.getByText(uk.quota)).toContainText('2/2');
+  await expect(ukForm.getByRole('combobox')).toHaveCount(0);
+  await expectAccessible(page);
+  await ukForm.getByRole('textbox', { name: uk.write }).fill(ukPrompt);
+  await ukForm.getByRole('button', { name: uk.publish, exact: true }).click();
+  await expect(ukForm.getByText(uk.sent)).toBeVisible();
+  await expect(ukForm.getByText(uk.quota)).toContainText('1/2');
+
+  await page.goto('/ru/questions');
+  const ruForm = main.getByRole('region', { name: ru.ask });
+  const field = ruForm.getByRole('textbox', { name: ru.write });
+  const publish = ruForm.getByRole('button', { name: ru.publish, exact: true });
+  const quota = ruForm.getByText(ru.quota);
+  await expect(quota).toContainText('1/2');
+  await expect(ruForm.getByRole('combobox')).toHaveCount(0);
   await expectAccessible(page);
   await field.fill(prompt);
   await publish.click();
   await expect(main.getByText(ru.sent)).toBeVisible();
-  await expect(quota).toContainText('1/2');
-  await field.fill('А покажешь несклеенные кадры?');
-  await publish.click();
   await expect(quota).toContainText('0/2');
   await expect(main.getByText(ru.reset)).toBeVisible();
   await field.fill('А что было после?');
   await expect(publish).toBeDisabled();
   await main.getByRole('link', { name: ru.mine, exact: true }).click();
+  await expect(main.getByRole('heading', { name: prompt })).toHaveAttribute('lang', 'ru');
+  await expect(main.getByRole('heading', { name: ukPrompt })).toHaveAttribute('lang', 'uk');
   await main.getByRole('link', { name: prompt, exact: true }).click();
   await expect(page).toHaveURL(/\/ru\/questions\/\d+$/u);
   const address = new URL(page.url()).pathname;

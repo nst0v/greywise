@@ -33,7 +33,6 @@
   background: var(--color-surface);
 }
 .compose textarea,
-.compose select,
 .actions input {
   display: block;
   min-height: var(--touch-target);
@@ -116,6 +115,9 @@
 }
 .controls {
   justify-content: space-between;
+}
+.submit {
+  text-align: end;
 }
 .meta {
   font-size: var(--text-small);
