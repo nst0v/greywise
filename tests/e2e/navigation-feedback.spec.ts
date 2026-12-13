@@ -30,6 +30,7 @@ test('a slow section change shows one matching skeleton, then gives way to the l
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
   await page.goto('/ru');
   await expect(page.getByRole('button', { name: ru.site.switchToLight })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
   const origin = await page.evaluate(() => performance.timeOrigin);
   const nav = page.locator(isMobile ? '.mobile-tabs' : '.desktop-navigation');
   const release = await holdNavigation(page, '/ru/community');
@@ -78,6 +79,9 @@ test('reduced motion keeps the loading layout static and the translated status a
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   await page.goto('/uk/journal');
   await expect(page.getByRole('button', { name: uk.site.switchToLight })).toBeVisible();
+  // Direct HTML can still be streaming after the header has hydrated.
+  await expect(page.getByRole('main').getByRole('searchbox')).toBeVisible();
+  await expect(page.locator('.route-loading')).toHaveCount(0);
   const nav = page.locator(isMobile ? '.mobile-tabs' : '.desktop-navigation');
   const origin = await page.evaluate(() => {
     const observer = new MutationObserver(() => {
