@@ -8,6 +8,8 @@ import ru from '../../messages/ru/common.json' with { type: 'json' };
 import uk from '../../messages/uk/common.json' with { type: 'json' };
 import { expectAccessible } from '../helpers/axe';
 
+import type { Locator } from '@playwright/test';
+
 const messages = { ru, uk };
 
 for (const locale of locales) {
@@ -34,12 +36,32 @@ for (const locale of locales) {
       banner.getByRole('link', { name: copy.navigation.login, exact: true }),
     ).toHaveAttribute('href', `/${locale}/account`);
 
+    const checkMenu = async (menu: Locator) => {
+      const primary = mobile ? navigationGroups.mobile : navigationGroups.desktop;
+      for (const id of primary) {
+        const path = routePath(id, locale);
+        await expect(menu.locator(`a[href="/${locale}${path === '/' ? '' : path}"]`)).toHaveCount(
+          0,
+        );
+      }
+      for (const id of mobile ? navigationGroups.sheet : navigationGroups.more) {
+        const hint =
+          id === 'fans' ? copy.navigation.fansHint : id === 'vip' ? copy.navigation.vipHint : '';
+        const name = hint ? copy.navigation[id] + ' ' + hint : copy.navigation[id];
+        const link = menu.getByRole('link', { name, exact: true });
+        await expect(link).toHaveAttribute('href', `/${locale}${routePath(id, locale)}`);
+        if (hint) await expect(link.getByText(hint)).toBeVisible();
+      }
+      await expectAccessible(page);
+    };
+
     if (mobile) {
       const tabs = page.getByRole('navigation', { name: copy.navigation.mobile, exact: true });
       await expect(tabs.getByRole('link')).toHaveCount(4);
       for (const id of navigationGroups.mobile) {
-        const label = id === 'fans' ? copy.navigation.club : copy.navigation[id];
-        await expect(tabs.getByRole('link', { name: label, exact: true })).toHaveAttribute(
+        await expect(
+          tabs.getByRole('link', { name: copy.navigation[id], exact: true }),
+        ).toHaveAttribute(
           'href',
           `/${locale}${routePath(id, locale) === '/' ? '' : routePath(id, locale)}`,
         );
@@ -49,11 +71,7 @@ for (const locale of locales) {
       await page.keyboard.press('Enter');
       const sheet = page.getByRole('dialog', { name: copy.site.navigation, exact: true });
       await expect(sheet).toBeVisible();
-      for (const id of navigationGroups.sheet) {
-        await expect(
-          sheet.getByRole('link', { name: copy.navigation[id], exact: true }),
-        ).toHaveAttribute('href', `/${locale}${routePath(id, locale)}`);
-      }
+      await checkMenu(sheet.locator('.mobile-menu__links'));
       await expect(
         sheet.getByRole('link', { name: ownLanguageLabels.uk.label, exact: true }),
       ).toBeVisible();
@@ -73,11 +91,7 @@ for (const locale of locales) {
       const more = navigation.locator('summary');
       await more.focus();
       await page.keyboard.press('Enter');
-      for (const id of navigationGroups.more) {
-        await expect(
-          navigation.getByRole('link', { name: copy.navigation[id], exact: true }),
-        ).toHaveAttribute('href', `/${locale}${routePath(id, locale)}`);
-      }
+      await checkMenu(navigation.locator('details'));
       await page.keyboard.press('Tab');
       await expect(navigation.locator('details a').first()).toBeFocused();
       await page.keyboard.press('Escape');
@@ -138,8 +152,8 @@ test('only a saved track exposes the player, with keyboard access across routes'
   const navigation = testInfo.project.name.startsWith('mobile')
     ? page.getByRole('navigation', { name: ru.navigation.mobile, exact: true })
     : page.getByRole('banner').getByRole('navigation', { name: ru.site.navigation, exact: true });
-  await navigation.getByRole('link', { name: ru.navigation.watch, exact: true }).click();
-  await expect(page).toHaveURL('/ru/watch');
+  await navigation.getByRole('link', { name: ru.navigation.community, exact: true }).click();
+  await expect(page).toHaveURL('/ru/community');
   await expect(player).toBeVisible();
   await player.getByRole('button', { name: ru.player.close, exact: true }).click();
   await expect(player).not.toBeVisible();

@@ -35,7 +35,7 @@ test('link underlines grow from the left while the whole menu row responds', asy
   test.skip(info.project.name.startsWith('mobile'), 'Mouse hover');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
-  await page.goto('/ru/polls');
+  await page.goto('/ru/watch');
   const more = page.locator('.more-navigation');
   const summary = more.locator('summary');
   await summary.click();
@@ -44,16 +44,16 @@ test('link underlines grow from the left while the whole menu row responds', asy
     await Promise.allSettled(panel.getAnimations().map((effect) => effect.finished));
   });
   const current = more.locator('a[aria-current=page]');
-  await expect(current).toHaveAttribute('href', '/ru/polls');
-  const shop = more.locator('a[href="/ru/shop"]');
-  await expect(shop).toBeInViewport();
-  const idle = await shop.evaluate((node) => getComputedStyle(node).backgroundColor);
-  await hoverLine(shop);
-  await expect(shop).not.toHaveCSS('background-color', idle);
-  await expect(shop.locator('svg')).toHaveCSS('opacity', '1');
+  await expect(current).toHaveAttribute('href', '/ru/watch');
+  const fans = more.locator('a[href="/ru/fans"]');
+  await expect(fans).toBeInViewport();
+  const idle = await fans.evaluate((node) => getComputedStyle(node).backgroundColor);
+  await hoverLine(fans);
+  await expect(fans).not.toHaveCSS('background-color', idle);
+  await expect(fans.locator('svg')).toHaveCSS('opacity', '1');
   await page.keyboard.press('Escape');
   await expect(summary).toBeFocused();
-  await expect(shop).toBeHidden();
+  await expect(fans).toBeHidden();
   await page.mouse.move(0, 0);
   const footer = page.locator('.footer-navigation a').first();
   await footer.scrollIntoViewIfNeeded();
@@ -70,20 +70,16 @@ test('link underlines grow from the left while the whole menu row responds', asy
 
 test('more menu links select the requested page and dismiss the menu', async ({ page }, info) => {
   const mobile = info.project.name.startsWith('mobile');
-  await page.goto('/uk/polls');
+  await page.goto('/uk/vip');
   const toggle = page.locator(mobile ? '.mobile-tabs button' : '.more-navigation summary');
   const menu = page.locator(mobile ? '.mobile-menu__sheet' : '.more-navigation__links');
   await toggle.click();
-  await expect(menu.locator('[aria-current="page"].menu-link')).toHaveAttribute(
-    'href',
-    '/uk/polls',
-  );
-  const shop = menu.locator('a[href="/uk/shop"]');
-  await shop.click();
+  await expect(menu.locator('[aria-current="page"].menu-link')).toHaveAttribute('href', '/uk/vip');
+  await menu.locator('a[href="/uk/fans"]').click();
   await expect(menu).toBeHidden();
-  await expect(page).toHaveURL(/\/uk\/shop$/u);
+  await expect(page).toHaveURL('/uk/fans');
   await toggle.click();
-  await expect(menu.locator('[aria-current="page"].menu-link')).toHaveAttribute('href', '/uk/shop');
+  await expect(menu.locator('[aria-current="page"].menu-link')).toHaveAttribute('href', '/uk/fans');
   if (!mobile) {
     await page
       .locator('main h1')
