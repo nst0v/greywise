@@ -2,10 +2,31 @@ import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ pathname: '/music', locale: 'ru' as const }));
-vi.mock('next/headers', () => ({
-  headers: async () => new Headers({ 'x-site-pathname': `/${state.locale}${state.pathname}` }),
+const state = vi.hoisted(() => ({
+  pathname: '/music',
+  locale: 'ru' as const,
+  signedIn: false,
+  disabled: new Set<string>(),
 }));
+vi.mock('next/headers', () => ({
+  headers: async () =>
+    new Headers({
+      'x-site-pathname': `/${state.locale}${state.pathname}`,
+      cookie: state.signedIn ? 'payload-token=' : '',
+    }),
+}));
+vi.mock('@/modules/public-content/service', () => ({
+  contentViewer: async () => ({ user: state.signedIn ? { id: 1 } : null }),
+}));
+vi.mock('@/modules/settings/runtime', async () => {
+  const { resolveSitePolicy } = await import('@/modules/settings/policy');
+  return {
+    getSitePolicy: async () =>
+      resolveSitePolicy({
+        featureOverrides: [...state.disabled].map((feature) => ({ feature, enabled: false })),
+      }),
+  };
+});
 vi.mock('next-intl/server', () => ({
   getLocale: async () => state.locale,
   getTranslations: async (
@@ -31,7 +52,6 @@ vi.mock('@/components/ui/theme-toggle', () => ({ ThemeToggle: () => null }));
 vi.mock('@/modules/settings/service', () => ({ getSiteSettings: async () => ({}) }));
 
 import { Breadcrumbs } from '@/components/features/Breadcrumbs';
-import { MobileMenu } from '@/components/features/MobileMenu';
 import { WhatNext } from '@/components/features/WhatNext';
 import { Providers } from '@/components/providers';
 import { SiteHeader } from '@/components/ui/site-header';
@@ -48,6 +68,8 @@ import type { ComponentProps } from 'react';
 
 afterEach(() => {
   state.pathname = '/music';
+  state.disabled.clear();
+  state.signedIn = false;
   vi.restoreAllMocks();
 });
 
@@ -108,13 +130,17 @@ function currentLinks(markup: string) {
   );
 }
 
+async function renderHeader() {
+  return renderToStaticMarkup(
+    <NextIntlClientProvider locale="ru" messages={ru} timeZone="UTC">
+      <Providers>{await SiteHeader()}</Providers>
+    </NextIntlClientProvider>,
+  );
+}
+
 describe('current-page navigation semantics', () => {
   it('marks the matching desktop header link and does not mark its siblings', async () => {
-    const markup = renderToStaticMarkup(
-      <NextIntlClientProvider locale="ru" messages={ru} timeZone="UTC">
-        <Providers>{await SiteHeader()}</Providers>
-      </NextIntlClientProvider>,
-    );
+    const markup = await renderHeader();
     const desktop = markup.split('class="desktop-navigation"')[1]?.split('</nav>')[0] ?? '';
     expect(currentLinks(desktop)).toEqual(['/music']);
   });
@@ -137,20 +163,55 @@ describe('current-page navigation semantics', () => {
     expect(currentLinks(render())).toEqual([]);
   });
 
-  it('marks only exact mobile tab and sheet matches', () => {
-    const tabs = [
-      { href: '/music', label: ru.navigation.music },
-      { href: '/watch', label: ru.navigation.watch },
-    ];
-    const items = [
-      { href: '/music', label: ru.navigation.music },
-      { href: '/courses', label: ru.navigation.courses },
-    ];
-    const markup = renderToStaticMarkup(
-      <NextIntlClientProvider locale="ru" messages={ru} timeZone="UTC">
-        <MobileMenu tabs={tabs} items={items} />
-      </NextIntlClientProvider>,
-    );
-    expect(currentLinks(markup)).toEqual(['/music', '/music']);
+  it.each(['/community', '/polls', '/shop', '/fans', '/vip'])(
+    'marks %s once per layout',
+    async (path) => {
+      state.pathname = path;
+      const [desktop = '', mobile = ''] = (await renderHeader()).split('</header>');
+      expect(currentLinks(desktop)).toEqual([path]);
+      expect(currentLinks(mobile)).toEqual([path]);
+    },
+  );
+
+  it.each(['/community/t/12-example', '/polls/42', '/shop/p/example', '/fans/videos'])(
+    'marks the section of %s without claiming it is the current page',
+    async (path) => {
+      state.pathname = path;
+      const markup = await renderHeader();
+      expect(currentLinks(markup)).toEqual([]);
+      expect(markup.match(/aria-current="location"/gu)).toHaveLength(2);
+      state.pathname = path.replace('/', '/other-');
+      expect(await renderHeader()).not.toContain('aria-current=');
+    },
+  );
+});
+
+describe('header visibility', () => {
+  it('keeps account access separate from the public club and subscription', async () => {
+    const guest = await renderHeader();
+    expect(guest).toContain(ru.navigation.login);
+    expect(guest).not.toContain(ru.navigation.account);
+    state.signedIn = true;
+    const member = await renderHeader();
+    expect(member).toContain(ru.navigation.account);
+    expect(member).not.toContain(ru.navigation.login);
+    for (const header of [guest, member]) {
+      expect(header).toContain(ru.navigation.fansHint);
+      expect(header).toContain(ru.navigation.vipHint);
+    }
+  });
+
+  it('honors CMS flags for the main links, the forum search and dependent links', async () => {
+    for (const feature of ['forum', 'polls', 'shop', 'account', 'contests']) {
+      state.disabled.add(feature);
+    }
+    const header = await renderHeader();
+    for (const path of ['community', 'polls', 'shop', 'account', 'vip']) {
+      expect(header).not.toContain(`href="/${path}"`);
+    }
+    expect(header).not.toContain(ru.navigation.search);
+    expect(header).not.toContain(ru.navigation.fansHint);
+    expect(header).toContain(ru.navigation.membersHint);
+    expect(header).toContain('href="/fans"');
   });
 });

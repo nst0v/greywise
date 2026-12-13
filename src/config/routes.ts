@@ -173,36 +173,26 @@ export type RouteId = keyof typeof routes;
 export const routeIds = Object.keys(routes) as RouteId[];
 const definitions: Record<RouteId, RouteDefinition> = routes;
 
+const communityLinks = ['home', 'community', 'polls'] as const;
+const moreLinks = [
+  'fans',
+  'journal',
+  'watch',
+  'music',
+  'events',
+  'courses',
+  'vip',
+  'about',
+  'press',
+  'faq',
+  'rules',
+] as const;
+
 export const navigationGroups = {
-  desktop: ['home', 'watch', 'questions', 'fans', 'courses', 'vip'],
-  more: [
-    'community',
-    'polls',
-    'journal',
-    'music',
-    'events',
-    'shop',
-    'about',
-    'press',
-    'faq',
-    'rules',
-  ],
-  mobile: ['home', 'watch', 'community', 'fans'],
-  sheet: [
-    'questions',
-    'polls',
-    'journal',
-    'courses',
-    'music',
-    'events',
-    'shop',
-    'vip',
-    'account',
-    'about',
-    'press',
-    'faq',
-    'rules',
-  ],
+  desktop: [...communityLinks, 'questions', 'shop'],
+  more: moreLinks,
+  mobile: [...communityLinks, 'shop'],
+  sheet: ['questions', ...moreLinks],
   footer: ['about', 'press', 'faq', 'rules', 'privacy', 'terms', 'cookies', 'copyright'],
 } as const satisfies Record<string, readonly RouteId[]>;
 

@@ -1,3 +1,4 @@
+import { UserRound } from 'lucide-react';
 import { headers } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -11,7 +12,6 @@ import { NotificationBell } from '@/components/features/notifications/bell';
 import { HeaderDisclosure } from '@/components/ui/header-disclosure';
 import { MenuLinks, NavigationLink, type MenuItem } from '@/components/ui/menu-links';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { isEnabled } from '@/config/features';
 import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';
@@ -29,43 +29,52 @@ export async function SiteHeader({
   const locale = requestedLocale ?? (await getLocale());
   const requestHeaders = await headers();
   const t = await getTranslations({ locale });
-  const [labels, settings, forum] = await Promise.all([
+  const [labels, settings, policy] = await Promise.all([
     getNavigationLabels(locale),
     preview
       ? Promise.resolve({ announcement: undefined, siteTitle: undefined })
       : getSiteSettings(locale),
-    isEnabled('forum') ? loadNamespace(locale, 'forum') : Promise.resolve(null),
+    preview ? null : getSitePolicy(),
   ]);
-  const policy = preview ? null : await getSitePolicy();
   const routeEnabled = (id: Parameters<typeof isRouteEnabled>[0]) =>
     isRouteEnabled(id) && (!policy || policyRouteEnabled(id, policy));
   const tabs = navigationGroups.mobile.filter(routeEnabled).map((id) => ({
-    href: routePath(id, locale),
-    label: id === 'fans' ? t('navigation.club') : labels[id],
-  }));
-  const menuItem = (
-    id: (typeof navigationGroups.more)[number] | (typeof navigationGroups.sheet)[number],
-  ): MenuItem => ({
+    id,
     href: routePath(id, locale),
     label: labels[id],
-    group: ['community', 'polls', 'journal', 'questions'].includes(id)
-      ? 'community'
-      : ['about', 'press', 'faq', 'rules'].includes(id)
-        ? 'info'
-        : 'projects',
-  });
+  }));
+  const menuItem = (id: (typeof navigationGroups.sheet)[number]): MenuItem => {
+    const link = { href: routePath(id, locale), label: labels[id] };
+    if (id === 'fans') {
+      const hint =
+        routeEnabled('gallery') && routeEnabled('contests')
+          ? t('navigation.fansHint')
+          : t('navigation.membersHint');
+      return { ...link, group: 'community', hint };
+    }
+    if (id === 'questions') return { ...link, group: 'community' };
+    if (id === 'vip') return { ...link, group: 'subscription', hint: t('navigation.vipHint') };
+    return {
+      ...link,
+      group: ['about', 'press', 'faq', 'rules'].includes(id) ? 'info' : 'projects',
+    };
+  };
   const help: MenuItem = { href: '/help', label: t('safety.help'), group: 'info' };
-  const items = navigationGroups.sheet.filter(routeEnabled).map(menuItem);
-  items.push(help);
-  if (routeEnabled('account'))
-    items.push({ href: '/account/safety', label: t('safety.center'), group: 'info' });
-  const more = navigationGroups.more.filter(routeEnabled).map(menuItem);
   const accountEnabled = routeEnabled('account');
+  const menuEnabled = (id: (typeof navigationGroups.sheet)[number]) =>
+    routeEnabled(id) && (id !== 'vip' || accountEnabled);
+  const items = navigationGroups.sheet.filter(menuEnabled).map(menuItem);
+  items.push(help);
+  if (accountEnabled)
+    items.push({ href: '/account/safety', label: t('safety.center'), group: 'info' });
+  const more = navigationGroups.more.filter(menuEnabled).map(menuItem);
   const musicEnabled = routeEnabled('music');
-  const viewer =
+  const [forum, viewer] = await Promise.all([
+    routeEnabled('search') ? loadNamespace(locale, 'forum') : null,
     accountEnabled && !preview && requestHeaders.get('cookie')?.includes('payload-token=')
-      ? await contentViewer()
-      : null;
+      ? contentViewer()
+      : null,
+  ]);
 
   return (
     <>
@@ -83,7 +92,7 @@ export async function SiteHeader({
         </div>
         <nav aria-label={t('site.navigation')} className="desktop-navigation">
           {navigationGroups.desktop.filter(routeEnabled).map((id) => (
-            <NavigationLink href={routePath(id, locale)} key={id}>
+            <NavigationLink href={routePath(id, locale)} key={id} section>
               <span className="hover-underline">{labels[id]}</span>
             </NavigationLink>
           ))}
@@ -106,14 +115,22 @@ export async function SiteHeader({
             </NextIntlClientProvider>
           ) : null}
           {viewer?.user && isLocale(locale) ? <NotificationBell locale={locale} /> : null}
+          {musicEnabled ? <MiniPlayerButton /> : null}
           {accountEnabled ? (
-            <NavigationLink href={routePath('account', locale)}>
-              <span className="hover-underline">
-                {viewer?.user ? labels.account : t('navigation.login')}
-              </span>
+            <NavigationLink
+              className={viewer?.user ? 'header-profile' : 'header-login'}
+              href={routePath('account', locale)}
+            >
+              {viewer?.user ? (
+                <>
+                  <UserRound size={20} strokeWidth={1.7} aria-hidden />
+                  <span>{labels.account}</span>
+                </>
+              ) : (
+                t('navigation.login')
+              )}
             </NavigationLink>
           ) : null}
-          {musicEnabled ? <MiniPlayerButton /> : null}
         </div>
       </header>
       <MobileMenu items={items} tabs={tabs} />

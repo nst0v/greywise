@@ -1,5 +1,6 @@
 'use client';
 
+import { Search as SearchIcon } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 
 import { HeaderDisclosure } from '@/components/ui/header-disclosure';
@@ -21,7 +22,12 @@ export function HeaderSearch({
 }) {
   const [opened, setOpened] = useState(false);
   return (
-    <HeaderDisclosure className={styles.quick} label={label} onOpen={() => setOpened(true)}>
+    <HeaderDisclosure
+      className={styles.quick}
+      label={label}
+      icon={<SearchIcon size={21} strokeWidth={1.7} aria-hidden />}
+      onOpen={() => setOpened(true)}
+    >
       {opened && (
         <Suspense
           fallback={

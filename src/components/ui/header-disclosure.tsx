@@ -7,12 +7,14 @@ export function HeaderDisclosure({
   label,
   className,
   indicator,
+  icon,
   onOpen,
   children,
 }: {
   label: string;
   className: string | undefined;
   indicator?: boolean;
+  icon?: ReactNode;
   onOpen?: () => void;
   children: ReactNode;
 }) {
@@ -52,8 +54,9 @@ export function HeaderDisclosure({
         if (event.currentTarget.open) onOpen?.();
       }}
     >
-      <summary>
-        <span className="hover-underline">{label}</span>
+      <summary title={icon ? label : undefined}>
+        {icon}
+        <span className={icon ? 'sr-only' : 'hover-underline'}>{label}</span>
         {indicator && <ChevronDown size={14} strokeWidth={1.75} aria-hidden />}
       </summary>
       {children}

@@ -93,13 +93,19 @@ describe('portal route registry', () => {
     }
   });
 
-  it('puts posts and people first while keeping the music library reachable', () => {
-    expect(navigationGroups.mobile).toEqual(['home', 'watch', 'community', 'fans']);
-    expect(navigationGroups.desktop.slice(0, 3)).toEqual(['home', 'watch', 'questions']);
-    expect(navigationGroups.more).toContain('music');
-    expect(navigationGroups.sheet).toEqual(
-      expect.arrayContaining(['questions', 'journal', 'music', 'polls']),
+  it('keeps the same community destinations within one tap in both layouts', () => {
+    const { desktop, more, mobile, sheet } = navigationGroups;
+    expect(mobile).toEqual(['home', 'community', 'polls', 'shop']);
+    expect(desktop).toEqual(['home', 'community', 'polls', 'questions', 'shop']);
+    expect(sheet[0]).toBe('questions');
+    expect(more).toEqual(
+      expect.arrayContaining(['fans', 'vip', 'watch', 'courses', 'music', 'journal']),
     );
+    const wide = [...desktop, ...more];
+    const compact = [...mobile, ...sheet];
+    expect(new Set(wide).size).toBe(wide.length);
+    expect(new Set(compact).size).toBe(compact.length);
+    expect(new Set(wide)).toEqual(new Set(compact));
   });
 
   it('uses only declared route IDs in every navigation group', () => {

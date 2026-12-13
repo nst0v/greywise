@@ -44,6 +44,7 @@
   --color-reaction-ink: #532b22;
   --color-reaction-shine: #fff3d4;
   --color-field-focus: var(--color-olive-2);
+  --color-navigation-active: var(--color-olive);
   --color-forum-surface: color-mix(in srgb, var(--color-film) 60%, var(--color-paper));
   --color-poll-choice: var(--color-olive);
   --color-poll-on-choice: var(--color-cream);
@@ -198,6 +199,7 @@
   --color-action-text: var(--color-ink);
   --color-rarity-rare: var(--color-night-olive);
   --color-field-focus: var(--color-night-olive);
+  --color-navigation-active: var(--color-night-olive);
   --color-forum-surface: var(--color-night-paper-2);
   --color-poll-choice: var(--color-night-olive);
   --color-poll-on-choice: var(--color-ink);
