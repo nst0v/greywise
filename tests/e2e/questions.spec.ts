@@ -113,19 +113,46 @@ test('one question across languages, fan likes and the official answer on a phon
   await page.goto(address.replace('/ru/', '/uk/'));
   const like = main.getByRole('button', { name: new RegExp(uk.like, 'u') });
   const follow = main.getByRole('button', { name: uk.follow, exact: true });
+  const hatch = like.locator('path[pathLength]');
+  const tick = follow.locator('path[pathLength]');
+  const share = main.getByRole('button', { name: uk.share });
   await expect(like).toHaveAttribute('aria-pressed', 'false');
   await expect(like).toHaveText('0');
-  await expect(like.locator('svg.lucide-heart')).toBeVisible();
-  await expect(follow).toHaveText(uk.follow);
-  await like.click();
-  await expect(like).toHaveAttribute('aria-pressed', 'true');
-  await expect(like).toHaveText('1');
-  await expect(like.locator('svg[data-reaction="heart"]')).toBeVisible();
-  await follow.click();
+  await expect(hatch).toHaveCSS('stroke-dashoffset', '1.05px');
+  await expect(follow.getByText(uk.follow)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const before = await share.boundingBox();
+  let releaseLike: () => void = () => undefined;
+  const hold = new Promise<void>((resolve) => {
+    releaseLike = resolve;
+  });
+  await page.route(
+    '**/api/questions/like',
+    async (route) => {
+      await hold;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  try {
+    await like.click();
+    await expect(like).toHaveAttribute('aria-pressed', 'true');
+    await expect(like).toHaveText('1');
+    await expect(like).toBeDisabled();
+    await expect(follow).toBeEnabled();
+    await follow.click();
+    await expect(hatch).toHaveCSS('stroke-dashoffset', '0px');
+    await expect(tick).toHaveCSS('stroke-dashoffset', '0px');
+    await expect(follow.getByText(uk.follow)).toBeHidden();
+    await expect(follow).toHaveCSS('width', '44px');
+    expect(await share.boundingBox()).toEqual(before);
+  } finally {
+    releaseLike();
+  }
+  await expect(like).toBeEnabled();
   await expect(follow).toBeEnabled();
   await expect(follow).toHaveAttribute('aria-pressed', 'true');
-  await expect(follow).toHaveText('');
-  await expect(follow.locator('svg.lucide-bell-check')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/ru/questions?tab=new');
   const card = main.getByRole('article').filter({ hasText: prompt });
@@ -135,7 +162,8 @@ test('one question across languages, fan likes and the official answer on a phon
   await expect(ruFollow).toHaveAttribute('aria-pressed', 'true');
   await expectAccessible(page);
   await ruFollow.press('Enter');
-  await expect(ruFollow).toHaveText(ru.follow);
+  await expect(ruFollow.getByText(ru.follow)).toBeVisible();
+  await expect(ruFollow.locator('svg')).toHaveCSS('transform', 'none');
   await expect(ruFollow).toBeFocused();
   await expect(ruLike).toHaveText('1');
   await ruLike.click();
@@ -149,7 +177,7 @@ test('one question across languages, fan likes and the official answer on a phon
   await ruFollow.click();
   await expect(card.getByRole('alert')).toHaveText(ru.error);
   await expect(ruFollow).toHaveAttribute('aria-pressed', 'false');
-  await expect(ruFollow).toHaveText(ru.follow);
+  await expect(ruFollow.getByText(ru.follow)).toBeVisible();
   await ruFollow.click();
   await expect(ruFollow).toBeEnabled();
   await expect(ruFollow).toHaveAttribute('aria-pressed', 'true');

@@ -1,6 +1,6 @@
 'use client';
 
-import { BellCheck, Bookmark, Check, Heart, Link as LinkIcon } from 'lucide-react';
+import { Bookmark, Check, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -8,10 +8,11 @@ import { useState } from 'react';
 
 import { ReportButton } from '@/components/features/safety/tools';
 import { LocalDate } from '@/components/ui/local-date';
-import { ReactionIcon } from '@/components/ui/reaction-icon';
 
 import { AnswerEditor } from './AnswerEditor';
 import { useQuestionMutation } from './api';
+import { QuestionActions } from './QuestionActions';
+import { QuestionHeart } from './QuestionHeart';
 import styles from './questions.module.css';
 
 import type { Locale } from '@/i18n/config';
@@ -38,19 +39,9 @@ export function QuestionCard({
     if (detail && command.action === 'remove') router.replace(`/${locale}/questions?tab=mine`);
   });
   const url = `/${locale}/questions/${item.id}`;
-  const toggle = (action: 'like' | 'follow' | 'bookmark', active: boolean) => {
-    if (mutation.isPending) return;
-    mutation.mutate({ action, data: { id: item.id, active: !active } });
-  };
   const statuses = { visible: t('visible'), pending: t('pending'), hidden: t('hidden') };
   const visible = item.status === 'visible';
   const canReact = visible && viewer.canPost && !item.mine;
-  const pending = mutation.isPending ? mutation.variables : null;
-  const pendingActive =
-    pending !== null && 'active' in pending.data && pending.data.active === true;
-  const liked = pending?.action === 'like' ? pendingActive : item.liked;
-  const following = pending?.action === 'follow' ? pendingActive : item.following;
-  const likes = item.likes + Number(liked) - Number(item.liked);
   const share = async () => {
     try {
       await navigator.clipboard.writeText(new URL(url, window.location.origin).toString());
@@ -96,48 +87,24 @@ export function QuestionCard({
       ) : null}
       <div className={styles.actions}>
         {canReact ? (
-          <button
-            type="button"
-            aria-label={`${t('like')} · ${likes}`}
-            aria-pressed={liked}
-            className={styles.like}
-            aria-disabled={Boolean(pending)}
-            onClick={() => toggle('like', item.liked)}
-          >
-            {liked ? (
-              <ReactionIcon type="heart" size={24} />
-            ) : (
-              <Heart size={24} aria-hidden="true" />
-            )}
-            {likes}
-          </button>
+          <QuestionActions item={item} />
         ) : visible ? (
           <span className={styles.meta}>
-            <Heart size={20} aria-hidden="true" />
+            <QuestionHeart liked={item.liked} size={26} />
             <span className="sr-only">{t('like')}</span>
-            {likes}
+            {item.likes}
           </span>
-        ) : null}
-        {canReact && (!item.answer || item.following) ? (
-          <button
-            type="button"
-            aria-label={t('follow')}
-            aria-pressed={following}
-            aria-disabled={Boolean(pending)}
-            className={`${styles.control} ${styles.follow}`}
-            onClick={() => toggle('follow', item.following)}
-          >
-            {following ? <BellCheck size={24} aria-hidden="true" /> : t('follow')}
-          </button>
         ) : null}
         {viewer.editor && visible ? (
           <>
             <button
               type="button"
               aria-pressed={item.saved}
-              disabled={Boolean(pending)}
+              disabled={mutation.isPending}
               className={styles.control}
-              onClick={() => toggle('bookmark', item.saved)}
+              onClick={() =>
+                mutation.mutate({ action: 'bookmark', data: { id: item.id, active: !item.saved } })
+              }
             >
               <Bookmark aria-hidden="true" size={18} className={styles.bookmark} />
               {item.saved ? t('unsave') : t('bookmark')}
@@ -191,7 +158,7 @@ export function QuestionCard({
             <button
               type="button"
               className={styles.link}
-              disabled={Boolean(pending)}
+              disabled={mutation.isPending}
               onClick={() => mutation.mutate({ action: 'remove', data: { id: item.id } })}
             >
               {t('remove')}

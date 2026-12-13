@@ -1,0 +1,173 @@
+.like,
+.follow {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: var(--leading-small);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.like {
+  gap: var(--space-2);
+  border: none;
+  border-radius: var(--radius-control);
+  color: var(--color-muted);
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+.like span {
+  min-width: 2ch;
+  text-align: start;
+}
+.heart {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.like[aria-pressed='true'],
+.heart[data-liked='true'] {
+  color: var(--color-question-ink);
+}
+.hatch,
+.check {
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: 1.05;
+}
+.heart[data-liked='true'] .hatch,
+.follow[aria-pressed='true'] .check {
+  stroke-dashoffset: 0;
+}
+
+/* Reserve the translated label's width so adjacent actions never change rows. */
+.slot {
+  --label-start: var(--touch-target);
+  --label-end: var(--space-4);
+  position: relative;
+  max-width: 100%;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.slot::before {
+  content: attr(data-label);
+  box-sizing: border-box;
+  display: block;
+  visibility: hidden;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--label-end) var(--space-2) var(--label-start);
+}
+.follow {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+.bell {
+  flex: none;
+  width: calc(var(--touch-target) - 2px);
+  transform-origin: 50% 15%;
+}
+.label {
+  flex: none;
+  margin-inline-start: calc(var(--label-start) - var(--touch-target));
+  white-space: nowrap;
+}
+.follow[aria-pressed='true'] {
+  width: var(--touch-target);
+  background: var(--color-question-ink);
+  color: var(--color-action-text);
+  border-color: var(--color-question-ink);
+}
+.follow[aria-pressed='true'] .label,
+.follow[aria-pressed='true'] .rim {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (max-width: 22rem) {
+  .like {
+    gap: var(--space-1);
+  }
+  .slot {
+    --label-start: 2.25rem;
+    --label-end: var(--space-2);
+  }
+}
+@media (hover: hover) {
+  .like[aria-pressed='false']:hover,
+  .follow[aria-pressed='false']:hover {
+    color: var(--color-question-ink);
+    border-color: currentColor;
+  }
+  .follow[aria-pressed='false']:hover {
+    background: var(--color-ghost);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .like,
+  .heart,
+  .bell {
+    transition:
+      color var(--duration-fast),
+      transform var(--duration-fast) ease-out;
+  }
+  .like:active .heart {
+    transform: scale(0.86);
+    transition-duration: 80ms;
+  }
+  .heart[data-liked='true'] {
+    transform: rotate(-5deg);
+  }
+  .hatch {
+    transition: stroke-dashoffset var(--duration-fast) ease-out;
+  }
+  .heart[data-liked='true'] .hatch {
+    transition: stroke-dashoffset var(--duration-reveal) linear;
+  }
+  .follow {
+    transition:
+      width var(--duration-normal) var(--ease-out),
+      background-color var(--duration-fast),
+      border-color var(--duration-fast),
+      color var(--duration-fast),
+      transform var(--duration-fast) ease-out;
+  }
+  .follow:active {
+    transform: scale(0.96);
+    transition-duration: 80ms;
+  }
+  .follow:active .bell {
+    transform: rotate(-14deg);
+    transition-duration: 80ms;
+  }
+  .label {
+    transition:
+      opacity 140ms ease-out 140ms,
+      transform var(--duration-fast) ease-out 100ms,
+      visibility 0s 120ms;
+  }
+  .follow[aria-pressed='true'] .label {
+    transform: translateX(calc(-1 * var(--space-3)));
+    transition:
+      opacity 110ms ease-out,
+      transform 140ms ease-out,
+      visibility 0s 110ms;
+  }
+  .check {
+    transition: stroke-dashoffset 100ms ease-out;
+  }
+  .follow[aria-pressed='true'] .rim {
+    transition:
+      opacity 80ms ease-in 90ms,
+      visibility 0s 170ms;
+  }
+  .follow[aria-pressed='true'] .check {
+    transition: stroke-dashoffset var(--duration-fast) ease-out 150ms;
+  }
+}

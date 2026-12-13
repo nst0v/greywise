@@ -1,4 +1,4 @@
-import { ArrowUpRight, Heart } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { createTranslator } from 'next-intl';
@@ -6,11 +6,11 @@ import { createTranslator } from 'next-intl';
 import { isEditor } from '@/access';
 import { SectionShell } from '@/components/brand/compositions';
 import { PillButton } from '@/components/ui/primitives';
-import { ReactionIcon } from '@/components/ui/reaction-icon';
 import { isEnabled } from '@/config/features';
 import { loadNamespace } from '@/i18n/messages';
 import { questionReader, readQuestions } from '@/modules/questions/read';
 
+import { QuestionHeart } from './QuestionHeart';
 import styles from './questions.module.css';
 
 import type { Locale } from '@/i18n/config';
@@ -49,11 +49,7 @@ export async function QuestionsTeaser({ locale }: Props) {
               <p>{item.answer.body || item.answer.links[0]?.title}</p>
             ) : (
               <span className={styles.meta}>
-                {item.liked ? (
-                  <ReactionIcon type="heart" size={22} />
-                ) : (
-                  <Heart size={20} aria-hidden="true" />
-                )}
+                <QuestionHeart liked={item.liked} size={26} />
                 <span className="sr-only">{t('like')}</span>
                 {item.likes}
               </span>
@@ -142,7 +138,7 @@ export async function QuestionQueue({ locale }: Props) {
                 className={styles.adminQuestion}
               >
                 <span>
-                  <ReactionIcon type="heart" size={18} /> {item.likes}
+                  <QuestionHeart liked={item.liked} size={20} /> {item.likes}
                 </span>{' '}
                 <span>{item.body}</span>
               </Link>
