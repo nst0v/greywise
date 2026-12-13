@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { env } from '@/lib/env';
 
 import ru from '../../messages/ru/access.json' with { type: 'json' };
+import common from '../../messages/ru/common.json' with { type: 'json' };
 import content from '../../messages/ru/content.json' with { type: 'json' };
 import uk from '../../messages/uk/access.json' with { type: 'json' };
 
@@ -152,7 +153,11 @@ test('audio element and queue persist through client navigation, with Media Sess
       original(action, handler);
     };
   });
+  // Wait for hydration before driving the client-side player on a cold document.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const ready = page.getByRole('button', { name: common.site.switchToLight });
   await page.goto(`/ru/music/${fixture.albumSlug}`);
+  await expect(ready).toBeVisible();
   await page.locator('main').getByRole('button', { name: 'Слушать', exact: true }).first().click();
   const player = page.locator('[data-mini-player]');
   await expect(player).toBeVisible();
@@ -224,6 +229,7 @@ test('audio element and queue persist through client navigation, with Media Sess
   await volume.press('Home');
   for (let step = 0; step < 6; step += 1) await volume.press('ArrowRight');
   await page.reload();
+  await expect(ready).toBeVisible();
   await page.getByRole('button', { name: 'Включить плеер', exact: true }).click();
   await expect(player.getByRole('slider', { name: 'Громкость' })).toHaveValue('0.3');
   await expect(player.getByText('Проверка песни', { exact: true })).toBeVisible();
