@@ -76,10 +76,13 @@ test('reduced motion keeps the loading layout static and the translated status a
   await page.goto('/uk/journal');
   await expect(page.getByRole('button', { name: uk.site.switchToLight })).toBeVisible();
   const nav = page.locator(isMobile ? '.mobile-tabs' : '.desktop-navigation');
-  const response = page.waitForResponse(
-    (result) =>
-      new URL(result.url()).pathname === '/uk/shop' && result.request().headers().rsc === '1',
-  );
+  const origin = await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('.route-loading')) performance.mark('second-placeholder');
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return performance.timeOrigin;
+  });
   const release = await holdNavigation(page, '/uk/shop');
   try {
     await nav.locator('a[href="/uk/shop"]').click();
@@ -96,9 +99,12 @@ test('reduced motion keeps the loading layout static and the translated status a
     release();
   }
   await expect(page).toHaveURL('/uk/shop');
-  expect(await (await response).text()).not.toContain('route-loading');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('.route-pending, .route-loading')).toHaveCount(0);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin);
+  expect(await page.evaluate(() => performance.getEntriesByName('second-placeholder').length)).toBe(
+    0,
+  );
 });
 
 test('a query change keeps the archive available, anchors and history do not flash a skeleton', async ({
@@ -128,7 +134,9 @@ test('a query change keeps the archive available, anchors and history do not fla
 test('navigation feedback preserves missing-page responses and guest redirects', async ({
   page,
 }) => {
-  const missing = await page.request.get('/ru/journal/absent-navigation-test-404');
+  const missing = await page.request.get('/ru/journal/absent-navigation-test-404', {
+    headers: { Accept: 'text/html' },
+  });
   expect(missing.status()).toBe(404);
   await page.goto('/ru');
   await page.locator('.header-login').click();
