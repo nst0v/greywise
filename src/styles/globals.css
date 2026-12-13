@@ -6,6 +6,7 @@
 @import './site-header.css';
 @import './menu.css';
 @import './controls.css';
+@import './navigation.css';
 
 * {
   box-sizing: border-box;
@@ -114,26 +115,6 @@ h1 {
 .error-reference {
   color: var(--color-muted);
   overflow-wrap: anywhere;
-}
-.skeleton {
-  background: var(--color-surface);
-  border-radius: var(--radius-control);
-  margin-block: var(--space-4);
-}
-main[aria-busy='true'] {
-  min-height: 100svh;
-}
-.skeleton-eyebrow {
-  width: 45%;
-  height: 1.25rem;
-}
-.skeleton-title {
-  width: 85%;
-  height: 6rem;
-}
-.skeleton-text {
-  width: 100%;
-  height: 7rem;
 }
 .sr-only,
 .skip-link:not(:focus) {

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 
+import { DocumentBoundary } from '@/components/ui/document-boundary';
 import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';
@@ -19,7 +20,7 @@ export default async function Layout({
   const polls = await loadNamespace(locale, 'polls');
   return (
     <NextIntlClientProvider locale={locale} messages={{ polls }}>
-      {children}
+      <DocumentBoundary>{children}</DocumentBoundary>
     </NextIntlClientProvider>
   );
 }

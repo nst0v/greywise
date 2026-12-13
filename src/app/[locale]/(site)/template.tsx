@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { isStaff } from '@/access';
 import { EditorialPreviewRefresh } from '@/components/features/content/EditorialPreviewRefresh';
 import { LocaleAlternatesRoot } from '@/components/features/LocaleAlternatesProvider';
+import { NavigationFeedback } from '@/components/ui/navigation-feedback';
 import { SiteFooter } from '@/components/ui/site-footer';
 import { SiteHeader } from '@/components/ui/site-header';
 import { resolveRoute, routeAlternates } from '@/config/routes';
@@ -48,6 +49,7 @@ export default async function SiteTemplate({ children }: { children: ReactNode }
       <div className="site-shell">
         {preview ? <EditorialPreviewRefresh /> : null}
         <SiteHeader />
+        <NavigationFeedback />
         {children}
         <SiteFooter />
       </div>

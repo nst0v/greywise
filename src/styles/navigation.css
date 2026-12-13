@@ -1,0 +1,58 @@
+/* Only the current document flows through the layout. Header, player, chat
+   and mobile tabs remain usable while a different section is in flight. */
+.route-pending,
+.route-update {
+  position: fixed;
+  inset-inline: 0;
+  z-index: 4;
+  overflow: clip;
+}
+.route-pending {
+  bottom: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: var(--color-background);
+}
+.route-pending ~ :is(main, .site-footer, div:has(main)) {
+  visibility: hidden;
+}
+.route-update {
+  height: 2px;
+  pointer-events: none;
+}
+.route-update::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--color-navigation-active);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-shell main:not(.route-loading) {
+    transition: opacity var(--duration-fast) var(--ease-response);
+  }
+  @starting-style {
+    .site-shell main:not(.route-loading) {
+      opacity: 0.6;
+    }
+  }
+  .route-loading {
+    animation: brand-appear var(--duration-fast) var(--ease-response) var(--delay-loading) backwards;
+  }
+  .route-pending {
+    animation: brand-appear var(--duration-fast) var(--ease-response);
+  }
+  .route-pending ~ :is(main, .site-footer, div:has(main)) {
+    transition: visibility var(--duration-fast);
+  }
+  .route-update::after {
+    width: 38%;
+    animation: route-progress var(--duration-breathe) ease-in-out infinite alternate;
+  }
+}
+@keyframes route-progress {
+  to {
+    transform: translateX(164%);
+  }
+}

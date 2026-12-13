@@ -23,7 +23,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
   const selectedLocale = isLocale(locale) ? locale : 'ru';
   const demoTourEnabled = isEnabled('demoTour');
-  const [badges, presentation, auth, policy, chat, safety, demo] = await Promise.all([
+  const hasSession = (await headers()).get('cookie')?.includes('payload-token=');
+  const [badges, presentation, auth, policy, chat, safety, demo, viewer] = await Promise.all([
     loadNamespace(selectedLocale, 'badges'),
     loadNamespace(selectedLocale, 'presentation'),
     loadNamespace(selectedLocale, 'auth'),
@@ -31,10 +32,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     loadNamespace(selectedLocale, 'chat'),
     loadNamespace(selectedLocale, 'safety'),
     isDemoSite(),
+    hasSession ? contentViewer() : null,
   ]);
-  const viewer = (await headers()).get('cookie')?.includes('payload-token')
-    ? await contentViewer()
-    : null;
   const interestCopy = {
     interestsTitle: auth.interestsTitle,
     interestMusic: auth.interestMusic,

@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui/primitives';
+import { ListSkeleton } from '@/components/ui/page-skeleton';
 import { record } from '@/modules/public-content/sanitize';
 import { getContentList, getHomeFilm, getHomeStats } from '@/modules/public-content/service';
 
@@ -52,7 +52,7 @@ export async function HomeSections({
 export function HomeSectionsLoading({ label }: { label: string }) {
   return (
     <div className="home-content" aria-busy="true" style={{ minHeight: '100svh' }}>
-      <Skeleton variant="card" label={label} />
+      <ListSkeleton variant="gallery" label={label} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 
+import { DocumentBoundary } from '@/components/ui/document-boundary';
 import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { listContests } from '@/modules/fan-creations/contests';
@@ -40,7 +41,7 @@ export default async function ContentLayout({
       const contests = await listContests(value.locale, requestHeaders, 1, value.rest[2]);
       if (!contests.items.length) notFound();
     }
-    return children;
+    return <DocumentBoundary>{children}</DocumentBoundary>;
   }
   const route = resolveContentRoute(value.rest);
   if (route) {
@@ -53,5 +54,5 @@ export default async function ContentLayout({
     /^\d+-/u.test(value.rest[2] ?? '')
   ))
     resolveSkeleton(value);
-  return children;
+  return <DocumentBoundary>{children}</DocumentBoundary>;
 }
