@@ -26,7 +26,7 @@ export function HeaderSearch({
       className={styles.quick}
       label={label}
       icon={<SearchIcon size={21} strokeWidth={1.7} aria-hidden />}
-      onOpen={() => setOpened(true)}
+      onOpen={opened ? undefined : () => setOpened(true)}
     >
       {opened && (
         <Suspense

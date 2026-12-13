@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 export function HeaderDisclosure({
   label,
@@ -19,41 +19,46 @@ export function HeaderDisclosure({
   children: ReactNode;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
-  const [open, setOpen] = useState(false);
-
   useEffect(() => {
     const element = details.current;
-    if (!open || !element) return;
+    if (!element) return;
     const dismissOutside = (event: Event) => {
-      if (event.target instanceof Node && !element.contains(event.target)) {
+      if (element.open && event.target instanceof Node && !element.contains(event.target)) {
         element.open = false;
       }
     };
     const dismissOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || !element.open) return;
       event.preventDefault();
       element.open = false;
       element.querySelector('summary')?.focus();
     };
-    element.addEventListener('keydown', dismissOnEscape);
-    document.addEventListener('pointerdown', dismissOutside);
-    document.addEventListener('focusin', dismissOutside);
-    return () => {
-      element.removeEventListener('keydown', dismissOnEscape);
+    const stopListening = () => {
       document.removeEventListener('pointerdown', dismissOutside);
       document.removeEventListener('focusin', dismissOutside);
     };
-  }, [open]);
+    const sync = () => {
+      if (element.open) {
+        onOpen?.();
+        document.addEventListener('pointerdown', dismissOutside);
+        document.addEventListener('focusin', dismissOutside);
+      } else {
+        stopListening();
+      }
+    };
+    // The native disclosure can already be open when the header hydrates.
+    sync();
+    element.addEventListener('keydown', dismissOnEscape);
+    element.addEventListener('toggle', sync);
+    return () => {
+      element.removeEventListener('keydown', dismissOnEscape);
+      element.removeEventListener('toggle', sync);
+      stopListening();
+    };
+  }, [onOpen]);
 
   return (
-    <details
-      className={className}
-      ref={details}
-      onToggle={(event) => {
-        setOpen(event.currentTarget.open);
-        if (event.currentTarget.open) onOpen?.();
-      }}
-    >
+    <details className={className} ref={details}>
       <summary title={icon ? label : undefined}>
         {icon}
         <span className={icon ? 'sr-only' : 'hover-underline'}>{label}</span>

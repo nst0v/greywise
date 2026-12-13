@@ -1,7 +1,6 @@
 'use client';
 
 import { ArrowUpRight, Check } from 'lucide-react';
-import { useId } from 'react';
 
 import { Link, usePathname } from '@/i18n/navigation';
 
@@ -50,25 +49,21 @@ function closeMenu({ currentTarget }: { currentTarget: HTMLAnchorElement }) {
 
 export function MenuLinks({ items }: { items: MenuItem[] }) {
   const pathname = usePathname();
-  const menuId = useId();
   return items.map(({ href, label, group, hint }, index) => {
     const current = currentSection(pathname, href);
     const Icon = current ? Check : ArrowUpRight;
-    const hintId = hint ? menuId + '-' + index : undefined;
     return (
       <Link
         key={href}
         href={href}
         className="menu-link"
         aria-current={current}
-        aria-label={hint ? label : undefined}
-        aria-describedby={hintId}
         data-divider={(index > 0 && group !== items[index - 1]?.group) || undefined}
         onClick={closeMenu}
       >
         <span>
           <span className="hover-underline">{label}</span>
-          {hint && <small id={hintId}>{hint}</small>}
+          {hint && <small>{hint}</small>}
         </span>
         <Icon size={16} strokeWidth={1.6} aria-hidden />
       </Link>

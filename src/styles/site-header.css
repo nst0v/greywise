@@ -183,6 +183,9 @@
 .more-navigation:has(.menu-link[aria-current]) summary::after {
   bottom: var(--space-1);
 }
+.more-navigation:has(.menu-link[aria-current]) summary .hover-underline {
+  background-image: none;
+}
 @media (min-width: 64rem) {
   :root {
     --mobile-tabs-height: 0px;
