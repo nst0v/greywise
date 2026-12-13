@@ -1,10 +1,11 @@
 'use client';
 
-import { ArrowDown, BadgeCheck, Ellipsis, Reply } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 
 import styles from './chat.module.css';
+import { Message, type ChatLine } from './Message';
 
 import type { ChatPosition } from './session';
 import type { useChat } from './use-chat';
@@ -15,11 +16,12 @@ type Props = {
   locale: Locale;
   savedPosition: ChatPosition | null;
   remember: (position: ChatPosition | null) => void;
-  actions: (id: number) => void;
-  quote: (id: number) => void;
+  actions: (id: number, trigger: HTMLButtonElement) => void;
+  replyTo?: ChatLine['id'];
+  quote: (id: ChatLine['id']) => void;
 };
 
-export function History({ chat, locale, savedPosition, remember, actions, quote }: Props) {
+export function History({ chat, locale, savedPosition, remember, actions, quote, replyTo }: Props) {
   const t = useTranslations('chat');
   const { entries, timeline, history, page } = chat;
   const list = useRef<HTMLDivElement>(null);
@@ -106,68 +108,28 @@ export function History({ chat, locale, savedPosition, remember, actions, quote 
             <span>{t('first')}</span>
           </div>
         )}
-        {timeline.map((entry) =>
-          'demo' in entry ? (
-            <article key={entry.id} data-chat-demo="" className={styles.entry}>
-              <div className={styles.row}>
-                <strong className={styles.author}>
-                  <bdi>{entry.nickname}</bdi>
-                </strong>
-                <small>{t('demo')}</small>
-                <time dateTime={entry.createdAt}>{clock.format(new Date(entry.createdAt))}</time>
-              </div>
-              <p lang={entry.language} dir="auto">
-                {entry.text}
-              </p>
-            </article>
-          ) : (
-            <article
-              data-message={entry.id}
+        {page &&
+          timeline.map((entry) => (
+            <Message
               key={entry.id}
-              className={styles.entry}
-              data-official={entry.isOfficial}
-            >
-              <div className={styles.row}>
-                {entry.isOfficial ? (
-                  <strong className={styles.author}>
-                    <BadgeCheck aria-hidden />
-                    <span className="sr-only">{t('verified')}</span>
-                    <span aria-hidden>{t('official')}</span>
-                  </strong>
-                ) : (
-                  <strong className={styles.author}>
-                    <bdi>{entry.nickname}</bdi>
-                  </strong>
-                )}
-                <time dateTime={entry.createdAt}>{clock.format(new Date(entry.createdAt))}</time>
-                {page?.viewer.canPost && !entry.pending && (
-                  <button type="button" aria-label={t('quote')} onClick={() => quote(entry.id)}>
-                    <Reply aria-hidden />
-                  </button>
-                )}
-                {page?.viewer.id && page.viewer.id !== entry.author && (
-                  <button type="button" aria-label={t('options')} onClick={() => actions(entry.id)}>
-                    <Ellipsis aria-hidden />
-                  </button>
-                )}
-              </div>
-              {entry.replyTo !== undefined && (
-                <blockquote lang={entry.replyTo?.language} dir="auto">
-                  {entry.replyTo?.text ?? t('unavailable')}
-                </blockquote>
-              )}
-              <p lang={entry.language} dir="auto">
-                {entry.text}
-              </p>
-              {entry.pending && <small>{t('pending')}</small>}
-            </article>
-          ),
-        )}
+              entry={entry}
+              clock={clock}
+              viewer={page.viewer}
+              selected={entry.id === replyTo}
+              onReply={quote}
+              onOptions={actions}
+            />
+          ))}
       </div>
-      {newCount > 0 && (
-        <button type="button" className={styles.new} onClick={() => remember(null)}>
+      {savedPosition && (
+        <button
+          type="button"
+          className={styles.new}
+          onClick={() => remember(null)}
+          aria-label={newCount ? undefined : t('latest')}
+        >
           <ArrowDown aria-hidden />
-          {t('new', { count: newCount })}
+          {newCount > 0 && t('new', { count: newCount })}
         </button>
       )}
     </div>

@@ -5,7 +5,7 @@ import { chatTextLength } from '@/modules/chat/model';
 const key = 'greywiese:chat';
 const draft = z.object({
   text: z.string().max(chatTextLength),
-  replyTo: z.number().int().positive().optional(),
+  replyTo: z.union([z.number().int().positive(), z.string().regex(/^line[1-9]\d*$/u)]).optional(),
   clientKey: z.uuid().optional(),
 });
 const position = z.object({

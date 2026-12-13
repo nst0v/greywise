@@ -2,7 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import styles from './chat.module.css';
 import { Composer } from './Composer';
@@ -12,11 +12,13 @@ import { chatRequest, type useChat } from './use-chat';
 
 import type { ChatDraft, ChatPosition } from './session';
 import type { Locale } from '@/i18n/config';
+import type { RefObject } from 'react';
 
 type Props = {
   chat: ReturnType<typeof useChat>;
   locale: Locale;
   account: boolean;
+  focusReply: RefObject<boolean>;
   draft: ChatDraft;
   onDraft: (draft: ChatDraft) => void;
   onSent: (key: string) => void;
@@ -29,6 +31,7 @@ export function RoomPane({
   chat,
   locale,
   account,
+  focusReply,
   draft,
   onDraft,
   onSent,
@@ -39,9 +42,16 @@ export function RoomPane({
   const t = useTranslations('chat');
   const { entries, page, refresh } = chat;
   const [selected, setSelected] = useState<number>();
+  const actionTrigger = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const target = entries.find((entry) => entry.id === selected);
-  const quote = entries.find((entry) => entry.id === draft.replyTo && !entry.pending);
+  const quote = chat.timeline.find((entry) => entry.id === draft.replyTo && !entry.pending);
+  useLayoutEffect(() => {
+    if (focusReply.current && field.current) {
+      focusReply.current = false;
+      field.current.focus({ preventScroll: true });
+    }
+  }, [focusReply, selected, draft.replyTo, page?.viewer.canPost]);
   const slow = useMutation({
     mutationFn: (active: boolean) => chatRequest('/api/chat/slow', { active }),
     onSuccess: refresh,
@@ -73,11 +83,18 @@ export function RoomPane({
         locale={locale}
         savedPosition={savedPosition}
         remember={remember}
-        actions={setSelected}
+        actions={(id, trigger) => {
+          if (field.current?.readOnly) return;
+          actionTrigger.current = trigger;
+          setSelected(id);
+        }}
+        replyTo={draft.replyTo}
         quote={(replyTo) => {
-          onDraft({ text: draft.text, replyTo });
+          if (field.current?.readOnly) return;
+          if (!field.current) focusReply.current = true;
+          else field.current.focus({ preventScroll: true });
+          if (replyTo !== draft.replyTo) onDraft({ text: draft.text, replyTo });
           setSelected(undefined);
-          requestAnimationFrame(() => field.current?.focus());
         }}
       />
       {target && page ? (
@@ -87,7 +104,10 @@ export function RoomPane({
           locale={locale}
           moderate={page.viewer.canModerate}
           refresh={refresh}
-          dismiss={() => setSelected(undefined)}
+          dismiss={() => {
+            setSelected(undefined);
+            actionTrigger.current?.focus({ preventScroll: true });
+          }}
         />
       ) : (
         page && (

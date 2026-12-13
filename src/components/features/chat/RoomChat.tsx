@@ -54,6 +54,7 @@ export function RoomChat(props: RoomProps) {
   const { handles, compact } = useWindowResize(dock, mode, layout === 'mobile');
   const panel = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);
+  const focusReply = useRef(false);
 
   useEffect(() => {
     const followHash = () => {
@@ -135,6 +136,7 @@ export function RoomChat(props: RoomProps) {
         window.location.pathname + window.location.search,
       );
     }
+    if (next !== 'expanded') focusReply.current = false;
     saveMode(next);
     restoreFocus.current = focus;
     setMode(next);
@@ -167,6 +169,37 @@ export function RoomChat(props: RoomProps) {
         : last.pending
           ? t('pending')
           : last.text;
+  const previewName =
+    last && !last.pending && !chat.reconnecting
+      ? 'isOfficial' in last && last.isOfficial
+        ? t('official')
+        : last.nickname
+      : undefined;
+  const canReply = chat.page?.viewer.canPost && previewName;
+  function openPreview() {
+    if (canReply && last) {
+      focusReply.current = true;
+      const replyTo = last.id;
+      setSession((current) => ({
+        ...current,
+        draft:
+          current.draft.replyTo === replyTo ? current.draft : { text: current.draft.text, replyTo },
+        position: null,
+      }));
+    }
+    change('expanded');
+  }
+
+  function dismissInner(event: KeyboardEvent) {
+    const dismiss = (panel.current ?? dock.current)?.querySelector<HTMLButtonElement>(
+      '[data-chat-dismiss]',
+    );
+    if (!dismiss && !event.isComposing) return false;
+    event.preventDefault();
+    if (!event.isComposing) dismiss?.click();
+    return true;
+  }
+
   const room = (
     <div className={styles.pane}>
       <div className={styles.heading}>
@@ -197,9 +230,14 @@ export function RoomChat(props: RoomProps) {
         )}
       </div>
       {compact ? (
-        <button type="button" className={styles.snippet} onClick={() => change('expanded')}>
+        <button type="button" className={styles.snippet} onClick={openPreview}>
           <span dir="auto">
-            {last && 'demo' in last && !chat.reconnecting && <b>{last.nickname} </b>}
+            <span className="sr-only">{canReply ? t('quote') : t('expand')} </span>
+            {previewName && (
+              <b>
+                <bdi>{previewName}</bdi> {last && 'demo' in last && <small>{t('demo')} </small>}
+              </b>
+            )}
             {preview}
           </span>
         </button>
@@ -209,12 +247,15 @@ export function RoomChat(props: RoomProps) {
           locale={props.locale}
           account={props.account}
           chat={chat}
+          focusReply={focusReply}
           close={leave}
           draft={session.draft}
           onDraft={(draft: ChatDraft) => setSession((current) => ({ ...current, draft }))}
           onSent={(key: string) =>
             setSession((current) =>
-              current.draft.clientKey === key ? { ...current, draft: { text: '' } } : current,
+              current.draft.clientKey === key
+                ? { ...current, draft: { text: '' }, position: null }
+                : current,
             )
           }
           savedPosition={session.position}
@@ -265,6 +306,7 @@ export function RoomChat(props: RoomProps) {
               className={styles.modal}
               ref={attach}
               aria-describedby={undefined}
+              onEscapeKeyDown={dismissInner}
               onCloseAutoFocus={(event) => event.preventDefault()}
             >
               <Dialog.Title className="sr-only">{t('title')}</Dialog.Title>
@@ -276,7 +318,7 @@ export function RoomChat(props: RoomProps) {
         <div
           className={styles.frame}
           onKeyDownCapture={(event) => {
-            if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+            if (event.key === 'Escape' && !dismissInner(event.nativeEvent)) {
               event.preventDefault();
               change(expanded ? 'window' : 'closed');
             }

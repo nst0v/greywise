@@ -5,20 +5,18 @@ import { ArrowUp, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useLayoutEffect } from 'react';
 
 import { RulesAcceptance } from '@/components/features/safety/tools';
-import {
-  chatTextLength,
-  type ChatEntry,
-  type ChatHistory,
-  type ChatSend,
-} from '@/modules/chat/model';
+import { chatReply } from '@/modules/chat/reply';
 
 import styles from './chat.module.css';
+import { QuotedMessage, type ChatLine } from './Message';
 import { chatRequest } from './use-chat';
 
 import type { ChatDraft } from './session';
 import type { Locale } from '@/i18n/config';
+import type { ChatHistory, ChatSend } from '@/modules/chat/model';
 import type { RefObject } from 'react';
 
 type Props = {
@@ -27,7 +25,7 @@ type Props = {
   account: boolean;
   field: RefObject<HTMLTextAreaElement | null>;
   draft: ChatDraft;
-  quote?: ChatEntry;
+  quote?: ChatLine;
   onDraft: (draft: ChatDraft) => void;
   onSent: (key: string) => void;
   refresh: () => Promise<void>;
@@ -61,6 +59,12 @@ export function Composer({
     },
   });
   const author = viewer.id;
+  useLayoutEffect(() => {
+    const node = field.current;
+    if (!node || CSS.supports('field-sizing: content')) return;
+    node.style.height = 'auto';
+    node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
+  }, [draft.text, field, viewer.canPost]);
   if (!author)
     return account ? (
       <Link
@@ -75,6 +79,8 @@ export function Composer({
   if (!viewer.canPost) return <p className={styles.status}>{t('muted')}</p>;
   const ruleError = send.error?.message === 'rulesRequired';
   const unavailable = Boolean(draft.replyTo && !quote);
+  const { limit, content } = chatReply(draft.text, quote);
+  const disabled = !draft.text.trim() || draft.text.length > limit || send.isPending || unavailable;
   function edit(value: ChatDraft) {
     send.reset();
     onDraft(value);
@@ -95,20 +101,26 @@ export function Composer({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (send.isPending || !draft.text.trim() || unavailable) return;
+          if (disabled) return;
           const clientKey = draft.clientKey ?? crypto.randomUUID();
           onDraft({ ...draft, clientKey });
-          send.mutate({ author, clientKey, locale, text: draft.text, replyTo: draft.replyTo });
+          send.mutate({ author, clientKey, locale, ...content });
         }}
       >
         {draft.replyTo && (
-          <div className={styles.row}>
-            <blockquote dir="auto">{quote?.text ?? t('unavailable')}</blockquote>
+          <div className={styles.reply}>
+            <div role="status">
+              <QuotedMessage source={quote} />
+            </div>
             <button
+              data-chat-dismiss=""
               type="button"
               disabled={send.isPending}
               aria-label={t('cancel')}
-              onClick={() => edit({ text: draft.text })}
+              onClick={() => {
+                edit({ text: draft.text });
+                field.current?.focus({ preventScroll: true });
+              }}
             >
               <X aria-hidden />
             </button>
@@ -117,10 +129,11 @@ export function Composer({
         <div className={styles.input}>
           <textarea
             ref={field}
-            rows={2}
+            rows={1}
             required
             dir="auto"
-            maxLength={chatTextLength}
+            maxLength={limit}
+            aria-invalid={draft.text.length > limit}
             placeholder={t('placeholder')}
             aria-label={t('placeholder')}
             readOnly={send.isPending}
@@ -141,11 +154,14 @@ export function Composer({
           <button
             type="submit"
             aria-label={send.isPending ? t('sending') : send.isError ? t('retry') : t('send')}
-            disabled={!draft.text.trim() || send.isPending || unavailable}
+            disabled={disabled}
           >
             <ArrowUp aria-hidden />
           </button>
         </div>
+        {limit - draft.text.length <= 50 && (
+          <output>{t('length', { count: draft.text.length, limit })}</output>
+        )}
       </form>
     </div>
   );

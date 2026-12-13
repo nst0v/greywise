@@ -28,6 +28,16 @@ describe('chat session privacy', () => {
     saveSession(guest);
     expect(readSession(42).draft.text).toBe('');
   });
+  it('restores a local reply reference but ignores invalid targets', () => {
+    const session = { viewer: 42, draft: { text: 'Текст', replyTo: 'line2' }, position: null };
+    saveSession(session);
+    expect(readSession(42)).toEqual(session);
+    for (const replyTo of [-1, 0, '42', 'line0', 'actor']) {
+      saveSession({ ...session, draft: { ...session.draft, replyTo } });
+      expect(readSession(42).draft.replyTo).toBeUndefined();
+    }
+  });
+
   it('keeps chat usable if embedded storage is unreadable or full', () => {
     vi.stubGlobal('sessionStorage', {
       getItem: () => 'broken',

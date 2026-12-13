@@ -52,7 +52,13 @@ export function MessageActions({ entry, locale, moderate, dismiss, refresh }: Pr
     <div className={styles.actions}>
       <div className={styles.row}>
         <strong className={styles.author}>{entry.nickname}</strong>
-        <button ref={close} type="button" aria-label={t('dismiss')} onClick={dismiss}>
+        <button
+          ref={close}
+          data-chat-dismiss=""
+          type="button"
+          aria-label={t('dismiss')}
+          onClick={dismiss}
+        >
           <X aria-hidden />
         </button>
       </div>
