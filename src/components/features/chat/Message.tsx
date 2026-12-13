@@ -12,18 +12,12 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 
 export type ChatLine = ChatEntry | DemoLine;
 
-export function QuotedMessage({
-  source,
-  id,
-}: {
-  source?: ChatExcerpt | DemoLine | null;
-  id?: string;
-}) {
+export function QuotedMessage({ source }: { source?: ChatExcerpt | DemoLine | null }) {
   const t = useTranslations('chat');
-  if (!source) return <blockquote id={id}>{t('unavailable')}</blockquote>;
+  if (!source) return <blockquote>{t('unavailable')}</blockquote>;
   const demo = 'demo' in source;
   return (
-    <blockquote id={id}>
+    <blockquote>
       <strong>
         <bdi>
           {demo ? `@${source.nickname}` : source.isOfficial ? t('official') : source.nickname}
@@ -55,14 +49,6 @@ export function Message({ entry, viewer, clock, selected, onReply, onOptions }: 
   const name = official ? t('official') : entry.nickname;
   const canReply = viewer.canPost && !entry.pending;
   const hasQuote = !demo && entry.replyTo !== undefined;
-  const details = [
-    official || demo ? `${description}-badge` : null,
-    `${description}-time`,
-    hasQuote ? `${description}-quote` : null,
-    description,
-  ]
-    .filter(Boolean)
-    .join(' ');
 
   function click(event: MouseEvent<HTMLDivElement>) {
     const selection = window.getSelection();
@@ -92,24 +78,21 @@ export function Message({ entry, viewer, clock, selected, onReply, onOptions }: 
           'data-reply': '',
           tabIndex: 0,
           title: t('quote'),
-          'aria-label': t('replyTo', { name }),
-          'aria-describedby': details,
           'aria-current': selected,
           onClick: click,
           onKeyDown: keyDown,
         })}
       >
+        {canReply && <span className="sr-only">{t('quote')} </span>}
         <div className={styles.byline}>
           <strong className={styles.author}>
-            {official && <BadgeCheck id={`${description}-badge`} aria-label={t('verified')} />}
+            {official && <BadgeCheck aria-label={t('verified')} />}
             <bdi>{name}</bdi>
           </strong>
-          {demo && <small id={`${description}-badge`}>{t('demo')}</small>}
-          <time id={`${description}-time`} dateTime={entry.createdAt}>
-            {clock.format(new Date(entry.createdAt))}
-          </time>
+          {demo && <small>{t('demo')}</small>}
+          <time dateTime={entry.createdAt}>{clock.format(new Date(entry.createdAt))}</time>
         </div>
-        {hasQuote && <QuotedMessage id={`${description}-quote`} source={entry.replyTo} />}
+        {hasQuote && <QuotedMessage source={entry.replyTo} />}
         <p id={description} lang={entry.language} dir="auto">
           {entry.text}
         </p>

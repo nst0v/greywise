@@ -232,7 +232,7 @@ export function RoomChat(props: RoomProps) {
       {compact ? (
         <button type="button" className={styles.snippet} onClick={openPreview}>
           <span dir="auto">
-            <span className="sr-only">{canReply ? t('quote') : t('expand')} </span>
+            {canReply && <span className="sr-only">{t('quote')} </span>}
             {previewName && (
               <b>
                 <bdi>{previewName}</bdi> {last && 'demo' in last && <small>{t('demo')} </small>}
