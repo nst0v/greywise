@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Heart } from 'lucide-react';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { createTranslator } from 'next-intl';
@@ -49,8 +49,13 @@ export async function QuestionsTeaser({ locale }: Props) {
               <p>{item.answer.body || item.answer.links[0]?.title}</p>
             ) : (
               <span className={styles.meta}>
-                <ReactionIcon type="heart" size={20} />
-                {item.likes} · {t('like')}
+                {item.liked ? (
+                  <ReactionIcon type="heart" size={22} />
+                ) : (
+                  <Heart size={20} aria-hidden="true" />
+                )}
+                <span className="sr-only">{t('like')}</span>
+                {item.likes}
               </span>
             )}
           </Link>

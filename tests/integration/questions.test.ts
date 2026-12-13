@@ -1,10 +1,12 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
+import { sql } from '@payloadcms/db-postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { plainBody } from '@/modules/forum/content-threads';
+import { getNotificationInbox } from '@/modules/notifications/inbox';
 import { notifyPublication } from '@/modules/notifications/producers';
 import { handleQuestions } from '@/modules/questions/http';
 import { mutateQuestion } from '@/modules/questions/mutations';
@@ -193,6 +195,8 @@ describe('public questions', () => {
       mutateQuestion('like', like, fan.headers),
     ]);
     await mutateQuestion('follow', like, fan.headers);
+    await mutateQuestion('follow', like, moderator.headers);
+    await mutateQuestion('follow', { id, active: false }, moderator.headers);
     const detail = async () => {
       const request = new Request(
         `${env.NEXT_PUBLIC_SITE_URL}/api/questions/list?locale=uk&tab=new&id=${id}`,
@@ -233,8 +237,20 @@ describe('public questions', () => {
     ).toBe(false);
     const answerId = answered?.draftId;
     if (!answerId) throw new Error('Missing published answer');
-    for (let i = 0; i < 2; i++)
-      await notifyPublication(payload, { collection: 'questionAnswers', id: answerId });
+    const jobs = await payload.db.drizzle.execute(sql`
+      SELECT id FROM payload_jobs WHERE task_slug='notification-publication'
+        AND input->>'collection'='questionAnswers' AND input->>'id'=${String(answerId)}
+      LIMIT 2
+    `);
+    expect(jobs.rows).toHaveLength(1);
+    await payload.jobs.runByID({ id: Number(jobs.rows[0]?.id), overrideAccess: true });
+    const href = new URL(`/ru/questions/${id}`, env.NEXT_PUBLIC_SITE_URL).href;
+    const inboxLinks = async (user: User) =>
+      (await getNotificationInbox(payload, user)).groups.map((notice) => notice.href);
+    expect(await inboxLinks(fan.user)).toContain(href);
+    expect(await inboxLinks(author.user)).toContain(href);
+    expect(await inboxLinks(moderator.user)).not.toContain(href);
+    await notifyPublication(payload, { collection: 'questionAnswers', id: answerId });
     expect(
       (
         await payload.count({
@@ -249,6 +265,7 @@ describe('public questions', () => {
       await visibleAnswerNotices(payload, { ...fan.user, blockedUsers: [author.user.id] }, [id]),
     ).not.toContain(id);
     await mutateQuestion('follow', { ...like, active: false }, fan.headers);
+    expect(await inboxLinks(fan.user)).not.toContain(href);
     expect(await visibleAnswerNotices(payload, fan.user, [id])).not.toContain(id);
     for (let i = 0; i < 2; i++)
       expect(await mutateQuestion('like', { ...like, active: false }, fan.headers)).toMatchObject({

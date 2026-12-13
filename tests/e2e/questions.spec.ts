@@ -112,10 +112,48 @@ test('one question across languages, fan likes and the official answer on a phon
   await signIn(page.context(), 1);
   await page.goto(address.replace('/ru/', '/uk/'));
   const like = main.getByRole('button', { name: new RegExp(uk.like, 'u') });
+  const follow = main.getByRole('button', { name: uk.follow, exact: true });
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+  await expect(like).toHaveText('0');
+  await expect(like.locator('svg.lucide-heart')).toBeVisible();
+  await expect(follow).toHaveText(uk.follow);
   await like.click();
-  await expect(main.getByRole('button', { name: new RegExp(uk.unlike, 'u') })).toBeEnabled();
-  await main.getByRole('button', { name: uk.follow }).click();
-  await expect(main.getByRole('button', { name: uk.unfollow })).toBeVisible();
+  await expect(like).toHaveAttribute('aria-pressed', 'true');
+  await expect(like).toHaveText('1');
+  await expect(like.locator('svg[data-reaction="heart"]')).toBeVisible();
+  await follow.click();
+  await expect(follow).toBeEnabled();
+  await expect(follow).toHaveAttribute('aria-pressed', 'true');
+  await expect(follow).toHaveText('');
+  await expect(follow.locator('svg.lucide-bell-check')).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/ru/questions?tab=new');
+  const card = main.getByRole('article').filter({ hasText: prompt });
+  const ruLike = card.getByRole('button', { name: ru.like });
+  const ruFollow = card.getByRole('button', { name: ru.follow, exact: true });
+  await expect(ruLike).toHaveAttribute('aria-pressed', 'true');
+  await expect(ruFollow).toHaveAttribute('aria-pressed', 'true');
+  await expectAccessible(page);
+  await ruFollow.press('Enter');
+  await expect(ruFollow).toHaveText(ru.follow);
+  await expect(ruFollow).toBeFocused();
+  await expect(ruLike).toHaveText('1');
+  await ruLike.click();
+  await expect(ruLike).toHaveText('0');
+  await expect(ruLike).toHaveAttribute('aria-pressed', 'false');
+  await page.route(
+    '**/api/questions/follow',
+    (route) => route.fulfill({ status: 429, json: { error: 'rateLimit' } }),
+    { times: 1 },
+  );
+  await ruFollow.click();
+  await expect(card.getByRole('alert')).toHaveText(ru.error);
+  await expect(ruFollow).toHaveAttribute('aria-pressed', 'false');
+  await expect(ruFollow).toHaveText(ru.follow);
+  await ruFollow.click();
+  await expect(ruFollow).toBeEnabled();
+  await expect(ruFollow).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page.context(), 2);
   await page.goto(address);
   await main.getByRole('textbox', { name: ru.ru }).fill('Фотография сделана на таймер.');

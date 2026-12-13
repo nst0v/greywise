@@ -73,6 +73,7 @@
   margin-block: var(--space-6) var(--space-1);
 }
 .tabs a,
+.like,
 .control,
 .link {
   display: inline-flex;
@@ -112,6 +113,21 @@
 .control[aria-pressed='true'] {
   background: var(--color-action-background);
   color: var(--color-action-text);
+}
+.control[aria-pressed='true'] .bookmark {
+  fill: currentColor;
+}
+.like {
+  min-width: var(--touch-target);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-body);
+}
+.like[aria-pressed='false'] {
+  color: var(--color-muted);
+}
+.follow[aria-pressed='true'] {
+  width: var(--touch-target);
+  padding: 0;
 }
 .controls {
   justify-content: space-between;
@@ -219,8 +235,4 @@
   padding-block: 0.5rem;
   min-height: 44px;
   overflow-wrap: anywhere;
-}
-
-.control[aria-pressed='true'] svg:not([data-reaction]) {
-  fill: currentColor;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Bookmark, Check, Link as LinkIcon } from 'lucide-react';
+import { BellCheck, Bookmark, Check, Heart, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -38,16 +38,19 @@ export function QuestionCard({
     if (detail && command.action === 'remove') router.replace(`/${locale}/questions?tab=mine`);
   });
   const url = `/${locale}/questions/${item.id}`;
-  const toggle = (action: 'like' | 'follow' | 'bookmark', active: boolean) =>
+  const toggle = (action: 'like' | 'follow' | 'bookmark', active: boolean) => {
+    if (mutation.isPending) return;
     mutation.mutate({ action, data: { id: item.id, active: !active } });
+  };
   const statuses = { visible: t('visible'), pending: t('pending'), hidden: t('hidden') };
   const visible = item.status === 'visible';
   const canReact = visible && viewer.canPost && !item.mine;
   const pending = mutation.isPending ? mutation.variables : null;
-  const liking =
-    pending?.action === 'like' && 'active' in pending.data && item.liked !== pending.data.active;
-  const liked = liking ? !item.liked : item.liked;
-  const active = item.likes + (liking ? (liked ? 1 : -1) : 0);
+  const pendingActive =
+    pending !== null && 'active' in pending.data && pending.data.active === true;
+  const liked = pending?.action === 'like' ? pendingActive : item.liked;
+  const following = pending?.action === 'follow' ? pendingActive : item.following;
+  const likes = item.likes + Number(liked) - Number(item.liked);
   const share = async () => {
     try {
       await navigator.clipboard.writeText(new URL(url, window.location.origin).toString());
@@ -95,30 +98,36 @@ export function QuestionCard({
         {canReact ? (
           <button
             type="button"
+            aria-label={`${t('like')} · ${likes}`}
             aria-pressed={liked}
-            className={styles.control}
-            disabled={Boolean(pending)}
+            className={styles.like}
+            aria-disabled={Boolean(pending)}
             onClick={() => toggle('like', item.liked)}
           >
-            <ReactionIcon type="heart" size={21} outline={!liked} />
-            {active}
-            <span>{liked ? t('unlike') : t('like')}</span>
+            {liked ? (
+              <ReactionIcon type="heart" size={24} />
+            ) : (
+              <Heart size={24} aria-hidden="true" />
+            )}
+            {likes}
           </button>
         ) : visible ? (
           <span className={styles.meta}>
-            <ReactionIcon type="heart" size={20} />
-            {active}
+            <Heart size={20} aria-hidden="true" />
+            <span className="sr-only">{t('like')}</span>
+            {likes}
           </span>
         ) : null}
         {canReact && (!item.answer || item.following) ? (
           <button
             type="button"
-            aria-pressed={item.following}
-            disabled={Boolean(pending)}
-            className={styles.control}
+            aria-label={t('follow')}
+            aria-pressed={following}
+            aria-disabled={Boolean(pending)}
+            className={`${styles.control} ${styles.follow}`}
             onClick={() => toggle('follow', item.following)}
           >
-            {item.following ? t('unfollow') : t('follow')}
+            {following ? <BellCheck size={24} aria-hidden="true" /> : t('follow')}
           </button>
         ) : null}
         {viewer.editor && visible ? (
@@ -130,7 +139,7 @@ export function QuestionCard({
               className={styles.control}
               onClick={() => toggle('bookmark', item.saved)}
             >
-              <Bookmark aria-hidden="true" size={18} />
+              <Bookmark aria-hidden="true" size={18} className={styles.bookmark} />
               {item.saved ? t('unsave') : t('bookmark')}
             </button>
             {!detail ? (
