@@ -66,7 +66,6 @@ try {
               author: user.id,
               status: 'visible',
               language: 'ru',
-              moderationApprovedAt: new Date().toISOString(),
               isOfficial: false,
               clientKey: crypto.randomUUID(),
             },
@@ -96,6 +95,7 @@ try {
       ['notifications', 'user'],
       ['authAuditLogs', 'user'],
       ['chatMessages', 'author'],
+      ['posts_forum', 'author'],
       ['users', 'id'],
     ] as const) {
       await payload.delete({ collection, overrideAccess: true, where: { [field]: { in: ids } } });
