@@ -94,6 +94,7 @@ for (const locale of ['ru', 'uk'] as const) {
     const panel = page
       .getByRole('article')
       .filter({ has: page.getByRole('heading', { name: sample.title }) });
+    await expect(panel.locator('header span').filter({ hasText: /^\d{3,} /u })).toBeVisible();
     const window = page.locator('[data-chat="window"]');
     await expect(window).toBeVisible();
     for (const { label } of sample.options) {
@@ -125,6 +126,34 @@ for (const locale of ['ru', 'uk'] as const) {
     await expect(winner).toContainText('53%');
     await expect(recap.getByRole('radio')).toHaveCount(0);
     for (const share of ['29%', '53%', '18%']) await expect(recap).toContainText(share);
+    const groom =
+      locale === 'ru'
+        ? ({
+            title: 'Какой жених больше подходит Игорю?',
+            options: ['Из 1-го выпуска', 'Из 2-го выпуска', 'Из 3-го выпуска'],
+            closed: 'Голосование завершено',
+          } as const)
+        : ({
+            title: 'Хто з наречених найбільше пасує Ігореві?',
+            options: ['З 1-го випуску', 'З 2-го випуску', 'З 3-го випуску'],
+            closed: 'Опитування завершилося',
+          } as const);
+    const episodes = page
+      .getByRole('article')
+      .filter({ has: page.getByRole('heading', { name: groom.title }) });
+    await expect(episodes.locator('time')).toHaveText(groom.closed);
+    await expect(episodes).toContainText('143');
+    await expect(episodes.getByRole('radio')).toHaveCount(0);
+    await expect(episodes.locator('fieldset > div')).toHaveCount(3);
+    for (const [index, label] of groom.options.entries()) {
+      await expect(episodes.locator('fieldset > div').nth(index)).toContainText(label);
+    }
+    await expect(episodes.locator('[data-winner]')).toContainText(groom.options[2]);
+    await expect(episodes.locator('[data-winner]')).toContainText('43%');
+    await episodes.getByRole('link', { name: groom.title }).click();
+    await expect(page.getByRole('heading', { level: 1, name: groom.title })).toBeVisible();
+    await expect(page.getByRole('main').locator('time')).toHaveText(groom.closed);
+    await expect(page.getByRole('main').getByRole('radio')).toHaveCount(0);
     expect(analytics).toEqual([]);
     await page.goto(`/${locale}/journal/demo-blog-together`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(tripNote[locale][0]);
