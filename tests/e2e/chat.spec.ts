@@ -74,6 +74,7 @@ test('read-only chat opens for guests and fits the mobile tab bar', async ({ pag
   const dialog = page.getByRole('dialog', { name: ru.title });
   await expect(dialog.getByRole('link', { name: ru.login })).toBeVisible();
   await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await expect(dialog.locator('[data-reply]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(expand).toBeFocused();
@@ -122,21 +123,23 @@ test('one bilingual chat delivers and retracts replies across windows, reloads d
     await expect(side.locator('#chat-unread')).toBeVisible();
     await reopen.click();
     await expect(side.locator('#chat-unread')).toHaveCount(0);
-    const message = side.locator('[data-message]').filter({ hasText: first });
+    const message = side
+      .locator('[data-message]')
+      .filter({ has: other.locator('p').filter({ hasText: first }) });
     await expect(message).toHaveCount(1, { timeout: 10000 });
     await page.context().setOffline(true);
-    await message.getByRole('button', { name: uk.quote }).click();
+    await message.getByText(first, { exact: true }).click();
+    const composer = side.getByRole('textbox', { name: uk.placeholder });
+    await expect(composer).toBeFocused();
+    await expect(side.locator('form blockquote')).toContainText(first);
     const reply = 'У мене за вікном цілий сад';
-    await side.getByRole('textbox', { name: uk.placeholder }).fill(reply);
+    await composer.fill(reply);
     await side.getByRole('button', { name: uk.send }).click();
     await expect(side.getByText(reply, { exact: true })).toBeVisible();
     await page.context().setOffline(false);
     await expect(dialog.getByText(reply, { exact: true })).toBeVisible({ timeout: 10000 });
     await expect(dialog.locator('blockquote')).toContainText([first]);
-    await message
-      .filter({ has: other.locator('p').filter({ hasText: first }) })
-      .getByRole('button', { name: uk.options })
-      .click();
+    await message.getByRole('button', { name: uk.options }).click();
     await side.getByRole('textbox', { name: uk.reason }).fill('Перевірка приховування');
     await side.getByRole('button', { name: uk.hide }).click();
     await expect(dialog.getByText(first, { exact: true })).toHaveCount(0, { timeout: 10000 });

@@ -4,6 +4,127 @@ import ru from '../../messages/ru/chat.json' with { type: 'json' };
 import uk from '../../messages/uk/chat.json' with { type: 'json' };
 
 import type { ChatHistory } from '@/modules/chat/model';
+import type { Locator } from '@playwright/test';
+
+function messageGap(message: Locator) {
+  return message.evaluate((row) => {
+    const name = row.querySelector('strong bdi');
+    const body = row.querySelector('p');
+    if (!name || !body) throw new Error('Missing chat author or message');
+    return body.getBoundingClientRect().top - name.getBoundingClientRect().bottom;
+  });
+}
+
+test('message taps and keyboard replies keep the draft and leave actions independent', async ({
+  page,
+}, testInfo) => {
+  const mobile = testInfo.project.name.startsWith('mobile');
+  await page.setViewportSize({ width: mobile ? 390 : 1280, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  const mine = {
+    author: 21,
+    nickname: 'reader.one',
+    text: 'Уже слышали?',
+    language: 'ru',
+    createdAt: new Date().toISOString(),
+    isOfficial: false,
+    pending: false,
+  } as const;
+  const latest = { ...mine, id: 4, text: 'Что слушаете?' };
+  const history: ChatHistory = {
+    viewer: { id: mine.author, canPost: true, canModerate: false },
+    slow: false,
+    entries: [
+      latest,
+      { ...mine, id: 3, pending: true, text: 'А где концерт?' },
+      { ...mine, id: 2, author: 22, nickname: 'reader.two', text: 'Да, вчера' },
+      { ...mine, id: 1 },
+    ],
+  };
+  await page.route('**/api/chat', (route) =>
+    route.fulfill({ json: route.request().method() === 'POST' ? { pending: false } : history }),
+  );
+  await page.route('**/api/chat/events', (route) =>
+    route.fulfill({ contentType: 'text/event-stream', body: 'retry: 60000\n\n' }),
+  );
+  await page.goto(mobile ? '/ru/journal' : '/ru/journal#chat');
+  const panel = mobile ? page.getByRole('dialog', { name: ru.title }) : page.locator('[data-chat]');
+  const field = panel.getByRole('textbox', { name: ru.placeholder });
+  const quote = panel.locator('form blockquote');
+  const own = panel.locator('[data-message="1"]');
+  const other = panel.locator('[data-message="2"]');
+  const pending = panel.locator('[data-message="3"]');
+  if (mobile) {
+    await page.locator('[data-chat]').getByRole('button', { name: ru.quote }).tap();
+    await expect(field).toBeFocused();
+    await expect(quote).toContainText(latest.text);
+    await field.press('Escape');
+  }
+  await expect(field).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const gap = await messageGap(own);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(8);
+  expect(Math.abs(gap - (await messageGap(other)))).toBeLessThan(1);
+  await expect(own.getByRole('button')).toHaveCount(1);
+  await expect(pending.locator('[data-reply]')).toHaveCount(0);
+  await pending.locator('p').click();
+  await expect(quote).toHaveCount(0);
+  await other.getByRole('button', { name: ru.options }).click();
+  await panel.getByRole('button', { name: ru.dismiss }).click();
+  await expect(quote).toHaveCount(0);
+
+  if (!mobile) {
+    const text = own.locator('p');
+    const box = await text.boundingBox();
+    if (!box) throw new Error('Missing chat message');
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toContain('Уже');
+    await expect(quote).toHaveCount(0);
+    await page.evaluate(() => window.getSelection()?.removeAllRanges());
+  }
+
+  const draft = 'Помню эту песню';
+  await field.fill(draft);
+  const name = own.locator('strong bdi');
+  if (mobile) await name.tap();
+  else await name.click();
+  await expect(field).toBeFocused();
+  await expect(quote).toContainText(mine.nickname);
+  await expect(quote).toContainText(mine.text);
+  await field.press('Escape');
+  await expect(quote).toHaveCount(0);
+  await expect(field).toHaveValue(draft);
+  const target = other.getByRole('button', { name: ru.quote });
+  await expect(target).toHaveAccessibleName(/reader\.two.*Да, вчера/u);
+  for (const key of ['Enter', 'Space']) {
+    await target.press(key);
+    await expect(field).toBeFocused();
+    await expect(quote).toContainText('reader.two');
+    await panel.getByRole('button', { name: ru.cancel }).click();
+    await expect(quote).toHaveCount(0);
+    await expect(field).toHaveValue(draft);
+  }
+
+  if (await page.getByTestId('demo-notice').count()) {
+    await page.clock.fastForward(6000);
+    const demo = panel.locator('[data-chat-demo]').first();
+    expect(Math.abs(gap - (await messageGap(demo)))).toBeLessThan(1);
+    await demo.locator('p').click();
+    await expect(quote).toContainText('@mira.slow');
+    const sent = page.waitForRequest(
+      (request) => request.method() === 'POST' && request.url().endsWith('/api/chat'),
+    );
+    await panel.getByRole('button', { name: ru.send }).click();
+    const payload: unknown = (await sent).postDataJSON();
+    expect(payload).toMatchObject({ text: '@mira.slow ' + draft });
+    expect(payload).not.toHaveProperty('replyTo');
+  }
+});
 
 test('chat window closes, stays off across languages and expands without losing drafts', async ({
   page,
