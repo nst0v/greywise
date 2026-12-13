@@ -36,21 +36,11 @@ export async function assertForumImages(context: ForumWriteContext, images: numb
   )
     throw new AuthError('validation', 400);
 }
-async function checkPost(
-  context: ForumWriteContext,
-  body: string,
-  language: 'ru' | 'uk' | 'other',
-  images: readonly unknown[] = [],
-  exclude?: { collection: 'threads' | 'posts_forum'; id: number },
-) {
+async function assertPostAllowed(context: ForumWriteContext, body: string) {
   if (!canWriteForum(context.user)) throw new AuthError('forbidden', 403);
   await assertCommunityRules(context.payload, context.req, context.user);
   renderForumMarkdown(body);
   await checkForumPostRate(context.user);
-  return ModerationPipeline.check(
-    { body, language, author: context.user, images, exclude },
-    context,
-  );
 }
 export async function createThread(
   context: ForumWriteContext,
@@ -66,11 +56,11 @@ export async function createThread(
     depth: 0,
   });
   await assertForumImages(context, data.images);
-  const moderation = await checkPost(
+  const body = `${data.title}\n${data.body}`;
+  await assertPostAllowed(context, body);
+  const moderation = await ModerationPipeline.check(
+    { body, language: data.language, author: user, images: data.images },
     context,
-    `${data.title}\n${data.body}`,
-    data.language,
-    data.images,
   );
   req.context.moderationChecked = true;
   const thread = await payload.create({
@@ -126,7 +116,17 @@ export async function reply(
     placement = replyPlacement(parent);
   }
   await assertForumImages(context, data.images);
-  const moderation = await checkPost(context, data.body, thread.language, data.images);
+  await assertPostAllowed(context, data.body);
+  // Both entry points share this discussion. Only new text comments on blog posts
+  // publish immediately, without counting as a moderator's approval.
+  const isPostComment =
+    thread.linkedCollection === 'posts' && Boolean(thread.linkedId) && !data.images.length;
+  const moderation = isPostComment
+    ? ({ status: user.shadowBannedAt ? 'pending' : 'visible' } as const)
+    : await ModerationPipeline.check(
+        { body: data.body, language: thread.language, author: user, images: data.images },
+        context,
+      );
   req.context.moderationChecked = true;
   const post = await payload.create({
     collection: 'posts_forum',
@@ -196,12 +196,16 @@ export async function editPost(
           relationId((target.doc as PostsForum).thread),
           data.locale,
         );
-  const moderation = await checkPost(
+  await assertPostAllowed(context, data.body);
+  const moderation = await ModerationPipeline.check(
+    {
+      body: data.body,
+      language: (thread as Thread).language,
+      author: context.user,
+      images: data.images ?? target.doc.images ?? [],
+      exclude: { collection: target.collection, id: target.doc.id },
+    },
     context,
-    data.body,
-    (thread as Thread).language,
-    data.images ?? target.doc.images ?? [],
-    { collection: target.collection, id: target.doc.id },
   );
   await payload.create({
     collection: 'postRevisions',

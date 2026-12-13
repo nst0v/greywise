@@ -24,6 +24,7 @@ const created: { collection: CollectionSlug; id: number }[] = [];
 const users: User[] = [];
 const headers: Headers[] = [];
 let postId = 0;
+let firstCommentPost = 0;
 let privatePost = 0;
 let video = 0;
 let lockedVideo = 0;
@@ -61,7 +62,7 @@ beforeAll(async () => {
         where: { slug: { equals: 'clips' } },
       })
     ).totalDocs === 0;
-  for (const index of [0, 1, 2])
+  for (const index of [0, 1, 2, 3])
     users.push(
       keep(
         'users',
@@ -78,7 +79,7 @@ beforeAll(async () => {
   keep('forumCategories', {
     id: await createTrustedForumHistory(
       payload,
-      users.map((user) => user.id),
+      users.slice(0, 3).map((user) => user.id),
       `content-${run}`,
     ),
   });
@@ -122,7 +123,7 @@ beforeAll(async () => {
       new Headers({ cookie: session.cookie.split(';')[0] ?? '', origin: env.NEXT_PUBLIC_SITE_URL }),
     );
   }
-  async function examplePost(level: number) {
+  async function examplePost(level: number, slug = String(level)) {
     if (!users[0]) throw new Error('Missing author');
     return keep(
       'posts',
@@ -132,7 +133,7 @@ beforeAll(async () => {
         context: { forumLinkSync: true },
         data: {
           ...published,
-          slug: 'actions-post-' + run + '-' + level,
+          slug: 'actions-post-' + run + '-' + slug,
           title: 'Проверка комментариев',
           body: plainBody('Текст записи'),
           author: users[0].id,
@@ -142,6 +143,7 @@ beforeAll(async () => {
     ).id;
   }
   postId = await examplePost(0);
+  firstCommentPost = await examplePost(0, 'first-comment');
   privatePost = await examplePost(2);
   video = keep(
     'videos',
@@ -360,6 +362,40 @@ describe('authorized content interactions on PostgreSQL', () => {
     expect(
       await runContentAction('reaction', { ...fields, active: false }, actor(0)),
     ).toMatchObject({ active: false, count: 0 });
+  });
+
+  it('publishes the first blog comment without granting trust and still enforces account limits', async () => {
+    const newcomer = users[3];
+    if (!newcomer) throw new Error('Missing new commenter');
+    const body = 'Вот такой журавлик https://example.invalid/crane';
+    const input = { collection: 'posts', id: firstCommentPost, body };
+    const send = () => runContentAction('comment', input, actor(3));
+    const read = () => runForumRead('comments', { id: firstCommentPost }, new Headers());
+
+    expect((await send()).pending).toBeFalsy();
+    expect(await read()).toMatchObject({ total: 1, items: [{ body }] });
+    const stored = await payload.find({
+      collection: 'posts_forum',
+      overrideAccess: true,
+      depth: 0,
+      limit: 1,
+      where: { author: { equals: newcomer.id } },
+    });
+    expect(stored.docs[0]).toMatchObject({
+      status: 'visible',
+      moderationApprovedAt: null,
+      moderationFingerprint: null,
+    });
+
+    await payload.update({
+      collection: 'users',
+      id: newcomer.id,
+      overrideAccess: true,
+      data: { shadowBannedAt: new Date().toISOString() },
+    });
+    await expect(send()).resolves.toMatchObject({ pending: true });
+    expect(await read()).toMatchObject({ total: 1 });
+    await expect(send()).rejects.toMatchObject({ status: 429 });
   });
 
   it('joins the same post discussion, filters private data and paginates visible comments', async () => {
