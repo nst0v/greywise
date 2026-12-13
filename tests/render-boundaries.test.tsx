@@ -1,6 +1,6 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import ErrorPage from '@/app/[locale]/error';
 import GlobalError from '@/app/global-error';
@@ -8,6 +8,9 @@ import GlobalNotFound from '@/app/global-not-found';
 
 import ru from '../messages/ru/common.json';
 import uk from '../messages/uk/common.json';
+
+// Next generates these font classes at build time, outside the Vitest renderer.
+vi.mock('@/config/fonts', () => ({ portalFonts: 'portal-fonts' }));
 
 const reset = () => undefined;
 
@@ -17,7 +20,7 @@ describe('safe standalone fallback rendering', () => {
   it('renders global errors without layout or translation providers', () => {
     const markup = renderToStaticMarkup(<GlobalError error={internalError} reset={reset} />);
 
-    expect(markup).toContain('<html lang="ru">');
+    expect(markup).toContain('<html class="portal-fonts" lang="ru">');
     expect(markup).toContain(ru.error.title);
     expect(markup).toContain(ru.error.retry);
     expect(markup).not.toContain(internalError.message);
@@ -26,6 +29,7 @@ describe('safe standalone fallback rendering', () => {
   it('renders a global 404 without a locale layout', () => {
     const markup = renderToStaticMarkup(<GlobalNotFound />);
 
+    expect(markup).toContain('<html class="portal-fonts" lang="ru">');
     expect(markup).toContain(ru.notFound.title);
     expect(markup).toContain('href="/ru"');
   });

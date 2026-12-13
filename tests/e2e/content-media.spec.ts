@@ -131,6 +131,7 @@ for (const [locale, copy] of [
 test('audio element and queue persist through client navigation, with Media Session controls and keyboard seek', async ({
   page,
   context,
+  isMobile,
 }) => {
   await identity(context, fixture.vipCookie);
   const published = await context.request.patch(`/api/albums/${fixture.albumId}?locale=ru`, {
@@ -181,7 +182,9 @@ test('audio element and queue persist through client navigation, with Media Sess
       () => Reflect.get(window, '__greywiesePersistentAudio') === document.querySelector('audio'),
     ),
   ).toBe(true);
-  await page.locator('a[href="/ru/music"]').filter({ visible: true }).first().click();
+  const menu = page.locator(isMobile ? '.mobile-menu__sheet' : '.more-navigation__links');
+  await page.locator(isMobile ? '.mobile-tabs button' : '.more-navigation summary').click();
+  await menu.locator('a[href="/ru/music"]').click();
   await expect(page).toHaveURL(/\/ru\/music$/u);
   expect(
     await page.evaluate(

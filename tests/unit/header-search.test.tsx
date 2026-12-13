@@ -15,7 +15,8 @@ it('keeps the initial header usable without loading the interactive forum search
   const html = renderToStaticMarkup(
     <HeaderSearch locale="uk" label={copy.label} loadingLabel={copy.loading} />,
   );
-  expect(html).toContain('<summary>Пошук</summary>');
+  expect(html).toContain('<summary title="Пошук">');
+  expect(html).toContain('<span class="sr-only">Пошук</span></summary>');
   expect(html).toContain('<noscript><a href="/uk/search">Пошук</a></noscript>');
   expect(html).not.toContain('role="status"');
   expect(searchModule.loaded).not.toHaveBeenCalled();
