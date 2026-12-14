@@ -6,7 +6,10 @@ export class RequestBodyError extends Error {
   }
 }
 
-export async function readBoundedBody(request: Request, maximum: number): Promise<Uint8Array> {
+export async function readBoundedBody(
+  request: Request | Response,
+  maximum: number,
+): Promise<Uint8Array> {
   if (Number(request.headers.get('content-length')) > maximum) throw new RequestBodyError();
   const reader = request.body?.getReader();
   if (!reader) return new Uint8Array();
