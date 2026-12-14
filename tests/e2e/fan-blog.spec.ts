@@ -11,8 +11,9 @@ const copy = { ru, uk };
 for (const locale of locales) {
   test(
     locale + ' fans can read the lead once or jump directly to its comments',
-    async ({ page }) => {
+    async ({ page, isMobile }) => {
       const t = copy[locale];
+      if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
       await page.goto('/' + locale);
       const opening = page.locator('main article').filter({ has: page.locator('h1') });
       test.skip(!(await opening.count()), 'No open story');
@@ -31,7 +32,11 @@ for (const locale of locales) {
       const discuss = opening.getByRole('link', { name: t.discuss, exact: true });
       if (await discuss.count()) {
         await expect(discuss).toHaveAttribute('href', href + '#post-comments');
-        await discuss.press('Enter');
+        if (isMobile) {
+          await page.evaluate(() => document.fonts.ready);
+          await expect(discuss).toBeInViewport({ ratio: 1 });
+          await discuss.tap();
+        } else await discuss.press('Enter');
         await expect(page).toHaveURL(href + '#post-comments');
         await expect(page.locator('[aria-controls="post-comments"]')).toHaveAttribute(
           'aria-expanded',

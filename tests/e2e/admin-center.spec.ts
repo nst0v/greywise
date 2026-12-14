@@ -106,6 +106,7 @@ test('artist can remove a cover, then publish the same photo in both languages',
   const { doc } = z
     .object({ doc: z.object({ id: z.number(), filename: z.string() }) })
     .parse(await upload.json());
+  let postId: string | undefined;
   try {
     const translated = await page.request.patch(`/api/media/${doc.id}?locale=uk`, {
       data: { alt: 'Вікно навпроти' },
@@ -135,16 +136,18 @@ test('artist can remove a cover, then publish the same photo in both languages',
     await form.getByRole('button', { name: copy.publish }).click();
     await expect(form.getByRole('status')).toHaveText(copy.saved, { timeout: 60000 });
     const href = await form.getByRole('link', { name: copy.edit }).getAttribute('href');
-    const id = /posts\/(\d+)/u.exec(href ?? '')?.[1];
-    expect(id).toBeTruthy();
+    postId = /posts\/(\d+)/u.exec(href ?? '')?.[1];
+    expect(postId).toBeTruthy();
     for (const locale of ['ru', 'uk']) {
-      const response = await page.request.get(`/api/posts/${id}?locale=${locale}&depth=0`);
+      const response = await page.request.get(`/api/posts/${postId}?locale=${locale}&depth=0`);
       expect(await response.json()).toMatchObject({
         _status: 'published',
         cover: doc.id,
         pinned: true,
       });
-      // Verify the published view, including the public media route, before removing the fixture.
+    }
+    await context.clearCookies();
+    for (const locale of ['ru', 'uk']) {
       await page.goto('/' + locale);
       const lead = page.locator('main article').filter({ has: page.locator('h1') });
       await expect(lead.locator('h1')).toContainText(fixture.marker);
@@ -164,7 +167,13 @@ test('artist can remove a cover, then publish the same photo in both languages',
       await expect(page.locator('.content-detail__header img')).toHaveCSS('object-fit', 'contain');
     }
   } finally {
-    expect((await page.request.delete(`/api/media/${doc.id}`)).ok()).toBe(true);
+    await actor(context, 0);
+    // Let Next invalidate the pinned post in both locales before the CLI cleans up.
+    try {
+      if (postId) expect((await page.request.delete(`/api/posts/${postId}`)).ok()).toBe(true);
+    } finally {
+      expect((await page.request.delete(`/api/media/${doc.id}`)).ok()).toBe(true);
+    }
   }
 });
 
