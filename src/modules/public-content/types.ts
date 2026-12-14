@@ -16,6 +16,7 @@ export type ContentCollection = (typeof contentCollections)[number];
 export type GateState = 'open' | 'teaser' | 'upsell' | 'granted';
 export type ContentImage = {
   src: string;
+  fallbackSrc?: string;
   alt: string;
   blurhash?: string;
   focalPoint?: { x: number; y: number };
@@ -74,6 +75,7 @@ export type PublicContent = {
   album?: { id: number; title: string; slug: string };
   provider?: 'youtube' | 'vk' | 'file';
   externalId?: string;
+  isShort?: boolean;
   chapters: { startsAt: number; title: string }[];
   city?: string;
   venue?: string;
@@ -106,6 +108,7 @@ export type ContentList = {
 };
 export type ContentQuery = {
   page?: number;
+  videoKind?: 'episodes' | 'shorts';
   q?: string;
   category?: string;
   tag?: string;

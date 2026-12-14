@@ -85,6 +85,7 @@ beforeEach(() => {
   io.feed.mockResolvedValue([
     {
       title: 'Clip',
+      isShort: true,
       externalId: 'abc-123_456',
       publishedAt: '2026-01-03T19:00:00Z',
     },
@@ -429,11 +430,32 @@ describe('videos from the artist channel', () => {
     expect((await getContentList('videos', 'ru', { q: 'other' })).docs).toEqual([]);
     const doc = await getContentDetail('videos', 'yt_abc-123_456', 'uk');
     expect(doc?.alternates.ru).toBe('/watch/yt_abc-123_456');
-    expect(doc?.cover?.src).toBe('https://i.ytimg.com/vi/abc-123_456/hqdefault.jpg');
+    expect(doc?.cover).toMatchObject({
+      src: 'https://i.ytimg.com/vi/abc-123_456/maxresdefault.jpg',
+      fallbackSrc: 'https://i.ytimg.com/vi/abc-123_456/hqdefault.jpg',
+    });
+    expect(doc?.isShort).toBe(true);
     expect(doc?.provider).toBe('youtube');
     expect(await getContentDetail('videos', 'yt_dQw4w9WgXcQ', 'ru')).toBeNull();
     expect(await getContentDetail('videos', 'demo-vlog-1', 'ru')).toBeNull();
     expect(io.findByID).not.toHaveBeenCalled();
+  });
+
+  it('filters both formats and keeps an artist-supplied poster on the detail page', async () => {
+    io.find.mockResolvedValue(page([{ ...localClip, poster: photo }]));
+    io.feed.mockResolvedValue([
+      { externalId: localClip.externalId, title: 'Clip', isShort: true },
+      { externalId: 'vlog1234567', title: 'Episode', isShort: false },
+    ]);
+    const shorts = await getContentList('videos', 'ru', { videoKind: 'shorts' });
+    expect(shorts.docs.map((video) => video.slug)).toEqual(['letter']);
+    const episodes = await getContentList('videos', 'ru', { videoKind: 'episodes' });
+    expect(episodes.docs.map((video) => video.slug)).toEqual(['yt_vlog1234567']);
+    io.findByID.mockResolvedValueOnce({ ...localClip, poster: photo });
+    const detail = await getContentDetail('videos', 'letter', 'ru');
+    expect(detail?.cover?.src).toContain('public.webp');
+    expect(detail?.cover?.fallbackSrc).toBeUndefined();
+    expect(detail?.isShort).toBe(true);
   });
 
   it('never falls back to arbitrary CMS records when YouTube is unavailable', async () => {

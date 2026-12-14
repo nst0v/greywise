@@ -19,6 +19,7 @@ const exampleCard = {
 
 export type ArtistImageProps = {
   src?: string;
+  fallbackSrc?: string;
   alt: string;
   placeholderLabel: string;
   aspect?: '9:16' | '4:5' | '1:1' | '16:9';
@@ -32,6 +33,7 @@ export type ArtistImageProps = {
 
 export function ArtistImage({
   src,
+  fallbackSrc,
   alt,
   placeholderLabel,
   aspect = '4:5',
@@ -74,6 +76,7 @@ export function ArtistImage({
           placeholder={placeholder}
           blurDataURL={blur}
           style={{ objectPosition: `${x}% ${y}%` }}
+          fallbackSrc={fallbackSrc}
           fallback={fallback}
         />
       ) : (

@@ -13,6 +13,7 @@ const feedUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${channelId
 const entrySchema = z.object({
   channelId: z.literal(channelId),
   externalId: z.string().regex(/^[A-Za-z0-9_-]{11}$/u),
+  isShort: z.boolean(),
   title: z.string().trim().min(1).max(200),
   publishedAt: z.iso.datetime({ offset: true }),
 });
@@ -36,9 +37,18 @@ export function parseChannelFeed(xml: string): Entry[] | null {
   const videos = new Map<string, Entry>();
   for (const node of root.children) {
     if (!('name' in node) || node.name !== 'entry') continue;
+    const externalId = field(node, 'yt:videoId');
+    const isShort = node.children.some(
+      (child) =>
+        'name' in child &&
+        child.name === 'link' &&
+        child.attribs.rel === 'alternate' &&
+        child.attribs.href === `https://www.youtube.com/shorts/${externalId}`,
+    );
     const entry = entrySchema.safeParse({
       channelId: field(node, 'yt:channelId'),
-      externalId: field(node, 'yt:videoId'),
+      externalId,
+      isShort,
       title: field(node, 'title'),
       publishedAt: field(node, 'published'),
     });
@@ -68,7 +78,9 @@ async function fetchChannelFeed() {
 }
 
 export async function channelFeed() {
-  const read = unstable_cache(fetchChannelFeed, ['youtube', channelId], { revalidate: 600 });
+  const read = unstable_cache(fetchChannelFeed, ['youtube', channelId, 'formats'], {
+    revalidate: 600,
+  });
   try {
     return await read();
   } catch (error) {

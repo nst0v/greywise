@@ -64,6 +64,7 @@ export const watchCatalog = cache(async (locale: Locale, preview = false) => {
         poster: doc?.poster,
         provider: 'youtube' as const,
         externalId: entry.externalId,
+        isShort: entry.isShort,
         publishedAt: entry.publishedAt,
         updatedAt: doc?.updatedAt ?? entry.publishedAt,
         minLevel: doc?.minLevel ?? 0,

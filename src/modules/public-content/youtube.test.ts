@@ -39,6 +39,24 @@ describe('Grey Wiese channel', () => {
     expect(JSON.stringify(videos)).not.toContain('invalid.example');
   });
 
+  it('recognizes only a Shorts link belonging to this exact entry', () => {
+    const item = (id: string, href: string) =>
+      entry(id).replace('</entry>', `<link rel="alternate" href="${href}"/></entry>`);
+    const url = 'https://www.youtube.com/shorts/shorts_1234';
+    const items = [
+      item('shorts_1234', url),
+      item('another1234', url),
+      item('foreign1234', 'https://invalid.example/shorts/foreign1234'),
+      entry('without1234'),
+    ];
+    expect(parseChannelFeed(feed(items.join('')))?.map((video) => video.isShort)).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+
   it('distinguishes an empty channel from malformed or unrelated data', () => {
     expect(parseChannelFeed(feed(''))).toEqual([]);
     expect(parseChannelFeed(feed(entry('abcdefghijk'), 'UCother'))).toBeNull();

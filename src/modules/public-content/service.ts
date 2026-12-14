@@ -225,8 +225,14 @@ export function toPublicContent(
 function watchVideo(value: unknown, locale: Locale, level: number, userId?: number | string) {
   const doc = toPublicContent(value, 'videos', locale, level, userId);
   if (!doc.cover && doc.externalId) {
-    doc.cover = { src: `https://i.ytimg.com/vi/${doc.externalId}/hqdefault.jpg`, alt: doc.title };
+    const base = `https://i.ytimg.com/vi/${doc.externalId}/`;
+    doc.cover = {
+      src: base + 'maxresdefault.jpg',
+      fallbackSrc: base + 'hqdefault.jpg',
+      alt: doc.title,
+    };
   }
+  doc.isShort = record(value).isShort === true;
   if (!doc.id) doc.alternates = { ru: doc.pathname, uk: doc.pathname };
   return doc;
 }
@@ -238,10 +244,12 @@ export async function getContentList(
 ): Promise<ContentList> {
   const page = Math.max(1, Math.min(10000, query.page ?? 1));
   if (collection === 'videos') {
-    const [catalog, viewer] = await Promise.all([watchCatalog(locale), contentViewer()]);
+    const [catalog, viewer] = await Promise.all([watchCatalog(locale, false), contentViewer()]);
     const term = query.q?.slice(0, 100).trim().toLowerCase();
     const clips = (catalog ?? []).filter(
-      (item) => !term || item.title.toLowerCase().includes(term),
+      (item) =>
+        (!term || item.title.toLowerCase().includes(term)) &&
+        (!query.videoKind || item.isShort === (query.videoKind === 'shorts')),
     );
     return {
       docs:
@@ -446,7 +454,12 @@ export const getContentDetail = cache(
           full.externalId !== clip.externalId
         )
           return null;
-        result = watchVideo(full, locale, viewer.level, viewer.user?.id);
+        result = watchVideo(
+          { ...full, isShort: clip.isShort },
+          locale,
+          viewer.level,
+          viewer.user?.id,
+        );
       } else result = toPublicContent(full, collection, locale, viewer.level, viewer.user?.id);
     }
     const sibling = await viewer.payload.findByID({
