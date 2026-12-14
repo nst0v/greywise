@@ -1,4 +1,6 @@
-import { deny, isAdmin } from '@/access';
+import { z } from 'zod';
+
+import { deny, isAdmin, isOwner } from '@/access';
 import { interests } from '@/modules/account/policies';
 import { secondFactorFields } from '@/modules/admin-safety/fields';
 import { authEmailConfig } from '@/modules/auth/email';
@@ -16,18 +18,27 @@ import { defineCollection } from '@/modules/schema/collection';
 import { roles } from '@/modules/schema/constants';
 import { f } from '@/modules/schema/fields';
 
-import { adminLabels } from '../i18n/admin';
+import { adminLabels, getAdminMessages } from '../i18n/admin';
 import { currencies, defaultLocale, locales } from '../i18n/config';
 import { env } from '../lib/env';
 import { adminOrSelf, adminsOnly, hasAdminRole, hasStaffRole } from '../modules/identity/policies';
 
-import type { CollectionConfig, FieldAccess } from 'payload';
+import type { CollectionConfig, FieldAccess, PayloadRequest } from 'payload';
 
 const protectedField = {
   create: (({ req }) => isAdmin(req.user)) as FieldAccess,
   update: (({ req }) => isAdmin(req.user)) as FieldAccess,
 };
 const immutable = { create: () => false, update: () => false };
+const privateProfileAccess = {
+  create: () => false,
+  read: ({ id, req }) => isOwner(req.user, id) || hasStaffRole(req.user),
+  update: ({ id, req }) => req.context.authInternal === true && isOwner(req.user, id),
+} satisfies Record<'create' | 'read' | 'update', FieldAccess>;
+const validateProfileField =
+  (schema: z.ZodType) =>
+  (value: unknown, { req }: { req: PayloadRequest }) =>
+    schema.safeParse(value).success || getAdminMessages(req.i18n.language).schema.invalidProfile;
 const safetyField = {
   ...protectedField,
   update: (({ req }) =>
@@ -142,7 +153,35 @@ export const Users: CollectionConfig = defineCollection({
       },
     }),
     f.textarea('bio', ['О себе', 'Про себе'], { maxLength: 280 }),
-    f.number('birthYear', ['Год рождения', 'Рік народження'], { min: 1900, max: 2100 }),
+    f.number('birthYear', ['Год рождения', 'Рік народження'], {
+      min: 1900,
+      max: 2100,
+      access: privateProfileAccess,
+    }),
+    f.text('birthDate', ['Дата рождения', 'Дата народження'], {
+      minLength: 10,
+      maxLength: 10,
+      access: privateProfileAccess,
+      validate: validateProfileField(z.iso.date().nullish()),
+    }),
+    f.text('instagram', ['Имя в Instagram', 'Ім’я в Instagram'], {
+      maxLength: 30,
+      access: privateProfileAccess,
+      validate: validateProfileField(
+        z
+          .string()
+          .regex(/^[A-Za-z0-9._]{1,30}$/u)
+          .nullish(),
+      ),
+    }),
+    f.select('gender', ['Пол', 'Стать'], ['male', 'female', 'unspecified'], {
+      access: privateProfileAccess,
+      options: [
+        { value: 'male', label: { ru: 'Мужской', uk: 'Чоловіча' } },
+        { value: 'female', label: { ru: 'Женский', uk: 'Жіноча' } },
+        { value: 'unspecified', label: { ru: 'Не указан', uk: 'Не вказано' } },
+      ],
+    }),
     f.text('timezone', ['Часовой пояс', 'Часовий пояс'], { required: true, defaultValue: 'UTC' }),
     f.counter('xp', ['Опыт', 'Досвід']),
     f.number('level', ['Уровень', 'Рівень'], {

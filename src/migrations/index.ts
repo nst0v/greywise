@@ -39,6 +39,7 @@ import * as migration_20261214_095342_fan_map_pin_color from './20261214_095342_
 import * as migration_20261214_111522_fashion_awards from './20261214_111522_fashion_awards';
 import * as migration_20261214_111709_fan_pin_stories from './20261214_111709_fan_pin_stories';
 import * as migration_20261214_134700_fan_map_medal from './20261214_134700_fan_map_medal';
+import * as migration_20261214_155456_private_registration_profile from './20261214_155456_private_registration_profile';
 
 export const migrations = [
   {
@@ -245,5 +246,10 @@ export const migrations = [
     up: migration_20261214_134700_fan_map_medal.up,
     down: migration_20261214_134700_fan_map_medal.down,
     name: '20261214_134700_fan_map_medal',
+  },
+  {
+    up: migration_20261214_155456_private_registration_profile.up,
+    down: migration_20261214_155456_private_registration_profile.down,
+    name: '20261214_155456_private_registration_profile',
   },
 ];

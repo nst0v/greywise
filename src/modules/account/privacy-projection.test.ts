@@ -1,19 +1,59 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ find: vi.fn(), count: vi.fn(), auth: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  find: vi.fn(),
+  findByID: vi.fn(),
+  count: vi.fn(),
+  auth: vi.fn(),
+}));
 vi.mock('@/lib/payload', () => ({ getPayloadClient: async () => mocks }));
 vi.mock('payload', () => ({ createLocalReq: async (options: unknown) => options }));
+vi.mock('@/modules/auth/sessions', () => ({ listActiveSessions: async () => [] }));
 
 import { readAuthors } from '@/modules/forum/queries';
 
-import { getPublicProfile } from './profile';
+import { getAccountSettings, getPublicProfile } from './profile';
 
 import type { Payload, PayloadRequest } from 'payload';
 
 beforeEach(() => {
   mocks.find.mockReset();
+  mocks.findByID.mockReset();
   mocks.count.mockReset();
   mocks.auth.mockReset().mockResolvedValue({ user: null });
+});
+describe('registration details', () => {
+  const user = { id: 8, locale: 'uk', nickname: 'тиха_дівчина' };
+  const details = { birthDate: '2000-02-29', instagram: 'test_local', gender: 'female' };
+  it('only reads the active account and preserves its calendar date verbatim', async () => {
+    mocks.auth.mockResolvedValue({ user });
+    mocks.find.mockResolvedValue({ docs: [] });
+    mocks.findByID.mockResolvedValue({ ...user, ...details });
+    const settings = await getAccountSettings(new Headers());
+    expect(mocks.findByID).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: 'users', id: user.id, user, overrideAccess: false }),
+    );
+    expect(settings.user).toMatchObject(details);
+  });
+  it('keeps older accounts usable without inventing a day or month of birth', async () => {
+    mocks.auth.mockResolvedValue({ user });
+    mocks.find.mockResolvedValue({ docs: [] });
+    mocks.findByID.mockResolvedValue({ ...user, birthYear: 2000 });
+    const settings = await getAccountSettings(new Headers());
+    expect(settings.user).toMatchObject({ birthDate: '', instagram: '', gender: 'unspecified' });
+  });
+  it('does not request or publish private fields when a fan enables a public profile', async () => {
+    mocks.count.mockResolvedValue({ totalDocs: 0 });
+    mocks.find.mockResolvedValue({
+      docs: [{ ...user, ...details, birthYear: 2000, privacy: { publicProfile: true } }],
+    });
+    const profile = await getPublicProfile(user.nickname, 'uk');
+    expect(profile?.nickname).toBe(user.nickname);
+    for (const field of ['birthYear', ...Object.keys(details)]) {
+      expect(mocks.find.mock.calls[0]?.[0].select).not.toHaveProperty(field);
+      expect(profile).not.toHaveProperty(field);
+    }
+  });
 });
 describe('hidden activity projections', () => {
   it('omits profile awards, uploads and activity values even when their individual switches remain enabled', async () => {

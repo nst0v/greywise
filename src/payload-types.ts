@@ -347,6 +347,9 @@ export interface User {
   avatar?: (number | null) | Media;
   bio?: string | null;
   birthYear?: number | null;
+  birthDate?: string | null;
+  instagram?: string | null;
+  gender?: ('male' | 'female' | 'unspecified') | null;
   timezone: string;
   xp?: number | null;
   level?: number | null;
@@ -1001,6 +1004,9 @@ export interface Post {
     };
     [k: string]: unknown;
   };
+  /**
+   * Обложку видят все. Без фото запись начнётся с заголовка.
+   */
   cover?: (number | null) | Media;
   series?: ('stories' | 'answers' | 'archive' | 'backstage' | 'fans' | 'together' | 'week') | null;
   format?: ('personal' | 'backstage' | 'photo' | 'video' | 'answers' | 'projects') | null;
@@ -1014,6 +1020,9 @@ export interface Post {
   author: number | User;
   minLevel?: number | null;
   readingTime?: number | null;
+  /**
+   * Из открытых записей первой будет самая свежая закреплённая. Без закрепления — последняя по дате.
+   */
   pinned?: boolean | null;
   legacyUrl?: string | null;
   legacyId?: string | null;
@@ -3608,6 +3617,9 @@ export interface UsersSelect<T extends boolean = true> {
   avatar?: T;
   bio?: T;
   birthYear?: T;
+  birthDate?: T;
+  instagram?: T;
+  gender?: T;
   timezone?: T;
   xp?: T;
   level?: T;
