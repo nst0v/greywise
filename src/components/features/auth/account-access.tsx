@@ -168,7 +168,7 @@ function ConnectEmail({ locale }: { locale: Locale }) {
     mutation.mutate({ email: data.get('email'), password: data.get('password') });
   }
   return (
-    <form className={styles.form} onSubmit={submit} aria-busy={mutation.isPending}>
+    <form method="post" className={styles.form} onSubmit={submit} aria-busy={mutation.isPending}>
       <Input
         label={t('email')}
         type="email"

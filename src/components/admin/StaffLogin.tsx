@@ -104,7 +104,7 @@ export function StaffLogin({
               <code className={styles.secret}>{challenge.secret}</code>
             </>
           )}
-          <form onSubmit={(event) => void submit(event)}>
+          <form method="post" onSubmit={(event) => void submit(event)}>
             {challenge ? (
               <label>
                 {copy.code}

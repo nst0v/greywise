@@ -13,7 +13,7 @@ if (($_SERVER['HTTPS'] ?? '') !== 'on' || strtolower($_SERVER['HTTP_HOST'] ?? ''
     exit;
 }
 // These screens submit via same-origin fetch. Block native submission before hydration.
-if (preg_match('~^/(ru|uk)/auth/(register|login|forgot|reset|verify)(?:[/?]|$)~D', $uri)) {
+if (preg_match('~^/(?:(ru|uk)/auth/(register|login|forgot|reset|verify)|admin/(login|security))(?:[/?]|$)~D', $uri)) {
     header("Content-Security-Policy: form-action 'none'");
 }
 $method = $_SERVER['REQUEST_METHOD'];

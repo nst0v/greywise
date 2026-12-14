@@ -95,6 +95,13 @@ function emailLink(request: APIRequestContext, email: string, pathname: string) 
   });
 }
 
+test('staff credential forms never put secrets in the URL', async ({ page }) => {
+  await page.goto('/admin/login', { waitUntil: 'commit' });
+  await expect(
+    page.locator('main form').filter({ has: page.locator('input[type="password"]') }),
+  ).toHaveAttribute('method', 'post', { timeout: 45_000 });
+});
+
 for (const [locale, copy] of [
   ['ru', ru],
   ['uk', uk],
