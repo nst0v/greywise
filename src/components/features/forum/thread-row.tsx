@@ -12,20 +12,35 @@ import styles from './directory.module.css';
 import { ReviewNotice } from './review-notice';
 
 import type { Locale } from '@/i18n/config';
-import type { ForumThreadSummary } from '@/modules/forum/types';
+import type { ForumAuthor, ForumThreadSummary } from '@/modules/forum/types';
 
 export function threadHref(id: number, locale: Locale) {
   return `/${locale}/community/t/${id}-discussion`;
+}
+
+export function ForumPortrait({ author, official }: { author: ForumAuthor; official: boolean }) {
+  return (
+    <span
+      className={styles.portrait}
+      data-team={official || undefined}
+      data-tone={author.id % 3}
+      aria-hidden
+    >
+      {author.nickname ? <Avatar name={author.nickname} /> : <MessageCircle size={20} />}
+    </span>
+  );
 }
 
 export function ThreadRow({
   thread,
   locale,
   showCategory = true,
+  query = '',
 }: {
   thread: ForumThreadSummary;
   locale: Locale;
   showCategory?: boolean;
+  query?: string;
 }) {
   const t = useTranslations('forum');
   const id = useId();
@@ -34,14 +49,7 @@ export function ThreadRow({
   return (
     <li className={styles.item}>
       <div className={styles.topic} data-pinned={thread.isPinned || undefined}>
-        <span
-          className={styles.portrait}
-          data-team={thread.isOfficial || undefined}
-          data-tone={thread.author.id % 3}
-          aria-hidden
-        >
-          {nickname ? <Avatar name={nickname} /> : <MessageCircle size={20} />}
-        </span>
+        <ForumPortrait author={thread.author} official={thread.isOfficial} />
         <div className={styles.summary}>
           {thread.isPinned && (
             <span id={id + '-pin'} className={styles.pin}>
@@ -52,7 +60,7 @@ export function ThreadRow({
           <h2>
             <NextLink
               className={styles.open}
-              href={threadHref(thread.id, locale)}
+              href={threadHref(thread.id, locale) + query}
               prefetch={false}
               aria-describedby={
                 (thread.isPinned ? id + '-pin ' : '') + id + '-meta ' + id + '-count'

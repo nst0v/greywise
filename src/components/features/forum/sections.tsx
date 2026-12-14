@@ -45,12 +45,14 @@ function SectionIcon({ item }: { item?: ForumCategory }) {
 export function ForumSections({
   items,
   current,
+  inThread,
   locale,
   query,
   children,
 }: {
   items: ForumCategory[];
   current?: ForumCategory;
+  inThread: boolean;
   locale: Locale;
   query: string;
   children?: ReactNode;
@@ -59,6 +61,7 @@ export function ForumSections({
   const id = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const active = inThread ? 'location' : 'page';
   const home = '/' + locale + '/community';
 
   function closeOnEscape(event: KeyboardEvent) {
@@ -88,7 +91,7 @@ export function ForumSections({
         <li>
           <NextLink
             href={home + query}
-            aria-current={!current ? 'page' : undefined}
+            aria-current={!current ? active : undefined}
             onKeyDown={closeOnEscape}
             onClick={() => setExpanded(false)}
           >
@@ -102,7 +105,7 @@ export function ForumSections({
               href={home + '/' + item.slug + query}
               onKeyDown={closeOnEscape}
               onClick={() => setExpanded(false)}
-              aria-current={current?.id === item.id ? 'page' : undefined}
+              aria-current={current?.id === item.id ? active : undefined}
               title={item.description || undefined}
             >
               <SectionIcon item={item} />

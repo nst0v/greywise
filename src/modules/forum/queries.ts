@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { sql } from '@payloadcms/db-postgres';
+import { cache } from 'react';
 
 import { hasRole } from '@/access';
 import { portal } from '@/config/portal';
@@ -35,7 +36,8 @@ export function forumViewer(req: PayloadRequest): ForumViewer {
     isArtist: hasRole(req.user, ['artist']),
   };
 }
-export async function readCategories(
+// The layout and its page share the same viewer and locale within one server render.
+export const readCategories = cache(async function readCategories(
   payload: Payload,
   req: PayloadRequest,
   locale: Locale,
@@ -95,7 +97,7 @@ export async function readCategories(
           : text(count?.activity) || null,
     };
   });
-}
+});
 export async function readAuthors(
   payload: Payload,
   req: PayloadRequest,

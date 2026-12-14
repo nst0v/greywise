@@ -11,9 +11,10 @@ export function directorySelection(params: Pick<URLSearchParams, 'get'>, signedI
   return { choices, filter, language } as const;
 }
 
-export function directoryQuery(filter: ForumListFilter, language: string) {
+export function directoryQuery(filter: ForumListFilter, language: string, section?: string) {
   const params = new URLSearchParams();
   if (filter !== 'new') params.set('filter', filter);
   if (language) params.set('language', language);
+  if (section) params.set('section', section);
   return params.size ? '?' + params.toString() : '';
 }

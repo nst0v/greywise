@@ -4,11 +4,11 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   ArrowLeft,
   ArrowUpRight,
+  BadgeCheck,
   Bell,
   BellRing,
   Check,
   ChevronDown,
-  ChevronRight,
   LockKeyhole,
   Pin,
   Send,
@@ -22,6 +22,7 @@ import { LocalDate } from '@/components/ui/local-date';
 import { PageLink as NextLink } from '@/components/ui/page-link';
 
 import { postForum, readForum } from './api';
+import { useForumDirectory } from './directory';
 import { ForumError, ForumLoading } from './feedback';
 import styles from './forum.module.css';
 import { useNextPage } from './hooks';
@@ -31,7 +32,7 @@ import { PostActions } from './post-actions';
 import { Reactions } from './reactions';
 import { ReviewNotice } from './review-notice';
 import detail from './thread-detail.module.css';
-import { threadHref } from './thread-row';
+import { ForumPortrait, threadHref } from './thread-row';
 
 import type { Locale } from '@/i18n/config';
 import type { ForumPost, ForumPostSort, ForumThreadPage, ForumViewer } from '@/modules/forum/types';
@@ -40,6 +41,37 @@ const postCollection = 'posts_forum';
 const threadCollection = 'threads';
 const sorts = ['oldest', 'newest', 'top'] as const;
 const sortLabelKeys = { oldest: 'oldest', newest: 'newest', top: 'topReplies' } as const;
+
+function PostAuthor({
+  post,
+  locale,
+}: {
+  post: ForumPost | ForumThreadPage['thread'];
+  locale: Locale;
+}) {
+  const t = useTranslations('forum');
+  return (
+    <div className={detail.byline}>
+      <ForumPortrait author={post.author} official={post.isOfficial} />
+      <div className={detail.author}>
+        {post.author.nickname && (
+          <strong>
+            <bdi>{`@${post.author.nickname}`}</bdi>
+          </strong>
+        )}
+        {post.isOfficial && (
+          <span className={detail.team}>
+            <BadgeCheck size={16} aria-hidden />
+            {t('official')}
+          </span>
+        )}
+        <BadgeChips badges={post.author.badges} />
+        {post.editedAt && !post.deletedAt && <span>{t('edited')}</span>}
+      </div>
+      <LocalDate value={post.createdAt} locale={locale} />
+    </div>
+  );
+}
 
 function PostBody({ post }: { post: ForumPost | ForumThreadPage['thread'] }) {
   const t = useTranslations('forum');
@@ -96,13 +128,7 @@ function PostBranch({
       className={`${styles.post} ${post.isOfficial ? styles.official : ''}`}
       id={`post-${post.id}`}
     >
-      <div className={detail.byline}>
-        <strong>{`@${post.author.nickname}`}</strong>
-        <BadgeChips badges={post.author.badges} />
-        {post.isOfficial ? <span className={styles.label}>{t('official')}</span> : null}
-        <LocalDate value={post.createdAt} locale={locale} />
-        {post.editedAt && !post.deletedAt ? <span>{t('edited')}</span> : null}
-      </div>
+      <PostAuthor post={post} locale={locale} />
       <PostBody post={post} />
       {!post.deletedAt ? (
         <Reactions
@@ -158,6 +184,7 @@ export function ForumThreadView({
 }) {
   const t = useTranslations('forum');
   const labels = useForumLabels();
+  const { route, query: directoryQuery, category } = useForumDirectory();
   const client = useQueryClient();
   const [sort, setSort] = useState<ForumPostSort>('oldest');
   const [copied, setCopied] = useState(false);
@@ -245,11 +272,12 @@ export function ForumThreadView({
     );
   }
   async function share() {
+    const url = new URL(threadHref(id, locale), window.location.origin);
+    url.hash = window.location.hash;
     try {
-      if (navigator.share)
-        await navigator.share({ title: thread.title, url: window.location.href });
+      if (navigator.share) await navigator.share({ title: thread.title, url: url.href });
       else {
-        await navigator.clipboard.writeText(window.location.href);
+        await navigator.clipboard.writeText(url.href);
         setCopied(true);
       }
     } catch {
@@ -257,43 +285,40 @@ export function ForumThreadView({
     }
   }
   return (
-    <div className={`${styles.reading} ${detail.thread}`}>
-      <nav aria-label={t('back')}>
-        <ol className={`${styles.breadcrumbs} ${detail.crumbs}`}>
-          <li>
-            <NextLink href={`/${locale}/community`}>
-              <ArrowLeft size={17} aria-hidden />
-              {t('title')}
-            </NextLink>
-          </li>
-          {thread.category.slug && thread.category.title && (
-            <li>
-              <ChevronRight size={15} aria-hidden />
-              <NextLink href={`/${locale}/community/${thread.category.slug}`}>
-                {thread.category.title}
-              </NextLink>
-            </li>
-          )}
-        </ol>
+    <div className={detail.thread}>
+      <nav className={detail.crumbs} aria-label={t('back')}>
+        <NextLink href={route + directoryQuery}>
+          <ArrowLeft size={18} aria-hidden />
+          {t('back')}
+        </NextLink>
+        {thread.category.slug && thread.category.title && category?.id !== thread.category.id && (
+          <NextLink href={`/${locale}/community/${thread.category.slug}${directoryQuery}`}>
+            {thread.category.title}
+          </NextLink>
+        )}
       </nav>
-      <header className={detail.headline}>
-        {thread.isPinned || thread.isLocked ? (
-          <div className={styles.meta}>
-            {thread.isPinned && (
-              <span className={styles.label}>
-                <Pin size={14} aria-hidden />
-                {t('pinned')}
-              </span>
-            )}
-            {thread.isLocked && (
-              <span className={styles.label}>
-                <LockKeyhole size={14} aria-hidden />
-                {t('locked')}
-              </span>
-            )}
-          </div>
-        ) : null}
-        <h1>{thread.title}</h1>
+      <article className={detail.question}>
+        <header className={detail.headline}>
+          {(thread.isPinned || thread.isLocked) && (
+            <div className={detail.state}>
+              {thread.isPinned && (
+                <span>
+                  <Pin size={14} aria-hidden />
+                  {t('pinned')}
+                </span>
+              )}
+              {thread.isLocked && (
+                <span>
+                  <LockKeyhole size={14} aria-hidden />
+                  {t('locked')}
+                </span>
+              )}
+            </div>
+          )}
+          <h1>{thread.title}</h1>
+          <PostAuthor post={thread} locale={locale} />
+        </header>
+        <PostBody post={thread} />
         {thread.linkedContent ? (
           <NextLink className={detail.source} href={thread.linkedContent.url}>
             <span>{t('openSource')}</span>
@@ -303,16 +328,6 @@ export function ForumThreadView({
             <ArrowUpRight size={18} aria-hidden />
           </NextLink>
         ) : null}
-      </header>
-      <article className={`${styles.post} ${thread.isOfficial ? styles.official : ''}`}>
-        <div className={detail.byline}>
-          <strong>{`@${thread.author.nickname}`}</strong>
-          <BadgeChips badges={thread.author.badges} />
-          {thread.isOfficial ? <span className={styles.label}>{t('official')}</span> : null}
-          <LocalDate value={thread.createdAt} locale={locale} />
-          {thread.editedAt ? <span>{t('edited')}</span> : null}
-        </div>
-        <PostBody post={thread} />
         {!thread.deletedAt ? (
           <Reactions
             collection={threadCollection}
@@ -395,7 +410,11 @@ export function ForumThreadView({
           {t('newReplies', { count: newCount })}
         </button>
       ) : null}
-      <section id="forum-replies" aria-label={t('replies', { count: thread.repliesCount })}>
+      <section
+        className={detail.replies}
+        id="forum-replies"
+        aria-label={t('replies', { count: thread.repliesCount })}
+      >
         {!roots.length ? (
           <p>{t('emptyReplies')}</p>
         ) : (

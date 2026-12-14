@@ -5,11 +5,16 @@
   gap: var(--space-4) var(--space-2);
   margin-bottom: var(--space-5);
 }
-.heading h1 {
+.heading :is(h1, .directoryTitle) {
   margin: 0;
   grid-column: 1 / -1;
   font: 400 clamp(2.4rem, 5vw, 3.75rem)/1.08 var(--font-display);
   overflow-wrap: anywhere;
+}
+.directoryTitle {
+  justify-self: start;
+  text-decoration: none;
+  color: var(--color-text);
 }
 .lookup {
   position: relative;
@@ -237,7 +242,7 @@
 .portrait[data-tone='2'] > span {
   background: color-mix(in srgb, var(--color-muted) 13%, var(--color-paper));
 }
-.item .portrait[data-team] > span {
+.portrait[data-team] > span {
   background: var(--color-olive);
   color: var(--color-cream);
 }
@@ -309,7 +314,7 @@
   }
   .filters label > svg:first-child,
   .compose > svg,
-  .portrait {
+  .topic .portrait {
     display: none;
   }
   .topic {
@@ -365,7 +370,7 @@
     grid-template-columns: minmax(0, 1fr) min(23vw, 17rem) auto;
     margin-bottom: var(--space-8);
   }
-  .heading h1 {
+  .heading :is(h1, .directoryTitle) {
     grid-column: 1;
   }
   .searchPage .heading h1 {
@@ -375,6 +380,15 @@
     grid-template-columns: minmax(14rem, 23%) minmax(0, 1fr);
     gap: clamp(var(--space-6), 4vw, var(--space-16));
     align-items: start;
+  }
+  .sections {
+    position: sticky;
+    top: var(--space-20);
+    max-height: calc(100dvh - var(--space-24) - var(--fixed-footer-height));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: var(--space-1);
+    margin: calc(-1 * var(--space-1));
   }
   .sectionToggle {
     display: none;
@@ -399,6 +413,9 @@
   }
 }
 @media (hover: hover) {
+  .directoryTitle:hover {
+    color: var(--color-link-hover);
+  }
   .sectionList a:not([aria-current]):hover,
   .filters label:hover,
   .lookup button:hover,

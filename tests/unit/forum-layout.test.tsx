@@ -2,11 +2,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import ForumLayout from '@/app/[locale]/(site)/community/layout';
+import { ForumShell } from '@/components/features/forum/page';
 import { DocumentBoundary } from '@/components/ui/document-boundary';
 import { features } from '@/config/features';
 import { isRouteEnabled } from '@/config/routes';
 
 const request = vi.hoisted(() => new Headers({ 'x-site-pathname': '/uk/community' }));
+vi.mock('@/components/features/forum/page', () => ({ ForumShell: () => null }));
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(request) }));
 vi.mock('next-intl/server', () => ({
   getTranslations: () => Promise.resolve((key: string) => key),
@@ -30,7 +32,11 @@ it('guards the forum before its loading boundary and removes forum search from r
 it('keeps enabled forum content in its parent layout without a second client fallback', async () => {
   request.set('accept', 'text/x-component');
   const children = <section />;
-  expect(ForumLayout({ children })).toEqual(<DocumentBoundary>{children}</DocumentBoundary>);
+  expect(ForumLayout({ children })).toEqual(
+    <DocumentBoundary>
+      <ForumShell>{children}</ForumShell>
+    </DocumentBoundary>,
+  );
   expect(await DocumentBoundary({ children })).toBe(children);
 });
 
