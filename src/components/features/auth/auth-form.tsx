@@ -11,21 +11,20 @@ import { postLoginDestination } from '@/modules/auth/post-return';
 import { accountRequest, AccountRequestError } from './api';
 import styles from './auth.module.css';
 import { RequestFeedback } from './feedback';
-import { RegistrationCode } from './registration-code';
+import { RegistrationForm } from './registration-form';
 import { TelegramLogin } from './telegram';
 
+import type { RegistrationTerms } from './registration-form';
 import type { Locale } from '@/i18n/config';
 import type { NamespacedTranslator } from '@/i18n/messages';
 import type { FormEvent } from 'react';
 
 export type AuthMode = 'login' | 'register' | 'forgot' | 'reset' | 'verify';
 
-export function authHeading(t: NamespacedTranslator<'auth'>, mode: AuthMode) {
+function authHeading(t: NamespacedTranslator<'auth'>, mode: Exclude<AuthMode, 'register'>) {
   switch (mode) {
     case 'login':
       return t('loginTitle');
-    case 'register':
-      return t('registerTitle');
     case 'forgot':
       return t('forgotTitle');
     case 'reset':
@@ -41,12 +40,14 @@ export function AuthForm({
   token,
   challenge,
   error,
+  registrationTerms,
 }: {
   locale: Locale;
   mode: AuthMode;
   token?: string;
   challenge?: string;
   error?: string;
+  registrationTerms?: RegistrationTerms;
 }) {
   const t = useTranslations('auth');
   const mutation = useMutation({
@@ -62,19 +63,17 @@ export function AuthForm({
         );
     },
   });
-  const credentials = mode === 'login' || mode === 'register';
+  const credentials = mode === 'login';
   const hasEmail = credentials || mode === 'forgot';
   const hasPassword = credentials || mode === 'reset';
   const submitLabel =
     mode === 'login'
       ? t('signIn')
-      : mode === 'register'
-        ? t('sendCode')
-        : mode === 'forgot'
-          ? t('sendReset')
-          : mode === 'reset'
-            ? t('savePassword')
-            : t('verifyEmail');
+      : mode === 'forgot'
+        ? t('sendReset')
+        : mode === 'reset'
+          ? t('savePassword')
+          : t('verifyEmail');
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -86,30 +85,22 @@ export function AuthForm({
       ...(token ? { token } : {}),
     });
   }
-  const registration = mode === 'register' && mutation.isSuccess ? mutation.variables : undefined;
   return (
     <>
-      <h1>{registration ? t('verifyTitle') : authHeading(t, mode)}</h1>
-      {mutation.isIdle && error && <RequestFeedback error={new AccountRequestError(error)} />}
-      {registration?.email && registration.password ? (
-        <RegistrationCode
-          locale={locale}
-          email={registration.email}
-          password={registration.password}
-          onEdit={mutation.reset}
-        />
+      {mode === 'register' ? (
+        <RegistrationForm locale={locale} terms={registrationTerms} />
       ) : (
         <>
+          <h1>{authHeading(t, mode)}</h1>
+          {mutation.isIdle && error && <RequestFeedback error={new AccountRequestError(error)} />}
           <p>
-            {mode === 'register'
-              ? t('registerIntro')
-              : mode === 'forgot'
-                ? t('forgotIntro')
-                : mode === 'verify'
-                  ? t('verifyIntro')
-                  : mode === 'reset'
-                    ? t('resetIntro')
-                    : t('loginIntro')}
+            {mode === 'forgot'
+              ? t('forgotIntro')
+              : mode === 'verify'
+                ? t('verifyIntro')
+                : mode === 'reset'
+                  ? t('resetIntro')
+                  : t('loginIntro')}
           </p>
           {mutation.isSuccess && !mutation.data.next ? (
             <p className={styles.feedback} role="status">

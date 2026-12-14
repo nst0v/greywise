@@ -133,3 +133,95 @@
   font-size: var(--text-small);
   overflow-wrap: anywhere;
 }
+
+.page:has(.registration) {
+  padding-block-start: var(--space-6);
+}
+.page .registrationTitle {
+  margin-block: 0 var(--space-3);
+}
+.registration,
+.details:not([hidden]),
+.pair,
+.consents {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+.registration p {
+  margin: 0;
+  max-width: none;
+}
+.details,
+.optional {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.details[hidden] {
+  display: none;
+}
+.pair {
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+}
+@media (min-width: 23.5rem) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.pair .hint {
+  grid-column: 1 / -1;
+  line-height: var(--leading-small);
+}
+.registration :global(.brand-field) {
+  gap: var(--space-1);
+}
+.registration :global(.brand-input) {
+  padding: var(--space-2) var(--space-3);
+  min-height: calc(var(--touch-target) + var(--space-1));
+}
+.registration :global(.brand-select) {
+  gap: var(--space-1);
+}
+.optional {
+  border-block-start: 1px solid var(--color-line);
+  padding-block-start: var(--space-2);
+}
+.optional legend {
+  color: var(--color-navigation-active);
+  padding-inline-end: var(--space-3);
+  font-family: var(--font-script);
+  font-size: var(--text-script);
+}
+.consents {
+  gap: var(--space-2);
+}
+.consent {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) var(--touch-target);
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.consent a {
+  display: grid;
+  min-height: var(--touch-target);
+  place-items: center;
+  color: var(--color-link);
+  border-radius: var(--radius-circle);
+  background: var(--color-surface);
+}
+.registration .code {
+  text-align: center;
+  font-size: var(--text-h3);
+  letter-spacing: 0.4em;
+  font-variant-numeric: tabular-nums;
+  padding-inline-start: calc(var(--space-3) + 0.4em);
+}
+.registration .link {
+  justify-self: start;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}

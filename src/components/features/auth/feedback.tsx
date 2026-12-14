@@ -55,10 +55,28 @@ export function RequestFeedback({ error, success }: { error?: Error | null; succ
       case 'forbidden':
         text = t('errors.forbidden');
         break;
+      case 'invalidNickname':
+        text = t('errors.invalidNickname');
+        break;
+      case 'invalidInstagram':
+        text = t('errors.invalidInstagram');
+        break;
+      case 'passwordMismatch':
+        text = t('errors.passwordMismatch');
+        break;
+      case 'invalidBirthDate':
+        text = t('errors.invalidBirthDate');
+        break;
+      case 'tooYoung':
+        text = t('errors.tooYoung');
+        break;
+      case 'nicknameTaken':
       case 'nickname_taken':
         text = t('errors.nicknameTaken');
         break;
       case 'rulesRequired':
+        text = t('errors.rulesRequired');
+        break;
       case 'consent_required':
         text = t('errors.consentRequired');
         break;
