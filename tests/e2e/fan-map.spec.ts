@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { locales } from '@/i18n/config';
 import { env } from '@/lib/env';
-import { pinColors } from '@/modules/fan-map/schema';
+import { pinColors, pinLookup, pinPage } from '@/modules/fan-map/schema';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
 import ruBadges from '../../messages/ru/badges.json' with { type: 'json' };
@@ -32,9 +32,15 @@ function fixture(action: 'create' | 'delete', marker: string, password?: string)
   );
 }
 
+const story = { description: 'Слушаю по дороге домой.', showAuthor: true };
 const point = z.strictObject({ lat: z.number(), lng: z.number(), color: z.enum(pinColors) });
 const mapState = z.strictObject({
   signedIn: z.literal(true),
+  profile: z.strictObject({
+    nickname: z.string().min(1),
+    description: z.string().max(140),
+    showAuthor: z.boolean(),
+  }),
   own: point.nullable(),
   pins: z.array(point.extend({ count: z.number().int().positive() })),
 });
@@ -47,13 +53,26 @@ async function submit(page: Page, control: Locator) {
     control.click(),
   ]);
   expect(response.status()).toBe(200);
-  const { own, pins } = mapState.parse(await response.json());
-  expect(response.request().postDataJSON()).toEqual({ pin: own });
+  const { own, pins, profile } = mapState.parse(await response.json());
+  expect(response.request().postDataJSON()).toEqual(own ? { pin: own, ...story } : { pin: null });
+  expect(profile).toMatchObject(own ? story : { description: '', showAuthor: true });
   const groups = new Set(pins.map(({ lat, lng, color }) => [lat, lng, color].join(',')));
   expect(groups.size).toBe(pins.length);
   if (own) expect(pins).toContainEqual(expect.objectContaining(own));
   await expect(page.locator('[role="dialog"] button[data-atlas]')).toBeHidden();
-  return { own, total: pins.reduce((sum, pin) => sum + pin.count, 0) };
+  return { own, profile, total: pins.reduce((sum, pin) => sum + pin.count, 0) };
+}
+
+async function publicNote(page: Page, nickname: string) {
+  for (let index = 1; ; index++) {
+    const response = await page.request.get('/api/fans/pins', {
+      params: { lat: 50.5, lng: 30.5, page: index },
+    });
+    expect(response.status()).toBe(200);
+    const { items, hasMore } = pinPage.parse(await response.json());
+    const note = items.find((item) => item.nickname === nickname);
+    if (note || !hasMore) return note;
+  }
 }
 
 function colorOption(dialog: Locator, color: PinColor) {
@@ -136,6 +155,9 @@ for (const locale of locales) {
     if (isMobile) await login.tap({ trial: true });
     expect((await login.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await expect(dialog.locator('input[name="pin-color"]')).toHaveCount(6);
+    const description = dialog.locator('textarea[data-pin-description]');
+    await expect(description).toHaveAccessibleName(/\S/u);
+    await expect(description).toHaveAttribute('maxlength', '140');
     for (const color of pinColors) {
       const option = colorOption(dialog, color);
       await expect(option).toHaveAccessibleName(/\S/u);
@@ -225,6 +247,65 @@ for (const locale of locales) {
     }
   });
 
+  test(`${locale} guests can read the names and notes at a pin`, async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const description = locale === 'ru' ? 'Пою с сестрой.' : 'Співаємо із сестрою.';
+    const anonymous = locale === 'ru' ? 'Жду концерт.' : 'Чекаю на концерт.';
+    const requests: URL[] = [];
+    await page.route(/\/api\/fans\/pins\?/u, (route) => {
+      if (route.request().method() !== 'GET') return route.abort();
+      const request = new URL(route.request().url());
+      requests.push(request);
+      if (request.searchParams.get('page') === '2')
+        return route.fulfill({
+          json: {
+            items: [{ nickname: 'fan_map_2', description: '', color: 'teal' }],
+            hasMore: false,
+          },
+        });
+      return route.fulfill({
+        json: {
+          items: [
+            { nickname: 'fan_map_story', description, color: 'blue' },
+            { nickname: null, description: anonymous, color: 'pink' },
+          ],
+          hasMore: true,
+        },
+      });
+    });
+    await page.goto(`/${locale}/fans`);
+    const map = page.locator('main [data-fan-map]');
+    await expectWorld(map);
+    test.skip(!(await map.locator('[data-color]').count()), 'No viewer pins on this map');
+    const details = map.locator('[data-pin-details]').first();
+    const cluster = map.locator('button[data-cluster]').first();
+    for (let step = 0; step < 5 && !(await details.count()); step++) {
+      await cluster.click();
+      await expect(map.locator('[data-atlas]')).toHaveAttribute('data-zoomed', 'true');
+    }
+    expect(requests).toHaveLength(0);
+    if (isMobile) await details.tap();
+    else await details.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    const notes = page.locator('[data-pin-notes]');
+    await expect(notes).toContainText('fan_map_story');
+    await expect(notes).toContainText(description);
+    await expect(notes).toContainText(anonymous);
+    expect(requests).toHaveLength(1);
+    expect(pinLookup.parse(Object.fromEntries(requests[0]?.searchParams ?? [])).page).toBe(1);
+    expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await notes.getByRole('button', { name: labels.next }).click();
+    await expect(notes).toContainText('fan_map_2');
+    await expect(notes.getByRole('button', { name: labels.next })).toBeDisabled();
+    await notes.getByRole('button', { name: labels.previous }).click();
+    await expect(notes).toContainText(description);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    if (!isMobile) await expect(details).toBeFocused();
+  });
+
   test(`${locale} the local map supports placement, search and cancellation without tiles`, async ({
     page,
     isMobile,
@@ -253,7 +334,7 @@ for (const locale of locales) {
   });
 }
 
-test('a fan keeps the chosen color through sign-in, recolors, moves and removes one pin', async ({
+test('a fan keeps a signed note through login, cancellation, recoloring and moving a pin', async ({
   page,
   isMobile,
 }) => {
@@ -277,6 +358,14 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     const own = page.locator('main [data-own-pin]');
     const dialog = page.getByRole('dialog');
     const preview = dialog.locator('[data-own-pin]');
+    const description = dialog.locator('textarea[data-pin-description]');
+    const author = dialog.locator('[data-pin-author]');
+    const credited = dialog.locator('input[data-pin-credited]');
+    async function expectSignedNote(nickname: string | RegExp) {
+      await expect(author).toContainText(nickname);
+      await expect(credited).toBeChecked();
+      await expect(description).toHaveValue(story.description);
+    }
     const blue = colorOption(dialog, 'blue');
     const viewport = page.viewportSize();
     if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
@@ -287,6 +376,7 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     else await blue.check();
     await expect(blue).toBeChecked();
     await expect(preview).toHaveAttribute('data-color', 'blue');
+    await description.fill(story.description);
     const login = dialog.locator('a[data-pin-login]');
     if (isMobile) await login.tap();
     else await login.click();
@@ -294,6 +384,7 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await signIn(/\/ru\/fans(?:\?pin=1)?$/u);
     const search = dialog.locator('input[type="search"]');
     await expect(dialog.locator('button[data-pin-save]')).toBeEnabled();
+    await expectSignedNote(/demo_ru_\d{8}/u);
     await expect(blue).toBeChecked();
     await expect(preview).toHaveAttribute('data-color', 'blue');
     await expect(own).toHaveCount(0);
@@ -301,6 +392,7 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await search.fill('Киев');
     await dialog.getByRole('button', { name: 'Киев', exact: true }).click();
     await expect(preview).toHaveAttribute('data-color', 'blue');
+    await expect(description).toHaveValue(story.description);
     const save = dialog.locator('button[data-pin-save]');
     await page.route(
       '**/api/fans/pins',
@@ -309,9 +401,11 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     );
     await save.click();
     await expect(dialog.getByRole('alert')).toHaveText(ruBadges.atlas.limited);
+    await expect(description).toHaveValue(story.description);
     await expect(blue).toBeChecked();
     await expect(own).toHaveCount(0);
     const placed = await submit(page, save);
+    const { nickname } = placed.profile;
     expect(placed.own).toEqual({ lat: 50.5, lng: 30.5, color: 'blue' });
     await expect(own).toHaveCount(1);
     await expect(own).toHaveAttribute('data-color', 'blue');
@@ -336,6 +430,10 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     if (isMobile) await own.tap();
     else await own.click();
     await expect(blue).toBeChecked();
+    await expectSignedNote(nickname);
+    await credited.uncheck();
+    await expect(save).toBeEnabled();
+    await description.fill('Черновик');
     await colorOption(dialog, 'pink').check();
     await dialog.getByRole('button', { name: ruBadges.atlas.close, exact: true }).click();
     await expect(dialog).toBeHidden();
@@ -345,6 +443,11 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await page.goto('/ru/fans');
     await expectWorld(page.locator('main [data-fan-map]'));
     await expect(own).toHaveCount(0);
+    expect(await publicNote(page, nickname)).toEqual({
+      nickname,
+      description: story.description,
+      color: 'blue',
+    });
     await page.goto('/ru/auth/login');
     await signIn(/\/ru\/?$/u);
     await page.goto('/ru/fans');
@@ -354,6 +457,7 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await expect(edit.locator('svg')).toBeVisible();
     await edit.click();
     await expect(blue).toBeChecked();
+    await expectSignedNote(nickname);
     await expect(save).toBeDisabled();
     await colorOption(dialog, 'teal').check();
     await expect(preview).toHaveAttribute('data-color', 'teal');
@@ -361,6 +465,7 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await expect(save).toBeEnabled();
     const recolored = await submit(page, save);
     expect(recolored.own).toEqual({ ...placed.own, color: 'teal' });
+    expect(recolored.profile).toEqual(placed.profile);
     expect(recolored.total).toBe(placed.total);
     await expect(own).toHaveAttribute('data-color', 'teal');
     await page.reload();
@@ -380,6 +485,7 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     expect(moved.own).not.toBeNull();
     expect(moved.own).not.toEqual(recolored.own);
     expect(moved.own?.color).toBe('teal');
+    expect(moved.profile).toEqual(placed.profile);
     expect(moved.total).toBe(placed.total);
     await expect(own).toHaveCount(1);
 
@@ -388,12 +494,13 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await expect(own).toHaveAttribute('data-color', 'teal');
     await expect(edit).toHaveAccessibleName(ukBadges.atlas.move);
     await edit.click();
+    await expectSignedNote(nickname);
     await dialog.locator('button[data-pin-remove]').click();
     await dialog.getByRole('button', { name: ukBadges.atlas.cancel, exact: true }).click();
     await expect(own).toHaveCount(1);
     await dialog.locator('button[data-pin-remove]').click();
     const removed = await submit(page, dialog.locator('button[data-pin-confirm-remove]'));
-    expect(removed).toEqual({ own: null, total: placed.total - 1 });
+    expect(removed).toMatchObject({ own: null, total: placed.total - 1 });
     await expect(own).toHaveCount(0);
     await expect(edit).toHaveText(ukBadges.atlas.add);
     await expect(edit).toBeFocused();

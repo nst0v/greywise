@@ -88,10 +88,22 @@ export function stepPin(pin: Pin, key: string, fast: boolean) {
   return { lat: clamp(lat, -90, 90), lng: clamp(lng, -180, 180) };
 }
 
-export type Group = Point & { count: number; colors: PinColor[]; own?: boolean };
+export type Group = Point & {
+  cell: Pin;
+  multiplePlaces?: boolean;
+  count: number;
+  colors: PinColor[];
+  own?: boolean;
+};
 
 export function ownMarker(pin: ColoredPin): Group {
-  return { ...project(pin), count: 1, colors: [pin.color], own: true };
+  return {
+    ...project(pin),
+    cell: { lat: pin.lat, lng: pin.lng },
+    count: 1,
+    colors: [pin.color],
+    own: true,
+  };
 }
 
 // Start with the viewer's pin so nearby hearts share its anchor instead of hiding the count.
@@ -136,10 +148,11 @@ export function groupPins(
         }
       }
     if (closest) {
+      if (!samePin(closest.cell, pin)) closest.multiplePlaces = true;
       closest.count += count;
       if (!closest.colors.includes(pin.color)) closest.colors.push(pin.color);
     } else {
-      const group = { x, y, count, colors: [pin.color] };
+      const group = { x, y, cell: { lat: pin.lat, lng: pin.lng }, count, colors: [pin.color] };
       groups.push(group);
       const bucket = buckets.get(key);
       if (bucket) bucket.push(group);

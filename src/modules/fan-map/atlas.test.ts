@@ -67,7 +67,15 @@ describe('fan atlas', () => {
     ];
     expect(
       groupPins({ signedIn: false, pins, own: null }, { width: 360, height: 180 }, 20),
-    ).toEqual([{ ...project({ lat: 0, lng: -1 }), count: 11, colors: ['red', 'pink'] }]);
+    ).toEqual([
+      {
+        ...project({ lat: 0, lng: -1 }),
+        cell: { lat: 0, lng: -1 },
+        multiplePlaces: true,
+        count: 11,
+        colors: ['red', 'pink'],
+      },
+    ]);
   });
   it('keeps neighbouring counts clear of the date line and splits them on zoom', () => {
     const state: FanMapState = {
@@ -94,7 +102,7 @@ describe('fan atlas', () => {
       ],
     };
     expect(groupPins(state, { width: 360, height: 360 }, 20)).toEqual([
-      { ...project(place), own: true, count: 5, colors: ['gold', 'pink', 'violet'] },
+      { ...project(place), cell: place, own: true, count: 5, colors: ['gold', 'pink', 'violet'] },
     ]);
   });
   it('splits nearby pins on zoom without counting the owner twice', () => {

@@ -11,7 +11,7 @@ function PinHead({ colors, count }: { colors: PinColor[]; count?: number }) {
     <span aria-hidden className={styles.art}>
       <span className={styles.head}>
         {colors.map((color) => (
-          <Heart color={color} key={color} />
+          <Heart color={color} key={color} needle={colors.length === 1} />
         ))}
         {count && <span className={styles.number}>{count > 999 ? '999+' : count}</span>}
       </span>
@@ -25,6 +25,7 @@ export function MapPins({
   groups,
   atLimit,
   onEdit,
+  onRead,
   view,
   bounds,
   size,
@@ -33,6 +34,7 @@ export function MapPins({
   groups: Group[];
   atLimit: boolean;
   onEdit?: () => void;
+  onRead: (group: Group) => void;
   view: View;
   bounds: Size;
   size: Size;
@@ -79,26 +81,27 @@ export function MapPins({
             </button>
           );
         }
-        return !group.own && !atLimit ? (
+        if (group.own)
+          return (
+            <span key={key} {...marker}>
+              {head}
+            </span>
+          );
+        const zoom = group.multiplePlaces && !atLimit;
+        return (
           <button
             key={key}
             type="button"
             {...marker}
-            data-cluster={count > 1 ? true : undefined}
-            aria-label={count > 1 ? t('group', { count }) : t('explore')}
-            onClick={() => explore(group)}
+            data-cluster={zoom || undefined}
+            data-pin-details={zoom ? undefined : ''}
+            aria-haspopup={zoom ? undefined : 'dialog'}
+            aria-label={zoom ? t('group', { count }) : t('explore')}
+            aria-description={!zoom && count > 1 ? t('count', { count }) : undefined}
+            onClick={() => (zoom ? explore(group) : onRead(group))}
           >
             {head}
           </button>
-        ) : (
-          <span
-            key={key}
-            {...marker}
-            role={count > 1 ? 'img' : undefined}
-            aria-label={count > 1 ? t('count', { count }) : undefined}
-          >
-            {head}
-          </span>
         );
       })}
     </>

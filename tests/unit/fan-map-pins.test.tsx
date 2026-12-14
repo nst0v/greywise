@@ -20,6 +20,7 @@ function markers(groups: Group[], atLimit: boolean, onEdit?: () => void) {
         bounds={{ width: 390, height: 355 }}
         size={{ width: size, height: size }}
         explore={vi.fn()}
+        onRead={vi.fn()}
         onEdit={onEdit}
       />
     </NextIntlClientProvider>,
@@ -27,9 +28,15 @@ function markers(groups: Group[], atLimit: boolean, onEdit?: () => void) {
 }
 
 describe('fan map markers', () => {
-  const shared: Group = { x: 0.5, y: 0.5, count: 8, colors: [...pinColors] };
+  const shared: Group = {
+    cell: { lat: 0, lng: 0 },
+    x: 0.5,
+    y: 0.5,
+    count: 8,
+    colors: [...pinColors],
+  };
   it('keeps a group compact and lets the visitor zoom into it', () => {
-    const html = markers([shared], false);
+    const html = markers([{ ...shared, multiplePlaces: true }], false);
     expect(html).toContain('data-cluster="true"');
     expect(html).toContain('>8</span>');
     expect(html.match(/<svg/gu)).toHaveLength(1);
@@ -37,8 +44,9 @@ describe('fan map markers', () => {
 
   it('shows all colors at a shared location once further zooming is impossible', () => {
     const html = markers([shared], true);
-    expect(html).not.toContain('<button');
-    expect(html).toContain('role="img"');
+    expect(html).toContain('data-pin-details=""');
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(markers([shared], false)).not.toContain('data-cluster');
     for (const color of pinColors) expect(html).toContain(`var(--color-pin-${color})`);
   });
 
@@ -60,11 +68,11 @@ describe('fan map markers', () => {
     },
   );
 
-  it('keeps the editor preview inert and zooms on another participant', () => {
+  it('keeps the editor preview inert and opens another participant’s note at any zoom', () => {
     const single = { ...shared, count: 1, colors: [pinColors[0]] };
     expect(markers([{ ...single, own: true }], false)).not.toContain('<button');
     expect(markers([single], false)).toContain(badges.atlas.explore);
-    expect(markers([single], true)).not.toContain('<button');
+    expect(markers([single], true)).toContain('data-pin-details');
   });
 
   it('bounds a marker by the remaining space at the date line', () => {

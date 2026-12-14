@@ -1,17 +1,18 @@
 import { Globe2, Minus, Plus } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { lazy, Suspense, useLayoutEffect, useMemo } from 'react';
+import { lazy, Suspense, useLayoutEffect, useMemo, useState } from 'react';
 
 import { groupPins, ownMarker, project, world, zoomAt } from '@/modules/fan-map/atlas';
 
 import styles from './atlas.module.css';
 import { MapPins } from './MapPins';
+import { PinNotes } from './PinNotes';
 import { useAtlas } from './use-atlas';
 import { WorldLabels } from './WorldLabels';
 
 import type { Locale } from '@/i18n/config';
-import type { Size, View } from '@/modules/fan-map/atlas';
+import type { Group, Size, View } from '@/modules/fan-map/atlas';
 import type { ColoredPin, FanMapState, Pin } from '@/modules/fan-map/schema';
 
 const VectorLayer = lazy(() =>
@@ -43,6 +44,7 @@ export function Atlas({
 )) {
   const t = useTranslations('badges.atlas');
   const editing = !state;
+  const [reading, setReading] = useState<Group>();
   const { ref, view, size, bounds, flyTo, handlers, maxZoom } = useAtlas(pin, initial, choose);
   useLayoutEffect(() => {
     if (viewRef) viewRef.current = view;
@@ -159,6 +161,7 @@ export function Atlas({
           <MapPins
             groups={groups}
             onEdit={onEdit}
+            onRead={setReading}
             atLimit={view.zoom >= maxZoom}
             view={view}
             bounds={bounds}
@@ -171,6 +174,21 @@ export function Atlas({
         </div>
       </div>
       {detailed && <div className={styles.credit}>{credits}</div>}
+      {reading && (
+        <PinNotes
+          location={reading.cell}
+          shared={reading.count > 1}
+          onClose={() => setReading(undefined)}
+          onZoom={
+            view.zoom < maxZoom
+              ? () => {
+                  ref.current?.focus({ preventScroll: true });
+                  flyTo(zoomAt(reading, view.zoom * 4));
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 }

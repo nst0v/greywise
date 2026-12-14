@@ -1,5 +1,5 @@
 .pin {
-  --pin-size: clamp(1.5625rem, 2vw, 2rem);
+  --pin-size: clamp(1.55rem, 2vw, 2.125rem);
   position: absolute;
   display: flex;
   align-items: flex-end;
@@ -20,14 +20,17 @@
 }
 button.pin {
   pointer-events: auto;
-  cursor: zoom-in;
+  cursor: pointer;
   z-index: 1;
+}
+button.pin[data-cluster] {
+  cursor: zoom-in;
 }
 .art {
   position: relative;
   bottom: 18%;
   pointer-events: none;
-  filter: drop-shadow(0 1px 1.5px color-mix(in srgb, var(--color-ink) 32%, transparent));
+  filter: drop-shadow(0 2px 1.5px color-mix(in srgb, var(--color-ink) 28%, transparent));
 }
 .head {
   display: flex;
@@ -39,11 +42,7 @@ button.pin {
 .head svg {
   display: block;
   width: var(--pin-size);
-  height: var(--pin-size);
-  stroke: var(--color-white);
-  stroke-width: 3.5;
-  stroke-linejoin: round;
-  paint-order: stroke fill;
+  height: auto;
 }
 .head svg + svg {
   margin-left: calc(var(--pin-size) * -0.48);
@@ -51,25 +50,29 @@ button.pin {
 .number {
   position: relative;
   z-index: -1;
-  background: var(--color-white);
+  background: var(--color-map-sand);
   color: var(--color-ink);
-  padding: 0.28em 0.5em 0.28em 0.85em;
-  margin-left: -0.64em;
+  padding: 0.23em 0.45em 0.23em 0.86em;
+  margin-left: -0.6em;
+  margin-bottom: calc(var(--pin-size) * 0.23);
+  border: 1px solid color-mix(in srgb, var(--color-reaction-shadow) 62%, var(--color-map-sand));
+  box-shadow: inset 0 1px 0 var(--color-reaction-shine);
   border-radius: var(--radius-pill);
   font: 600 clamp(0.75rem, 1vw, 0.875rem)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 .pin[data-own-pin] {
-  --pin-size: 2.375rem;
+  --pin-size: 2.15rem;
   z-index: 2;
   cursor: pointer;
 }
 .pin[data-own-pin] .head {
-  filter: drop-shadow(0 0 1px var(--color-ink)) drop-shadow(0 0 0.5px var(--color-ink));
+  filter: drop-shadow(0 0 1px var(--color-white)) drop-shadow(0 0 1px var(--color-white));
 }
 .pin[data-own-pin] .number {
   background: var(--color-ink);
   color: var(--color-white);
+  box-shadow: none;
 }
 .pin[data-low='true'] {
   align-items: flex-start;
@@ -166,10 +169,7 @@ button.pin:active .head {
 }
 @media (min-width: 48.01rem) {
   .palette legend {
-    min-width: 13.5rem;
-    float: left;
-    line-height: var(--touch-target);
-    margin: 0 var(--space-5) 0 0;
+    margin-bottom: var(--space-2);
   }
 }
 

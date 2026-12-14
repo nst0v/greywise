@@ -8,6 +8,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { takeDraft, type PinDraft } from './api';
 import { Atlas } from './Atlas';
+import { PinFinish } from './Heart';
 import styles from './map.module.css';
 
 import type { Locale } from '@/i18n/config';
@@ -31,10 +32,12 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!initial?.signedIn || new URLSearchParams(location.search).get('pin') !== '1') return;
-    const draft = takeDraft();
+    const draft = takeDraft(initial.profile?.nickname);
     setPreview({
       pin: draft?.pin ?? initial.own,
       color: draft?.color ?? initial.own?.color ?? 'red',
+      description: draft?.description,
+      showAuthor: draft?.showAuthor,
     });
     const url = new URL(location.href);
     url.searchParams.delete('pin');
@@ -55,6 +58,7 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
   const count = state?.pins.reduce((sum, pin) => sum + pin.count, 0) ?? 0;
   return (
     <section className={styles.hero} data-fan-map="">
+      <PinFinish />
       <Dialog.Root
         open={preview !== undefined}
         onOpenChange={(open) => {

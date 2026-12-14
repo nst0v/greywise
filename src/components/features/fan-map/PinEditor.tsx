@@ -7,13 +7,14 @@ import { useState } from 'react';
 import { PageLink } from '@/components/ui/page-link';
 import { project, samePin, zoomAt, type View } from '@/modules/fan-map/atlas';
 import { mapLabels } from '@/modules/fan-map/places';
-import { roundPin, type FanMapState } from '@/modules/fan-map/schema';
+import { pinDescriptionLimit, roundPin, type FanMapState } from '@/modules/fan-map/schema';
 
 import { leaveDraft, savePin, type PinDraft } from './api';
 import { Atlas } from './Atlas';
 import { CitySearch } from './CitySearch';
 import { HeartPicker } from './HeartPicker';
 import styles from './map.module.css';
+import { PinNotes } from './PinNotes';
 
 import type { Locale } from '@/i18n/config';
 
@@ -35,6 +36,20 @@ export function PinEditor({
   const t = useTranslations('badges.atlas');
   const [pin, setPin] = useState(initial.pin);
   const [color, setColor] = useState(initial.color);
+  const [description, setDescription] = useState(
+    initial.description ?? state.profile?.description ?? '',
+  );
+  const [showAuthor, setShowAuthor] = useState(
+    initial.showAuthor ?? state.profile?.showAuthor ?? true,
+  );
+  const [reading, setReading] = useState(false);
+  const shared =
+    pin &&
+    state.pins.some(
+      (point) =>
+        samePin(point, pin) &&
+        (point.count > 1 || point.color !== state.own?.color || !samePin(pin, state.own)),
+    );
   const selected = pin && { ...pin, color };
   const [place, setPlace] = useState('');
   const [searchVersion, setSearchVersion] = useState(0);
@@ -45,6 +60,11 @@ export function PinEditor({
     onSuccess: onSave,
     onSettled: () => setBusy(false),
   });
+  const unchanged =
+    samePin(pin, state.own) &&
+    color === state.own?.color &&
+    description.trim() === state.profile?.description &&
+    showAuthor === state.profile?.showAuthor;
   const login = !state.signedIn || save.error?.message === '401';
   const pending = save.isPending;
   const error = save.error?.message;
@@ -54,43 +74,95 @@ export function PinEditor({
   return (
     <>
       <div className={styles.form} inert={pending || removing}>
-        <CitySearch
-          locale={locale}
-          onSelect={(city) => {
-            setPin(roundPin(city));
-            setPlace(city.name);
-            setSearchVersion((value) => value + 1);
-          }}
-        />
-        <p role="status">{place || caption}</p>
-        <Atlas
-          locale={locale}
-          key={searchVersion}
-          labels={(view, size, bounds) =>
-            mapLabels(view, size, locale, { pin, bounds }).map((label) => (
-              <span
-                key={label.x + ',' + label.y}
-                className={styles.cityName}
-                style={{ left: label.x * 100 + '%', top: label.y * 100 + '%' }}
-              >
-                {label.name}
+        <div className={styles.location}>
+          <CitySearch
+            locale={locale}
+            onSelect={(city) => {
+              setPin(roundPin(city));
+              setPlace(city.name);
+              setSearchVersion((value) => value + 1);
+            }}
+          />
+          <p role="status">{place || caption}</p>
+          <Atlas
+            locale={locale}
+            key={searchVersion}
+            labels={(view, size, bounds) =>
+              mapLabels(view, size, locale, { pin, bounds }).map((label) => (
+                <span
+                  key={label.x + ',' + label.y}
+                  className={styles.cityName}
+                  style={{ left: label.x * 100 + '%', top: label.y * 100 + '%' }}
+                >
+                  {label.name}
+                </span>
+              ))
+            }
+            pin={selected}
+            initial={pin ? zoomAt(project(pin), 48) : initialView}
+            choose={(selection) => {
+              setPin(selection);
+              setPlace('');
+            }}
+          />
+        </div>
+        <div className={styles.personal}>
+          <HeartPicker value={color} onChange={setColor} />
+          {state.profile && (
+            <label className={styles.author}>
+              <span>
+                {t('author')} <bdi data-pin-author="">{state.profile.nickname}</bdi>
               </span>
-            ))
-          }
-          pin={selected}
-          initial={pin ? zoomAt(project(pin), 48) : initialView}
-          choose={(selection) => {
-            setPin(selection);
-            setPlace('');
-          }}
-        />
-        <HeartPicker value={color} onChange={setColor} />
+              <input
+                type="checkbox"
+                data-pin-credited=""
+                checked={showAuthor}
+                onChange={(e) => setShowAuthor(e.currentTarget.checked)}
+              />
+            </label>
+          )}
+          <label className={styles.note}>
+            <span>
+              {t('description')} <small>{t('optional')}</small>
+            </span>
+            <textarea
+              data-pin-description=""
+              rows={2}
+              maxLength={pinDescriptionLimit}
+              aria-label={t('description')}
+              value={description}
+              onChange={(e) => setDescription(e.currentTarget.value)}
+              placeholder={t('placeholder')}
+            />
+            <small>
+              {description.length} / {pinDescriptionLimit}
+            </small>
+          </label>
+          {shared ? (
+            <button
+              type="button"
+              className={styles.nearby}
+              aria-haspopup="dialog"
+              onClick={() => setReading(true)}
+            >
+              {t('nearby')}
+            </button>
+          ) : null}
+        </div>
       </div>
       <div className={styles.footer}>
-        <Dialog.Description>{t('privacy')}</Dialog.Description>
+        <Dialog.Description>
+          {state.profile && showAuthor ? t('creditedPrivacy') : t('privacy')}
+        </Dialog.Description>
         {error && !login && (
           <p role="alert">
-            {error === '429' ? t('limited') : error === '403' ? t('blocked') : t('failed')}
+            {error === '429'
+              ? t('limited')
+              : error === '403'
+                ? t('blocked')
+                : error === '422' || error === '400'
+                  ? t('rejected')
+                  : t('failed')}
           </p>
         )}
         {login && <p>{t('loginHint')}</p>}
@@ -106,7 +178,7 @@ export function PinEditor({
                 data-pin-confirm-remove=""
                 className="pill-button pill-button--ink"
                 disabled={pending}
-                onClick={() => save.mutate(null)}
+                onClick={() => save.mutate({ pin: null })}
               >
                 {pending ? t('saving') : t('yes')}
               </button>
@@ -132,7 +204,9 @@ export function PinEditor({
                 data-pin-login=""
                 className="pill-button pill-button--ink"
                 href={loginHref}
-                onClick={() => leaveDraft({ pin, color })}
+                onClick={() =>
+                  leaveDraft({ pin, color, description, showAuthor }, state.profile?.nickname)
+                }
               >
                 {t('login')}
                 <ArrowRight size={17} aria-hidden />
@@ -142,10 +216,11 @@ export function PinEditor({
                 type="button"
                 data-pin-save=""
                 className="pill-button pill-button--ink"
-                disabled={
-                  pending || !pin || (samePin(pin, state.own) && color === state.own?.color)
+                disabled={pending || !pin || unchanged}
+                onClick={() =>
+                  selected &&
+                  save.mutate({ pin: selected, description: description.trim(), showAuthor })
                 }
-                onClick={() => save.mutate(selected)}
               >
                 {pending ? t('saving') : t('save')}
               </button>
@@ -153,6 +228,7 @@ export function PinEditor({
           </div>
         )}
       </div>
+      {reading && pin && <PinNotes location={pin} shared onClose={() => setReading(false)} />}
     </>
   );
 }
