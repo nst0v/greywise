@@ -166,6 +166,7 @@ export async function anonymizeAccount(payload: Payload, input: unknown, now = D
         birthYear: null,
         birthDate: null,
         instagram: null,
+        telegramHandle: null,
         gender: null,
         city: null,
         countryCode: null,

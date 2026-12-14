@@ -212,6 +212,7 @@ export async function updateProfile(headers: Headers, input: unknown) {
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     if (issue?.path[0] === 'instagram') throw new AccountError('invalidInstagram');
+    if (issue?.path[0] === 'telegramHandle') throw new AccountError('invalidTelegramHandle');
     if (issue?.path[0] === 'birthDate')
       throw new AccountError(issue.message === 'tooYoung' ? 'tooYoung' : 'invalidBirthDate');
     throw new AccountError('invalid_input');
@@ -256,6 +257,7 @@ export async function updateProfile(headers: Headers, input: unknown) {
         ...data,
         ...(data.birthDate ? { birthYear: Number(data.birthDate.slice(0, 4)) } : {}),
         ...(data.instagram === '' ? { instagram: null } : {}),
+        ...(data.telegramHandle === '' ? { telegramHandle: null } : {}),
         ...(pinnedBadges ? { pinnedBadges } : {}),
       },
       depth: 0,

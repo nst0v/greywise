@@ -2,7 +2,12 @@ import { z } from 'zod';
 
 import { currencies, locales } from '@/i18n/config';
 
-import { birthDateSchema, genderSchema, instagramSchema } from './personal-data';
+import {
+  birthDateSchema,
+  genderSchema,
+  instagramSchema,
+  telegramHandleSchema,
+} from './personal-data';
 import { interests, nicknameSchema, timezoneSchema } from './policies';
 
 const privacySchema = z
@@ -39,6 +44,7 @@ export const profileSchema = z
     currency: z.enum(currencies).optional(),
     nickname: nicknameSchema.optional(),
     instagram: instagramSchema.optional(),
+    telegramHandle: telegramHandleSchema.optional(),
     gender: genderSchema.optional(),
     birthDate: birthDateSchema.optional(),
     bio: z.string().trim().max(280).optional(),

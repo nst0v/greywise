@@ -90,6 +90,7 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
       nickname: user.nickname,
       birthDate: '',
       instagram: '',
+      telegramHandle: '',
       gender: 'unspecified',
       onboardingCompletedAt: null,
     });
@@ -107,6 +108,7 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
       gender: 'male',
       instagram: '@Old_Profile',
     });
+    await updateProfile(headers, { telegramHandle: '@Quiet_Chat' });
     await expect(updateProfile(headers, { birthDate: '2000-03-01' })).rejects.toMatchObject({
       code: 'invalidBirthDate',
     });
@@ -114,8 +116,13 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
       birthDate: '2000-02-29',
       gender: 'male',
       instagram: 'old_profile',
+      telegramHandle: 'quiet_chat',
       onboardingCompletedAt: null,
     });
+    await updateProfile(headers, { telegramHandle: '' });
+    const cleared = await getAccountSettings(headers);
+    expect(cleared.user).toMatchObject({ instagram: 'old_profile', telegramHandle: '' });
+    expect(cleared.providers.telegram).toBe(false);
     await runAuthAction('logout', { locale: 'uk' }, headers);
     await expect(getAccountSettings(headers)).rejects.toMatchObject({ status: 401 });
   }, 30_000);
@@ -335,6 +342,7 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
         birthYear: 2000,
         birthDate: '2000-02-29',
         instagram: `photo_${user.id}`,
+        telegramHandle: `chat_${user.id}`,
         gender: 'male',
         city: 'Тестове місто',
         telegramId: `test_${user.id}`,
@@ -353,6 +361,7 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
       birthYear: null,
       birthDate: null,
       instagram: null,
+      telegramHandle: null,
       gender: null,
       telegramId: null,
       avatar: null,
@@ -441,6 +450,7 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
       birthDate: '2000-02-29',
       gender: 'female',
       instagram: `photo_${user.id}`,
+      telegramHandle: `chat_${user.id}`,
     } as const;
     await payload.update({
       collection: 'users',

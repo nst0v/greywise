@@ -22,9 +22,14 @@ beforeEach(() => {
   mocks.count.mockReset();
   mocks.auth.mockReset().mockResolvedValue({ user: null });
 });
-describe('registration details', () => {
+describe('private account details', () => {
   const user = { id: 8, locale: 'uk', nickname: 'тиха_дівчина' };
-  const details = { birthDate: '2000-02-29', instagram: 'test_local', gender: 'female' };
+  const details = {
+    birthDate: '2000-02-29',
+    instagram: 'test_local',
+    telegramHandle: 'test_chat',
+    gender: 'female',
+  };
   it('only reads the active account and preserves its calendar date verbatim', async () => {
     mocks.auth.mockResolvedValue({ user });
     mocks.find.mockResolvedValue({ docs: [] });
@@ -34,13 +39,25 @@ describe('registration details', () => {
       expect.objectContaining({ collection: 'users', id: user.id, user, overrideAccess: false }),
     );
     expect(settings.user).toMatchObject(details);
+    expect(settings.providers.telegram).toBe(false);
   });
   it('keeps older accounts usable without inventing a day or month of birth', async () => {
     mocks.auth.mockResolvedValue({ user });
     mocks.find.mockResolvedValue({ docs: [] });
-    mocks.findByID.mockResolvedValue({ ...user, birthYear: 2000 });
+    mocks.findByID.mockResolvedValue({
+      ...user,
+      birthYear: 2000,
+      telegramId: '123',
+      telegramUsername: 'verified_name',
+    });
     const settings = await getAccountSettings(new Headers());
-    expect(settings.user).toMatchObject({ birthDate: '', instagram: '', gender: 'unspecified' });
+    expect(settings.user).toMatchObject({
+      birthDate: '',
+      instagram: '',
+      telegramHandle: '',
+      gender: 'unspecified',
+    });
+    expect(settings.providers.telegram).toBe(true);
   });
   it('does not request or publish private fields when a fan enables a public profile', async () => {
     mocks.count.mockResolvedValue({ totalDocs: 0 });
@@ -49,7 +66,7 @@ describe('registration details', () => {
     });
     const profile = await getPublicProfile(user.nickname, 'uk');
     expect(profile?.nickname).toBe(user.nickname);
-    for (const field of ['birthYear', ...Object.keys(details)]) {
+    for (const field of ['birthYear', 'telegramId', 'telegramUsername', ...Object.keys(details)]) {
       expect(mocks.find.mock.calls[0]?.[0].select).not.toHaveProperty(field);
       expect(profile).not.toHaveProperty(field);
     }

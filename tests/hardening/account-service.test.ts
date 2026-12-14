@@ -149,7 +149,48 @@ describe('account service mutation and lifecycle boundaries', () => {
     await expect(finishOnboarding(headers, {})).rejects.toMatchObject({ code: 'consent_required' });
     expect(mocks.begin).not.toHaveBeenCalled();
     mocks.authenticated = false;
-    await expect(updateProfile(headers, {})).rejects.toMatchObject({ status: 401 });
+    await expect(updateProfile(headers, { telegramHandle: '@quiet_fan' })).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(mocks.begin).not.toHaveBeenCalled();
+  });
+  it.each([
+    [{ telegramHandle: '@Quiet_Fan' }, { telegramHandle: 'quiet_fan' }],
+    [{ instagram: '@Quiet.Fan' }, { instagram: 'quiet.fan' }],
+    [{ telegramHandle: ' ' }, { telegramHandle: null }],
+    [{ instagram: '' }, { instagram: null }],
+  ])(
+    'updates only the supplied handle without touching login or preferences %#',
+    async (input, data) => {
+      mocks.actor.telegramId = '123';
+      mocks.actor.telegramUsername = 'verified_name';
+      expect(await updateProfile(headers, input)).toEqual({ ok: true });
+      expect(mocks.update).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          collection: 'users',
+          id: mocks.actor.id,
+          overrideAccess: false,
+          data,
+        }),
+      );
+      expect(mocks.create).not.toHaveBeenCalled();
+      expect(mocks.audit).toHaveBeenCalledWith(
+        expect.anything(),
+        mocks.actor.id,
+        'profile.updated',
+        {},
+        expect.anything(),
+      );
+    },
+  );
+  it.each([
+    [{ telegramHandle: 't.me/quiet_fan' }, 'invalidTelegramHandle'],
+    [{ instagram: 'instagram.com/quiet_fan' }, 'invalidInstagram'],
+    [{ telegramId: '123' }, 'invalid_input'],
+    [{ telegramUsername: 'quiet_fan' }, 'invalid_input'],
+    [{ id: 8, telegramHandle: 'quiet_fan' }, 'invalid_input'],
+  ] as const)('rejects invalid handles and protected identity fields %#', async (input, code) => {
+    await expect(updateProfile(headers, input)).rejects.toMatchObject({ code, status: 400 });
     expect(mocks.begin).not.toHaveBeenCalled();
   });
   it('fails closed without a transaction/session and rolls back a failed identity refresh', async () => {

@@ -98,6 +98,7 @@ export async function getAccountSettings(headers: Headers, locale?: Locale) {
       bio: profile.bio ?? '',
       birthDate: profile.birthDate ?? '',
       instagram: profile.instagram ?? '',
+      telegramHandle: profile.telegramHandle ?? '',
       gender: profile.gender ?? 'unspecified',
       city: profile.city ?? '',
       locale: profile.locale,
