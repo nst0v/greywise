@@ -2,7 +2,11 @@
 
 Public routes are `/ru/fans`, `/uk/fans`, `/ru/fans/badges` and `/ru/fans/leaderboard` (both locales are supported). A public fan profile shows its permanent member number, level, city when shared and three pinned badges. Its fan-card download uses `/ru/fans/card/<nickname>`.
 
-Run migrations before starting the application. The bilingual catalog contains 23 built-in awards. Migration `20261214_111522_fashion_awards` adds six missing codes and their translations. Repeated seeds and rollback preserve artist edits and earned awards. The Payload worker processes source events after commit and runs every minute. Hourly badge refresh evaluates existing activity and settles the previous completed UTC week's Top Commenter award. `courseEnrollments.completedAt` is the artist-controlled course-completion signal.
+Run migrations before starting the application. The bilingual catalog contains 24 built-in awards. Migration `20261214_111522_fashion_awards` adds six missing codes and their translations. Repeated seeds and rollback preserve artist edits and earned awards. The Payload worker processes source events after commit and runs every minute. Hourly badge refresh evaluates existing activity and settles the previous completed UTC week's Top Commenter award. `courseEnrollments.completedAt` is the artist-controlled course-completion signal.
+
+The [map medal](reports/fan-map-57/medal.png) is awarded once when a member saves their first map pin. Editing or removing the pin keeps the medal. The event records participation without location or caption data and gives no extra XP. Migration `20261214_134700_fan_map_medal` also grants the medal to eligible members who already have a pin.
+
+Each newly earned award appears in a [shared notification](reports/fan-map-57/toast.png). A signed-in member can dismiss it or pin the award to their profile. The server acknowledges one award at a time across tabs. The notice stays for eight seconds and waits while hovered or focused. Reduced motion disables the animation. See the [map and notification checks](reports/fan-map-57/README.md).
 
 The four existing level medals represent registration, 100 XP, 500 XP and 2,000 XP. The fashion collection consists of virtual profile awards. All six can be earned without a purchase.
 
