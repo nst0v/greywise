@@ -277,6 +277,15 @@
 .applied .reset {
   text-decoration: underline;
 }
+@container (max-width: 26rem) {
+  .applied a {
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+  }
+  .applied .reset {
+    padding-inline: var(--space-1);
+  }
+}
 .storefront .empty {
   max-width: none;
   text-align: center;

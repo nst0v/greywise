@@ -4,7 +4,7 @@ import { ArrowDownUp, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
-import { startTransition, useOptimistic, useState } from 'react';
+import { startTransition, useOptimistic, useState, useSyncExternalStore } from 'react';
 
 import { PillButton } from '@/components/ui/primitives';
 import { currencies } from '@/i18n/config';
@@ -16,6 +16,7 @@ import type { Locale } from '@/i18n/config';
 import type { ShopCatalog, ShopFilters } from '@/modules/shop/view-types';
 
 type Options = Pick<ShopCatalog, 'categories' | 'sizes' | 'filters'>;
+const subscribe = () => () => undefined;
 
 function FilterForm({
   filters,
@@ -194,6 +195,12 @@ export function CatalogControls({
 }: Options & { locale: Locale; count: number }) {
   const t = useTranslations('shop');
   const router = useRouter();
+  // A native select can otherwise accept a change before React attaches its handler.
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [open, setOpen] = useState(false);
   const [filters, setFilters] = useOptimistic(options.filters);
   function navigate(next: ShopFilters) {
@@ -211,7 +218,7 @@ export function CatalogControls({
   return (
     <div className={styles.controls}>
       <Dialog.Root open={open} onOpenChange={setOpen}>
-        <Dialog.Trigger className={styles.toggle}>
+        <Dialog.Trigger className={styles.toggle} disabled={!ready}>
           <SlidersHorizontal aria-hidden="true" size={18} />
           {t('filters')}
           {count > 0 ? <span aria-hidden="true">{count}</span> : null}
@@ -235,6 +242,7 @@ export function CatalogControls({
         <ChevronDown size={16} aria-hidden="true" />
         <select
           name="sort"
+          disabled={!ready}
           aria-label={t('sort')}
           value={filters.sort}
           onChange={(event) => {
