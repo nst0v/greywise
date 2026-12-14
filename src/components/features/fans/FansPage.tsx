@@ -11,7 +11,7 @@ import { isEnabled } from '@/config/features';
 import { getCatalog } from '@/i18n/messages';
 import { listContests, listFanOfMonth } from '@/modules/fan-creations/contests';
 import { cityUpcomingEvents, listFanCities } from '@/modules/fan-creations/map';
-import { project } from '@/modules/fan-map/atlas';
+import { galleryPoint } from '@/modules/fan-map/atlas';
 import { runFanRead } from '@/modules/fan-uploads/read';
 import { contentCopy } from '@/modules/public-content/copy';
 
@@ -105,7 +105,7 @@ export async function FansPage({
             <svg className={styles.map} viewBox="3270 398 1900 800" aria-hidden="true">
               <use href="/icons/world.svg#land" />
               {cities.map((city) => {
-                const point = project(city);
+                const point = galleryPoint(city);
                 return (
                   <NextLink
                     key={city.id}

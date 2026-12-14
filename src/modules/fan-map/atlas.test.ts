@@ -1,23 +1,49 @@
 import { describe, expect, it } from 'vitest';
 
-import { atlasSize, groupPins, locate, project, stepPin, world, zoomAt } from './atlas';
+import {
+  atlasSize,
+  camera,
+  galleryPoint,
+  groupPins,
+  locate,
+  project,
+  stepPin,
+  unproject,
+  world,
+  zoomAround,
+  zoomAt,
+} from './atlas';
 
 describe('fan atlas', () => {
-  it('matches the printed meridians at the poles and equator', () => {
-    expect(project({ lat: 90, lng: 180 })).toEqual({ x: 0.87, y: 0 });
+  it('aligns the local image and vector tiles with Web Mercator coordinates', () => {
+    expect(project({ lat: 90, lng: 180 })).toEqual({ x: 1, y: 0 });
     expect(project({ lat: 0, lng: -180 })).toEqual({ x: 0, y: 0.5 });
-    for (const lat of [-90, -47, 0, 25.5, 50, 90]) {
+    expect(project({ lat: 66.51326044, lng: -90 }).y).toBeCloseTo(0.25, 7);
+    expect(galleryPoint({ lat: 90, lng: 180 })).toEqual({ x: 0.87, y: 0 });
+    for (const lat of [-85, -47, 0, 25.5, 50, 85]) {
       for (const lng of [-180, -92.5, 0, 30, 180])
         expect(locate(project({ lat, lng }))).toEqual({ lat, lng });
     }
   });
+  it('keeps focus under the cursor and avoids repeating the world at the edges', () => {
+    const bounds = { width: 390, height: 270 };
+    const next = zoomAround(world, bounds, { x: 95, y: 57 }, 4);
+    expect(unproject({ x: next.x + 95 / 1560, y: next.y + 57 / 1560 }).lat).toBeCloseTo(
+      unproject({ x: world.x, y: world.y + 57 / 390 }).lat,
+    );
+    expect(next.x + 95 / 1560).toBeCloseTo(world.x + 95 / 390);
+    const edge = camera({ x: 1, y: 0, zoom: 1000 }, bounds);
+    expect(edge.view.x + 195 / edge.size.width).toBeCloseTo(1);
+    expect(edge.view.y * edge.size.height).toBeCloseTo(135);
+    expect(edge.size.width).toBe(65536);
+  });
   it('bounds touch, keyboard and zoom changes', () => {
-    expect(locate({ x: 2, y: -1 })).toEqual({ lat: 90, lng: 180 });
+    expect(locate({ x: 2, y: -1 })).toEqual({ lat: 85, lng: 180 });
     expect(stepPin({ lat: -90, lng: 120 }, 'ArrowDown', true).lat).toBe(-90);
     expect(stepPin({ lat: 24, lng: 120 }, 'ArrowRight', false).lng).toBe(120.5);
     expect(zoomAt({ x: 1, y: 0 }, 0.1)).toEqual(world);
-    expect(zoomAt({ x: 2, y: 0 }, 100)).toEqual({ x: 1, y: 0, zoom: 24 });
-    expect(atlasSize({ width: 320, height: 380 }, 2)).toEqual({ width: 640, height: 320 });
+    expect(zoomAt({ x: 2, y: 0 }, 100)).toEqual({ x: 1, y: 0, zoom: 100 });
+    expect(atlasSize({ width: 320, height: 380 }, 2)).toEqual({ width: 760, height: 760 });
   });
   it('groups marks across neighbouring cells and keeps the anchor on a chosen position', () => {
     const pins = [

@@ -1,35 +1,68 @@
 import { roundPin } from './schema';
 
-import type { FanMapState, Pin } from './schema';
+import type { Pin, FanMapState } from './schema';
 
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
 export type View = Point & { zoom: number };
-export const world: View = { x: 0.5, y: 0.5, zoom: 1 };
+export const world: View = { x: 0.5, y: 0.439, zoom: 1 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-// The meridians in public/icons/world.svg are quadratic curves, narrower at the poles.
-const span = (lat: number) => 360 / (1 - 0.26 * (lat / 90) ** 2);
-export function project({ lat, lng }: Pin): Point {
-  return { x: 0.5 + lng / span(lat), y: (90 - lat) / 180 };
+// Only the gallery map uses the original curved meridians in public/icons/world.svg.
+export function galleryPoint({ lat, lng }: Pin): Point {
+  return { x: 0.5 + (lng / 360) * (1 - 0.26 * (lat / 90) ** 2), y: (90 - lat) / 180 };
 }
-export function locate({ x, y }: Point): Pin {
-  const lat = clamp(90 - y * 180, -90, 90);
-  return roundPin({ lat, lng: clamp((x - 0.5) * span(lat), -180, 180) });
+
+// Normalized Web Mercator. Clamp only the drawing, never rewrite a stored polar pin.
+export function project({ lat, lng }: Pin): Point {
+  const rad = (clamp(lat, -85.05112878, 85.05112878) * Math.PI) / 180;
+  return { x: 0.5 + lng / 360, y: clamp(0.5 - Math.asinh(Math.tan(rad)) / (2 * Math.PI), 0, 1) };
+}
+export function unproject({ x, y }: Point): Pin {
+  return {
+    lat: (Math.atan(Math.sinh(Math.PI * (1 - 2 * clamp(y, 0, 1)))) * 180) / Math.PI,
+    lng: clamp((x - 0.5) * 360, -180, 180),
+  };
+}
+export function locate(point: Point): Pin {
+  return roundPin(unproject(point));
 }
 export function samePin(a: Pin | null, b: Pin | null) {
   return a?.lat === b?.lat && a?.lng === b?.lng;
 }
 
 export function zoomAt(center: Point, scale: number): View {
-  const zoom = clamp(scale, 1, 24);
+  const zoom = clamp(scale, 1, 192);
   return zoom === 1 ? world : { x: clamp(center.x, 0, 1), y: clamp(center.y, 0, 1), zoom };
 }
 
-export function atlasSize(size: Size, zoom: number): Size {
-  const width = Math.min(size.width, size.height * 2.6);
-  return { width: width * zoom, height: Math.min(size.height, width / 2) * zoom };
+export function atlasSize(bounds: Size, zoom: number): Size {
+  const side = Math.max(bounds.width, bounds.height, 1) * zoom;
+  return { width: side, height: side };
+}
+
+// The highest useful zoom is regional: a public cell is already half a degree wide.
+export function camera(request: View, bounds: Size) {
+  const maxZoom = Math.min(192, 65536 / atlasSize(bounds, 1).width);
+  const zoom = clamp(request.zoom, 1, maxZoom);
+  const size = atlasSize(bounds, zoom);
+  const dx = bounds.width / (2 * size.width);
+  const dy = bounds.height / (2 * size.height);
+  const view = { x: clamp(request.x, dx, 1 - dx), y: clamp(request.y, dy, 1 - dy), zoom };
+  return { view, size, maxZoom };
+}
+
+export function zoomAround(view: View, bounds: Size, offset: Point, scale: number): View {
+  const from = camera(view, bounds);
+  const to = camera(zoomAt(view, scale), bounds);
+  return zoomAt(
+    {
+      x: from.view.x + offset.x / from.size.width - offset.x / to.size.width,
+      y: from.view.y + offset.y / from.size.height - offset.y / to.size.height,
+    },
+    to.view.zoom,
+  );
 }
 
 export function stepPin(pin: Pin, key: string, fast: boolean) {
