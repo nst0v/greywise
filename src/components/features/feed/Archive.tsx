@@ -192,9 +192,7 @@ export async function PostRows({
               )}
               <div>
                 <PostLabel post={post} locale={locale} />
-                <Heading>
-                  <span className="hover-underline">{post.title}</span>
-                </Heading>
+                <Heading>{post.title}</Heading>
                 {summary && <p>{summary}</p>}
                 {inline && <p>{body}</p>}
               </div>

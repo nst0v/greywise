@@ -33,7 +33,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
           </span>
           {features.questions && (
             <Link href={base + '/questions#ask'}>
-              <span className="hover-underline">{t('ask')}</span>
+              {t('ask')}
               <ArrowUpRight size={17} aria-hidden="true" />
             </Link>
           )}
@@ -43,14 +43,12 @@ export async function BlogHome({ locale }: { locale: Locale }) {
             {!lead.cover && lead.slug === 'demo-blog-stories' && <Marginalia />}
             <PostLabel post={lead} locale={locale} />
             <h1>
-              <Link href={base + lead.pathname} className="hover-underline">
-                {lead.title}
-              </Link>
+              <Link href={base + lead.pathname}>{lead.title}</Link>
             </h1>
             {lead.description && <p>{lead.description}</p>}
             <div className={styles.actions}>
               <Link className={styles.primary} href={base + lead.pathname}>
-                <span className="hover-underline">{t('lead')}</span>
+                {t('lead')}
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
               {features.forum && (
@@ -62,7 +60,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
                   }
                 >
                   <MessageCircle size={17} aria-hidden="true" />
-                  <span className="hover-underline">{t('discuss')}</span>
+                  {t('discuss')}
                 </Link>
               )}
             </div>
@@ -88,13 +86,13 @@ export async function BlogHome({ locale }: { locale: Locale }) {
             <div className={styles.bar}>
               <h2>{t('latest')}</h2>
               <Link href={base + '/journal'}>
-                <span className="hover-underline">{t('archive')}</span>
+                {t('archive')}
                 <ArrowUpRight size={19} aria-hidden="true" />
               </Link>
             </div>
             <PostRows posts={posts} locale={locale} />
             <Link className={styles.indexLink} href={base + '/journal?rubrics=1#series'}>
-              <span className="hover-underline">{t('series')}</span>
+              {t('series')}
               <ArrowDownRight size={18} aria-hidden="true" />
             </Link>
           </section>

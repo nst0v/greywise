@@ -128,17 +128,35 @@
   gap: var(--space-4);
   min-height: 3rem;
 }
-.primary svg,
-.entry > svg,
-.bar a svg {
-  transition: transform var(--duration-fast) var(--ease-out);
+.entry:active {
+  color: var(--color-link-hover);
 }
-.primary:hover svg {
-  transform: translateX(var(--space-1));
+@media (hover: hover) {
+  .page a:not(.primary):hover,
+  .rows .entry:hover,
+  .section a:hover,
+  .projects a:hover {
+    color: var(--color-link-hover);
+  }
+  .actions a.primary:hover {
+    background-color: var(--color-navigation-active);
+  }
 }
-.bar a:hover svg,
-.entry:hover > svg {
-  transform: translate(var(--space-1), calc(-1 * var(--space-1)));
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .primary svg,
+  .entry > svg,
+  .bar a svg,
+  .projects a svg {
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+  .primary:hover svg {
+    transform: translateX(var(--space-1));
+  }
+  .bar a:hover svg,
+  .projects a:hover svg,
+  .entry:hover > svg {
+    transform: translate(var(--space-1), calc(-1 * var(--space-1)));
+  }
 }
 .lead .cover {
   max-width: 44rem;

@@ -184,6 +184,15 @@
   text-decoration: none;
   overflow-wrap: anywhere;
 }
+.excerpt:active {
+  color: var(--color-link-hover);
+}
+@media (hover: hover) {
+  .excerpt:hover {
+    color: var(--color-link-hover);
+    border-color: currentColor;
+  }
+}
 .excerpt h3,
 .excerpt p,
 .adminQuestion span:last-child {

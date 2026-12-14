@@ -30,7 +30,7 @@ export async function BehindScenes({ locale }: { locale: Locale }) {
       <div className={styles.bar}>
         <h2>{t('watch')}</h2>
         <Link href={'/' + locale + '/watch'}>
-          <span className="hover-underline">{t('allVideo')}</span>
+          {t('allVideo')}
           <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
       </div>
@@ -46,7 +46,7 @@ export async function BehindScenes({ locale }: { locale: Locale }) {
               ) : (
                 <ArrowUpRight aria-hidden="true" size={18} />
               )}
-              <span className="hover-underline">{video.title}</span>
+              <span>{video.title}</span>
             </span>
             {!video.cover && video.description && <p>{video.description}</p>}
           </Link>
@@ -65,7 +65,7 @@ export async function ActiveTopics({ locale }: { locale: Locale }) {
       <div className={styles.bar}>
         <h2>{t('talking')}</h2>
         <Link href={'/' + locale + '/community'}>
-          <span className="hover-underline">{t('forum')}</span>
+          {t('forum')}
           <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
       </div>
@@ -75,7 +75,7 @@ export async function ActiveTopics({ locale }: { locale: Locale }) {
           href={'/' + locale + '/community/t/' + item.id + '-discussion'}
           key={item.id}
         >
-          <span className="hover-underline">{item.title}</span>
+          <span>{item.title}</span>
           <small>{t('replies', { count: item.repliesCount })}</small>
         </Link>
       ))}
@@ -104,7 +104,7 @@ export async function Projects({ locale, vip }: { locale: Locale; vip?: PublicCo
             {t('private')}
           </div>
           <Link href={'/' + locale + vip.pathname} className={styles.topic}>
-            <span className="hover-underline">{vip.title}</span>
+            <span>{vip.title}</span>
             <ArrowUpRight size={20} aria-hidden="true" />
           </Link>
           {vip.description && <p>{vip.description}</p>}
@@ -112,7 +112,7 @@ export async function Projects({ locale, vip }: { locale: Locale; vip?: PublicCo
             className={styles.indexLink}
             href={'/' + locale + (vip.gate === 'granted' ? vip.pathname : '/vip')}
           >
-            <span className="hover-underline">{vip.gate === 'granted' ? t('open') : t('vip')}</span>
+            {vip.gate === 'granted' ? t('open') : t('vip')}
           </Link>
         </section>
       )}
@@ -123,13 +123,13 @@ export async function Projects({ locale, vip }: { locale: Locale; vip?: PublicCo
             <div>
               {projects.map((key) => (
                 <Link key={key} href={'/' + locale + routePath(key, locale)}>
-                  <span className="hover-underline">{labels[key]}</span>
+                  {labels[key]}
                   <ArrowUpRight size={22} aria-hidden="true" />
                 </Link>
               ))}
               {features.blog && (
                 <Link href={'/' + locale + '/news'}>
-                  <span className="hover-underline">{copy.readNews}</span>
+                  {copy.readNews}
                   <ArrowUpRight size={22} aria-hidden="true" />
                 </Link>
               )}

@@ -293,6 +293,12 @@ label.row:hover {
   font-size: var(--text-body);
   color: var(--color-text);
 }
+@media (hover: hover) {
+  .heading a:hover,
+  .work:hover .caption span:last-child {
+    color: var(--color-link-hover);
+  }
+}
 @media (min-width: 64rem) {
   .question .heading {
     font-size: clamp(2.25rem, 5cqi, 4.25rem);

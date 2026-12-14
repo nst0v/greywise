@@ -84,7 +84,7 @@ export function PollCard({
           {detail ? (
             poll.title
           ) : (
-            <NextLink prefetch={false} href={path} className="hover-underline">
+            <NextLink prefetch={false} href={path}>
               {poll.title}
             </NextLink>
           )}
