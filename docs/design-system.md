@@ -72,7 +72,8 @@ components; the catalog checker still checks literal keys individually.
 | `brand/cards.tsx`                                        | `PostCard`, `CourseCard`, `ProductCard`, `EventCard`, `UploadCard`      | Shared editorial cards take title, optional description, image, metadata and destination/action. Products add a price, events a date and uploads a status. No card performs its domain write.                                                                                                                 |
 | `brand/cards.tsx`                                        | `ThreadRow`, `VipLock`                                                  | Thread rows take title, author, activity, reply label and optional lock. VIP lock exposes an access explanation and destination, never protected content.                                                                                                                                                     |
 | `brand/interactions.tsx`                                 | `EpisodeCarousel`, `AudienceChecklist`, `ReactionBar`                   | Carousel has translated arrows/progress and scroll-snap. Checklist selection and reaction toggles in samples are local UI state; no persisted interests or atomic counters are implied.                                                                                                                       |
-| `brand/interactions.tsx`                                 | `ChatFAQ`, `ViewfinderCTA`                                              | FAQ takes question/answer pairs and a clearly labeled support destination or unavailable state. Viewfinder asks for camera access only after a click, previews locally, stops every track on close/unmount and displays a permission error.                                                                   |
+| `brand/chat-faq.tsx`                                     | `ChatFAQ`                                                               | An olive section with a greeting, selectable questions and an in-page message history. Each paragraph from the CMS becomes a separate reply. A link to the public question form appears when the section is enabled.                                                                                          |
+| `brand/interactions.tsx`                                 | `ViewfinderCTA`                                                         | Viewfinder asks for camera access only after a click, previews locally, stops every track on close/unmount and displays a permission error.                                                                                                                                                                   |
 | `ui/site-header.tsx`, `ui/site-footer.tsx`               | Site header and footer                                                  | Reuse route/feature policy, localized announcement/account links, the wordmark, language control and circled play opener. Footer keeps legal links, language and cookie settings.                                                                                                                             |
 | `features/MobileMenu.tsx`, `features/LocaleSwitcher.tsx` | Bottom tabs, menu sheet, locale pill                                    | Navigation comes from the route registry. The menu closes on Escape or navigation. RU/UA switching uses established persistence and sibling-slug rules.                                                                                                                                                       |
 | `features/MiniPlayer.tsx`                                | Persistent mini-player                                                  | A context keeps its open state across site navigation. Paper and restrained blur match the header; the empty state does not invent an audio source.                                                                                                                                                           |
@@ -123,7 +124,8 @@ The viewfinder currently previews camera video; it does not record or upload.
 
 Design at 390 px and verify 360, 390, 768 and 1280 px. At phone widths the title
 comes first, reels and film frames scroll horizontally with snap points,
-annotations disappear, plan cards stack and FAQ questions sit above the chat.
+annotations disappear, plan cards stack and the FAQ conversation sits above the
+question buttons.
 Desktop permits asymmetric floating compositions and handwritten side notes.
 The bottom bar reserves safe-area space and cannot cover the footer.
 
@@ -132,8 +134,12 @@ supported, curves draw, annotations reveal and reels drift with the viewport.
 The fallback is a complete static composition. Carousels expose buttons as well
 as scrolling. Reduced-motion mode removes nonessential transforms and reveals
 content immediately. The REC timer advances only while local preview is active;
-there is no flashing capture effect. FAQ answers type visually while their
-complete text is announced once; reserved text height prevents movement.
+there is no flashing capture effect. FAQ answers start with typing dots and reveal
+text by grapheme in a fixed-height message pane. The accessible log receives
+each complete answer once. Choosing another question finishes the previous
+answer immediately. Choosing a question again scrolls back to its reply.
+The reset control clears the local conversation. The FAQ stores no drafts
+and sends no messages.
 Header and player surfaces are the only translucent blurred elements.
 
 ## Accessibility and state rules
