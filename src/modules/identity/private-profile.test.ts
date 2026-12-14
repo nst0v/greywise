@@ -12,8 +12,8 @@ const request = (user: unknown, authInternal = false) =>
     req: { user, context: { authInternal }, i18n: { language: 'uk' } },
   }) as unknown as Parameters<FieldAccess>[0];
 
-describe('private registration fields in Payload', () => {
-  it.each(['birthDate', 'birthYear', 'instagram', 'gender'])(
+describe('private profile fields in Payload', () => {
+  it.each(['birthDate', 'birthYear', 'instagram', 'telegramHandle', 'gender'])(
     'restricts %s to its owner or staff, and writes to the trusted account flow',
     async (name) => {
       const field = Users.fields.find((item) => 'name' in item && item.name === name);
@@ -33,6 +33,7 @@ describe('private registration fields in Payload', () => {
   it.each([
     ['birthDate', '2000-02-29', '2001-02-29'],
     ['instagram', 'test_local', '@test_local'],
+    ['telegramHandle', 'test_local', '@test_local'],
   ] as const)('rejects invalid %s and accepts removal', async (name, value, invalid) => {
     const field = Users.fields.find((item) => 'name' in item && item.name === name);
     if (field?.type !== 'text' || field.hasMany || !field.validate) throw new Error(name);

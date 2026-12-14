@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { deny, isAdmin, isOwner } from '@/access';
+import { storedInstagramSchema, storedTelegramHandleSchema } from '@/modules/account/personal-data';
 import { interests } from '@/modules/account/policies';
 import { secondFactorFields } from '@/modules/admin-safety/fields';
 import { authEmailConfig } from '@/modules/auth/email';
@@ -167,12 +168,12 @@ export const Users: CollectionConfig = defineCollection({
     f.text('instagram', ['Имя в Instagram', 'Ім’я в Instagram'], {
       maxLength: 30,
       access: privateProfileAccess,
-      validate: validateProfileField(
-        z
-          .string()
-          .regex(/^[A-Za-z0-9._]{1,30}$/u)
-          .nullish(),
-      ),
+      validate: validateProfileField(storedInstagramSchema.nullish()),
+    }),
+    f.text('telegramHandle', ['Ник в Telegram для профиля', 'Нік у Telegram для профілю'], {
+      maxLength: 32,
+      access: privateProfileAccess,
+      validate: validateProfileField(storedTelegramHandleSchema.nullish()),
     }),
     f.select('gender', ['Пол', 'Стать'], ['male', 'female', 'unspecified'], {
       access: privateProfileAccess,

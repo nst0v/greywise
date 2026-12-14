@@ -14,9 +14,22 @@ export const birthDateSchema = z.iso
   .refine((value) => value >= '1900-01-01' && hasReachedAge(value, 0), 'invalidBirthDate')
   .refine((value) => hasReachedAge(value, portal.minAge), 'tooYoung');
 export const genderSchema = z.enum(['unspecified', 'male', 'female']);
-export const instagramSchema = z
+
+export const storedInstagramSchema = z
   .string()
-  .trim()
-  .max(31)
-  .refine((value) => value === '' || /^@?(?!\.)(?!.*\.\.)[a-zA-Z0-9._]{1,30}(?<!\.)$/u.test(value))
-  .transform((value) => value.replace(/^@/u, '').toLowerCase());
+  .regex(/^(?!\.)(?!.*\.\.)[a-zA-Z0-9._]{1,30}(?<!\.)$/u);
+export const storedTelegramHandleSchema = z
+  .string()
+  .regex(/^[A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9]$/u);
+
+function handleInput(schema: z.ZodString) {
+  return z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/^@(?=.)/u, ''))
+    .pipe(schema.or(z.literal('')))
+    .transform((value) => value.toLowerCase());
+}
+
+export const instagramSchema = handleInput(storedInstagramSchema);
+export const telegramHandleSchema = handleInput(storedTelegramHandleSchema);

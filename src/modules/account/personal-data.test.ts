@@ -2,7 +2,39 @@ import { describe, expect, it } from 'vitest';
 
 import { authSchemas } from '@/modules/auth/schema';
 
-import { hasReachedAge, instagramSchema } from './personal-data';
+import { hasReachedAge, instagramSchema, telegramHandleSchema } from './personal-data';
+
+describe('social handles in account settings', () => {
+  it.each([
+    [' @FaN_7 ', 'fan_7'],
+    ['QuietFan', 'quietfan'],
+    ['@' + 'A'.repeat(32), 'a'.repeat(32)],
+    ['  ', ''],
+  ])('normalizes Telegram handle %j', (input, expected) => {
+    expect(telegramHandleSchema.parse(input)).toBe(expected);
+  });
+  it.each([
+    '@',
+    '@@quiet_fan',
+    'https://t.me/quiet_fan',
+    't.me/quiet_fan',
+    '+00000000000',
+    '123456789',
+    'quiet.fan',
+    'quiet fan',
+    'фанат',
+    '@abc1',
+    'quiet_',
+    'a'.repeat(33),
+  ])('rejects invalid Telegram handle %j', (input) => {
+    expect(telegramHandleSchema.safeParse(input).success).toBe(false);
+  });
+  it('accepts an empty Instagram field and limits handles to 30 characters excluding @', () => {
+    expect(instagramSchema.parse('  ')).toBe('');
+    expect(instagramSchema.parse('@' + 'A'.repeat(30))).toBe('a'.repeat(30));
+    expect(instagramSchema.safeParse('a'.repeat(31)).success).toBe(false);
+  });
+});
 
 describe('profile details at signup', () => {
   const signup = {

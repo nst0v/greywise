@@ -349,6 +349,7 @@ export interface User {
   birthYear?: number | null;
   birthDate?: string | null;
   instagram?: string | null;
+  telegramHandle?: string | null;
   gender?: ('male' | 'female' | 'unspecified') | null;
   timezone: string;
   xp?: number | null;
@@ -3619,6 +3620,7 @@ export interface UsersSelect<T extends boolean = true> {
   birthYear?: T;
   birthDate?: T;
   instagram?: T;
+  telegramHandle?: T;
   gender?: T;
   timezone?: T;
   xp?: T;
