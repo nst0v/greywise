@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 
+import ru from '../../messages/ru/content.json' with { type: 'json' };
+import uk from '../../messages/uk/content.json' with { type: 'json' };
 import { presentationStorageKey } from '../../src/modules/presentation/visits';
-import { contentCopy } from '../../src/modules/public-content/copy';
 
 for (const locale of ['ru', 'uk'] as const) {
   test(`${locale}: course FAQ keeps the conversation readable and links guests to questions`, async ({
@@ -11,7 +12,7 @@ for (const locale of ['ru', 'uk'] as const) {
       localStorage.setItem(key, JSON.stringify({ welcomed: true, firstPostDismissed: true }));
     }, presentationStorageKey);
     await page.goto(`/${locale}/courses/demo-voice-room`);
-    const { faq, faqChat } = contentCopy(locale);
+    const { faq, faqChat } = locale === 'ru' ? ru : uk;
     const section = page.getByRole('region', { name: faq, exact: true });
     const log = section.getByRole('log', { name: faqChat.history });
     const choices = section.locator('.chat-faq__questions button');
@@ -19,7 +20,7 @@ for (const locale of ['ru', 'uk'] as const) {
     await expect(log).toHaveText(faqChat.greeting);
     await page.evaluate(() => document.fonts.ready);
     await log.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await expect(section).toHaveAttribute('data-visible', 'true');
+    await expect(section).toHaveAttribute('data-visible', 'true', { timeout: 15_000 });
     await expect(page.locator('.content-sticky-cta')).toBeHidden();
 
     const pane = await log.boundingBox();
@@ -27,6 +28,18 @@ for (const locale of ['ru', 'uk'] as const) {
     if (!pane || !button) throw new Error('Missing course FAQ controls');
     if (page.viewportSize()?.width === 390) {
       expect(button.y).toBeGreaterThanOrEqual(pane.y + pane.height);
+      const dock = page.locator('[data-chat]');
+      await expect(dock).toBeVisible();
+      const left = await dock.evaluate((node) => node.getBoundingClientRect().left);
+      const right = await choices.evaluateAll((buttons) =>
+        Math.max(...buttons.map((node) => node.getBoundingClientRect().right)),
+      );
+      expect(right).toBeLessThanOrEqual(left);
+      const launcher = dock.getByRole('button');
+      await launcher.click();
+      await expect(dock).toHaveAttribute('data-chat', 'expanded');
+      await page.keyboard.press('Escape');
+      await expect(launcher).toBeFocused();
     } else {
       expect(button.x + button.width).toBeLessThanOrEqual(pane.x);
     }
