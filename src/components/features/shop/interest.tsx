@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
+import { BellPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -17,11 +18,13 @@ export function Interest({
   sku,
   locale,
   label,
+  tileTitle,
 }: {
   productId: number;
   sku?: string;
   locale: Locale;
   label?: string;
+  tileTitle?: string;
 }) {
   const t = useTranslations('shop');
   const [channel, setChannel] = useState('email');
@@ -42,9 +45,22 @@ export function Interest({
   ];
   return (
     <Dialog
-      trigger={<PillButton variant="outline">{label ?? t('notify')}</PillButton>}
+      trigger={
+        tileTitle ? (
+          <button
+            type="button"
+            className={styles.reminder}
+            aria-label={t('remindAbout', { title: tileTitle })}
+            title={t('notify')}
+          >
+            <BellPlus size={20} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+        ) : (
+          <PillButton variant="outline">{label ?? t('notify')}</PillButton>
+        )
+      }
       title={t('interestTitle')}
-      description={t('interestBody')}
+      description={tileTitle ? `${tileTitle}. ${t('interestBody')}` : t('interestBody')}
       closeLabel={t('close')}
     >
       {mutation.isSuccess ? (

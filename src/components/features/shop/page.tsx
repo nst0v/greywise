@@ -4,7 +4,6 @@ import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { z } from 'zod';
 
-import { Annotation } from '@/components/brand';
 import { RichText } from '@/components/features/content/RichText';
 import { LocalDate } from '@/components/ui/local-date';
 import { PillButton } from '@/components/ui/primitives';
@@ -94,9 +93,7 @@ export async function ShopPage({
       )
     )
       notFound();
-    content = (
-      <Catalog data={data} locale={locale} query={query} checkoutEnabled={checkoutEnabled} t={t} />
-    );
+    content = <Catalog data={data} locale={locale} checkoutEnabled={checkoutEnabled} t={t} />;
   } else if (mode === 'product') {
     if (!route.slug) notFound();
     const data = await getShopProduct(locale, requestHeaders, route.slug, currency);
@@ -195,35 +192,35 @@ export async function ShopPage({
   }
   return (
     <NextIntlClientProvider messages={{ shop }}>
-      <main id="main-content" className={styles.page}>
-        <nav className={styles.topnav} aria-label={t('catalog')}>
-          <PillButton href={`/${locale}/shop`} variant="outline">
-            {mode === 'catalog' ? t('catalog') : t('back')}
-          </PillButton>
-          {checkoutEnabled && mode !== 'orders' ? (
-            <PillButton href={`/${locale}/shop/orders`} variant="outline">
-              {t('orders')}
-            </PillButton>
-          ) : null}
-          {checkoutEnabled && mode !== 'cart' ? (
-            <PillButton href={`/${locale}/shop/cart`} variant="outline">
-              {t('cart')}
-            </PillButton>
-          ) : null}
-        </nav>
-        {mode === 'product' ? null : (
+      <main id="main-content" className={mode === 'catalog' ? styles.storefront : styles.page}>
+        {mode !== 'catalog' || checkoutEnabled ? (
+          <nav className={styles.topnav} aria-label={t('catalog')}>
+            {mode !== 'catalog' ? (
+              <PillButton href={`/${locale}/shop`} variant="outline">
+                {t('back')}
+              </PillButton>
+            ) : null}
+            {checkoutEnabled && mode !== 'orders' ? (
+              <PillButton href={`/${locale}/shop/orders`} variant="outline">
+                {t('orders')}
+              </PillButton>
+            ) : null}
+            {checkoutEnabled && mode !== 'cart' ? (
+              <PillButton href={`/${locale}/shop/cart`} variant="outline">
+                {t('cart')}
+              </PillButton>
+            ) : null}
+          </nav>
+        ) : null}
+        {mode !== 'catalog' && mode !== 'product' ? (
           <header className={styles.hero}>
             <p className={styles.overline}>{t('eyebrow')}</p>
             <h1>{title}</h1>
-            {mode === 'catalog' ? (
-              <>
-                <p className={styles.intro}>{t('intro')}</p>
-                <Annotation>{t('annotation')}</Annotation>
-              </>
-            ) : null}
           </header>
-        )}
-        {!checkoutEnabled ? <p className={styles.showcase}>{t('showcase')}</p> : null}
+        ) : null}
+        {!checkoutEnabled && mode !== 'catalog' ? (
+          <p className={styles.showcase}>{t('showcase')}</p>
+        ) : null}
         {content}
       </main>
     </NextIntlClientProvider>

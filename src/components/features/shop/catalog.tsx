@@ -1,24 +1,21 @@
-import Form from 'next/form';
+import { X } from 'lucide-react';
 
 import { ArtistImage } from '@/components/ui/media';
 import { PageLink as NextLink } from '@/components/ui/page-link';
 import { PillButton } from '@/components/ui/primitives';
-import { currencies } from '@/i18n/config';
+import { shopCatalogHref } from '@/modules/shop/catalog-filters';
 
 import { formatMoney } from '../payments/format';
 
 import { QuickAdd } from './actions';
+import { CatalogControls } from './catalog-controls';
 import { DropCountdown } from './countdown';
 import { Interest } from './interest';
 import styles from './shop.module.css';
 
 import type { Currency, Locale } from '@/i18n/config';
 import type { NamespacedTranslator } from '@/i18n/messages';
-import type { ShopCatalog, ShopProduct } from '@/modules/shop/view-types';
-
-type Query = Record<string, string | string[] | undefined>;
-const queryValue = (query: Query, key: string) =>
-  typeof query[key] === 'string' ? query[key] : '';
+import type { ShopCatalog, ShopFilters, ShopProduct } from '@/modules/shop/view-types';
 
 export function ProductTile({
   product,
@@ -28,6 +25,7 @@ export function ProductTile({
   checkoutEnabled,
   t,
   priority = false,
+  compact = false,
 }: {
   product: ShopProduct;
   locale: Locale;
@@ -36,6 +34,7 @@ export function ProductTile({
   checkoutEnabled: boolean;
   t: NamespacedTranslator<'shop'>;
   priority?: boolean;
+  compact?: boolean;
 }) {
   const href = `/${locale}/shop/p/${encodeURIComponent(product.slug)}?currency=${currency}`;
   const price = product.prices.find((row) => row.currency === currency);
@@ -49,23 +48,23 @@ export function ProductTile({
   const waiting = opensAt !== null && Date.parse(opensAt) > Date.now();
   return (
     <article className={styles.tile}>
-      <NextLink href={href} className={styles.imageLink}>
-        <ArtistImage
-          {...product.images[0]}
-          alt={product.images[0]?.alt || product.title}
-          placeholderLabel={t('noImage')}
-          aspect="4:5"
-          priority={priority}
-          sizes="(min-width: 1200px) 24rem, (min-width: 960px) 33vw, (min-width: 600px) 46vw, min(90vw, 20rem)"
-        />
-        {product.isDrop ? <span className={styles.tag}>{t('drop')}</span> : null}
-      </NextLink>
-      <div className={styles.tileHeading}>
-        <h2>
-          <NextLink href={href} className="hover-underline">
-            {product.title}
-          </NextLink>
-        </h2>
+      <NextLink href={href} className={styles.tileLink}>
+        <div className={styles.photo}>
+          <ArtistImage
+            {...product.images[0]}
+            alt={product.images[0]?.alt || product.title}
+            placeholderLabel={t('noImage')}
+            aspect="4:5"
+            priority={priority}
+            sizes={
+              compact
+                ? '(min-width: 1200px) 18rem, (min-width: 1040px) 24vw, (min-width: 680px) 31vw, 47vw'
+                : '(min-width: 1200px) 24rem, (min-width: 960px) 33vw, (min-width: 600px) 46vw, min(90vw, 20rem)'
+            }
+          />
+          {product.isDrop ? <span className={styles.tag}>{t('drop')}</span> : null}
+        </div>
+        <h2>{product.title}</h2>
         <p>
           {price
             ? formatMoney(
@@ -75,7 +74,7 @@ export function ProductTile({
               )
             : t('unavailablePrice')}
         </p>
-      </div>
+      </NextLink>
       {price?.vipAmount != null && !vip ? (
         <p className={styles.muted}>
           {t('vipPrice', { price: formatMoney(price.vipAmount, currency, locale) })}
@@ -85,7 +84,12 @@ export function ProductTile({
         <DropCountdown at={opensAt} label={vip ? t('vipOpens') : t('dropOpens')} />
       ) : null}
       {!checkoutEnabled ? (
-        <Interest productId={product.id} locale={locale} label={t('comingSoon')} />
+        <Interest
+          productId={product.id}
+          locale={locale}
+          label={t('comingSoon')}
+          tileTitle={compact ? product.title : undefined}
+        />
       ) : waiting || !variant ? (
         <Interest
           productId={product.id}
@@ -103,121 +107,107 @@ export function ProductTile({
   );
 }
 
+function activeFilters(data: ShopCatalog, locale: Locale, t: NamespacedTranslator<'shop'>) {
+  const { filters } = data;
+  const { category, size, min, max, inStock, currency } = filters;
+  const selected: { label: string; href: string }[] = [];
+  function add(label: string, change: Partial<ShopFilters>) {
+    selected.push({ label, href: shopCatalogHref(locale, { ...filters, ...change }) });
+  }
+  if (category)
+    add(data.categories.find((row) => String(row.id) === category)?.title ?? category, {
+      category: undefined,
+    });
+  if (size) add(size === 'ONE SIZE' ? t('oneSize') : `${t('size')} ${size}`, { size: undefined });
+  if (min !== undefined)
+    add(`${t('minPrice')} ${formatMoney(Math.round(min * 100), currency, locale)}`, {
+      min: undefined,
+    });
+  if (max !== undefined)
+    add(`${t('maxPrice')} ${formatMoney(Math.round(max * 100), currency, locale)}`, {
+      max: undefined,
+    });
+  if (inStock) add(t('inStock'), { inStock: false });
+  return selected;
+}
+
 export function Catalog({
   data,
   locale,
-  query,
   checkoutEnabled,
   t,
 }: {
   data: ShopCatalog;
   locale: Locale;
-  query: Query;
   checkoutEnabled: boolean;
   t: NamespacedTranslator<'shop'>;
 }) {
-  const selectedCategory =
-    data.categories.find((row) => row.slug === queryValue(query, 'category'))?.id ??
-    queryValue(query, 'category');
-  function pageHref(page: number) {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query))
-      if (typeof value === 'string') params.set(key, value);
-    params.set('page', String(page));
-    return `/${locale}/shop?${params}`;
-  }
+  const { filters, page, total, products, hasNextPage } = data;
+  const selected = activeFilters(data, locale, t);
+  const reset = shopCatalogHref(locale, {
+    currency: filters.currency,
+    sort: filters.sort,
+    inStock: false,
+  });
+  const pageHref = (number: number) => shopCatalogHref(locale, filters, number);
   return (
     <>
-      <Form
-        key={pageHref(1)}
-        prefetch={false}
-        className={styles.filters}
-        action={`/${locale}/shop`}
-      >
-        <label>
-          {t('category')}
-          <select name="category" defaultValue={selectedCategory}>
-            <option value="">{t('allCategories')}</option>
-            {data.categories.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('size')}
-          <select name="size" defaultValue={queryValue(query, 'size')}>
-            <option value="">{t('allSizes')}</option>
-            {data.sizes.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('minPrice')}
-          <input
-            type="number"
-            inputMode="decimal"
-            name="min"
-            min="0"
-            step="0.01"
-            defaultValue={queryValue(query, 'min')}
-          />
-        </label>
-        <label>
-          {t('maxPrice')}
-          <input
-            type="number"
-            inputMode="decimal"
-            name="max"
-            min="0"
-            step="0.01"
-            defaultValue={queryValue(query, 'max')}
-          />
-        </label>
-        <label>
-          {t('currency')}
-          <select name="currency" defaultValue={data.currency}>
-            {currencies.map((currency) => (
-              <option key={currency} value={currency}>
-                {currency}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('sort')}
-          <select name="sort" defaultValue={queryValue(query, 'sort') || 'newest'}>
-            <option value="newest">{t('sortNewest')}</option>
-            <option value="priceAsc">{t('sortPriceAsc')}</option>
-            <option value="priceDesc">{t('sortPriceDesc')}</option>
-          </select>
-        </label>
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            name="inStock"
-            value="1"
-            defaultChecked={Boolean(queryValue(query, 'inStock'))}
-          />
-          <span>{t('inStock')}</span>
-        </label>
-        <div className={styles.actions}>
-          <PillButton type="submit">{t('filter')}</PillButton>
-          <NextLink href={`/${locale}/shop`}>{t('reset')}</NextLink>
+      <header className={styles.catalogHeader}>
+        <div className={styles.catalogTitle}>
+          <h1>{t('catalogTitle')}</h1>
+          <div className={styles.catalogInfo}>
+            <span role="status">{t('productCount', { count: total })}</span>
+            {!checkoutEnabled ? <span className={styles.preview}>{t('preview')}</span> : null}
+          </div>
         </div>
-      </Form>
-      {!data.products.length ? (
+        <CatalogControls
+          locale={locale}
+          categories={data.categories}
+          sizes={data.sizes}
+          filters={filters}
+          count={selected.length}
+        />
+      </header>
+      {selected.length ? (
+        <nav className={styles.applied} aria-label={t('filters')}>
+          {selected.map(({ label, href }) => (
+            <NextLink
+              key={href}
+              href={href}
+              scroll={false}
+              aria-label={t('removeFilter', { filter: label })}
+            >
+              <span>{label}</span>
+              <X size={15} strokeWidth={1.75} aria-hidden="true" />
+            </NextLink>
+          ))}
+          <NextLink href={reset} scroll={false} className={styles.reset}>
+            {t('reset')}
+          </NextLink>
+        </nav>
+      ) : null}
+      {!products.length ? (
         <div className={styles.empty}>
-          <h2>{t('noProducts')}</h2>
-          <p>{t('noProductsBody')}</p>
+          {page > 1 && total ? (
+            <>
+              <h2>{t('emptyPage')}</h2>
+              <PillButton href={pageHref(1)}>{t('firstPage')}</PillButton>
+            </>
+          ) : selected.length ? (
+            <>
+              <h2>{t('noProducts')}</h2>
+              <p>{t('noProductsBody')}</p>
+              <PillButton href={reset} variant="outline">
+                {t('catalog')}
+              </PillButton>
+            </>
+          ) : (
+            <h2>{t('emptyCatalog')}</h2>
+          )}
         </div>
       ) : null}
       <div className={styles.grid} data-testid="shop-catalog">
-        {data.products.map((product, index) => (
+        {products.map((product, index) => (
           <ProductTile
             key={product.id}
             product={product}
@@ -226,22 +216,25 @@ export function Catalog({
             vip={data.vip}
             checkoutEnabled={checkoutEnabled}
             t={t}
-            priority={index === 0}
+            compact
+            priority={index < 2}
           />
         ))}
       </div>
-      <nav className={styles.actions} aria-label={t('pagination')}>
-        {data.page > 1 ? (
-          <PillButton href={pageHref(data.page - 1)} variant="outline">
-            {t('previous')}
-          </PillButton>
-        ) : null}
-        {data.hasNextPage ? (
-          <PillButton href={pageHref(data.page + 1)} variant="outline">
-            {t('next')}
-          </PillButton>
-        ) : null}
-      </nav>
+      {products.length && (page > 1 || hasNextPage) ? (
+        <nav className={styles.actions} aria-label={t('pagination')}>
+          {page > 1 ? (
+            <PillButton href={pageHref(page - 1)} variant="outline">
+              {t('previous')}
+            </PillButton>
+          ) : null}
+          {hasNextPage ? (
+            <PillButton href={pageHref(page + 1)} variant="outline">
+              {t('next')}
+            </PillButton>
+          ) : null}
+        </nav>
+      ) : null}
     </>
   );
 }

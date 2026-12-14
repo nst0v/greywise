@@ -167,13 +167,35 @@
 .toolbar .title {
   margin-block: var(--space-2);
 }
-.page[data-skeleton='shop'] .fields {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding-block: var(--space-6);
-  border-block: 1px solid var(--divider);
+.page[data-skeleton='shop'] {
+  container-type: inline-size;
+  padding-top: clamp(var(--space-4), 2.4vw, var(--space-8));
 }
-.page[data-skeleton='shop'] .fields span:first-child {
-  grid-column: 1 / -1;
+.page[data-skeleton='shop'] .toolbar {
+  flex-wrap: wrap;
+  margin-bottom: clamp(var(--space-4), 2vw, var(--space-6));
+}
+.page[data-skeleton='shop'] .title {
+  margin: 0;
+  height: clamp(2.5rem, 5.9cqi, 3.675rem);
+}
+.page[data-skeleton='shop'] .gallery {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(var(--space-3), 1.8cqi, var(--space-6));
+}
+.page[data-skeleton='shop'] .gallery > div {
+  padding: 0;
+  border: none;
+}
+@container (min-width: 39rem) {
+  .page[data-skeleton='shop'] .gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width: 60rem) {
+  .page[data-skeleton='shop'] .gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .page[data-skeleton='archive'] .action {
   width: min(65%, 22rem);
