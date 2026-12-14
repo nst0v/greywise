@@ -70,7 +70,9 @@ test('a fan gets one reduced-motion unlock and can unpin and repin their Hermès
     });
     async function reloadAndCheck(pinned: boolean) {
       await page.reload();
-      const state = await page.request.get('/api/badges/state?locale=ru');
+      const state = await page.request.get('/api/badges/state?locale=ru', {
+        headers: { origin: new URL(page.url()).origin },
+      });
       expect(state.ok()).toBe(true);
       expect(await state.json()).toMatchObject({
         pinned: pinned ? [owner.awardId] : [],
