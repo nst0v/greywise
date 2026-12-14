@@ -44,7 +44,7 @@ const mapState = z.strictObject({
   own: point.nullable(),
   pins: z.array(point.extend({ count: z.number().int().positive() })),
 });
-async function submit(page: Page, control: Locator) {
+async function submit(page: Page, control: Locator, signature = story) {
   const [response] = await Promise.all([
     page.waitForResponse(
       (response) =>
@@ -54,8 +54,10 @@ async function submit(page: Page, control: Locator) {
   ]);
   expect(response.status()).toBe(200);
   const { own, pins, profile } = mapState.parse(await response.json());
-  expect(response.request().postDataJSON()).toEqual(own ? { pin: own, ...story } : { pin: null });
-  expect(profile).toMatchObject(own ? story : { description: '', showAuthor: true });
+  expect(response.request().postDataJSON()).toEqual(
+    own ? { pin: own, ...signature } : { pin: null },
+  );
+  expect(profile).toMatchObject(own ? signature : { description: '', showAuthor: true });
   const groups = new Set(pins.map(({ lat, lng, color }) => [lat, lng, color].join(',')));
   expect(groups.size).toBe(pins.length);
   if (own) expect(pins).toContainEqual(expect.objectContaining(own));
@@ -495,6 +497,18 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     await expect(edit).toHaveAccessibleName(ukBadges.atlas.move);
     await edit.click();
     await expectSignedNote(nickname);
+    await expect(dialog).toContainText(ukBadges.atlas.creditedPrivacy);
+    await credited.uncheck();
+    await expect(dialog).toContainText(ukBadges.atlas.privacy);
+    const unsigned = { description: 'Слухаю дорогою на навчання.', showAuthor: false };
+    await description.fill(unsigned.description);
+    const edited = await submit(page, save, unsigned);
+    expect(edited.own).toEqual(moved.own);
+    expect(edited.total).toBe(placed.total);
+    await page.reload();
+    await edit.click();
+    await expect(credited).not.toBeChecked();
+    await expect(description).toHaveValue(unsigned.description);
     await dialog.locator('button[data-pin-remove]').click();
     await dialog.getByRole('button', { name: ukBadges.atlas.cancel, exact: true }).click();
     await expect(own).toHaveCount(1);
