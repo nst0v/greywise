@@ -129,18 +129,6 @@
 .list strong {
   flex: 1;
 }
-.checklist {
-  padding: var(--space-5);
-  background: var(--color-peach);
-  border-radius: var(--radius-card);
-  max-width: 27rem;
-}
-.checklist li {
-  min-height: var(--touch-target);
-}
-.done {
-  text-decoration: line-through;
-}
 .period {
   max-width: 24rem;
   margin-block: var(--space-5);

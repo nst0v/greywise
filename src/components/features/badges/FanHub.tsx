@@ -19,7 +19,7 @@ import { PageLink as NextLink } from '@/components/ui/page-link';
 import { getCatalog } from '@/i18n/messages';
 import { logger } from '@/lib/logger';
 import { AuthError } from '@/modules/auth/guards';
-import { getBadgeCatalog, getBadgeState, getFanHubCounters } from '@/modules/badges/read';
+import { getBadgeCatalog, getFanHubBadges, getFanHubCounters } from '@/modules/badges/read';
 import { listFanOfMonth } from '@/modules/fan-creations/contests';
 import { getFanMap } from '@/modules/fan-map/server';
 import { runFanRead } from '@/modules/fan-uploads/read';
@@ -40,7 +40,7 @@ export async function FanHub({ locale }: { locale: Locale }) {
   const [catalog, counters, state, month, videos, map] = await Promise.all([
     getCatalog(locale, ['badges']),
     getFanHubCounters(),
-    getBadgeState(requestHeaders, locale).catch((error: unknown) => {
+    getFanHubBadges(requestHeaders, locale, features).catch((error: unknown) => {
       if (error instanceof AuthError && error.status === 401) return null;
       throw error;
     }),
@@ -126,11 +126,7 @@ export async function FanHub({ locale }: { locale: Locale }) {
               </ul>
             </nav>
           </div>
-          {state?.firstWeek && (
-            <Checklist
-              items={state.checklist.filter((item) => uploadsEnabled || item.key !== 'fanCam')}
-            />
-          )}
+          {state && <Checklist cards={state.tasks} t={t} />}
           {uploadsEnabled && <HomeFanPicks locale={locale} compact />}
           {monthlyFan && (
             <section className={styles.section}>

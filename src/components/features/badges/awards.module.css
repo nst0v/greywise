@@ -31,6 +31,7 @@
   font-size: clamp(2.875rem, 6vw, 5.25rem);
 }
 .band {
+  scroll-margin-top: var(--space-24);
   display: grid;
   align-items: center;
   gap: var(--space-6);

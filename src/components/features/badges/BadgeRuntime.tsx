@@ -52,7 +52,7 @@ export function BadgeRuntime({ locale }: { locale: Locale }) {
     },
     onSuccess: async () => {
       setUnlocked(null);
-      if (pathname === `/${locale}/fans/badges`) router.refresh();
+      if (pathname === `/${locale}/fans/badges` || pathname === `/${locale}/fans`) router.refresh();
       await client.invalidateQueries({ queryKey: ['badges'] });
     },
   });

@@ -89,7 +89,7 @@ export function BadgeCatalog({ badges, state }: { badges: BadgeView[]; state: Ba
     <>
       {!badges.length && <p>{t('empty')}</p>}
       {medals.length > 0 && (
-        <section className={styles.band}>
+        <section className={styles.band} id="medals">
           <div className={styles.level}>
             <h2>{t('medals')}</h2>
             <p>{t('intro', xpExamples)}</p>
@@ -106,7 +106,7 @@ export function BadgeCatalog({ badges, state }: { badges: BadgeView[]; state: Ba
         </section>
       )}
       {accessories.length > 0 && (
-        <section className={styles.collection}>
+        <section className={styles.collection} id="fashion">
           <h2>{t('fashion')}</h2>
           <p>{t('fashionHint')}</p>
           <div className={styles.fashion}>{accessories.map(renderAward)}</div>

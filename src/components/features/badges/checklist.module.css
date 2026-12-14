@@ -1,0 +1,111 @@
+.tasks {
+  margin-bottom: clamp(2rem, 4vw, 4rem);
+  scroll-margin-top: var(--space-24);
+}
+.tasks :global(.episode-carousel__track) {
+  grid-auto-columns: clamp(71%, 26rem, 91%);
+  gap: var(--space-3);
+  padding-block-end: 0;
+  scrollbar-width: none;
+}
+.tasks :global(.carousel-controls) {
+  padding-top: var(--space-3);
+}
+.tasks:has(article:only-child) :global(.carousel-controls) {
+  display: none;
+}
+.card {
+  --award-size: clamp(3.75rem, 6vw, 5rem);
+  --bar: var(--color-navigation-active);
+  min-width: 0;
+  padding: clamp(1rem, 1.8vw, 1.5rem);
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: var(--space-3);
+  border-radius: var(--radius-card);
+  scroll-snap-align: start;
+  overflow-wrap: anywhere;
+}
+.card:global(.surface-olive) {
+  --bar: var(--color-on-olive);
+}
+.card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.card h2 {
+  font: 400 clamp(1.875rem, 3.2vw, 2.75rem)/1.05 var(--font-display);
+  margin: 0;
+  text-wrap: balance;
+  max-width: 10ch;
+}
+.card p {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.card progress {
+  margin-top: var(--space-2);
+  width: 100%;
+  height: var(--space-2);
+  border: none;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  display: block;
+  appearance: none;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  color: var(--bar);
+  accent-color: var(--bar);
+}
+.card progress::-webkit-progress-bar {
+  background: transparent;
+}
+.card progress::-webkit-progress-value {
+  background: currentColor;
+  border-radius: var(--radius-pill);
+}
+.card progress::-moz-progress-bar {
+  background: currentColor;
+  border-radius: var(--radius-pill);
+}
+.card ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.card li + li {
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.card a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding-block: var(--space-2);
+  font-size: clamp(0.875rem, 1.16vw, 1rem);
+  line-height: 1.4;
+  text-decoration: none;
+  color: inherit;
+}
+.card a:hover {
+  text-decoration: underline;
+}
+.card svg {
+  flex: none;
+  stroke-width: var(--stroke-icon);
+}
+.card a:has(s) svg {
+  stroke-width: 2.5;
+}
+@media (min-width: 60rem) {
+  .tasks :global(.episode-carousel__track) {
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    overflow: visible;
+  }
+  .tasks :global(.carousel-controls) {
+    display: none;
+  }
+}

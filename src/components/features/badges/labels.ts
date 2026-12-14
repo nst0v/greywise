@@ -22,10 +22,5 @@ export function badgeLabels(t: NamespacedTranslator<'badges'>) {
     contests: t('contests'),
     leaderboard: t('leaderboard'),
     map: t('map'),
-    avatar: t('avatar'),
-    interests: t('interests'),
-    reaction: t('reaction'),
-    post: t('post'),
-    fanCam: t('fanCam'),
   };
 }
