@@ -70,11 +70,30 @@ describe('fan atlas', () => {
     ).toEqual([
       {
         ...project({ lat: 0, lng: -1 }),
-        cell: { lat: 0, lng: -1 },
-        multiplePlaces: true,
+        cells: [
+          { lat: 0, lng: -1 },
+          { lat: 0, lng: 1 },
+        ],
         count: 11,
         colors: ['red', 'pink'],
       },
+    ]);
+  });
+  it('keeps all colors of one location together when a closer anchor appears later', () => {
+    const anchor = { lat: 0, lng: 0 };
+    const shared = { lat: 0, lng: 18 };
+    const other = { lat: 0, lng: 24 };
+    const pins: FanMapState['pins'] = [
+      { ...anchor, color: 'red', count: 1 },
+      { ...shared, color: 'blue', count: 3 },
+      { ...other, color: 'gold', count: 2 },
+      { ...shared, color: 'pink', count: 1 },
+    ];
+    expect(
+      groupPins({ signedIn: false, pins, own: null }, { width: 360, height: 360 }, 20),
+    ).toEqual([
+      { ...project(anchor), cells: [anchor, shared], count: 5, colors: ['red', 'blue', 'pink'] },
+      { ...project(other), cells: [other], count: 2, colors: ['gold'] },
     ]);
   });
   it('keeps neighbouring counts clear of the date line and splits them on zoom', () => {
@@ -102,7 +121,13 @@ describe('fan atlas', () => {
       ],
     };
     expect(groupPins(state, { width: 360, height: 360 }, 20)).toEqual([
-      { ...project(place), cell: place, own: true, count: 5, colors: ['gold', 'pink', 'violet'] },
+      {
+        ...project(place),
+        cells: [place],
+        own: true,
+        count: 5,
+        colors: ['gold', 'pink', 'violet'],
+      },
     ]);
   });
   it('splits nearby pins on zoom without counting the owner twice', () => {
@@ -118,7 +143,16 @@ describe('fan atlas', () => {
       { own: true, count: 4, colors: ['blue', 'red'] },
     ]);
     const nearby = { width: 18000, height: 18000 };
-    expect(groupPins(state, nearby, 44, 55)).toMatchObject([{ own: true, count: 4 }]);
+    expect(groupPins(state, nearby, 44, 55)).toMatchObject([
+      {
+        own: true,
+        cells: [
+          { lat: 0, lng: 0 },
+          { lat: 0, lng: 1 },
+        ],
+        count: 4,
+      },
+    ]);
     expect(groupPins({ ...state, own: null }, nearby, 44, 55)).toHaveLength(2);
     expect(groupPins(state, { width: 21600, height: 21600 }, 44, 55)).toHaveLength(2);
     expect(groupPins(state, { width: 7200, height: 3600 }, 18)).toMatchObject([

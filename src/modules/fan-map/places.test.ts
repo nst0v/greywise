@@ -4,9 +4,20 @@ import { fanCities } from '@/modules/fan-creations/cities';
 
 import { project } from './atlas';
 import { otherPlaces } from './place-data';
-import { mapLabels, searchPlaces } from './places';
+import { cityLabel, mapLabels, searchPlaces } from './places';
+import { roundPin } from './schema';
 
 describe('fan map place search', () => {
+  it('labels only unambiguous half-degree cells in the requested language', () => {
+    const kyiv = roundPin(fanCities[0]);
+    expect(cityLabel(kyiv, 'ru')).toBe('Киев');
+    expect(cityLabel(kyiv, 'uk')).toBe('Київ');
+    expect(cityLabel({ lat: 0, lng: 0 }, 'ru')).toBeUndefined();
+    expect(cityLabel({ lat: 50.501, lng: 30.5 }, 'uk')).toBeUndefined();
+    // Odesa and Chornomorsk round to the same point.
+    expect(cityLabel({ lat: 46.5, lng: 30.5 }, 'uk')).toBeUndefined();
+  });
+
   it('reuses the existing city centres without exposing identifiers to the editor', () => {
     for (const { ru, uk, lat, lng } of fanCities) {
       expect(searchPlaces(ru, 'uk')[0]).toEqual({ name: uk, lat, lng });

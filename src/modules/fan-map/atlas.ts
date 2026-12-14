@@ -31,6 +31,9 @@ export function locate(point: Point): Pin {
 export function samePin(a: Pin | null, b: Pin | null) {
   return a?.lat === b?.lat && a?.lng === b?.lng;
 }
+export function pinKey({ lat, lng }: Pin) {
+  return lat + ',' + lng;
+}
 
 export function zoomAt(center: Point, scale: number): View {
   const zoom = clamp(scale, 1, 192);
@@ -89,8 +92,7 @@ export function stepPin(pin: Pin, key: string, fast: boolean) {
 }
 
 export type Group = Point & {
-  cell: Pin;
-  multiplePlaces?: boolean;
+  cells: Pin[];
   count: number;
   colors: PinColor[];
   own?: boolean;
@@ -99,7 +101,7 @@ export type Group = Point & {
 export function ownMarker(pin: ColoredPin): Group {
   return {
     ...project(pin),
-    cell: { lat: pin.lat, lng: pin.lng },
+    cells: [{ lat: pin.lat, lng: pin.lng }],
     count: 1,
     colors: [pin.color],
     own: true,
@@ -114,6 +116,7 @@ export function groupPins(
   ownGap = gap,
 ): Group[] {
   const buckets = new Map<number, Group[]>();
+  const assigned = new Map<string, Group>();
   // Use the visible position at the date line, where the edge pushes buttons inward.
   const inset = gap / 2 + 3;
   const left = (x: number) => clamp(x * size.width, inset, size.width - inset);
@@ -126,11 +129,13 @@ export function groupPins(
     const marker = ownMarker(own);
     groups.push(marker);
     buckets.set(keyOf(marker), [marker]);
+    assigned.set(pinKey(own), marker);
   }
-  // The anchor is an occupied cell, so a group of coastal towns never drifts out to sea.
-  for (const pin of pins) {
-    const count = pin.count - (own?.color === pin.color && samePin(pin, own) ? 1 : 0);
-    if (!count) continue;
+  function groupFor(pin: Pin): Group {
+    // Keep every color in one group, even if a later anchor is closer.
+    const id = pinKey(pin);
+    const existing = assigned.get(id);
+    if (existing) return existing;
     const { x, y } = project(pin);
     const key = keyOf({ x, y });
     let closest: Group | undefined;
@@ -147,17 +152,24 @@ export function groupPins(
           }
         }
       }
-    if (closest) {
-      if (!samePin(closest.cell, pin)) closest.multiplePlaces = true;
-      closest.count += count;
-      if (!closest.colors.includes(pin.color)) closest.colors.push(pin.color);
-    } else {
-      const group = { x, y, cell: { lat: pin.lat, lng: pin.lng }, count, colors: [pin.color] };
-      groups.push(group);
+    if (!closest) {
+      // Anchor the group on an actual location so coastal towns never drift out to sea.
+      closest = { x, y, cells: [], count: 0, colors: [] };
+      groups.push(closest);
       const bucket = buckets.get(key);
-      if (bucket) bucket.push(group);
-      else buckets.set(key, [group]);
+      if (bucket) bucket.push(closest);
+      else buckets.set(key, [closest]);
     }
+    closest.cells.push({ lat: pin.lat, lng: pin.lng });
+    assigned.set(id, closest);
+    return closest;
+  }
+  for (const pin of pins) {
+    const count = pin.count - (own?.color === pin.color && samePin(pin, own) ? 1 : 0);
+    if (!count) continue;
+    const group = groupFor(pin);
+    group.count += count;
+    if (!group.colors.includes(pin.color)) group.colors.push(pin.color);
   }
   return groups.sort((a, b) => a.y - b.y);
 }

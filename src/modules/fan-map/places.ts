@@ -1,7 +1,8 @@
 import { fanCities } from '@/modules/fan-creations/cities';
 
-import { project, type View, type Size, type Point } from './atlas';
+import { pinKey, project, type View, type Size, type Point } from './atlas';
 import { otherPlaces } from './place-data';
+import { roundPin } from './schema';
 
 import type { Pin } from './schema';
 import type { Locale } from '@/i18n/config';
@@ -20,11 +21,22 @@ function place(ru: string, uk: string, latin: string, lat: number, lng: number) 
   return { ru, uk, lat, lng, keys: [ru, uk, latin].map(normalize) };
 }
 
-// Keep the index in the editor's lazy chunk. No query or city name leaves the device.
+// Search and location labels stay on the device.
 const index = [
   ...fanCities.map(({ ru, uk, id, lat, lng }) => place(ru, uk, id, lat, lng)),
   ...otherPlaces.map((row) => place(...row)),
 ];
+
+// Two towns can share a public cell. Never guess which town the fan picked.
+const locations = new Map<string, (typeof index)[number] | null>();
+for (const city of index) {
+  const key = pinKey(roundPin(city));
+  locations.set(key, locations.has(key) ? null : city);
+}
+
+export function cityLabel(pin: Pin, locale: Locale): string | undefined {
+  return locations.get(pinKey(pin))?.[locale];
+}
 
 export function searchPlaces(query: string, locale: Locale): Place[] {
   const term = normalize(query);
