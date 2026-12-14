@@ -82,7 +82,7 @@ export function Reactions({
             disabled={!canReact || mutation.isPending}
             onClick={() => mutation.mutate({ type, active: !counts[type].active })}
           >
-            <ReactionIcon type={type} />
+            <ReactionIcon type={type} active={counts[type].active} />
             <span>{counts[type].count}</span>
           </button>
         ))}
@@ -104,7 +104,7 @@ export function Reactions({
               aria-pressed={type === reaction}
               onClick={() => setReaction(type)}
             >
-              <ReactionIcon type={type} />
+              <ReactionIcon type={type} active={type === reaction} />
             </button>
           ))}
         </div>

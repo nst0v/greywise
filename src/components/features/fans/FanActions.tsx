@@ -8,8 +8,8 @@ import { useState } from 'react';
 
 import { PickControl } from '@/components/features/polls/PickControl';
 import { ReportButton } from '@/components/features/safety/tools';
+import { LikeHeart } from '@/components/ui/like-heart';
 import { PillButton } from '@/components/ui/primitives';
-import { ReactionIcon } from '@/components/ui/reaction-icon';
 import { fanRequest } from '@/modules/fan-uploads/client';
 
 import styles from './fans.module.css';
@@ -83,7 +83,7 @@ export function FanActions({ item, locale }: { item: FanItem; locale: Locale }) 
               disabled={mutation.isPending}
               onClick={() => mutation.mutate('react')}
             >
-              <ReactionIcon type="heart" size={22} outline={!liked} />
+              <LikeHeart size={22} liked={liked} />
               {t('like')} {count}
             </button>
             <button

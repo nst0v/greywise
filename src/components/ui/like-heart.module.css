@@ -1,0 +1,34 @@
+.heart {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  color: var(--color-action-ink);
+}
+.hatch {
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: 1.05;
+}
+.heart[data-liked='true'] .hatch {
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heart {
+    transition:
+      color var(--duration-fast),
+      transform var(--duration-fast) ease-out;
+  }
+  button:active .heart {
+    transform: scale(0.86);
+    transition-duration: var(--duration-press);
+  }
+  .heart[data-liked='true'] {
+    transform: rotate(-5deg);
+  }
+  .hatch {
+    transition: stroke-dashoffset var(--duration-fast) ease-out;
+  }
+  .heart[data-liked='true'] .hatch {
+    transition: stroke-dashoffset var(--duration-reveal) linear;
+  }
+}

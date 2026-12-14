@@ -152,7 +152,11 @@ export function ReactionBar({
             )
           }
         >
-          <ReactionIcon type={item.type ?? 'heart'} size={23} />
+          <ReactionIcon
+            type={item.type ?? 'heart'}
+            size={23}
+            active={selected.includes(item.label)}
+          />
           <span>{item.label}</span>
           <span>{item.count}</span>
         </button>

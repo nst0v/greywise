@@ -7,10 +7,10 @@ import { useEffect, useRef, useState } from 'react';
 
 import { readForum } from '@/components/features/forum/api';
 import { RulesAcceptance } from '@/components/features/safety/tools';
+import { LikeHeart } from '@/components/ui/like-heart';
 import { LocalDate } from '@/components/ui/local-date';
 import { PageLink as Link } from '@/components/ui/page-link';
 import { Avatar } from '@/components/ui/primitives';
-import { ReactionIcon } from '@/components/ui/reaction-icon';
 import { commentOnPost, likePost, sharePost } from '@/modules/content-actions/post-client';
 
 import styles from './post-actions.module.css';
@@ -213,7 +213,7 @@ export function PostActions({ id, locale, title, href, copy, hearts, preview, si
           disabled={like.isPending}
           onClick={() => (signedIn ? like.mutate(!saved.active) : router.push(likeLogin))}
         >
-          <ReactionIcon type="heart" size={26} outline={!active} />
+          <LikeHeart size={26} liked={active} />
           <span aria-live="polite">{count}</span>
         </button>
         {first && (

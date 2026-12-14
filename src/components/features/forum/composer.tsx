@@ -21,7 +21,7 @@ import type { ForumCategory, ForumImage } from '@/modules/forum/types';
 import type { ClipboardEvent, FormEvent } from 'react';
 
 const languages = ['ru', 'uk', 'other'] as const;
-const emoji = ['❤️', '🔥', '🥹', '😂', '👏', '✨', '🫶', '🥰', '🎶', '🌿', '🤍', '💔'];
+const emoji = ['💚', '🔥', '🥹', '😂', '👏', '✨', '🫶', '🥰', '🎶', '🌿', '🤍', '💔'];
 const formats = [
   { key: 'bold', before: '**', after: '**', Icon: Bold },
   { key: 'italic', before: '*', after: '*', Icon: Italic },

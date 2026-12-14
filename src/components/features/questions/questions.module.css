@@ -160,7 +160,7 @@
   font-size: var(--text-body);
 }
 .teaser {
-  --color-question-ink: var(--color-on-olive);
+  --color-action-ink: var(--color-night-olive);
   padding-block: var(--space-12);
 }
 .teaser .controls {

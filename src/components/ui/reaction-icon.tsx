@@ -1,3 +1,4 @@
+import { LikeHeart } from './like-heart';
 import styles from './reaction-icon.module.css';
 
 import type { ForumReaction } from '@/modules/forum/types';
@@ -8,11 +9,9 @@ const shine = 'var(--color-reaction-shine)';
 const blush = 'var(--color-reaction-blush)';
 const ink = 'var(--color-reaction-ink)';
 const rose = 'var(--color-reaction-rose)';
-const red = 'var(--color-reaction-berry)';
 const flame = 'var(--color-reaction-flame)';
 const water = 'var(--color-reaction-water)';
 const shade = 'var(--color-reaction-shadow)';
-const heart = 'M16 28C11 24 2 18 2 10.6 2 3.2 11 1 16 7.6 21 1 30 3.2 30 10.6 30 18 21 24 16 28Z';
 
 function Face({ laugh }: { laugh: boolean }) {
   return (
@@ -59,21 +58,8 @@ function Face({ laugh }: { laugh: boolean }) {
   );
 }
 
-function Artwork({ type, outline }: { type: ForumReaction; outline: boolean }) {
+function Artwork({ type }: { type: Exclude<ForumReaction, 'heart'> }) {
   switch (type) {
-    case 'heart':
-      return outline ? (
-        <path d={heart} fill="none" stroke={rose} strokeWidth="2.5" />
-      ) : (
-        <>
-          <path d={heart} fill={red} />
-          <path
-            d="M16 25.3C11 21.7 3 16.7 2 10.4 2 3.2 11 1 16 7.6 21 1 30 3.2 30 10.4 29 16.7 21 21.7 16 25.3Z"
-            fill={rose}
-          />
-          <path d="M6 11Q6.3 7 10.5 7" fill="none" stroke={shine} strokeWidth="2.1" />
-        </>
-      );
     case 'fire':
       return (
         <>
@@ -121,12 +107,13 @@ function Artwork({ type, outline }: { type: ForumReaction; outline: boolean }) {
 export function ReactionIcon({
   type,
   size = 26,
-  outline = false,
+  active,
 }: {
   type: ForumReaction;
   size?: number;
-  outline?: boolean;
+  active: boolean;
 }) {
+  if (type === 'heart') return <LikeHeart liked={active} size={size} />;
   return (
     <svg
       className={styles.icon}
@@ -140,7 +127,7 @@ export function ReactionIcon({
       focusable="false"
     >
       <g className={styles.art}>
-        <Artwork type={type} outline={outline} />
+        <Artwork type={type} />
       </g>
       <path
         className={styles.spark}

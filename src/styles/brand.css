@@ -704,6 +704,7 @@
   font: inherit;
 }
 .reaction-bar button[aria-pressed='true'] {
+  --color-action-ink: var(--color-night-olive);
   background: var(--color-ink);
   color: var(--color-on-ink);
 }

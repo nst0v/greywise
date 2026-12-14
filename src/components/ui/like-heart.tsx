@@ -1,10 +1,12 @@
-import styles from './question-actions.module.css';
+import styles from './like-heart.module.css';
 
-export function QuestionHeart({ liked, size = 32 }: { liked: boolean; size?: number }) {
+export function LikeHeart({ liked, size = 32 }: { liked: boolean; size?: number }) {
   return (
     <svg
       aria-hidden="true"
+      focusable="false"
       className={styles.heart}
+      data-reaction="heart"
       data-liked={liked}
       width={size}
       height={size}

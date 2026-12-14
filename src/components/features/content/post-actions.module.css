@@ -38,7 +38,7 @@
   border-radius: var(--radius-pill);
   transition: background-color var(--duration-fast) var(--ease-out);
 }
-.action svg {
+.action svg:not([data-reaction]) {
   transition:
     color var(--duration-fast) var(--ease-out),
     transform var(--duration-fast) var(--ease-out);
@@ -55,7 +55,7 @@
   .submit:not(:disabled):hover {
     color: var(--color-text);
   }
-  .action:hover svg {
+  .action:hover svg:not([data-reaction]) {
     transform: translateY(-1px);
   }
 }

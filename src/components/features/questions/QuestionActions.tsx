@@ -2,9 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 
+import { LikeHeart } from '@/components/ui/like-heart';
+
 import { useQuestionMutation } from './api';
 import styles from './question-actions.module.css';
-import { QuestionHeart } from './QuestionHeart';
 
 import type { QuestionItem } from '@/modules/questions/read';
 
@@ -63,7 +64,7 @@ export function QuestionActions({ item }: { item: QuestionItem }) {
         aria-disabled={like.pending}
         onClick={like.toggle}
       >
-        <QuestionHeart liked={like.active} />
+        <LikeHeart liked={like.active} />
         <span>{likes}</span>
       </button>
       {!item.answer || item.following ? (

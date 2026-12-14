@@ -7,12 +7,12 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ReportButton } from '@/components/features/safety/tools';
+import { LikeHeart } from '@/components/ui/like-heart';
 import { LocalDate } from '@/components/ui/local-date';
 
 import { AnswerEditor } from './AnswerEditor';
 import { useQuestionMutation } from './api';
 import { QuestionActions } from './QuestionActions';
-import { QuestionHeart } from './QuestionHeart';
 import styles from './questions.module.css';
 
 import type { Locale } from '@/i18n/config';
@@ -90,7 +90,7 @@ export function QuestionCard({
           <QuestionActions item={item} />
         ) : visible ? (
           <span className={styles.meta}>
-            <QuestionHeart liked={item.liked} size={26} />
+            <LikeHeart liked={item.liked} size={26} />
             <span className="sr-only">{t('like')}</span>
             {item.likes}
           </span>
