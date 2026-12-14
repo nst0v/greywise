@@ -30,7 +30,7 @@ pnpm test:badges
 pnpm typecheck
 pnpm lint
 pnpm build
-pnpm exec playwright test tests/e2e/award-collections.spec.ts tests/e2e/badge-unlock.spec.ts --workers=1
+pnpm exec playwright test tests/e2e/award-collections.spec.ts tests/e2e/badge-unlock.spec.ts tests/e2e/club-tasks.spec.ts --workers=1
 pnpm exec playwright test tests/e2e/badge-admin.spec.ts --project=mobile-chromium --workers=1
 ```
 
