@@ -16,10 +16,9 @@ import { PageLink as Link } from '@/components/ui/page-link';
 import { loadNamespace } from '@/i18n/messages';
 import { blogOpening } from '@/modules/feed/home';
 
-import { PostLabel, PostRows } from './Archive';
+import { isWideCover, PostLabel, PostRows } from './Archive';
 import { BlogOpening } from './BlogOpening';
 import styles from './feed.module.css';
-import { Marginalia } from './Marginalia';
 import { Projects, ActiveTopics, BehindScenes } from './More';
 
 import type { Locale } from '@/i18n/config';
@@ -57,13 +56,13 @@ export async function BlogHome({ locale }: { locale: Locale }) {
                 {...lead.cover}
                 aspect="16:9"
                 sizes="(min-width: 66rem) 29rem, (min-width: 48rem) 44vw, (min-width: 32rem) 30rem, 92vw"
-                className={styles.cover}
+                className={[styles.cover, isWideCover(lead.cover) && styles.wide]
+                  .filter(Boolean)
+                  .join(' ')}
                 placeholderLabel={lead.title}
                 fallbackLabel={t('photoUnavailable')}
                 priority
               />
-            ) : lead.slug === 'demo-blog-stories' ? (
-              <Marginalia />
             ) : null}
             <div className={styles.intro}>
               <PostLabel post={lead} locale={locale} />

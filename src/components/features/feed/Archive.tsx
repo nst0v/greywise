@@ -16,7 +16,7 @@ import { contentViewer, type getCategories } from '@/modules/public-content/serv
 import styles from './feed.module.css';
 
 import type { Locale } from '@/i18n/config';
-import type { ContentQuery, PublicContent } from '@/modules/public-content/types';
+import type { ContentImage, ContentQuery, PublicContent } from '@/modules/public-content/types';
 
 export async function SavedEmpty({ locale }: { locale: Locale }) {
   const t = createTranslator({
@@ -147,6 +147,10 @@ export function PostLabel({ post, locale }: { post: PublicContent; locale: Local
   );
 }
 
+export function isWideCover(cover: ContentImage) {
+  return Boolean(cover.width && cover.height && cover.width * 9 === cover.height * 16);
+}
+
 export async function PostRows({
   locale,
   posts,
@@ -186,7 +190,8 @@ export async function PostRows({
               {post.cover && (
                 <ArtistImage
                   {...post.cover}
-                  aspect="1:1"
+                  aspect={isWideCover(post.cover) ? '16:9' : '1:1'}
+                  className={isWideCover(post.cover) ? styles.wide : undefined}
                   placeholderLabel={post.title}
                   fallbackLabel={feed.photoUnavailable}
                   sizes={

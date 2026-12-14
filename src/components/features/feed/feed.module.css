@@ -94,6 +94,9 @@
   margin-inline: auto;
   border-radius: var(--radius-film);
 }
+.lead .cover.wide {
+  --frame-ratio: 16 / 9;
+}
 .lead[data-photo='portrait'] .cover {
   --frame-ratio: 4 / 5;
 }
@@ -160,13 +163,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   overflow: hidden;
-}
-.sketch {
-  width: clamp(7rem, 9vw, 8rem);
-  color: var(--color-link);
-  margin: 0 auto var(--space-3);
-  transform: rotate(-2deg);
-  display: block;
 }
 .actions {
   justify-content: center;
@@ -490,6 +486,9 @@
     aspect-ratio: 3 / 2;
     margin-bottom: var(--space-4);
   }
+  .list .entry > .wide:global(.artist-image) {
+    aspect-ratio: 16 / 9;
+  }
   .list .entry:not(:has(:global(.artist-image))) {
     border-top: 1px solid var(--color-line);
     padding-top: var(--space-4);
@@ -578,10 +577,6 @@
     --frame-ratio: 16 / 9;
   }
 
-  .lead .sketch {
-    width: var(--space-20);
-    margin-bottom: var(--space-1);
-  }
   .lead .meta {
     margin-bottom: var(--space-2);
   }
@@ -619,9 +614,6 @@
   }
 }
 @media (max-width: 47.99rem) and (max-height: 40rem) {
-  .lead .sketch {
-    display: none;
-  }
   .lead[data-photo] p {
     -webkit-line-clamp: 2;
   }
@@ -640,6 +632,9 @@
     aspect-ratio: 1;
     grid-column: 1;
     grid-row: 2;
+  }
+  .lead[data-photo] .cover.wide {
+    aspect-ratio: 16 / 9;
   }
   .lead[data-photo] .meta {
     grid-row: 1;

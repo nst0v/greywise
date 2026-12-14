@@ -2,6 +2,7 @@ import 'server-only';
 
 import { sql } from '@payloadcms/db-postgres';
 
+import { demoClipUrl } from '@/modules/demo/channel';
 import { averageReviewMinutes } from '@/modules/moderation/review-time';
 import { record, text, relationId } from '@/modules/public-content/sanitize';
 import { reactionTypes } from '@/modules/schema/community-constants';
@@ -76,6 +77,10 @@ async function linkedContent(
     overrideAccess: false,
     depth: 0,
   });
+  if (collection === 'videos' && thread.demo && source.demo && 'externalId' in source) {
+    const url = demoClipUrl(text(source.externalId));
+    if (url) return { title: thread.title, url, kind: collection };
+  }
   let url = `/${locale}/${({ videos: 'watch', tracks: 'music', events: 'events', posts: 'journal', news: 'news' } as const)[collection]}/${encodeURIComponent(text(source.slug))}`;
   if (collection === 'tracks' && 'album' in source && source.album) {
     const album = await payload.findByID({

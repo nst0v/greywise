@@ -11,6 +11,42 @@ import ukChat from '../../messages/uk/chat.json' with { type: 'json' };
 import { expectAlignedCards } from '../helpers/card-layout';
 
 for (const locale of ['ru', 'uk']) {
+  test(`channel stories link the blog and forum in ${locale}`, async ({ page }) => {
+    const base = '/' + locale;
+    await page.goto(base);
+    const lead = page.locator('main article').filter({ has: page.locator('h1') });
+    await expect(lead.locator('h1')).toContainText(locale === 'ru' ? 'чемодан' : 'валізу');
+    await expect(lead.locator('img')).toHaveAttribute('src', /vQrJolfitRY/);
+    await expect
+      .poll(() => lead.locator('img').evaluate((node: HTMLImageElement) => node.naturalWidth))
+      .toBeGreaterThan(0);
+    await lead.locator('h1 a').click();
+    await expect(
+      page.locator('main a[href="https://www.youtube.com/watch?v=vQrJolfitRY"]'),
+    ).toBeVisible();
+    await expect(page.locator('#discussion')).toContainText(/чемодан|такса/iu);
+    await page.goto(base + '/journal');
+    const entries = page.locator('main article a[href*="/journal/demo-"]');
+    await expect(entries).toHaveCount(18);
+    await expect(page.locator('main')).not.toContainText(/чашк|горнят|журавлик/iu);
+    await page.locator('.content-pagination a[href$="page=2"]').click();
+    await expect(entries).toHaveCount(12);
+    await page.locator(`main a[href="${base}/journal/demo-channel-tokyo"]`).click();
+    await expect(page.locator('h1')).toContainText(/Ток[иі]о/u);
+    await expect(
+      page.locator('main a[href="https://www.youtube.com/watch?v=m87CFUnYF_o"]'),
+    ).toBeVisible();
+    await page.goto(base + '/community/clips');
+    await page.getByRole('link', { name: 'У кого «Ужин» тоже совпал с ужином?' }).click();
+    await expect(
+      page.locator('main a[href="https://www.youtube.com/watch?v=z4-XWyXrOvg"]'),
+    ).toBeVisible();
+    await expect(page.locator('main')).toContainText('спагетти');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      await page.evaluate(() => innerWidth),
+    );
+  });
+
   test(`card alignment with short, long and missing video summaries in ${locale}`, async ({
     page,
   }) => {

@@ -9,6 +9,7 @@ import { getPayloadClient } from '@/lib/payload';
 import { decide } from '@/modules/access/decide';
 import { getContentViewer } from '@/modules/access/viewer';
 import { blogCourseLegacyId } from '@/modules/courses/blog-identity';
+import { demoEpisode } from '@/modules/demo/channel';
 import { formatSchema, seriesSchema } from '@/modules/feed/series';
 
 import { contentCopy } from './copy';
@@ -61,6 +62,7 @@ const publicWhere = (): Where => ({
   ],
 });
 const summaries = {
+  demo: true,
   title: true,
   slug: true,
   legacyId: true,
@@ -113,6 +115,26 @@ export async function getCategories(locale: Locale) {
   }));
 }
 
+function youtubeCover(id: string, alt: string) {
+  const base = `https://i.ytimg.com/vi/${id}/`;
+  return {
+    src: base + 'maxresdefault.jpg',
+    fallbackSrc: base + 'hqdefault.jpg',
+    alt,
+    width: 1280,
+    height: 720,
+  };
+}
+
+function postCover(doc: Record<string, unknown>, slug: string) {
+  const title = text(doc.title);
+  if (!doc.cover && doc.demo === true) {
+    const episode = demoEpisode(slug);
+    if (episode) return youtubeCover(episode.id, title);
+  }
+  return publicPostCover(doc.cover, title);
+}
+
 export function toPublicContent(
   value: unknown,
   collection: ContentCollection,
@@ -153,7 +175,7 @@ export function toPublicContent(
     subtitle: text(doc.subtitle) || text(doc.promise) || undefined,
     cover:
       collection === 'posts'
-        ? publicPostCover(doc.cover, text(doc.title))
+        ? postCover(doc, slug)
         : publicImage(doc.cover) || publicImage(doc.poster),
     publishedAt: text(doc.publishedAt) || undefined,
     minLevel,
@@ -231,14 +253,7 @@ export function toPublicContent(
 
 function watchVideo(value: unknown, locale: Locale, level: number, userId?: number | string) {
   const doc = toPublicContent(value, 'videos', locale, level, userId);
-  if (!doc.cover && doc.externalId) {
-    const base = `https://i.ytimg.com/vi/${doc.externalId}/`;
-    doc.cover = {
-      src: base + 'maxresdefault.jpg',
-      fallbackSrc: base + 'hqdefault.jpg',
-      alt: doc.title,
-    };
-  }
+  if (!doc.cover && doc.externalId) doc.cover = youtubeCover(doc.externalId, doc.title);
   doc.isShort = record(value).isShort === true;
   if (!doc.id) doc.alternates = { ru: doc.pathname, uk: doc.pathname };
   return doc;
