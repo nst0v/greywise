@@ -36,9 +36,11 @@ for (const locale of ['ru', 'uk']) {
     ).toBeVisible();
     await expect(page.locator('#discussion')).toContainText(/чемодан|такса/iu);
     await page.goto(base + '/journal');
-    const entries = page.locator('main article a[href*="/journal/demo-"]');
+    const main = page.locator('main:not([aria-busy="true"])');
+    const entries = main.locator('article a[href*="/journal/demo-"]');
     await expect(entries).toHaveCount(18);
-    await expect(page.locator('main')).not.toContainText(/чашк|горнят|журавлик/iu);
+    await expect(entries.first()).toBeVisible();
+    await expect(main).not.toContainText(/чашк|горнят|журавлик/iu);
     await page.locator('.content-pagination a[href$="page=2"]').click();
     await expect(entries).toHaveCount(12);
     await page.locator(`main a[href="${base}/journal/demo-channel-tokyo"]`).click();
@@ -51,7 +53,7 @@ for (const locale of ['ru', 'uk']) {
     await expect(
       page.locator('main a[href="https://www.youtube.com/watch?v=z4-XWyXrOvg"]'),
     ).toBeVisible();
-    await expect(page.locator('main')).toContainText('спагетти');
+    await expect(main).toContainText('спагетти');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       await page.evaluate(() => innerWidth),
     );
