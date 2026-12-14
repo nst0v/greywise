@@ -1,0 +1,168 @@
+.toast {
+  --award-size: clamp(4rem, 19vw, 5rem);
+  position: fixed;
+  inset-inline: var(--space-3);
+  bottom: min(calc(var(--fixed-footer-height) + var(--space-4)), 36dvh);
+  margin-inline: auto;
+  z-index: 80;
+  max-width: 24rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-bubble);
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  color: var(--color-text-0);
+  box-shadow: var(--shadow-floating);
+}
+.toast::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: inherit;
+  border-radius: inherit;
+}
+.toast[data-paused='true'] {
+  visibility: hidden;
+}
+.toast button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+}
+.toast button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.close {
+  align-self: start;
+}
+.close:hover {
+  background: var(--color-paper-2);
+}
+.content {
+  margin-inline-start: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.content p {
+  color: var(--color-text-1);
+  font-size: var(--text-small);
+}
+.content strong {
+  display: block;
+  margin-top: var(--space-1);
+  font: 500 clamp(1.45rem, 6vw, 1.75rem)/1.07 var(--font-display);
+}
+.content button {
+  color: var(--color-navigation-active);
+  font: 500 0.875rem/1.25 var(--font-ui);
+  text-align: start;
+}
+.content button svg {
+  flex: none;
+}
+@media (max-width: 23rem) {
+  .content button {
+    font-size: var(--text-small);
+  }
+  .content button svg {
+    display: none;
+  }
+}
+.confetti {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: arrive var(--duration-normal) var(--ease-response) both;
+  }
+  .confetti {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+    z-index: -2;
+    bottom: -5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(100vw, 42rem);
+    height: calc(100% + 22rem);
+    overflow: hidden;
+  }
+  .confetti i {
+    position: absolute;
+    bottom: 11rem;
+    left: 50%;
+    color: var(--color-reaction-gold);
+    animation: drift var(--flight) ease-out var(--delay) both;
+  }
+  .confetti i::before {
+    content: '';
+    display: block;
+    width: 0.42rem;
+    height: 0.78rem;
+    border-radius: var(--radius-sprocket);
+    background: currentColor;
+    animation: toss var(--flight) linear var(--delay) both;
+  }
+  .confetti i:nth-child(5n + 1) {
+    color: var(--color-pin-teal);
+  }
+  .confetti i:nth-child(5n + 2) {
+    color: var(--color-reaction-rose);
+  }
+  .confetti i:nth-child(5n + 3) {
+    color: var(--color-reaction-sun);
+  }
+  .confetti i:nth-child(5n + 4) {
+    color: var(--color-night-olive);
+  }
+  .confetti i:nth-child(3n)::before {
+    height: 0.42rem;
+    border-radius: var(--radius-circle);
+  }
+  .toast[data-paused='true'],
+  .toast[data-paused='true'] i,
+  .toast[data-paused='true'] i::before {
+    animation-play-state: paused;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-5));
+  }
+}
+@keyframes drift {
+  from {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  8%,
+  72% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(var(--x));
+  }
+}
+@keyframes toss {
+  from {
+    transform: translateY(0) rotate(0) rotateY(0);
+    animation-timing-function: cubic-bezier(0.25, 0.55, 0.5, 1);
+  }
+  39% {
+    transform: translateY(var(--peak)) rotate(calc(var(--turn) * 0.4)) rotateY(230deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.75, 0.5);
+  }
+  to {
+    transform: translateY(10rem) rotate(var(--turn)) rotateY(550deg);
+  }
+}

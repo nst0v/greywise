@@ -1,65 +1,73 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { usePathname, useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { badgeRequest } from './api';
-import { BadgeArt } from './BadgeArt';
-import styles from './badges.module.css';
+import { AwardToast } from './AwardToast';
 import { badgeStateQuery } from './state-query';
 
 import type { Locale } from '@/i18n/config';
 import type { BadgeView } from '@/modules/badges/types';
 
+function subscribe(onChange: () => void) {
+  document.addEventListener('visibilitychange', onChange);
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.body, { attributes: true, attributeFilter: ['data-scroll-locked'] });
+  return () => {
+    document.removeEventListener('visibilitychange', onChange);
+    observer.disconnect();
+  };
+}
+
+function canCelebrate() {
+  return !document.hidden && !document.body.hasAttribute('data-scroll-locked');
+}
+
 export function BadgeRuntime({ locale, userId }: { locale: Locale; userId: number }) {
-  const t = useTranslations('badges');
   const pathname = usePathname();
-  const router = useRouter();
-  const client = useQueryClient();
+  const ready = useSyncExternalStore(subscribe, canCelebrate, () => false);
   const [unlocked, setUnlocked] = useState<BadgeView | null>(null);
+  const dismiss = useCallback((awardId: number) => {
+    setUnlocked((current) => (current?.awardId === awardId ? null : current));
+  }, []);
+  const [handled, setHandled] = useState<ReadonlySet<number>>(() => new Set());
+  const attempted = useRef<number | undefined>(undefined);
   const state = useQuery({
     ...badgeStateQuery(userId, locale, pathname),
-    refetchInterval: (query) => (query.state.error ? false : 20000),
+    refetchInterval: 20000,
+    refetchOnWindowFocus: 'always',
   });
+  const { mutate: claim, isPending } = useMutation({
+    mutationFn: ({ awardId }: { awardId: number; badge: BadgeView }) =>
+      badgeRequest<{ claimed: boolean }>('ack', { awardId }),
+    onSuccess: ({ claimed }, { badge, awardId }) => {
+      setHandled((previous) => new Set(previous).add(awardId));
+      attempted.current = undefined;
+      if (claimed) setUnlocked(badge);
+    },
+  });
+  const pending = state.data?.pendingUnlocks;
   useEffect(() => {
-    if (state.data?.justUnlocked) setUnlocked(state.data.justUnlocked);
-  }, [state.data]);
-  const pins = useMutation({
-    mutationFn: async () => {
-      if (unlocked?.awardId === null || unlocked?.awardId === undefined) return;
-      const ids = [
-        ...(state.data?.pinned ?? []).filter((id) => id !== unlocked.awardId).slice(0, 2),
-        unlocked.awardId,
-      ];
-      await badgeRequest('pins', { ids });
-    },
-    onSuccess: async () => {
-      setUnlocked(null);
-      if (pathname === `/${locale}/fans/badges` || pathname === `/${locale}/fans`) router.refresh();
-      await client.invalidateQueries({ queryKey: ['badges'] });
-    },
-  });
-  if (!unlocked) return null;
+    // Claim only the next visible award. A failed claim can retry after the next fresh read.
+    if (!ready || unlocked || isPending || attempted.current === state.dataUpdatedAt) return;
+    const badge = pending?.find((item) => item.awardId !== null && !handled.has(item.awardId));
+    if (badge?.awardId === null || badge?.awardId === undefined) return;
+    attempted.current = state.dataUpdatedAt;
+    claim({ awardId: badge.awardId, badge });
+  }, [claim, handled, isPending, pending, ready, state.dataUpdatedAt, unlocked]);
+
+  if (!unlocked || unlocked.awardId === null) return null;
   return (
-    <aside className={styles.toast} role="status" aria-live="polite" data-testid="badge-unlock">
-      <div className={styles.row}>
-        <BadgeArt code={unlocked.code} />
-        <div>
-          <p>{t('unlocked')}</p>
-          <strong>{unlocked.title}</strong>
-        </div>
-      </div>
-      <div className={styles.row}>
-        <button className={styles.button} onClick={() => pins.mutate()} disabled={pins.isPending}>
-          {t('showOnProfile')}
-        </button>
-        <button className={styles.button} onClick={() => setUnlocked(null)}>
-          {t('close')}
-        </button>
-      </div>
-      {pins.isError && <p role="alert">{t('error')}</p>}
-    </aside>
+    <AwardToast
+      key={unlocked.awardId}
+      badge={unlocked}
+      awardId={unlocked.awardId}
+      pinned={state.data?.pinned ?? []}
+      locale={locale}
+      paused={!ready}
+      onDismiss={dismiss}
+    />
   );
 }
