@@ -4,18 +4,20 @@
 
 Значки профиля сохранены в [public/icons/social](../public/icons/social). У наград есть [миниатюры](../public/icons/awards) и [крупные изображения](../public/icons/awards/large). Для WebP использовали sharp, размер 192 или 480 пикселей, качество 92, качество альфа-канала 96.
 
-## instagram · icon
+Для значков ниже приведены восстановленные описания для повторной генерации. Для медалей сохранены исходные запросы.
 
-undefined
+## [Instagram](../public/icons/social/instagram.webp)
 
-## instagram · award
+Make a single glossy three-dimensional Instagram app icon for a small mobile profile button. Rounded square, warm gold and orange at lower left, saturated red, pink and magenta rising to violet. Raised white enamel camera outline, circular lens and a small white dot at upper right. Gentle bevels, realistic rim depth, bright softbox reflection at upper left. Straight-on, centered and filling the square, transparent background. No text, no extra border.
+
+## [Привязан Instagram](../public/icons/awards/large/linked-instagram.webp) · [миниатюра](../public/icons/awards/linked-instagram.webp)
 
 Use case: precise-object-edit. Make a new matching collectible award for the same fan club. Image 1, the round world map medal, is the edit target. Image 2 is a reference for the central logo shape only. Keep the perfectly round gold medal outline, double milgrain gold rim, rich deep bottle green enamel ground, same two sprays of green leaves and same three 5-petal white enamel flowers nestled along the lower edge EXACTLY like the reference map medal. Traditional high-end macro studio jewelry photo, realistic material depth and hand-polished gold reliefs, sparkling specular highlights. Straight-on front view, symmetrical, entire medal isolated with a transparent background, fills the square with a tiny even 3% margin. Remove all map, heart, pin, grid lines, continents and geographical patterns, leave a gorgeous subtly domed dark emerald green enamel field. Replace the map and heart with ONE large raised jewel centered slightly above the flowers, occupying about 60% of medal width. The jewel is the Instagram icon, a rounded square of glossy translucent deep purple, cranberry red, magenta and warm orange/yellow gradient enamel in a fine polished yellow gold setting. Raised brilliant ivory enamel Instagram camera logo precisely as in image 2 with hairline golden edging. Just the iconic white outline of a rounded square containing a white circle outline and one small white dot upper right. Elegant and unmistakable. No letters, no text, no embellishments outside the circular golden rim, no backdrop. Keep the flowers fully visible.
 
-## telegram · icon
+## [Telegram](../public/icons/social/telegram.webp)
 
-undefined
+Make a single glossy three-dimensional Telegram app icon for a small mobile profile button. Smooth round sky-blue button, cyan at the upper left and deeper azure at the bottom, bright softbox reflection at upper left. Raised polished white paper plane with the characteristic narrow cutout pointing up and to the right, soft beveled edges and a small contact shadow. Straight-on, centered and filling the square, transparent background. No text, no extra border.
 
-## telegram · award
+## [Привязан Telegram](../public/icons/awards/large/linked-telegram.webp) · [миниатюра](../public/icons/awards/linked-telegram.webp)
 
 Use case: precise-object-edit. Make a new matching collectible award for the same fan club. Image 1, the round world map medal, is the edit target. Image 2 is a reference for the central logo shape only. Keep the perfectly round gold medal outline, double milgrain gold rim, rich deep bottle green enamel ground, same two sprays of green leaves and same three 5-petal white enamel flowers nestled along the lower edge EXACTLY like the reference map medal. Traditional high-end macro studio jewelry photo, realistic material depth and hand-polished gold reliefs, sparkling specular highlights. Straight-on front view, symmetrical, entire medal isolated with a transparent background, fills the square with a tiny even 3% margin. Remove all map, heart, pin, grid lines, continents and geographical patterns, leave a gorgeous subtly domed dark emerald green enamel field. Replace the map and heart with ONE large raised jewel centered slightly above the flowers, occupying about 60% of medal width. The jewel is the modern round Telegram icon, circular glossy azure blue enamel cabochon in a fine polished yellow gold setting. On it a raised brilliant ivory enamel Telegram paper plane logo precisely as in image 2 with hairline golden edging, pointing to upper-right. Elegant and unmistakable. No letters, no text, no embellishments outside the circular golden rim, no backdrop. Keep the flowers fully visible.
