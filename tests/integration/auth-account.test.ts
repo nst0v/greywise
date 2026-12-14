@@ -24,6 +24,7 @@ import {
 import { runAuthAction } from '@/modules/auth/service';
 import { defaultPreference } from '@/modules/notifications/model';
 
+import { deleteFixtureAccounts } from '../helpers/account-fixtures';
 import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { User } from '@/payload-types';
@@ -31,6 +32,7 @@ import type { CollectionSlug, Payload } from 'payload';
 
 let payload: Payload;
 const refs: { collection: CollectionSlug; id: number }[] = [];
+const userIds: number[] = [];
 const privateObjects: string[] = [];
 const password = randomBytes(32).toString('base64url');
 async function createFan() {
@@ -52,7 +54,7 @@ async function createFan() {
     },
     depth: 0,
   });
-  refs.push({ collection: 'users', id: user.id });
+  userIds.push(user.id);
   return user;
 }
 beforeAll(async () => {
@@ -63,7 +65,13 @@ afterAll(async () => {
   if (!payload) return;
   try {
     for (const ref of refs.reverse())
-      await payload.delete({ ...ref, overrideAccess: true, depth: 0 }).catch(() => undefined);
+      await payload.delete({
+        ...ref,
+        overrideAccess: true,
+        depth: 0,
+        context: { badgesInternal: true },
+      });
+    await deleteFixtureAccounts(payload, userIds);
   } finally {
     for (const key of privateObjects)
       await getStorage().send(new DeleteObjectCommand({ Bucket: env.S3_BUCKET_PRIVATE, Key: key }));

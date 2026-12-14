@@ -6,6 +6,8 @@ import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getReadyRedis } from '@/lib/redis';
 
+import { deleteFixtureAccounts } from '../../../tests/helpers/account-fixtures';
+
 import { renderRegistrationEmail } from './email';
 import { handleAuthPost } from './http';
 import { confirmRegistration, requestRegistrationCode } from './registration';
@@ -65,9 +67,11 @@ afterAll(async () => {
   vi.unstubAllGlobals();
   if (keys.length) await (await getReadyRedis()).del(...keys);
   if (!payload) return;
-  for (const id of created)
-    await payload.delete({ collection: 'users', id, overrideAccess: true, depth: 0 });
-  await payload.destroy();
+  try {
+    await deleteFixtureAccounts(payload, created);
+  } finally {
+    await payload.destroy();
+  }
 }, 30_000);
 
 describe('email registration', () => {

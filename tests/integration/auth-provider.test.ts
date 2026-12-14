@@ -45,6 +45,7 @@ import {
   startTelegramChallenge,
 } from '@/modules/auth/telegram-deeplink';
 
+import { deleteFixtureAccounts } from '../helpers/account-fixtures';
 import { issueFixtureSession as issueSession } from '../helpers/auth-session';
 
 import type { User } from '@/payload-types';
@@ -107,26 +108,19 @@ beforeAll(async () => {
 afterAll(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  for (const extra of extraUsers) {
-    await payload.delete({
-      collection: 'authAuditLogs',
-      overrideAccess: true,
-      where: { user: { equals: extra.id } },
-    });
-    await payload.delete({ collection: 'users', id: extra.id, overrideAccess: true });
+  try {
+    if (payload) {
+      const ids = extraUsers.map((extra) => extra.id);
+      if (user) ids.push(user.id);
+      await deleteFixtureAccounts(payload, ids);
+    }
+  } finally {
+    const redis = await getReadyRedis();
+    if (usedHashes.length)
+      await redis.del(...usedHashes.map((hash) => `auth:telegram:used:${hash}`));
+    await redis.quit();
+    if (payload) await payload.destroy();
   }
-  if (payload && user) {
-    await payload.delete({
-      collection: 'authAuditLogs',
-      overrideAccess: true,
-      where: { user: { equals: user.id } },
-    });
-    await payload.delete({ collection: 'users', id: user.id, overrideAccess: true });
-  }
-  const redis = await getReadyRedis();
-  if (usedHashes.length) await redis.del(...usedHashes.map((hash) => `auth:telegram:used:${hash}`));
-  await redis.quit();
-  if (payload) await payload.destroy();
 });
 
 describe('real Payload Telegram sign-in and linked credentials', () => {
