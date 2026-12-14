@@ -56,6 +56,16 @@ describe('environment configuration', () => {
     );
   });
 
+  it('bounds the database pool without changing the existing default', () => {
+    expect(parseEnvironment(valid).DATABASE_POOL_MAX).toBe(10);
+    expect(parseEnvironment({ ...valid, DATABASE_POOL_MAX: '4' }).DATABASE_POOL_MAX).toBe(4);
+    for (const raw of ['0', '1', '3.2', '101', 'wrong']) {
+      expect(() => parseEnvironment({ ...valid, DATABASE_POOL_MAX: raw })).toThrow(
+        /DATABASE_POOL_MAX/u,
+      );
+    }
+  });
+
   it('names invalid fields without disclosing their configured values', () => {
     const invalidSecret = 'do-not-print-this';
     expect(() => parseEnvironment({ ...valid, PAYLOAD_SECRET: invalidSecret })).toThrow(

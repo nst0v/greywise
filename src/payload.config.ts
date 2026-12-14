@@ -113,6 +113,7 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: env.DATABASE_URI,
+      max: env.DATABASE_POOL_MAX,
       connectionTimeoutMillis: 2000,
       statement_timeout: 10000,
       options: '-c timezone=UTC',

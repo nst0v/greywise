@@ -25,6 +25,7 @@ export const environmentSchema = z
     DATABASE_URI: z.url().refine((value) => /^postgres(?:ql)?:\/\//u.test(value), {
       message: 'Must use a PostgreSQL connection URL',
     }),
+    DATABASE_POOL_MAX: z.coerce.number().int().min(2).max(100).default(10),
     REDIS_URL: z.url().refine((value) => /^rediss?:\/\//u.test(value), {
       message: 'Must use redis:// or rediss://',
     }),

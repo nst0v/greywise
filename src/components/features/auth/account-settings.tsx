@@ -31,7 +31,7 @@ import { isEnabled } from '@/config/features';
 import { AccountAccess } from './account-access';
 import { ProfileForms } from './account-forms';
 import ui from './account.module.css';
-import { accountRequest } from './api';
+import { accountRequest, AccountRequestError } from './api';
 import { AvatarEditor } from './avatar-editor';
 import { RequestFeedback } from './feedback';
 
@@ -52,7 +52,12 @@ function AccountHeader({ locale, settings }: AccountProps) {
   const fans = isEnabled('fans');
   const logout = useMutation({
     mutationFn: () => accountRequest('/api/auth/logout', { locale }),
-    onSuccess: () => window.location.assign(`/${locale}`),
+    retry: (count, error) => count < 2 && !(error instanceof AccountRequestError),
+    onSuccess: () => window.location.replace(`/${locale}`),
+    onError: (error) => {
+      if (error instanceof AccountRequestError && error.code === 'credentials')
+        window.location.replace(`/${locale}`);
+    },
   });
   const quick = [
     [isEnabled('blog'), '/journal?saved=1', Bookmark, t('savedPosts')],
