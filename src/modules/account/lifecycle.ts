@@ -96,6 +96,7 @@ export async function anonymizeAccount(payload: Payload, input: unknown, now = D
     await db.execute(
       sql`UPDATE fan_questions SET author_id=${placeholder.id}, request_id=gen_random_uuid()::text WHERE author_id=${userId}`,
     );
+    await db.execute(sql`DELETE FROM fan_map_pins WHERE user_id=${userId}`);
     await db.execute(sql`WITH removed AS (DELETE FROM question_likes WHERE user_id=${userId} RETURNING question_id)
       UPDATE fan_questions SET likes_count=greatest(0, likes_count-1) WHERE id IN (SELECT question_id FROM removed)`);
     for (const table of ['threads', 'posts_forum', 'fan_uploads', 'posts', 'chat_messages']) {
@@ -290,7 +291,13 @@ function exportUser(user: User) {
 }
 async function snapshotAccount(payload: Payload, user: User) {
   const req = await createLocalReq({ user }, payload);
-  const records: Record<string, unknown[]> = {};
+  const records: Record<string, unknown[]> = {
+    fanMapPins: (
+      await payload.db.drizzle.execute(
+        sql`SELECT lat, lng FROM fan_map_pins WHERE user_id=${user.id}`,
+      )
+    ).rows,
+  };
   for (const [collection, field] of ownCollections) {
     const docs: unknown[] = [];
     for (let page = 1; ; page++) {
