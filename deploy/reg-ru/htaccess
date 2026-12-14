@@ -1,0 +1,8 @@
+DirectoryIndex index.php
+RewriteEngine On
+RewriteCond %{HTTP_HOST} !^greywiese\.site$ [NC]
+RewriteRule ^ https://greywiese.site%{REQUEST_URI} [R=308,L]
+RewriteRule ^\.well-known/acme-challenge/ - [L]
+RewriteRule ^index\.php$ - [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [END]
