@@ -11,6 +11,7 @@ import { isEnabled } from '@/config/features';
 import { getCatalog } from '@/i18n/messages';
 import { listContests, listFanOfMonth } from '@/modules/fan-creations/contests';
 import { cityUpcomingEvents, listFanCities } from '@/modules/fan-creations/map';
+import { project } from '@/modules/fan-map/atlas';
 import { runFanRead } from '@/modules/fan-uploads/read';
 import { contentCopy } from '@/modules/public-content/copy';
 
@@ -88,44 +89,75 @@ export async function FansPage({
     );
   } else if (section === 'map') {
     const cities = await listFanCities(locale);
-    const events = query.city ? await cityUpcomingEvents(query.city, locale) : [];
+    const selected = cities.find((city) => city.id === query.city);
+    const events = selected ? await cityUpcomingEvents(selected.id, locale) : [];
     content = (
-      <main className={styles.page} id="main-content">
+      <main className={styles.page} id="main-content" data-fan-map="">
+        <NextLink className={styles.backToClub} href={`/${locale}/fans`}>
+          {t('viewerMap')}
+        </NextLink>
         <h1>{t('map')}</h1>
         <p>{t('mapPrivacy')}</p>
-        <svg className={styles.map} viewBox="0 0 360 180" role="group" aria-label={t('map')}>
-          {cities.map((city) => (
-            <NextLink key={city.id} href={`/${locale}/fans/gallery?city=${city.id}`}>
-              <title>{`${city.name}: ${city.fansCount}`}</title>
-              <circle cx={city.lng + 180} cy={90 - city.lat} r={3} />
-              <text x={city.lng + 184} y={90 - city.lat}>
-                {city.name}
-              </text>
-            </NextLink>
-          ))}
-        </svg>
-        {!cities.length && <p>{t('empty')}</p>}
-        <ul>
-          {cities.map((city) => (
-            <li key={city.id}>
-              <NextLink href={`?city=${city.id}`}>
-                {city.name} · {t('fansCount', { count: city.fansCount })}
-              </NextLink>{' '}
-              · <NextLink href={`/${locale}/fans/gallery?city=${city.id}`}>{t('gallery')}</NextLink>{' '}
-              · <NextLink href={`/${locale}/fans/videos?city=${city.id}`}>{t('videos')}</NextLink>
-            </li>
-          ))}
-        </ul>
-        {query.city && (
-          <section>
-            <h2>{t('cityEvents')}</h2>
-            {events.map((event) => (
-              <p key={event.id}>
-                <NextLink href={`/${locale}/events/${event.slug}`}>{event.title}</NextLink>
-              </p>
-            ))}
-            {!events.length && <p>{t('empty')}</p>}
-          </section>
+        {!cities.length ? (
+          <p>{t('empty')}</p>
+        ) : (
+          <div role="group" aria-label={t('map')}>
+            <svg className={styles.map} viewBox="3270 398 1900 800" aria-hidden="true">
+              <use href="/icons/world.svg#land" />
+              {cities.map((city) => {
+                const point = project(city);
+                return (
+                  <NextLink
+                    key={city.id}
+                    href={`/${locale}/fans/gallery?city=${city.id}`}
+                    tabIndex={-1}
+                  >
+                    <circle
+                      cx={point.x * 7200}
+                      cy={point.y * 3600}
+                      r={city === selected ? 21 : 10}
+                      data-current={city === selected}
+                    >
+                      <title>{city.name}</title>
+                    </circle>
+                  </NextLink>
+                );
+              })}
+            </svg>
+            {selected && (
+              <section id="city" className={styles.city}>
+                <h2>{selected.name}</h2>
+                <h3>{t('cityEvents')}</h3>
+                {events.map((event) => (
+                  <p key={event.id}>
+                    <NextLink href={`/${locale}/events/${event.slug}`}>{event.title}</NextLink>
+                  </p>
+                ))}
+                {!events.length && <p>{t('empty')}</p>}
+              </section>
+            )}
+            <ul className={styles.cities}>
+              {cities.map((city) => (
+                <li key={city.id}>
+                  <NextLink
+                    aria-current={city === selected ? 'location' : undefined}
+                    href={`?city=${city.id}#city`}
+                  >
+                    <strong>{city.name}</strong>{' '}
+                    <span>{t('fansCount', { count: city.fansCount })}</span>
+                  </NextLink>
+                  <NextLink href={`/${locale}/fans/gallery?city=${city.id}`}>
+                    {t('gallery')}
+                    <span className="sr-only"> {city.name}</span>
+                  </NextLink>
+                  <NextLink href={`/${locale}/fans/videos?city=${city.id}`}>
+                    {t('videos')}
+                    <span className="sr-only"> {city.name}</span>
+                  </NextLink>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </main>
     );

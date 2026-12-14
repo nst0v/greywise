@@ -171,21 +171,75 @@
   background: var(--color-ink);
   border-radius: var(--radius-reel);
 }
+.backToClub,
+.city a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  text-decoration: underline;
+}
 .map {
   width: 100%;
-  aspect-ratio: 16/9;
-  background: var(--color-peach);
+  margin-block: var(--space-6);
+  color: color-mix(in srgb, var(--color-olive-2) 53%, var(--color-film));
+  background: var(--color-forum-surface);
+  fill: var(--color-forum-surface);
+  stroke: var(--color-forum-surface);
   border-radius: var(--radius-frame);
 }
 .map circle {
   fill: var(--color-olive);
   stroke: var(--color-cream);
-  stroke-width: 1;
+  stroke-width: 3;
 }
-.map text {
-  fill: var(--color-ink);
-  font-family: var(--font-ui);
-  font-size: 4px;
+.map circle[data-current='true'] {
+  fill: var(--color-accent);
+}
+.city {
+  scroll-margin-top: var(--space-24);
+  padding-bottom: var(--space-5);
+}
+.city h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin-bottom: var(--space-3);
+}
+.cities {
+  display: grid;
+  column-gap: var(--space-10);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  padding: 0;
+  list-style: none;
+  margin-bottom: var(--space-12);
+}
+.cities li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-top: 1px solid var(--color-line);
+}
+.cities li a {
+  font-size: var(--text-small);
+  text-decoration: underline;
+}
+.cities li a:first-child {
+  margin-right: auto;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  line-height: 1.35;
+  padding-block: var(--space-3);
+  text-decoration: none;
+}
+.cities li strong {
+  font-weight: 500;
+  font-size: 1rem;
+}
+.cities li a:first-child span {
+  color: var(--color-muted);
+}
+.cities a[aria-current] strong,
+.cities a:hover strong {
+  text-decoration: underline;
 }
 .contest {
   padding-block: var(--space-8);
