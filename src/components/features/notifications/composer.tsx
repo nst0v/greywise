@@ -47,30 +47,36 @@ export function NotificationComposer({ locale }: { locale: Locale }) {
     mutation.mutate(data);
   }
   return (
-    <section className={styles.section}>
-      <h2>{copy.compose}</h2>
-      <p>{copy.composeHint}</p>
-      <form className={styles.section} onSubmit={submit} aria-busy={mutation.isPending}>
+    <section className={styles.section} aria-labelledby="notification-compose-heading">
+      <h2 id="notification-compose-heading">{copy.compose}</h2>
+      <p className={styles.hint}>{copy.composeHint}</p>
+      <form className={styles.form} onSubmit={submit} aria-busy={mutation.isPending}>
         <Input name="titleRu" label={copy.titleRu} lang="ru" required maxLength={200} />
         <Textarea name="bodyRu" label={copy.bodyRu} lang="ru" required maxLength={4000} />
         <Input name="titleUk" label={copy.titleUk} lang="uk" required maxLength={200} />
         <Textarea name="bodyUk" label={copy.bodyUk} lang="uk" required maxLength={4000} />
-        <Input name="startsAt" type="datetime-local" label={copy.schedule} required />
-        <label>
-          {copy.audience}
-          <select value={audience} onChange={(event) => setAudience(event.target.value)}>
-            {audienceOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label[locale]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className={styles.schedule}>
+          <Input name="startsAt" type="datetime-local" label={copy.schedule} required />
+          <label className="brand-field">
+            {copy.audience}
+            <select
+              className="brand-input"
+              value={audience}
+              onChange={(event) => setAudience(event.target.value)}
+            >
+              {audienceOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label[locale]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         {audience === 'city' && <Input name="city" label={copy.city} maxLength={100} required />}
         {audience === 'thread' && (
           <Input name="thread" type="number" min={1} label={copy.thread} required />
         )}
-        <fieldset className={styles.section}>
+        <fieldset className={styles.channels}>
           <legend>{copy.channels}</legend>
           {communityOptions(notificationChannels).map((option) => (
             <label key={option.value}>

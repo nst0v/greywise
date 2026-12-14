@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
+import { Send } from 'lucide-react';
 import { useState } from 'react';
 import { z } from 'zod';
 
@@ -22,6 +23,36 @@ import type { FormEvent } from 'react';
 
 type Preferences = Awaited<ReturnType<typeof getNotificationPreferences>>;
 const linkSchema = z.object({ url: z.url(), expiresAt: z.string() });
+const groups = ['community', 'news', 'purchases'] as const;
+const groupFor: Record<(typeof notificationTypes)[number], (typeof groups)[number]> = {
+  reply: 'community',
+  mention: 'community',
+  reaction: 'community',
+  threadActivity: 'community',
+  badge: 'community',
+  moderation: 'community',
+  upload: 'community',
+  contest: 'community',
+  release: 'news',
+  event: 'news',
+  eventReminder: 'news',
+  announcement: 'news',
+  video: 'news',
+  post: 'news',
+  digest: 'news',
+  course: 'purchases',
+  subscription: 'purchases',
+  order: 'purchases',
+  merchReminder: 'purchases',
+  renewal: 'purchases',
+  dunning: 'purchases',
+};
+const sections = groups.map((group) => ({
+  group,
+  options: communityOptions(notificationTypes.filter((type) => groupFor[type] === group)),
+}));
+const channels = communityOptions(notificationChannels);
+
 export function NotificationPreferences({
   locale,
   initial,
@@ -37,8 +68,6 @@ export function NotificationPreferences({
   const telegram = useMutation({
     mutationFn: async () => linkSchema.parse(await notificationRequest('telegram-link', {})),
   });
-  const typeOptions = communityOptions(notificationTypes);
-  const channelOptions = communityOptions(notificationChannels);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -51,72 +80,89 @@ export function NotificationPreferences({
   return (
     <section className={styles.section} aria-labelledby="notification-settings-heading">
       <h2 id="notification-settings-heading">{copy.settings}</h2>
-      <p>{copy.preferencesHint}</p>
-      <form className={styles.section} onSubmit={submit} aria-busy={save.isPending}>
-        <div className={styles.matrix}>
-          <table>
+      <p className={styles.hint}>{copy.preferencesHint}</p>
+      <form
+        className={styles.form}
+        onSubmit={submit}
+        onChange={save.reset}
+        aria-busy={save.isPending}
+      >
+        {sections.map(({ group, options }) => (
+          <table className={styles.matrix} key={group} aria-label={copy[group]}>
             <thead>
               <tr>
-                <th scope="col">{copy.title}</th>
-                {channelOptions.map((option) => (
-                  <th scope="col" key={option.value}>
-                    {option.label[locale]}
+                <th scope="col">{copy[group]}</th>
+                {channels.map(({ value, label }) => (
+                  <th scope="col" key={value} abbr={label[locale]}>
+                    {value === 'inApp'
+                      ? copy.portal
+                      : value === 'email'
+                        ? copy.mail
+                        : label[locale]}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {typeOptions.map((option) => (
+              {options.map((option) => (
                 <tr key={option.value}>
                   <th scope="row">{option.label[locale]}</th>
-                  {notificationChannels.map((channel) => (
-                    <td key={channel}>
-                      <label>
-                        <input
-                          type="checkbox"
-                          aria-label={`${option.label[locale]} · ${channelOptions.find((value) => value.value === channel)?.label[locale]}`}
-                          checked={
-                            matrix.find(
-                              (row) => row.type === option.value && row.channel === channel,
-                            )?.enabled ?? false
-                          }
-                          onChange={(event) =>
-                            setMatrix(
-                              matrix.map((row) =>
-                                row.type === option.value && row.channel === channel
-                                  ? { ...row, enabled: event.target.checked }
-                                  : row,
-                              ),
-                            )
-                          }
-                        />
-                      </label>
-                    </td>
-                  ))}
+                  {channels.map((channel) => {
+                    const cell = matrix.find(
+                      (row) => row.type === option.value && row.channel === channel.value,
+                    );
+                    return (
+                      <td key={channel.value}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            aria-label={`${option.label[locale]} · ${channel.label[locale]}`}
+                            checked={cell?.enabled ?? false}
+                            disabled={save.isPending}
+                            onChange={(event) =>
+                              setMatrix(
+                                matrix.map((row) =>
+                                  row === cell ? { ...row, enabled: event.target.checked } : row,
+                                ),
+                              )
+                            }
+                          />
+                        </label>
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-        <fieldset className={styles.section}>
+        ))}
+        <fieldset className={styles.quiet} disabled={save.isPending}>
           <legend>{copy.quiet}</legend>
           <Input type="time" name="quietFrom" label={copy.from} defaultValue={initial.quietFrom} />
           <Input type="time" name="quietTo" label={copy.to} defaultValue={initial.quietTo} />
         </fieldset>
-        <PillButton type="submit" disabled={save.isPending}>
-          {save.isPending ? copy.pending : copy.save}
-        </PillButton>
-        {save.isError && <p role="alert">{copy.error}</p>}
-        {save.isSuccess && <p role="status">{copy.saved}</p>}
+        <div className={styles.actions}>
+          <PillButton type="submit" disabled={save.isPending}>
+            {save.isPending ? copy.pending : copy.save}
+          </PillButton>
+          {save.isError && <p role="alert">{copy.error}</p>}
+          {save.isSuccess && <p role="status">{copy.saved}</p>}
+        </div>
       </form>
-      <PillButton variant="outline" disabled={telegram.isPending} onClick={() => telegram.mutate()}>
-        {telegram.isPending ? copy.pending : copy.telegram}
-      </PillButton>
+      <button
+        className={styles.telegram}
+        type="button"
+        disabled={telegram.isPending}
+        onClick={() => telegram.mutate()}
+      >
+        <Send size={17} aria-hidden="true" />
+        <span className="hover-underline">{telegram.isPending ? copy.pending : copy.telegram}</span>
+      </button>
       {telegram.isError && <p role="alert">{copy.error}</p>}
       {telegram.data && (
         <div className={styles.actions}>
           <PillButton href={telegram.data.url}>{copy.telegramOpen}</PillButton>
-          <p>{copy.telegramHint}</p>
+          <p className={styles.hint}>{copy.telegramHint}</p>
         </div>
       )}
     </section>

@@ -1,7 +1,9 @@
 'use client';
 
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { CheckCheck, ChevronRight } from 'lucide-react';
 
+import { LocalDate } from '@/components/ui/local-date';
 import { PageLink as NextLink } from '@/components/ui/page-link';
 import { PillButton } from '@/components/ui/primitives';
 
@@ -64,33 +66,38 @@ export function NotificationCenter({
   });
   const countText = (count: number) => copy.count.replace('{count}', String(count));
   return (
-    <main className={styles.page} id="main-content">
-      <NextLink href={`/${locale}/account`}>{copy.back}</NextLink>
-      <h1>{copy.title}</h1>
+    <div className={styles.center}>
       <section className={styles.section} aria-labelledby="notification-inbox-heading">
-        <h2 id="notification-inbox-heading">{copy.inbox}</h2>
-        <PillButton
-          variant="outline"
-          disabled={read.isPending || feed.data.pages[0]?.unread === 0}
-          onClick={() => read.mutate()}
-        >
-          {read.isPending ? copy.pending : copy.read}
-        </PillButton>
+        <div className={styles.heading}>
+          <h2 id="notification-inbox-heading">{copy.inbox}</h2>
+          <button
+            type="button"
+            disabled={read.isPending || feed.data.pages[0]?.unread === 0}
+            onClick={() => read.mutate()}
+          >
+            <CheckCheck size={18} aria-hidden="true" />
+            <span className="hover-underline">{read.isPending ? copy.pending : copy.read}</span>
+          </button>
+        </div>
         {read.isError && <p role="alert">{copy.error}</p>}
-        {feed.data.pages.every((page) => page.groups.length === 0) && <p>{copy.empty}</p>}
+        {feed.data.pages.every((page) => page.groups.length === 0) && (
+          <p className={styles.hint}>{copy.empty}</p>
+        )}
         <ul className={styles.list}>
           {feed.data.pages
             .flatMap((page) => page.groups)
             .map((group) => (
-              <li className={styles.item} key={group.key}>
+              <li className={styles.item} key={group.key} data-unread={group.unread > 0}>
                 <NextLink href={group.href}>
-                  <strong>{group.subject}</strong>
-                  <p>{group.body}</p>
+                  <strong lang={group.locale}>{group.subject}</strong>
+                  <p lang={group.locale}>{group.body}</p>
+                  <span className={styles.meta}>
+                    <LocalDate value={group.createdAt} locale={locale} short />
+                    {group.count > 1 && <span>{countText(group.count)}</span>}
+                    {group.unread > 0 && <span className="sr-only">{copy.unread}</span>}
+                  </span>
+                  <ChevronRight size={18} aria-hidden="true" />
                 </NextLink>
-                <p className={styles.meta}>
-                  {countText(group.count)}
-                  {group.unread > 0 && <span> · {copy.unread}</span>}
-                </p>
               </li>
             ))}
         </ul>
@@ -107,6 +114,6 @@ export function NotificationCenter({
       </section>
       <NotificationPreferences locale={locale} initial={preferences} />
       {artist && <NotificationComposer locale={locale} />}
-    </main>
+    </div>
   );
 }

@@ -8,7 +8,9 @@ import { z } from 'zod';
 
 import { notificationUiCopy } from '@/components/features/notifications/copy';
 import { env } from '@/lib/env';
+import { notificationChannels, notificationTypes } from '@/modules/schema/community-constants';
 
+import auth from '../../messages/uk/auth.json' with { type: 'json' };
 import { expectAccessible } from '../helpers/axe';
 
 const schema = z.object({ fanCookie: z.string(), artistCookie: z.string() });
@@ -24,7 +26,11 @@ function fixtures(action: string) {
       action,
       file,
     ],
-    { timeout: 120000, stdio: 'pipe', env: { NODE_ENV: 'test' } },
+    {
+      timeout: 120000,
+      stdio: 'pipe',
+      env: { ...process.env, NODE_ENV: 'test', PAYLOAD_JOBS_AUTORUN: 'false' },
+    },
   );
 }
 test.beforeAll(async () => {
@@ -50,7 +56,7 @@ test('private grouped inbox, matrix and mark-all-read work on a phone', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/uk/account/notifications');
   const copy = notificationUiCopy('uk');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.title);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(auth.notificationLink);
   await expect(page.getByRole('link', { name: /Тобі відповіли/u })).toHaveCount(1);
   await expect(page.getByText('Повідомлень: 2')).toBeVisible();
   await expect(
@@ -63,6 +69,19 @@ test('private grouped inbox, matrix and mark-all-read work on a phone', async ({
     page.getByRole('link', { name: copy.bell.replace('{count}', '0'), exact: true }),
   ).toBeVisible();
   const email = page.getByRole('checkbox', { name: 'Відповідь · Електронна пошта', exact: true });
+  const settings = page.getByRole('region', { name: copy.settings });
+  await expect(settings.getByRole('checkbox')).toHaveCount(
+    notificationChannels.length * notificationTypes.length,
+  );
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(
+    await settings
+      .getByRole('table')
+      .evaluateAll((tables) =>
+        tables.every((table) => table.getBoundingClientRect().right <= window.innerWidth),
+      ),
+  ).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
   await email.check();
   await expect(page.locator('[name="timezone"]')).toHaveCount(0);
   await page.getByLabel(copy.from, { exact: true }).fill('22:30');
