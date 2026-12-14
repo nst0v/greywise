@@ -16,7 +16,6 @@ export function pageShape(pathname: string) {
     case 'questions':
       return item ? 'article' : 'questions';
     case 'community':
-      return item === 't' ? 'article' : 'forum';
     case 'search':
       return 'forum';
     case 'polls':
@@ -61,7 +60,13 @@ export function navigationShape(current: URL, target: URL) {
   )
     return null;
 
-  if (target.pathname !== current.pathname) return pageShape(target.pathname);
+  if (target.pathname !== current.pathname) {
+    // The forum layout stays mounted. A full-page placeholder would hide its navigation.
+    const forum = '/' + locale + '/community';
+    const insideForum = (path: string) => path === forum || path.startsWith(forum + '/');
+    if (insideForum(current.pathname) && insideForum(target.pathname)) return 'update';
+    return pageShape(target.pathname);
+  }
   // Keep the filters, focus and scroll position available while results change.
   return target.searchParams.toString() !== current.searchParams.toString() ? 'update' : null;
 }

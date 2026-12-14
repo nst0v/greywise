@@ -11,7 +11,7 @@ describe('public page loading', () => {
     ['/ru/journal/tag/test', 'archive'],
     ['/uk/journal/reading', 'article'],
     ['/ru/community/news', 'forum'],
-    ['/uk/community/t/1-topic', 'article'],
+    ['/uk/community/t/1-topic', 'forum'],
     ['/ru/questions', 'questions'],
     ['/uk/polls/12', 'poll'],
     ['/ru/watch', 'video'],
@@ -31,6 +31,19 @@ describe('public page loading', () => {
   });
 
   const from = new URL('https://example.test/ru/journal?format=photo');
+  it('keeps the directory visible only within the same localized forum', () => {
+    const all = new URL('/ru/community', from);
+    const section = new URL('/ru/community/news?filter=hot', from);
+    const thread = new URL('/ru/community/t/1-discussion', from);
+    expect(navigationShape(all, thread)).toBe('update');
+    expect(navigationShape(thread, section)).toBe('update');
+    expect(navigationShape(section, all)).toBe('update');
+    expect(navigationShape(thread, new URL('#post-3', thread))).toBeNull();
+    expect(navigationShape(from, thread)).toBe('forum');
+    expect(navigationShape(thread, new URL('/uk/community', from))).toBe('forum');
+    expect(navigationShape(thread, new URL('/ru/search', from))).toBe('forum');
+  });
+
   it('keeps content in place when only the results change', () => {
     expect(navigationShape(from, new URL('?format=video', from))).toBe('update');
     expect(navigationShape(from, new URL('/ru/journal', from))).toBe('update');
