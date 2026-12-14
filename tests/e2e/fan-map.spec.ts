@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { locales } from '@/i18n/config';
 import { env } from '@/lib/env';
+import { mapHeartBadge } from '@/modules/badges/catalog';
 import { pinColors, pinLookup, pinPage } from '@/modules/fan-map/schema';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
@@ -141,7 +142,8 @@ for (const locale of locales) {
     const invitation = map.locator('[data-map-reward]');
     await expect(invitation).toHaveText(copy.hubIntro + ' ' + copy.hubReward);
     await expect(invitation.locator('img')).toHaveAttribute('src', '/icons/awards/map-heart.webp');
-    await expect(invitation.locator('svg')).toBeVisible();
+    const arrow = map.locator('[data-reward-arrow] path:visible');
+    await expect(arrow).toHaveCount(1);
     await expect(map.locator('[data-pin-edit]')).toHaveAccessibleDescription(
       copy.hubIntro + ' ' + copy.hubReward,
     );
@@ -164,7 +166,21 @@ for (const locale of locales) {
     );
     const edit = page.locator('main button[data-pin-edit]');
     const zoomIn = map.getByRole('button', { name: labels.zoomIn, exact: true });
-    await expect(edit).toHaveText(labels.add);
+    await expect(edit).toHaveText(labels.addShort);
+    await expect(edit).toHaveAccessibleName(labels.add);
+    await expect(edit.locator('svg.lucide-heart')).toBeVisible();
+    const button = await edit.boundingBox();
+    if (!button) throw new Error('Missing map trigger');
+    const tip = await arrow.evaluate((path: SVGPathElement) => {
+      const matrix = path.getScreenCTM();
+      if (!matrix) throw new Error('Missing arrow geometry');
+      const { x, y } = path.getPointAtLength(0).matrixTransform(matrix);
+      return { x, y };
+    });
+    const edge = isMobile
+      ? { x: button.x + button.width / 2, y: button.y + button.height }
+      : { x: button.x, y: button.y + button.height / 2 };
+    expect(Math.hypot(edge.x - tip.x, edge.y - tip.y)).toBeLessThan(8);
     expect((await edit.boundingBox())?.y).toBeLessThan(atlas.y + atlas.height / 2);
     for (const control of [edit, zoomIn]) {
       await expect(control).toBeVisible();
@@ -530,7 +546,7 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     await expect(selected).toContainText('Париж');
     await expect(dialog.locator('button[data-atlas]')).toBeHidden();
     await expect(own).toHaveCount(0);
-    await expect(edit).toHaveText(ruBadges.atlas.add);
+    await expect(edit).toHaveText(ruBadges.atlas.addShort);
     await search.fill('Киев');
     await dialog.getByRole('button', { name: 'Киев', exact: true }).click();
     await expect(selected).toContainText('Киев');
@@ -550,6 +566,11 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     await expect(invitation).toHaveCount(1);
     const placed = await submit(page, save);
     await expect(invitation).toHaveCount(0);
+    const toast = page.getByTestId('badge-unlock');
+    await expect(toast.getByText(mapHeartBadge.title[0])).toBeVisible({ timeout: 15000 });
+    await expect(page).toHaveURL(/\/ru\/fans$/u);
+    await expect(dialog).toBeHidden();
+    await toast.getByRole('button', { name: ruBadges.close, exact: true }).click();
     const { nickname } = placed.profile;
     expect(placed.own).toEqual({ lat: 50.5, lng: 30.5, color: 'blue' });
     await expect(own).toHaveCount(1);
@@ -663,11 +684,11 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     expect(removed).toMatchObject({ own: null, total: placed.total - 1 });
     await expect(invitation).toHaveCount(0);
     await expect(own).toHaveCount(0);
-    await expect(edit).toHaveText(ukBadges.atlas.add);
+    await expect(edit).toHaveText(ukBadges.atlas.addShort);
     await expect(edit).toBeFocused();
     await page.reload();
     await expect(edit).toBeVisible();
-    await expect(edit).toHaveText(ukBadges.atlas.add);
+    await expect(edit).toHaveText(ukBadges.atlas.addShort);
     await expect(own).toHaveCount(0);
     await expect(invitation).toHaveCount(0);
     await page.goto('/uk/fans/badges');
