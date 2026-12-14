@@ -99,6 +99,13 @@ for (const locale of ['ru', 'uk'] as const) {
           distance: title.getBoundingClientRect().top - video.bottom,
           size: parseFloat(getComputedStyle(title).fontSize),
           overflow: document.documentElement.scrollWidth - innerWidth,
+          covered: [...main.querySelectorAll('.watch-actions a')].some((link) => {
+            const chat = document.querySelector('[data-chat]')?.getBoundingClientRect();
+            const rect = link.getBoundingClientRect();
+            return (
+              chat && rect.right > chat.left && rect.top < chat.bottom && rect.bottom > chat.top
+            );
+          }),
         };
       });
       expect(layout.offset).toBeLessThanOrEqual(24);
@@ -106,6 +113,7 @@ for (const locale of ['ru', 'uk'] as const) {
       expect(layout.distance).toBeGreaterThanOrEqual(0);
       expect(layout.distance).toBeLessThanOrEqual(20);
       expect(layout.size).toBeLessThanOrEqual(32);
+      expect(layout.covered).toBe(false);
       expect(layout.overflow).toBeLessThanOrEqual(0);
       await expect(page.locator('.content-video__poster img')).toHaveAttribute(
         'src',
@@ -143,15 +151,26 @@ for (const locale of ['ru', 'uk'] as const) {
     );
     await page.goto(href);
     const poster = page.locator('.content-video__poster');
-    await expect(poster.locator('img')).toHaveAttribute(
-      'src',
-      /^\/_next\/image\?.+hqdefault\.jpg/u,
-    );
+    const image = poster.locator('img');
+    await expect(image).toHaveAttribute('src', /hqdefault\.jpg/u);
+    await expect
+      .poll(() =>
+        image.evaluate((img: HTMLImageElement) => {
+          const current = new URL(img.currentSrc || location.href);
+          return (
+            current.origin === location.origin &&
+            current.pathname === '/_next/image' &&
+            current.searchParams.get('url')?.endsWith('/hqdefault.jpg') &&
+            img.naturalWidth > 0
+          );
+        }),
+      )
+      .toBe(true);
     await expect(poster).toBeVisible();
     await expect(page.locator('iframe')).toHaveCount(0);
-    const box = await poster.boundingBox();
     await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ body: '' }));
     await poster.focus();
+    const box = await poster.boundingBox();
     await page.keyboard.press('Enter');
     const player = page.locator('.content-video iframe');
     await expect(player).toBeVisible();

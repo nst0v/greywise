@@ -196,6 +196,27 @@
   max-width: 24rem;
   margin-inline: auto;
 }
+@media (max-width: 63.99rem) {
+  :root:has(.watch-layout, .watch-catalog):has([data-chat='window'], [data-chat='closed']) {
+    --chat-height: calc(var(--touch-target) + 2 * var(--chat-gap));
+  }
+  :root:has([data-chat]) .watch-actions {
+    padding-inline-end: var(--touch-target);
+    column-gap: var(--space-2);
+  }
+}
+@media (max-width: 23.99rem) {
+  .watch-heading .watch-info span {
+    display: none;
+  }
+  .watch-heading .watch-info time {
+    padding: 0;
+    border: 0;
+  }
+  .watch-next h2 {
+    font-size: 1.25rem;
+  }
+}
 @media (max-width: 22rem) {
   .watch-toolbar h1 {
     font-size: 1.875rem;
