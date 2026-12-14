@@ -3,7 +3,7 @@ import 'server-only';
 import { sql } from '@payloadcms/db-postgres';
 
 import { env } from '@/lib/env';
-import { roundedPin } from '@/modules/fan-map/schema';
+import { coloredPin, pinColors } from '@/modules/fan-map/schema';
 
 import { assertDemoDatabase } from './guard';
 
@@ -83,20 +83,20 @@ export async function seedFanMap(db: Pick<PostgresAdapter['drizzle'], 'execute'>
   assertDemoDatabase(env.DATABASE_URI, env.NODE_ENV, 'participation');
   const pins = locations.map(([lat, lng], index) => ({
     email: `demo-fan-${200 + index}@greywiese.invalid`,
-    ...roundedPin.parse({ lat, lng }),
+    ...coloredPin.parse({ lat, lng, color: pinColors[index % pinColors.length] }),
   }));
-  // A second run leaves the batch alone, including any pins moved or removed in the preview.
+  // Preserve moves, color changes and removals when the preview already contains this sample.
   const result = await db.execute(sql`
     WITH sample AS (
-      SELECT u.id, p.lat, p.lng
-      FROM jsonb_to_recordset(${JSON.stringify(pins)}::jsonb) p(email text, lat real, lng real)
+      SELECT u.id, p.lat, p.lng, p.color
+      FROM jsonb_to_recordset(${JSON.stringify(pins)}::jsonb) p(email text, lat real, lng real, color text)
       JOIN users u ON u.email = p.email
       WHERE u.demo IS TRUE AND u.deleted_at IS NULL AND u.anonymized_at IS NULL
         AND u.banned_at IS NULL AND u.shadow_banned_at IS NULL
         AND EXISTS (SELECT 1 FROM users_roles r WHERE r.parent_id = u.id AND r.value = 'fan')
     )
-    INSERT INTO fan_map_pins (user_id, lat, lng)
-    SELECT id, lat, lng FROM sample
+    INSERT INTO fan_map_pins (user_id, lat, lng, color)
+    SELECT id, lat, lng, color FROM sample
     WHERE NOT EXISTS (SELECT 1 FROM sample s JOIN fan_map_pins f ON f.user_id = s.id)
     ON CONFLICT (user_id) DO NOTHING
   `);
