@@ -72,3 +72,9 @@ it.each([
 ])('ignores a malformed checkout return query %s', (params) => {
   expect(postLoginDestination('/ru/', 'ru', query('/ru/checkout?' + params))).toBe('/ru/');
 });
+
+it('keeps the profile as the default after password login and resumes a local action', () => {
+  expect(postLoginDestination('/ru/account', 'ru', '')).toBe('/ru/account');
+  expect(postLoginDestination('/ru/account', 'ru', query('/ru/fans?pin=1'))).toBe('/ru/fans?pin=1');
+  expect(postLoginDestination('/ru/account', 'ru', query('/ru/admin'))).toBe('/ru/account');
+});

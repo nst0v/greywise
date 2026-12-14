@@ -18,12 +18,23 @@ end
 return allowed
 `;
 
-export async function checkAuthRateLimit(headers: Headers, email?: string, limit = 5) {
+export async function checkAuthRateLimit(
+  headers: Headers,
+  email?: string,
+  limit = 5,
+  scope?: 'logout',
+) {
   const ip = getRateLimitKey(headers, env.TRUST_PROXY_HEADERS).replace(
     'rate-limit:write:',
     'auth:ip:',
   );
-  const keys = [limit === 5 ? ip : ip.replace('auth:ip:', 'auth:poll:')];
+  const keys = [
+    scope === 'logout'
+      ? ip.replace('auth:ip:', 'auth:logout:')
+      : limit === 5
+        ? ip
+        : ip.replace('auth:ip:', 'auth:poll:'),
+  ];
   if (email)
     keys.push(
       `auth:email:${createHash('sha256').update(email.trim().toLowerCase()).digest('hex')}`,

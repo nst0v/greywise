@@ -9,6 +9,7 @@ import { getReadyRedis } from '@/lib/redis';
 import { renderRegistrationEmail } from './email';
 import { handleAuthPost } from './http';
 import { confirmRegistration, requestRegistrationCode } from './registration';
+import { getRegistrationTerms } from './registration-terms';
 import { authSchemas } from './schema';
 
 import type { Payload } from 'payload';
@@ -19,11 +20,26 @@ const keys: string[] = [];
 const created: number[] = [];
 const mail = vi.fn(async (_message: { text?: unknown }) => ({ messageId: 'local.invalid' }));
 
-function fixture() {
+async function fixture() {
   const email = `registration-${randomUUID()}@example.invalid`;
   const key = `auth:registration:${createHash('sha256').update(email).digest('hex')}`;
   keys.push(key, `${key}:send`);
-  const data = { locale: 'uk' as const, email, password: randomBytes(24).toString('hex') };
+  const { consentPdVersion, consentRulesVersion } = await getRegistrationTerms(payload, 'uk');
+  const password = randomBytes(24).toString('hex');
+  const data = authSchemas.register.parse({
+    locale: 'uk',
+    email,
+    password,
+    passwordConfirm: password,
+    nickname: 'test_' + randomBytes(4).toString('hex'),
+    instagram: '@City_lights',
+    birthDate: '2000-02-29',
+    gender: 'female',
+    consentPd: true,
+    consentRules: true,
+    consentPdVersion,
+    consentRulesVersion,
+  });
   return { data, key };
 }
 
@@ -68,7 +84,7 @@ describe('email registration', () => {
   );
 
   it('requires the portal origin and rejects extra privileges, missing and malformed codes', async () => {
-    const { data } = fixture();
+    const { data } = await fixture();
     const schema = authSchemas['confirm-registration'];
     for (const code of [undefined, '12345', '1234567', '12345x', 123456])
       expect(schema.safeParse({ ...data, code }).success).toBe(false);
@@ -84,7 +100,7 @@ describe('email registration', () => {
   });
 
   it('creates only one verified fan and never replaces an existing password', async () => {
-    const { data, key } = fixture();
+    const { data, key } = await fixture();
     const before = mail.mock.calls.length;
     expect(await requestRegistrationCode(payload, data)).toEqual({
       body: { ok: true, sent: true },
@@ -111,24 +127,53 @@ describe('email registration', () => {
     await expect(
       confirmRegistration(payload, { ...data, password: data.password + 'x', code }, headers),
     ).rejects.toMatchObject({ code: 'invalidCode' });
+    for (const tampered of [
+      { nickname: 'substitute' },
+      { birthDate: '2002-01-01' },
+      { instagram: 'elsewhere' },
+    ])
+      await expect(
+        confirmRegistration(payload, { ...data, ...tampered, code }, headers),
+      ).rejects.toMatchObject({ code: 'invalidCode' });
     const confirm = () => confirmRegistration(payload, { ...data, code }, headers);
     const results = await Promise.allSettled([confirm(), confirm()]);
     const { docs, totalDocs } = await find();
     for (const user of docs) created.push(user.id);
     expect(results).toContainEqual({
       status: 'fulfilled',
-      value: { body: { ok: true, next: '/uk/auth/login?verified=1' } },
+      value: {
+        body: { ok: true, next: '/uk/account' },
+        cookie: expect.stringMatching(/HttpOnly/iu),
+      },
     });
     expect(results).toContainEqual({
       status: 'rejected',
       reason: expect.objectContaining({ code: 'invalidCode' }),
     });
     expect(totalDocs).toBe(1);
-    expect(docs[0]).toMatchObject({ roles: ['fan'], _verified: true, locale: 'uk' });
+    expect(docs[0]).toMatchObject({
+      roles: ['fan'],
+      _verified: true,
+      locale: 'uk',
+      birthYear: 2000,
+      birthDate: '2000-02-29',
+      nickname: data.nickname,
+      gender: 'female',
+      instagram: 'city_lights',
+      consentPdVersion: data.consentPdVersion,
+      consentRulesVersion: data.consentRulesVersion,
+      onboardingCompletedAt: expect.any(String),
+      ageConfirmedMinimum: 16,
+      adultConfirmedAt: null,
+    });
+    expect(docs[0]?.sessions).toHaveLength(1);
+    await expect(requestRegistrationCode(payload, data)).rejects.toMatchObject({
+      code: 'nicknameTaken',
+    });
     expect(mail.mock.calls.length).toBe(before + 1);
     await expect(confirm()).rejects.toMatchObject({ code: 'invalidCode' });
     await redis.del(`${key}:send`);
-    const changed = { ...data, password: randomBytes(16).toString('hex') };
+    const changed = { ...(await fixture()).data, email: data.email };
     await requestRegistrationCode(payload, changed);
     await expect(
       confirmRegistration(payload, { ...changed, code: lastCode() }, headers),
@@ -136,8 +181,17 @@ describe('email registration', () => {
     expect((await find()).docs[0]?.updatedAt).toBe(docs[0]?.updatedAt);
   }, 30_000);
 
+  it('rejects an obsolete document version before sending a code', async () => {
+    const { data } = await fixture();
+    const before = mail.mock.calls.length;
+    await expect(
+      requestRegistrationCode(payload, { ...data, consentRulesVersion: 'obsolete' }),
+    ).rejects.toMatchObject({ code: 'rulesRequired' });
+    expect(mail.mock.calls.length).toBe(before);
+  });
+
   it('limits guesses, replaces codes on resend and denies expired codes', async () => {
-    const { data, key } = fixture();
+    const { data, key } = await fixture();
     const redis = await getReadyRedis();
     await requestRegistrationCode(payload, data);
     const code = lastCode();
@@ -161,7 +215,7 @@ describe('email registration', () => {
   });
 
   it('keeps the previous code when the mail server rejects a resend', async () => {
-    const { data, key } = fixture();
+    const { data, key } = await fixture();
     const redis = await getReadyRedis();
     await requestRegistrationCode(payload, data);
     const active = await redis.hget(key, 'proof');

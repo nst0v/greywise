@@ -25,12 +25,37 @@ import type { AuthAction } from './schema';
 
 export async function runAuthAction(action: AuthAction, input: unknown, headers: Headers) {
   const validated = authSchemas[action].safeParse(input);
-  if (!validated.success) throw new AuthError('validation');
+  if (!validated.success) {
+    if (action === 'register' || action === 'confirm-registration') {
+      const problem = validated.error.issues[0];
+      switch (problem?.path[0]) {
+        case 'birthDate':
+          throw new AuthError(problem.message === 'tooYoung' ? 'tooYoung' : 'invalidBirthDate');
+        case 'nickname':
+          throw new AuthError('invalidNickname');
+        case 'instagram':
+          throw new AuthError('invalidInstagram');
+        case 'passwordConfirm':
+          throw new AuthError('passwordMismatch');
+        case 'consentPd':
+        case 'consentRules':
+        case 'consentPdVersion':
+        case 'consentRulesVersion':
+          throw new AuthError('rulesRequired');
+      }
+    }
+    throw new AuthError('validation');
+  }
   const email =
     'email' in validated.data && typeof validated.data.email === 'string'
       ? validated.data.email
       : undefined;
-  await checkAuthRateLimit(headers, email, action === 'telegram-poll' ? 60 : 5);
+  await checkAuthRateLimit(
+    headers,
+    email,
+    action === 'telegram-poll' ? 60 : 5,
+    action === 'logout' ? 'logout' : undefined,
+  );
   const payload = await getPayloadClient();
   if (action === 'register')
     return requestRegistrationCode(payload, authSchemas.register.parse(input));
@@ -48,7 +73,7 @@ export async function runAuthAction(action: AuthAction, input: unknown, headers:
       );
       if (needsSecondFactor(user)) return beginSecondFactor(payload, user, data.remember);
       const session = await issueSession(payload, user, data.remember, headers);
-      return { body: { ok: true, next: providerNext(data.locale, user) }, cookie: session.cookie };
+      return { body: { ok: true, next: `/${data.locale}/account` }, cookie: session.cookie };
     } catch (error) {
       if (error instanceof AuthError) throw error;
       if (error instanceof Error && error.name === 'UnverifiedEmail')

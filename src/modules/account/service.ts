@@ -10,6 +10,7 @@ import { notificationTypes } from '@/modules/schema/community-constants';
 
 import { prepareAvatar } from './avatar';
 import { accountNotificationEnabled } from './notification-defaults';
+import { hasReachedAge } from './personal-data';
 import { canDisconnect } from './policies';
 import { loginMethods } from './profile';
 import { unsafeProfileText } from './profile-safety';
@@ -208,9 +209,24 @@ export async function finishOnboarding(headers: Headers, input: unknown) {
 
 export async function updateProfile(headers: Headers, input: unknown) {
   const parsed = profileSchema.safeParse(input);
-  if (!parsed.success) throw new AccountError('invalid_input');
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    if (issue?.path[0] === 'instagram') throw new AccountError('invalidInstagram');
+    if (issue?.path[0] === 'birthDate')
+      throw new AccountError(issue.message === 'tooYoung' ? 'tooYoung' : 'invalidBirthDate');
+    throw new AccountError('invalid_input');
+  }
   return lockAccount(headers, async ({ payload, user, req }) => {
     const { notificationPreferences, pinnedBadges, adultConfirmed, ...data } = parsed.data;
+    if (data.birthDate && user.birthDate && data.birthDate !== user.birthDate)
+      throw new AccountError('invalidBirthDate');
+    const birthDate = user.birthDate || data.birthDate;
+    if (
+      birthDate &&
+      (adultConfirmed ?? user.adultConfirmedAt) &&
+      !hasReachedAge(birthDate, portal.adultAge)
+    )
+      throw new AccountError('forbidden', 403);
     await ensureNickname(payload, user, req, data.nickname);
     if (await unsafeProfileText(payload, req, data, user)) throw new AccountError('unsafe_profile');
     if (pinnedBadges?.length) {
@@ -236,7 +252,12 @@ export async function updateProfile(headers: Headers, input: unknown) {
       overrideAccess: false,
       req,
       user,
-      data: { ...data, ...(pinnedBadges ? { pinnedBadges } : {}) },
+      data: {
+        ...data,
+        ...(data.birthDate ? { birthYear: Number(data.birthDate.slice(0, 4)) } : {}),
+        ...(data.instagram === '' ? { instagram: null } : {}),
+        ...(pinnedBadges ? { pinnedBadges } : {}),
+      },
       depth: 0,
     });
     if (adultConfirmed !== undefined && adultConfirmed !== Boolean(user.adultConfirmedAt)) {
