@@ -192,6 +192,13 @@
   z-index: 1;
   border-radius: var(--radius-frame);
 }
+.open:active {
+  box-shadow: none;
+}
+.topic:has(.open:active) {
+  background-color: color-mix(in srgb, var(--color-field-focus) 24%, transparent);
+  transition-duration: var(--duration-press);
+}
 .open:focus-visible {
   outline: none;
 }
@@ -405,6 +412,8 @@
   .topic:hover {
     background-color: color-mix(in srgb, var(--color-field-focus) 18%, transparent);
   }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .topic:hover .chevron {
     transform: translateX(var(--space-1));
   }

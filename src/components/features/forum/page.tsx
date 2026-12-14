@@ -57,7 +57,7 @@ export async function ForumPage({
       <div className={ui.searchPage}>
         <NextLink href={`/${locale}/community`} className={ui.back}>
           <ArrowLeft size={18} aria-hidden />
-          <span className="hover-underline">{t('back')}</span>
+          {t('back')}
         </NextLink>
         <header className={ui.heading}>
           <h1>{t('search')}</h1>

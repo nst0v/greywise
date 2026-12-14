@@ -112,13 +112,13 @@ export function ForumList({
         {viewer?.canPost ? (
           <button className={ui.compose} type="button" onClick={() => setComposing(true)}>
             <Plus size={19} aria-hidden />
-            <span className="hover-underline">{t('newThread')}</span>
+            <span>{t('newThread')}</span>
           </button>
         ) : (
           !viewer?.id && (
             <NextLink className={ui.compose} href={login}>
               <LogIn size={18} aria-hidden />
-              <span className="hover-underline">{t('signInToStart')}</span>
+              <span>{t('signInToStart')}</span>
             </NextLink>
           )
         )}

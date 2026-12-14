@@ -58,7 +58,7 @@ export function ThreadRow({
                 (thread.isPinned ? id + '-pin ' : '') + id + '-meta ' + id + '-count'
               }
             >
-              <span className="hover-underline">{thread.title}</span>
+              {thread.title}
             </NextLink>
           </h2>
           <div className={styles.byline} id={id + '-meta'}>

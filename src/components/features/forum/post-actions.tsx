@@ -64,7 +64,7 @@ export function PostActions({
             onClick={() => setReply(true)}
           >
             <Reply size={17} aria-hidden />
-            <span className="hover-underline">{t('reply')}</span>
+            {t('reply')}
           </button>
         ) : null}
         {children}

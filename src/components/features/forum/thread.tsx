@@ -126,7 +126,7 @@ function PostBranch({
         <details className={styles.children} open={children.length < 4}>
           <summary>
             <ChevronDown size={16} aria-hidden />
-            <span className="hover-underline">{t('replies', { count: children.length })}</span>
+            {t('replies', { count: children.length })}
           </summary>
           {children.map((child) => (
             <PostBranch
@@ -263,14 +263,14 @@ export function ForumThreadView({
           <li>
             <NextLink href={`/${locale}/community`}>
               <ArrowLeft size={17} aria-hidden />
-              <span className="hover-underline">{t('title')}</span>
+              {t('title')}
             </NextLink>
           </li>
           {thread.category.slug && thread.category.title && (
             <li>
               <ChevronRight size={15} aria-hidden />
               <NextLink href={`/${locale}/community/${thread.category.slug}`}>
-                <span className="hover-underline">{thread.category.title}</span>
+                {thread.category.title}
               </NextLink>
             </li>
           )}
@@ -296,7 +296,7 @@ export function ForumThreadView({
         <h1>{thread.title}</h1>
         {thread.linkedContent ? (
           <NextLink className={detail.source} href={thread.linkedContent.url}>
-            <span className="hover-underline">{t('openSource')}</span>
+            <span>{t('openSource')}</span>
             <span className={thread.linkedContent.title === thread.title ? 'sr-only' : undefined}>
               {thread.linkedContent.title}
             </span>
@@ -336,7 +336,7 @@ export function ForumThreadView({
               className={detail.primary}
               href={`/${locale}/auth/login?returnTo=${encodeURIComponent(threadHref(id, locale))}`}
             >
-              <span className="hover-underline">{t('login')}</span>
+              {t('login')}
             </NextLink>
           )}
           {viewer.id ? (

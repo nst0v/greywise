@@ -60,8 +60,10 @@
   grid-row: 1;
   transition: transform var(--duration-fast) var(--ease-out);
 }
-.source:hover svg {
-  transform: translate(2px, -2px);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .source:hover svg {
+    transform: translate(2px, -2px);
+  }
 }
 .thread article {
   border-top-color: color-mix(in srgb, currentColor 18%, transparent);
@@ -111,9 +113,6 @@
   background: var(--color-olive);
   color: var(--color-on-olive);
 }
-.primary:hover {
-  background: var(--color-olive-2);
-}
 .actions .reply {
   font-weight: 500;
 }
@@ -121,10 +120,20 @@
 .icon {
   background: color-mix(in srgb, currentColor 5%, transparent);
 }
-.icon:hover,
-.follow[aria-pressed='false']:hover,
-.crumbs a:hover {
-  background: var(--color-paper-ghost);
+@media (hover: hover) {
+  .primary:hover {
+    background: var(--color-olive-2);
+  }
+  .icon:hover,
+  .follow[aria-pressed='false']:hover,
+  .crumbs a:hover {
+    background: var(--color-paper-ghost);
+  }
+  .source:hover,
+  .reply:hover,
+  .thread summary:hover {
+    color: var(--color-link-hover);
+  }
 }
 .icon:last-child {
   margin-inline-start: auto;

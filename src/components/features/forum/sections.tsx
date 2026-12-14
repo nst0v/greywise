@@ -93,7 +93,7 @@ export function ForumSections({
             onClick={() => setExpanded(false)}
           >
             <SectionIcon />
-            <span className="hover-underline">{t('all')}</span>
+            <span>{t('all')}</span>
           </NextLink>
         </li>
         {items.map((item) => (
@@ -107,7 +107,7 @@ export function ForumSections({
             >
               <SectionIcon item={item} />
               <span>
-                <span className="hover-underline">{item.title}</span>
+                {item.title}
                 {item.isVipOnly && <small>{t('vip')}</small>}
                 {item.isAdult && <small>{t('adult')}</small>}
               </span>
