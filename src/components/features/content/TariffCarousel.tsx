@@ -29,7 +29,9 @@ export function TariffCarousel({
     const wide = window.matchMedia('(min-width: 60rem)');
     const sync = () => {
       Array.from(node.children).forEach((card, index) => {
-        if (card instanceof HTMLElement) card.inert = !wide.matches && index !== active;
+        if (!(card instanceof HTMLElement)) return;
+        card.inert = !wide.matches && index !== active;
+        card.ariaHidden = card.inert ? 'true' : null;
       });
     };
     const position = () => {

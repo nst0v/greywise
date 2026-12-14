@@ -51,7 +51,7 @@
   padding-top: var(--space-4);
 }
 
-.blog-tariffs__head h2 {
+.blog-tariffs__watermark {
   font: 300 min(21vw, 8rem) / 0.84 var(--font-display);
   text-transform: uppercase;
   text-align: center;
@@ -60,7 +60,11 @@
   color: var(--color-ghost);
 }
 
-.blog-tariffs__head p {
+.blog-tariffs__watermark::before {
+  content: attr(data-title);
+}
+
+.blog-tariffs__head h2 {
   margin: var(--space-4) auto 0;
   font: 400 1.125rem / 1.4 var(--font-script);
   text-align: center;
@@ -243,11 +247,11 @@
   .blog-tariffs__head {
     margin-bottom: max(-2rem, -2.25vw);
   }
-  .blog-tariffs__head h2 {
+  .blog-tariffs__watermark {
     font-size: min(20.3vw, 18.375rem);
     line-height: 0.8;
   }
-  .blog-tariffs__head p {
+  .blog-tariffs__head h2 {
     position: absolute;
     bottom: 24%;
     right: 5%;

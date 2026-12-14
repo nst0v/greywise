@@ -55,12 +55,12 @@ export async function BlogTariffs({ doc }: { doc: PublicContent }) {
   const { offers, account, waitlist } = await courseComparison(doc);
   const short = { solo: t('solo'), group: t('group'), personal: t('personal') };
   return (
-    <section className="blog-tariffs surface-paper" id="tariffs" aria-labelledby="course-plans">
-      <header className="blog-tariffs__head">
-        <h2 id="course-plans" aria-label={t('title')}>
-          <span aria-hidden>{t('title')}</span>
+    <section className="blog-tariffs surface-paper" id="tariffs" aria-labelledby="tariffs-title">
+      <header className="blog-tariffs__head" id="course-plans">
+        <div className="blog-tariffs__watermark" data-title={t('title')} aria-hidden />
+        <h2>
+          <span id="tariffs-title">{t('title')}</span> {t('note')}
         </h2>
-        <p>{t('note')}</p>
       </header>
       {waitlist ? <WaitlistForm id={doc.id} locale={locale} copy={copy} /> : null}
       {!offers.length ? (

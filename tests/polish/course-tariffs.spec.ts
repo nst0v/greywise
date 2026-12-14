@@ -42,6 +42,8 @@ for (const locale of ['ru', 'uk'] as const) {
         'true',
       );
       await expect(section.getByRole('article')).toHaveCount(1);
+      await expect(section.locator('article:not([inert])')).toHaveCount(1);
+      await expect(group).not.toHaveAttribute('inert');
       await tabs.getByRole('button', { name: t.group }).press('End');
       await expect(cards.last()).not.toHaveAttribute('inert');
       await tabs.getByRole('button', { name: t.personal }).press('ArrowLeft');
