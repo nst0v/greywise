@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { badgeCatalog, fashionBadges } from './catalog';
+import { badgeCatalog, fashionBadges, mapHeartBadge } from './catalog';
 import { replayBadgeStream } from './replay';
 import { criteriaSchema } from './schemas';
 
@@ -21,6 +21,29 @@ function activity(type: BadgeInput['type'], count: number): BadgeInput[] {
 const now = '2026-12-14T12:00:00.000Z';
 const replay = (events: BadgeInput[]) =>
   replayBadgeStream(events, [...fashionBadges], now)[0]?.badges;
+
+describe('fan map medal', () => {
+  it('uses the first placement only, without XP or location data', () => {
+    expect(badgeCatalog).toContainEqual(mapHeartBadge);
+    expect(mapHeartBadge.title).toEqual(['Сердце на карте', 'Серце на мапі']);
+    expect(mapHeartBadge.description[1]).not.toMatch(/[ыэъё]/iu);
+    const event: BadgeInput = {
+      key: '1:FanMapPinPlaced:users:1',
+      type: 'FanMapPinPlaced',
+      userId: 1,
+      subjectCollection: 'users',
+      subjectId: '1',
+      occurredAt: now,
+    };
+    const events = [event, event, ...activity('InterestsPicked', 1)];
+    expect(replayBadgeStream(events, [mapHeartBadge], now)).toEqual([
+      { userId: 1, xp: 0, badges: ['map-heart'], eventCount: 2, revokedCount: 0 },
+    ]);
+    expect(replayBadgeStream(activity('Registered', 1), [mapHeartBadge], now)[0]?.badges).toEqual(
+      [],
+    );
+  });
+});
 
 describe('fashion awards', () => {
   it('ships unique codes, valid criteria and both sets of captions', () => {

@@ -3,6 +3,7 @@ import pg from 'pg';
 import { z } from 'zod';
 
 import { env } from '../src/lib/env';
+import { backfillMapMedals } from '../src/modules/badges/map-backfill';
 import { seedFanBlog } from '../src/modules/demo/blog';
 import { seedFanMap } from '../src/modules/demo/fan-map';
 import { assertDemoDatabase } from '../src/modules/demo/guard';
@@ -37,8 +38,10 @@ try {
     else if (action === 'poll-activity') console.info(await seedPollHistory(payload, 'groom'));
     else if (action === 'community') console.info(await refreshCommunity(payload));
     else if (action === 'post-comments') console.info(await seedPostConversations(payload));
-    else if (action === 'fan-map') console.info(await seedFanMap(payload.db.drizzle));
-    else await seedFanBlog(payload);
+    else if (action === 'fan-map') {
+      console.info(await seedFanMap(payload.db.drizzle));
+      await backfillMapMedals(payload.db.drizzle, 'demo');
+    } else await seedFanBlog(payload);
   } finally {
     await payload.destroy();
   }

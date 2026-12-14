@@ -6,6 +6,7 @@ import pg from 'pg';
 import { z } from 'zod';
 
 import { env } from '../src/lib/env';
+import { backfillMapMedals } from '../src/modules/badges/map-backfill';
 import { seedFanBlog } from '../src/modules/demo/blog';
 import { seedFanMap } from '../src/modules/demo/fan-map';
 import { assertDemoDatabase } from '../src/modules/demo/guard';
@@ -51,6 +52,7 @@ try {
       console.info('Creating fictional accounts and neutral avatars…');
       const accounts = await seedAccounts(payload, writer, batch, now);
       await seedFanMap(payload.db.drizzle);
+      await backfillMapMedals(payload.db.drizzle, 'demo');
       console.info('Creating bilingual music, editorial, courses and shop…');
       const content = await seedContent(
         payload,

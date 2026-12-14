@@ -16,6 +16,8 @@ export type FanMapState = {
   pins: (ColoredPin & { count: number })[];
   own: ColoredPin | null;
   signedIn: boolean;
+  rewardEarned?: true;
+  rewardUnavailable?: true;
   profile?: { nickname: string; showAuthor: boolean; description: string };
 };
 

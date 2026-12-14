@@ -1,6 +1,6 @@
 import { onDomainEvent } from '@/lib/events';
 
-import { badgeEventTypeSchema } from './schemas';
+import { badgeEventTypeSchema, badgeInputSchema } from './schemas';
 import { rewardCollections, shouldRevokeSource } from './source-policy';
 
 let registered = false;
@@ -26,16 +26,21 @@ export function registerBadgeListeners() {
       badgeEventTypeSchema.safeParse(event.type).success &&
       event.type !== 'SubscriptionActivated'
     ) {
+      const fact = {
+        ...event.doc,
+        type: event.type,
+        subjectCollection: event.collection,
+        subjectId: event.doc.subjectId ?? String(event.id),
+      };
+      if (event.type === 'FanMapPinPlaced') {
+        // The map response includes the award. Commit both together and queue delivery as usual.
+        const { processBadgeEvent } = await import('./engine');
+        await processBadgeEvent(event.req.payload, badgeInputSchema.parse(fact), event.req);
+        return;
+      }
       await event.req.payload.jobs.queue({
         task: 'badge-event',
-        input: {
-          event: {
-            ...event.doc,
-            type: event.type,
-            subjectCollection: event.collection,
-            subjectId: event.doc.subjectId ?? String(event.id),
-          },
-        },
+        input: { event: fact },
         req: event.req,
         overrideAccess: true,
       });

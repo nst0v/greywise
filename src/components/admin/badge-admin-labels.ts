@@ -132,6 +132,7 @@ const eventLabels: Record<BadgeEventType, readonly [string, string]> = {
   AvatarAdded: ['Добавлен аватар', 'Додано аватар'],
   InterestsPicked: ['Выбраны интересы', 'Обрано зацікавлення'],
   FanCamCreated: ['Первый Fan Cam', 'Перший Fan Cam'],
+  FanMapPinPlaced: ['Первая булавка на карте', 'Перша шпилька на мапі'],
   XpEarned: ['Накопленный опыт', 'Накопичений досвід'],
 };
 export const badgeEventLabel = (event: BadgeEventType, locale: Locale) =>

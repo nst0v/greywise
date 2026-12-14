@@ -15,6 +15,7 @@ const artwork = new Map<string, string>([
   ...levels.map(({ key, metal }) => [`level-${key}`, metal] as const),
   ...fashion,
   ['newcomer', 'letter'],
+  ['map-heart', 'map-heart'],
   ['vip', 'crown'],
   ['early-100', 'hundred'],
   ['concert-goer', 'ticket'],

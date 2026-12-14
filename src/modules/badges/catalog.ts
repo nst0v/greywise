@@ -73,6 +73,17 @@ export const fashionBadges: readonly CatalogBadge[] = [
   },
 ];
 
+export const mapHeartBadge: CatalogBadge = {
+  code: 'map-heart',
+  title: ['Сердце на карте', 'Серце на мапі'],
+  description: [
+    'Поставь свою первую булавку на карте фан-клуба.',
+    'Познач шпилькою на мапі фан-клубу, звідки ти нас дивишся.',
+  ],
+  rarity: 'common',
+  criteria: counter('FanMapPinPlaced', 1),
+};
+
 export const badgeCatalog: readonly CatalogBadge[] = [
   {
     code: 'level-newcomer',
@@ -233,4 +244,5 @@ export const badgeCatalog: readonly CatalogBadge[] = [
     criteria: counter('FanCamCreated', 3),
   },
   ...fashionBadges,
+  mapHeartBadge,
 ];
