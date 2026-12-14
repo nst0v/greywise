@@ -5,7 +5,7 @@ import { setRequestLocale } from 'next-intl/server';
 
 import { AccountSettings } from '@/components/features/auth/account-settings';
 import styles from '@/components/features/auth/account.module.css';
-import { DocumentBoundary } from '@/components/ui/document-boundary';
+import { PersistentDocumentBoundary } from '@/components/ui/document-boundary';
 import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';
@@ -38,7 +38,7 @@ export default async function AccountLayout({
     loadNamespace(locale, 'payments'),
   ]);
   return (
-    <DocumentBoundary persistent>
+    <PersistentDocumentBoundary>
       <NextIntlClientProvider messages={{ auth, safety, badges, payments }}>
         <main className={styles.page} id="main-content">
           <AccountSettings locale={locale} settings={settings} key={settings.user.id}>
@@ -46,6 +46,6 @@ export default async function AccountLayout({
           </AccountSettings>
         </main>
       </NextIntlClientProvider>
-    </DocumentBoundary>
+    </PersistentDocumentBoundary>
   );
 }

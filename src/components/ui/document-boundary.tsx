@@ -8,24 +8,20 @@ import { pageShape } from '@/modules/presentation/navigation';
 
 import { PageSkeleton } from './page-skeleton';
 
-export async function DocumentBoundary({
-  children,
-  persistent = false,
-}: {
-  children: ReactNode;
-  persistent?: boolean;
-}) {
+export async function DocumentBoundary({ children }: { children: ReactNode }) {
   const request = await headers();
-  // The client keeps the current page until the new one can commit. Mounting a
-  // second fallback here would discard it and flash even on fast transitions.
-  // A persistent layout must keep its Suspense boundary across router.refresh()
-  // or React remounts its children, discarding unsaved edits.
-  if (
-    !persistent &&
-    request.get('sec-fetch-dest') !== 'document' &&
-    !request.get('accept')?.includes('text/html')
-  )
+  // Keep the current page visible while a client navigation finishes.
+  if (request.get('sec-fetch-dest') !== 'document' && !request.get('accept')?.includes('text/html'))
     return children;
+  return renderBoundary(children, request);
+}
+
+// Keep Suspense in the tree across router.refresh() so React preserves form drafts.
+export async function PersistentDocumentBoundary({ children }: { children: ReactNode }) {
+  return renderBoundary(children, await headers());
+}
+
+async function renderBoundary(children: ReactNode, request: Headers) {
   const variant = pageShape(request.get('x-site-pathname') ?? '/');
   const t = await getTranslations();
   const label = variant === 'poll' ? t('polls.load') : t('loading.label');
