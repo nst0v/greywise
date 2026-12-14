@@ -95,8 +95,8 @@ export async function seedFanMap(db: Pick<PostgresAdapter['drizzle'], 'execute'>
         AND u.banned_at IS NULL AND u.shadow_banned_at IS NULL
         AND EXISTS (SELECT 1 FROM users_roles r WHERE r.parent_id = u.id AND r.value = 'fan')
     )
-    INSERT INTO fan_map_pins (user_id, lat, lng, color)
-    SELECT id, lat, lng, color FROM sample
+    INSERT INTO fan_map_pins (user_id, lat, lng, color, show_author)
+    SELECT id, lat, lng, color, true FROM sample
     WHERE NOT EXISTS (SELECT 1 FROM sample s JOIN fan_map_pins f ON f.user_id = s.id)
     ON CONFLICT (user_id) DO NOTHING
   `);

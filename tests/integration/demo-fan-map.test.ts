@@ -25,6 +25,7 @@ it('cycles colors for fictional map pins and preserves edits and removals', asyn
         user_id integer PRIMARY KEY REFERENCES users ON DELETE CASCADE,
         lat real NOT NULL CHECK (lat BETWEEN -90 AND 90 AND lat * 2 = round(lat * 2)),
         lng real NOT NULL CHECK (lng BETWEEN -180 AND 180 AND lng * 2 = round(lng * 2)),
+        show_author boolean NOT NULL DEFAULT false,
         color text NOT NULL DEFAULT 'red' CHECK (color IN ('red','pink','gold','teal','blue','violet'))
       );
       INSERT INTO users (id,email,demo)
@@ -34,6 +35,10 @@ it('cycles colors for fictional map pins and preserves edits and removals', asyn
     `);
     const db = drizzle(client);
     expect(await seedFanMap(db)).toEqual({ inserted: 60 });
+    expect(
+      (await client.query('SELECT count(*)::int AS credited FROM fan_map_pins WHERE show_author'))
+        .rows,
+    ).toEqual([{ credited: 60 }]);
     const positions = await client.query(
       'SELECT DISTINCT lat,lng FROM fan_map_pins WHERE user_id >= 200',
     );
@@ -48,15 +53,15 @@ it('cycles colors for fictional map pins and preserves edits and removals', asyn
       })),
     );
     await client.query(`
-      UPDATE fan_map_pins SET lat=1,lng=2,color='violet' WHERE user_id=200;
+      UPDATE fan_map_pins SET lat=1,lng=2,color='violet',show_author=false WHERE user_id=200;
       DELETE FROM fan_map_pins WHERE user_id=201;
     `);
     expect(await seedFanMap(db)).toEqual({ inserted: 0 });
     expect(
       (await client.query('SELECT * FROM fan_map_pins WHERE user_id <= 201 ORDER BY user_id')).rows,
     ).toEqual([
-      { user_id: 4, lat: 1, lng: 2, color: 'red' },
-      { user_id: 200, lat: 1, lng: 2, color: 'violet' },
+      { user_id: 4, lat: 1, lng: 2, color: 'red', show_author: false },
+      { user_id: 200, lat: 1, lng: 2, color: 'violet', show_author: false },
     ]);
     await client.query(`
       DELETE FROM fan_map_pins WHERE user_id >= 200;
