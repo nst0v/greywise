@@ -5,10 +5,10 @@ import { env } from '@/lib/env';
 import { checkWriteRateLimit } from '@/lib/rate-limit';
 import { AuthError } from '@/modules/auth/errors';
 
-import { handleFanMapWrite } from './http';
-import { saveFanMapPin } from './server';
+import { handleFanMapRead, handleFanMapWrite } from './http';
+import { getPinPage, saveFanMapPin } from './server';
 
-vi.mock('./server', () => ({ saveFanMapPin: vi.fn() }));
+vi.mock('./server', () => ({ getPinPage: vi.fn(), saveFanMapPin: vi.fn() }));
 vi.mock('@/lib/logger', async (original) => ({
   ...(await original<typeof import('@/lib/logger')>()),
   logger: { error: vi.fn() },
@@ -34,6 +34,8 @@ describe('fan map write boundary', () => {
     Reflect.set(features, 'fans', false);
     try {
       expect((await handleFanMapWrite(request())).status).toBe(404);
+      expect((await handleFanMapRead(lookup('lat=0&lng=0'))).status).toBe(404);
+      expect(getPinPage).not.toHaveBeenCalled();
       expect(saveFanMapPin).not.toHaveBeenCalled();
     } finally {
       Reflect.set(features, 'fans', true);
@@ -48,8 +50,22 @@ describe('fan map write boundary', () => {
 
   it('rejects broken and oversized bodies', async () => {
     expect((await handleFanMapWrite(request('{'))).status).toBe(400);
-    expect((await handleFanMapWrite(request('x'.repeat(513)))).status).toBe(413);
+    expect((await handleFanMapWrite(request('x'.repeat(2049)))).status).toBe(413);
     expect(saveFanMapPin).not.toHaveBeenCalled();
+  });
+
+  it('allows multibyte descriptions and returns moderation errors without echoing content', async () => {
+    const input = {
+      pin: { lat: 0, lng: 0, color: 'teal' },
+      description: 'а'.repeat(140),
+      showAuthor: true,
+    };
+    vi.mocked(saveFanMapPin).mockRejectedValueOnce(new AuthError('validation', 422));
+    const req = request(JSON.stringify(input, null, 4).replaceAll('а', '\\u0430'));
+    const response = await handleFanMapWrite(req);
+    expect(saveFanMapPin).toHaveBeenCalledWith(req.headers, input);
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ error: 'validation' });
   });
 
   it('returns a retry delay before parsing or writing', async () => {
@@ -76,5 +92,46 @@ describe('fan map write boundary', () => {
     const failed = await handleFanMapWrite(request());
     expect(failed.status).toBe(503);
     expect(await failed.json()).toEqual({ error: 'unavailable' });
+  });
+});
+
+function lookup(query: string) {
+  return new Request(`${origin}/api/fans/pins?${query}`);
+}
+
+describe('pin page read boundary', () => {
+  it.each([
+    ['lat=-45.5&lng=180', { lat: -45.5, lng: 180, page: 1 }],
+    ['lat=0&lng=-1.0&page=3', { lat: 0, lng: -1, page: 3 }],
+  ] as const)(
+    'loads only the requested cell and page without shared caching (%s)',
+    async (params, parsed) => {
+      const page = { items: [], hasMore: false };
+      vi.mocked(getPinPage).mockResolvedValueOnce(page);
+      const req = lookup(params);
+      const response = await handleFanMapRead(req);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual(page);
+      expect(getPinPage).toHaveBeenCalledWith(req.headers, parsed);
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+      expect(response.headers.get('vary')).toBe('Cookie, Authorization');
+      expect(checkWriteRateLimit).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    'lat=0',
+    'lat=&lng=0',
+    'lat=50.45&lng=30.5',
+    'lat=-90.5&lng=0',
+    'lat=0&lng=181',
+    'lat=0&lng=0&lat=1',
+    'lat=0&lng=0&page=0',
+    'lat=0&lng=0&page=2.5',
+    'lat=0&lng=0&page=999999999',
+    'lat=0&lng=0&userId=1',
+  ])('rejects ambiguous or invalid requests (%s)', async (query) => {
+    expect((await handleFanMapRead(lookup(query))).status).toBe(400);
+    expect(getPinPage).not.toHaveBeenCalled();
   });
 });

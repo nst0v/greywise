@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { coloredPin, pinChange, pinColors, roundPin } from './schema';
+import { coloredPin, pinChange, pinColors, pinDescriptionLimit, pinPage, roundPin } from './schema';
 
 describe('fan map commands', () => {
   it('uses the preview grid even when the caller supplied a precise location', () => {
@@ -39,5 +39,50 @@ describe('fan map commands', () => {
     { pin: { lat: 10, lng: Infinity } },
   ])('rejects invalid input and identity fields before rounding %o', (input) => {
     expect(pinChange.safeParse(input).success).toBe(false);
+  });
+});
+
+describe('pin signature', () => {
+  const pin = { lat: 50.5, lng: 30.5, color: 'blue' };
+  const submission = { pin, showAuthor: false, description: 'Вітаю з Києва' };
+
+  it('accepts a short optional message with explicit nickname visibility', () => {
+    expect(pinDescriptionLimit).toBe(140);
+    expect(pinChange.parse({ ...submission, description: '  Вітаю з Києва  ' })).toEqual(
+      submission,
+    );
+    for (const description of ['', 'а'.repeat(pinDescriptionLimit)])
+      expect(pinChange.parse({ ...submission, description, showAuthor: true })).toEqual({
+        pin,
+        description,
+        showAuthor: true,
+      });
+  });
+
+  it.each([
+    { ...submission, nickname: 'guest' },
+    { ...submission, showAuthor: 'false' },
+    { ...submission, pin: null },
+    { ...submission, description: 'а'.repeat(141) },
+    { ...submission, description: 'а\u0000б' },
+    { ...submission, description: 'abc\u202e' },
+    { ...submission, description: '\u200d' },
+    { pin, description: 'Без выбора' },
+    { pin, showAuthor: true },
+  ])('rejects unsafe or incomplete pin signatures %o', (data) => {
+    expect(pinChange.safeParse(data).success).toBe(false);
+  });
+
+  it('keeps the public response free of identifiers and private attributes', () => {
+    const item = { nickname: null, color: 'teal', description: '' };
+    expect(pinPage.parse({ items: [item], hasMore: false }).items).toEqual([item]);
+    for (const privateData of [
+      { id: 1 },
+      { email: 'member@example.invalid' },
+      { showAuthor: false },
+    ])
+      expect(
+        pinPage.safeParse({ items: [{ ...item, ...privateData }], hasMore: false }).success,
+      ).toBe(false);
   });
 });

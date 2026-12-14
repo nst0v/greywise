@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { anonymizeAccount } from '@/modules/account/lifecycle';
-import { getFanMap, saveFanMapPin } from '@/modules/fan-map/server';
+import { setSafetyPreference } from '@/modules/account/safety';
+import { getFanMap, getPinPage, saveFanMapPin } from '@/modules/fan-map/server';
 import { userFactory } from '@/testing/factories/identity';
 
 import { issueFixtureSession } from '../helpers/auth-session';
@@ -31,7 +32,7 @@ async function member() {
     origin: env.NEXT_PUBLIC_SITE_URL,
     cookie: session.cookie.split(';')[0] ?? '',
   });
-  return { id: user.id, headers };
+  return { id: user.id, nickname: user.nickname, headers };
 }
 
 beforeAll(async () => {
@@ -66,9 +67,16 @@ describe('fan map on PostgreSQL', () => {
     await expect(
       saveFanMapPin(first.headers, { pin: point, userId: second.id }),
     ).rejects.toMatchObject({ status: 400 });
-    expect(await getFanMap(first.headers)).toEqual({ ...before, signedIn: true });
+    const emptyProfile = { nickname: first.nickname, description: '', showAuthor: true };
+    expect(before).not.toHaveProperty('profile');
+    expect(await getFanMap(first.headers)).toEqual({
+      ...before,
+      signedIn: true,
+      profile: emptyProfile,
+    });
     const saved = await saveFanMapPin(first.headers, { pin: { lat: 50.45, lng: 30.52 } });
     expect(saved.own).toEqual(point);
+    expect(saved.profile).toEqual({ ...emptyProfile, showAuthor: false });
     expect((await getFanMap(second.headers)).own).toBeNull();
     await saveFanMapPin(second.headers, { pin: point });
     const shared = await getFanMap(guest);
@@ -78,11 +86,90 @@ describe('fan map on PostgreSQL', () => {
     expect(countAt(moved, point)).toBe(countAt(before, point) + 1);
     expect((await getFanMap(first.headers)).own).toEqual({ lat: -11, lng: 82, color: 'red' });
     await saveFanMapPin(first.headers, { pin: null });
-    expect((await saveFanMapPin(first.headers, { pin: null })).own).toBeNull();
+    expect(await saveFanMapPin(first.headers, { pin: null })).toMatchObject({
+      own: null,
+      profile: emptyProfile,
+    });
     expect((await getFanMap(second.headers)).own).toEqual(point);
     await saveFanMapPin(second.headers, { pin: null });
     expect(await getFanMap(guest)).toEqual(before);
   }, 30_000);
+
+  it('uses the account nickname only by explicit choice and keeps notes off the world map', async () => {
+    const { headers, nickname } = await member();
+    const pin: ColoredPin = { lat: -71.5, lng: -72, color: 'blue' };
+    const query = { lat: pin.lat, lng: pin.lng, page: 1 };
+    const description = 'Слухаю дорогою на навчання';
+    const input = { pin, showAuthor: true, description };
+    const item = { nickname, color: pin.color, description };
+    await expect(saveFanMapPin(headers, { ...input, nickname: 'guest' })).rejects.toMatchObject({
+      status: 400,
+    });
+    const saved = await saveFanMapPin(headers, input);
+    expect(saved.profile).toEqual({ nickname, showAuthor: true, description });
+    expect(saved.pins).toContainEqual({ ...pin, count: 1 });
+    expect(await getPinPage(guest, query)).toEqual({ items: [item], hasMore: false });
+    expect(JSON.stringify(await getFanMap(guest))).not.toContain(description);
+    await expect(
+      saveFanMapPin(headers, { ...input, description: 'person@example.invalid' }),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(await getPinPage(guest, query)).toEqual({ items: [item], hasMore: false });
+    const moved = await saveFanMapPin(headers, { pin: { lat: -72, lng: pin.lng } });
+    expect(moved.profile).toEqual(saved.profile);
+    expect((await getPinPage(guest, query)).items).toEqual([]);
+    expect((await getPinPage(guest, { ...query, lat: -72 })).items).toEqual([item]);
+    await saveFanMapPin(headers, { ...input, showAuthor: false });
+    expect((await getPinPage(guest, query)).items).toEqual([{ ...item, nickname: null }]);
+    expect((await getFanMap(headers)).profile).toEqual({
+      nickname,
+      description,
+      showAuthor: false,
+    });
+    await saveFanMapPin(headers, { ...input, showAuthor: false, description: '' });
+    expect((await getPinPage(guest, query)).items).toEqual([
+      { ...item, nickname: null, description: '' },
+    ]);
+    await saveFanMapPin(headers, { pin: null });
+    expect((await getPinPage(guest, query)).items).toEqual([]);
+  }, 30_000);
+
+  it('paginates one cell and protects anonymous pins from block-based identification', async () => {
+    const query = { lat: -79, lng: 11.5, page: 1 };
+    const pin: ColoredPin = { lat: query.lat, lng: query.lng, color: 'violet' };
+    const first = await member();
+    const viewer = await member();
+    const story = { pin, description: '', showAuthor: true };
+    await saveFanMapPin(first.headers, story);
+    const names = [first.nickname];
+    for (let i = 1; i < 6; i++) {
+      const author = await member();
+      await saveFanMapPin(author.headers, story);
+      names.push(author.nickname);
+    }
+    const page = await getPinPage(guest, query);
+    expect(page.hasMore).toBe(true);
+    expect(page.items.map(({ nickname }) => nickname)).toEqual(names.slice(0, 5));
+    const last = await getPinPage(guest, { ...query, page: 2 });
+    expect(last.hasMore).toBe(false);
+    expect(last.items.map(({ nickname }) => nickname)).toEqual(names.slice(5));
+    await setSafetyPreference(
+      viewer.headers,
+      { id: first.id, active: true, locale: 'ru' },
+      'block',
+    );
+    expect((await getPinPage(viewer.headers, query)).items.map((item) => item.nickname)).toEqual(
+      names.slice(1),
+    );
+    expect(countAt(await getFanMap(viewer.headers), pin)).toBe(5);
+    await saveFanMapPin(first.headers, { ...story, showAuthor: false });
+    expect(await getPinPage(viewer.headers, query)).toEqual(await getPinPage(guest, query));
+    expect(countAt(await getFanMap(viewer.headers), pin)).toBe(6);
+    await setSafetyPreference(
+      viewer.headers,
+      { id: first.id, active: false, locale: 'ru' },
+      'block',
+    );
+  }, 60_000);
 
   it('groups coincident colors separately and preserves a selection on legacy moves', async () => {
     const first = await member();
@@ -129,6 +216,11 @@ describe('fan map on PostgreSQL', () => {
       ),
     ).rejects.toThrow();
     await expect(
+      payload.db.drizzle.execute(
+        sql`UPDATE fan_map_pins SET description=repeat('a',141) WHERE user_id = ${id}`,
+      ),
+    ).rejects.toThrow();
+    await expect(
       payload.db.drizzle.execute(sql`UPDATE fan_map_pins SET color='green' WHERE user_id = ${id}`),
     ).rejects.toThrow();
     await expect(
@@ -143,11 +235,14 @@ describe('fan map on PostgreSQL', () => {
     const { id, headers } = await member();
     const before = await getFanMap(guest);
     const pin: ColoredPin = { lat: 52.5, lng: 14, color: 'violet' };
+    const query = { lat: pin.lat, lng: pin.lng, page: 1 };
+    const publicPage = await getPinPage(guest, query);
     await saveFanMapPin(headers, { pin });
     await payload.db.drizzle.execute(
       sql`UPDATE users SET shadow_banned_at = now() WHERE id = ${id}`,
     );
     expect(await getFanMap(guest)).toEqual(before);
+    expect(await getPinPage(guest, query)).toEqual(publicPage);
     expect((await getFanMap(headers)).own).toEqual(pin);
     await payload.db.drizzle.execute(
       sql`UPDATE users SET shadow_banned_at = NULL, muted_until = now() + interval '1 day' WHERE id = ${id}`,
@@ -158,6 +253,7 @@ describe('fan map on PostgreSQL', () => {
     await saveFanMapPin(headers, { pin });
     await payload.db.drizzle.execute(sql`UPDATE users SET banned_at = now() WHERE id = ${id}`);
     expect(await getFanMap(guest)).toEqual(before);
+    expect(await getPinPage(guest, query)).toEqual(publicPage);
     await expect(saveFanMapPin(headers, { pin })).rejects.toMatchObject({ status: 401 });
   }, 30_000);
 
