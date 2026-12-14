@@ -106,6 +106,10 @@
   color: var(--color-text);
   text-decoration: none;
 }
+.quick a[aria-current] {
+  background: var(--color-paper);
+  font-weight: 500;
+}
 .quick a + a::before {
   content: '';
   position: absolute;
@@ -161,7 +165,7 @@
 .logout {
   transition: background-color var(--duration-fast) var(--ease-out);
 }
-.detail h2 {
+.detail > h1 {
   font: 500 clamp(2rem, 4vw, 2.625rem)/1.15 var(--font-display);
   margin-bottom: var(--space-6);
   outline: none;
@@ -179,7 +183,7 @@
 .group {
   gap: var(--space-3);
 }
-.group h3 {
+.group h2 {
   font-family: var(--font-ui);
   font-size: 1.125rem;
   font-weight: 500;
@@ -345,8 +349,15 @@
   .header {
     gap: var(--space-5);
   }
+  .mobileTitle,
   .back {
     display: none;
+  }
+  .menu {
+    position: sticky;
+    top: var(--space-20);
+    max-height: calc(100dvh - var(--space-24));
+    overflow-y: auto;
   }
   .menu h2 {
     padding-inline: var(--space-4);
@@ -357,11 +368,11 @@
     border: 0;
     border-radius: var(--radius-input);
   }
-  .menu button[aria-current] {
+  .menu [aria-current] {
     background: var(--color-poll-choice);
     color: var(--color-poll-on-choice);
   }
-  .menu button[aria-current] svg {
+  .menu [aria-current] svg {
     color: inherit;
   }
   .detail {

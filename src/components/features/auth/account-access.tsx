@@ -55,7 +55,7 @@ export function AccountAccess({
       {!dataOnly ? (
         <>
           <section className={ui.group} aria-labelledby="accounts-title">
-            <h3 id="accounts-title">{t('connectedAccounts')}</h3>
+            <h2 id="accounts-title">{t('connectedAccounts')}</h2>
             <p className={styles.hint}>{t('lastMethodHint')}</p>
             <ul className={styles.list}>
               {providers
@@ -86,7 +86,7 @@ export function AccountAccess({
             )}
           </section>
           <section className={ui.group} aria-labelledby="sessions-title">
-            <h3 id="sessions-title">{t('sessionsTitle')}</h3>
+            <h2 id="sessions-title">{t('sessionsTitle')}</h2>
             {settings.sessions.length ? (
               <ul className={styles.list}>
                 {settings.sessions.map((session) => (

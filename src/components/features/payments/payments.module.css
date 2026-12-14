@@ -127,3 +127,41 @@
     min-height: calc(3em * var(--leading-body));
   }
 }
+.account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+.account .panel {
+  margin: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.account .notice {
+  background: var(--color-ghost);
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  font-size: var(--text-small);
+}
+.account :is(h2, h3) {
+  font: 500 1.125rem/1.35 var(--font-ui);
+  letter-spacing: normal;
+}
+.account .history li,
+.account .subscriptions > li {
+  border-color: var(--hairline);
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.account :global(.content-actions) {
+  margin: 0;
+  gap: var(--space-2);
+}
+.account :global(.content-actions):empty {
+  display: none;
+}
+.account :global(.pill-button) {
+  padding-inline: var(--space-5);
+  font-size: var(--text-small);
+  white-space: normal;
+}

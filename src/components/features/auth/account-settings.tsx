@@ -19,9 +19,9 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 import { Dialog } from '@/components/ui/overlays';
 import { PageLink as NextLink } from '@/components/ui/page-link';
@@ -48,6 +48,7 @@ function AccountHeader({ locale, settings }: AccountProps) {
   const { user } = settings;
   const t = useTranslations('auth');
   const router = useRouter();
+  const pathname = usePathname();
   const fans = isEnabled('fans');
   const logout = useMutation({
     mutationFn: () => accountRequest('/api/auth/logout', { locale }),
@@ -118,7 +119,13 @@ function AccountHeader({ locale, settings }: AccountProps) {
         {quick.map(
           ([enabled, path, Icon, label]) =>
             enabled && (
-              <NextLink key={path} href={'/' + locale + path}>
+              <NextLink
+                key={path}
+                href={'/' + locale + path}
+                aria-current={pathname === '/' + locale + path ? 'page' : undefined}
+                scroll={path.startsWith('/account/') ? false : undefined}
+                data-tab={path.split('/').at(-1)}
+              >
                 <Icon size={21} aria-hidden />
                 <span className="hover-underline">{label}</span>
               </NextLink>
@@ -129,13 +136,16 @@ function AccountHeader({ locale, settings }: AccountProps) {
   );
 }
 
-export function AccountSettings(props: AccountProps) {
+export function AccountSettings({ children, ...props }: AccountProps & { children: ReactNode }) {
   const { locale } = props;
   const t = useTranslations('auth');
   const safety = useTranslations('safety');
-  const safetyLabel = safety('center');
+  const payments = useTranslations('payments');
   const search = useSearchParams();
-  const menu = useRef<HTMLElement>(null);
+  const pathname = usePathname();
+  const router = useRouter();
+  const base = '/' + locale + '/account';
+  const layout = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const panels = [
     ['profile', UserRound, t('profileTitle')],
@@ -145,33 +155,58 @@ export function AccountSettings(props: AccountProps) {
     ['access', MonitorSmartphone, t('access')],
     ['data', Database, t('dataTitle')],
   ] as const;
-  const requested = search.has('telegramChallenge') ? 'access' : search.get('tab');
-  const selected = panels.find(([key]) => key === requested);
-  const [active, , label] = selected ?? panels[0];
-  const base = '/' + locale + '/account';
+  const sections = [
+    ['notifications', Bell, t('notificationLink')],
+    ['safety', ShieldCheck, safety('center')],
+  ] as const;
+  const challenge = search.get('telegramChallenge') ?? undefined;
+  const requested = challenge !== undefined ? 'access' : search.get('tab');
+  const available = panels.filter(([key]) => key !== 'badges' || isEnabled('fans'));
+  const selected = available.find(([key]) => key === requested);
+  const [tab, , caption] = selected ?? panels[0];
+  const routes = {
+    notifications: t('notificationLink'),
+    safety: safety('title'),
+    billing: payments('billingTitle'),
+    courses: payments('coursesTitle'),
+  };
+  const route = Object.entries(routes).find(([key]) => pathname === base + '/' + key);
+  const [active, label] = route ?? [tab, caption];
+  const open = Boolean(route || selected);
+  const previous = useRef(open ? active : null);
+  useLayoutEffect(() => {
+    const current = open ? active : null;
+    const last = previous.current;
+    if (current === last) return;
+    previous.current = current;
+    const compact = window.matchMedia('(max-width: 53.99rem)').matches;
+    if (compact) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (open || !compact) {
+      title.current?.focus({ preventScroll: true });
+      if (!compact && title.current && title.current.getBoundingClientRect().top < 80)
+        title.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+    } else {
+      layout.current?.querySelector<HTMLElement>('[data-tab="' + last + '"]')?.focus();
+    }
+  }, [active, open]);
+
   function show(key?: string) {
     const target = base + (key ? '?tab=' + key : '');
-    if (key) window.history.pushState(null, '', target);
+    if (route) {
+      if (key) router.push(target, { scroll: false });
+      else router.replace(target, { scroll: false });
+    } else if (key) window.history.pushState(null, '', target);
     else window.history.replaceState(null, '', target);
-    requestAnimationFrame(() => {
-      if (key) title.current?.focus({ preventScroll: true });
-      else
-        menu.current
-          ?.querySelector<HTMLButtonElement>('[data-tab="' + active + '"]')
-          ?.focus({ preventScroll: true });
-      if (window.matchMedia('(max-width: 53.99rem)').matches)
-        window.scrollTo({ top: 0, behavior: 'instant' });
-    });
   }
   return (
-    <div className={ui.layout} data-open={Boolean(selected)}>
-      <h1 className="sr-only">{t('accountTitle')}</h1>
+    <div className={ui.layout} ref={layout} data-open={open}>
       <div className={ui.overview}>
+        <h1 className={`sr-only ${ui.mobileTitle}`}>{t('accountTitle')}</h1>
         <AccountHeader {...props} />
       </div>
-      <nav className={ui.menu} ref={menu} aria-label={t('settings')}>
+      <nav className={ui.menu} aria-label={t('settings')}>
         <h2>{t('settings')}</h2>
-        {panels.map(([key, Icon, name]) => (
+        {available.map(([key, Icon, name]) => (
           <button
             key={key}
             type="button"
@@ -184,29 +219,38 @@ export function AccountSettings(props: AccountProps) {
             <ChevronRight size={18} aria-hidden />
           </button>
         ))}
-        <NextLink href={base + '/notifications'}>
-          <Bell size={20} aria-hidden />
-          <span className="hover-underline">{t('notificationLink')}</span>
-          <ArrowUpRight size={18} aria-hidden />
-        </NextLink>
-        <NextLink href={base + '/safety'}>
-          <ShieldCheck size={20} aria-hidden />
-          <span className="hover-underline">{safetyLabel}</span>
-          <ArrowUpRight size={18} aria-hidden />
-        </NextLink>
+        {sections.map(([key, Icon, name]) => (
+          <NextLink
+            key={key}
+            href={base + '/' + key}
+            scroll={false}
+            data-tab={key}
+            aria-current={active === key ? 'page' : undefined}
+          >
+            <Icon size={20} aria-hidden />
+            <span className="hover-underline">{name}</span>
+            <ChevronRight size={18} aria-hidden />
+          </NextLink>
+        ))}
       </nav>
       <div className={ui.detail}>
         <button className={ui.back} type="button" onClick={() => show()}>
           <ArrowLeft size={18} aria-hidden />
           <span>{t('backSettings')}</span>
         </button>
-        <h2 ref={title} tabIndex={-1}>
+        <h1 ref={title} tabIndex={-1}>
           {label}
-        </h2>
+        </h1>
         <ProfileForms {...props} active={active} />
         {(active === 'data' || active === 'access') && (
-          <AccountAccess {...props} key={active} dataOnly={active === 'data'} />
+          <AccountAccess
+            {...props}
+            challenge={challenge}
+            key={active}
+            dataOnly={active === 'data'}
+          />
         )}
+        {children}
       </div>
     </div>
   );

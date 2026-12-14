@@ -61,10 +61,17 @@ export function navigationShape(current: URL, target: URL) {
     return null;
 
   if (target.pathname !== current.pathname) {
-    // The forum layout stays mounted. A full-page placeholder would hide its navigation.
+    // Keep the side navigation visible when only the right panel changes.
     const forum = '/' + locale + '/community';
     const insideForum = (path: string) => path === forum || path.startsWith(forum + '/');
     if (insideForum(current.pathname) && insideForum(target.pathname)) return 'update';
+    const account = '/' + locale + '/account';
+    const insideAccount = (path: string) =>
+      path === account ||
+      ['notifications', 'safety', 'courses', 'billing'].some(
+        (section) => path === account + '/' + section,
+      );
+    if (insideAccount(current.pathname) && insideAccount(target.pathname)) return 'update';
     return pageShape(target.pathname);
   }
   // Keep the filters, focus and scroll position available while results change.

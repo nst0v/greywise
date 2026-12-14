@@ -45,6 +45,17 @@ describe('public page loading', () => {
     expect(navigationShape(thread, new URL('/ru/search', from))).toBe('forum');
   });
 
+  it('preserves the account menu only between private sections of the same locale', () => {
+    const profile = new URL('/ru/account?tab=profile', from);
+    const inbox = new URL('/ru/account/notifications', from);
+    const safety = new URL('/ru/account/safety', from);
+    expect(navigationShape(profile, inbox)).toBe('update');
+    expect(navigationShape(inbox, safety)).toBe('update');
+    expect(navigationShape(safety, profile)).toBe('update');
+    expect(navigationShape(profile, new URL('/uk/account/notifications', from))).toBe('rows');
+    expect(navigationShape(safety, new URL('/ru/account/safety/appeal', from))).toBe('form');
+  });
+
   it('keeps content in place when only the results change', () => {
     expect(navigationShape(from, new URL('?format=video', from))).toBe('update');
     expect(navigationShape(from, new URL('/ru/journal', from))).toBe('update');

@@ -9,7 +9,9 @@ import { z } from 'zod';
 import { env } from '@/lib/env';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
+import safetyRu from '../../messages/ru/safety.json' with { type: 'json' };
 import uk from '../../messages/uk/auth.json' with { type: 'json' };
+import safetyUk from '../../messages/uk/safety.json' with { type: 'json' };
 import { expectAccessible } from '../helpers/axe';
 
 const file = path.resolve('.local', `account-e2e-${randomUUID()}.json`);
@@ -39,7 +41,7 @@ test('private account sections send visitors to the sign-in page', async ({ page
 
 test.describe('member settings', () => {
   test.skip(
-    !['/greywiese_demo_verify', '/greywiese_fan_blog_test'].includes(
+    !['/greywiese_demo_verify', '/greywiese_fan_blog_test', '/greywiese_account_test'].includes(
       new URL(env.DATABASE_URI).pathname,
     ),
     'Requires an isolated verification database',
@@ -91,6 +93,33 @@ test.describe('member settings', () => {
       const note = main.getByLabel(copy.bio, { exact: true });
       const draft = locale === 'ru' ? 'Мой черновик' : 'Моя чернетка';
       await note.fill(draft);
+      const safety = locale === 'ru' ? safetyRu : safetyUk;
+      const compact = await back.isVisible();
+      if (compact) await back.click();
+      const bounds = await menu.boundingBox();
+      const original = await menu.elementHandle();
+      for (const [path, name, heading] of [
+        ['notifications', copy.notificationLink, copy.notificationLink],
+        ['safety', safety.center, safety.title],
+      ] as const) {
+        const link = menu.getByRole('link', { name, exact: true });
+        await link.click();
+        await expect(page).toHaveURL('/' + locale + '/account/' + path);
+        await expect(main.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+        await expect(page.getByRole('main')).toHaveCount(1);
+        await expect(main.locator('[name="timezone"]')).toHaveCount(0);
+        expect(await original.evaluate((node) => node.isConnected)).toBe(true);
+        if (compact) {
+          await expect(menu).toBeHidden();
+          await back.click();
+          await expect(link).toBeFocused();
+        } else {
+          await expect(link).toHaveAttribute('aria-current', 'page');
+          expect(await menu.boundingBox()).toEqual(bounds);
+        }
+      }
+      await choose(copy.profileTitle);
+      await expect(note).toHaveValue(draft);
       await choose(copy.privacyTitle);
       const privacy = main.getByRole('switch', { name: copy.showCity, exact: true });
       const checked = (await privacy.getAttribute('aria-checked')) !== 'true';

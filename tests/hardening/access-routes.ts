@@ -42,25 +42,25 @@ export const accessRoutes = [
     policy: 'public',
   },
   {
-    source: 'src/app/[locale]/(site)/account/billing/page.tsx',
+    source: 'src/app/[locale]/(site)/account/(settings)/billing/page.tsx',
     path: '/{locale}/account/billing',
     methods: ['GET'],
     policy: 'member-page',
   },
   {
-    source: 'src/app/[locale]/(site)/account/courses/page.tsx',
+    source: 'src/app/[locale]/(site)/account/(settings)/courses/page.tsx',
     path: '/{locale}/account/courses',
     methods: ['GET'],
     policy: 'member-page',
   },
   {
-    source: 'src/app/[locale]/(site)/account/notifications/page.tsx',
+    source: 'src/app/[locale]/(site)/account/(settings)/notifications/page.tsx',
     path: '/{locale}/account/notifications',
     methods: ['GET'],
     policy: 'member-page',
   },
   {
-    source: 'src/app/[locale]/(site)/account/page.tsx',
+    source: 'src/app/[locale]/(site)/account/(settings)/page.tsx',
     path: '/{locale}/account',
     methods: ['GET'],
     policy: 'member-page',
@@ -72,7 +72,7 @@ export const accessRoutes = [
     policy: 'public',
   },
   {
-    source: 'src/app/[locale]/(site)/account/safety/page.tsx',
+    source: 'src/app/[locale]/(site)/account/(settings)/safety/page.tsx',
     path: '/{locale}/account/safety',
     methods: ['GET'],
     policy: 'member-page',

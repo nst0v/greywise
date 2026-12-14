@@ -20,7 +20,9 @@ if (
   env.NODE_ENV !== 'test' ||
   env.PAYMENTS_MODE !== 'test' ||
   !['localhost', '127.0.0.1', '[::1]'].includes(database.hostname) ||
-  !['/greywiese_demo_verify', '/greywiese_fan_blog_test'].includes(database.pathname)
+  !['/greywiese_demo_verify', '/greywiese_fan_blog_test', '/greywiese_account_test'].includes(
+    database.pathname,
+  )
 ) {
   throw new Error('Chat fixtures require the local verification database.');
 }

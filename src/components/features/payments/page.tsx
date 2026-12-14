@@ -183,14 +183,12 @@ export async function PaymentPage({
       );
     }
   } else if (mode === 'billing') {
-    title = t('billingTitle');
     intro = t('billingIntro');
     const data = await privateRead(locale, () => getBilling(locale, requestHeaders, page));
     content = (
       <Billing data={data} locale={locale} testMode={testMode} giftsEnabled={giftsEnabled} />
     );
   } else {
-    title = t('coursesTitle');
     const courses = await privateRead(locale, () => getMyCourses(locale, requestHeaders, page));
     content = (
       <div className={styles.panel}>
@@ -231,6 +229,14 @@ export async function PaymentPage({
       </div>
     );
   }
+  if (mode === 'billing' || mode === 'courses')
+    return (
+      <div className={styles.account}>
+        {intro && <p>{intro}</p>}
+        {testMode && <p className={styles.notice}>{t('testMode')}</p>}
+        {content}
+      </div>
+    );
   return (
     <NextIntlClientProvider messages={{ payments }}>
       <main id="main-content" className={styles.page}>
