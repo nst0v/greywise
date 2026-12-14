@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { Input, Switch, Textarea } from '@/components/ui/overlays';
+import { Input, Select, Switch, Textarea } from '@/components/ui/overlays';
 import { PillButton } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
 import { portal } from '@/config/portal';
+import { hasReachedAge } from '@/modules/account/personal-data';
 
 import { AccountAwards } from './account-awards';
 import ui from './account.module.css';
@@ -50,6 +51,7 @@ function SaveForm({
   return (
     <div hidden={hidden}>
       <form
+        method="post"
         className={ui.column}
         onSubmit={submit}
         onChange={() => {
@@ -74,6 +76,9 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
   const safety = useTranslations('safety');
   const { user } = settings;
   const [nickname, setNickname] = useState(user.nickname);
+  const [birthDate, setBirthDate] = useState(user.birthDate);
+  const [instagram, setInstagram] = useState(user.instagram);
+  const [gender, setGender] = useState<string>(user.gender);
   const fans = isEnabled('fans');
   const [bio, setBio] = useState(user.bio);
   const [language, setLanguage] = useState<Locale>(user.locale);
@@ -86,6 +91,11 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
       ? '/' + language + '/account?tab=preferences'
       : undefined;
   const [city, setCity] = useState(user.city);
+  const genderItems = [
+    { value: 'unspecified', label: t('genderUnspecified') },
+    { value: 'male', label: t('genderMale') },
+    { value: 'female', label: t('genderFemale') },
+  ];
   const options = [
     ['publicProfile', t('publicProfile')],
     ['showBadges', t('showBadges')],
@@ -95,7 +105,17 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
   ] as const;
   return (
     <>
-      <SaveForm hidden={active !== 'profile'} values={() => ({ nickname, bio, city })}>
+      <SaveForm
+        hidden={active !== 'profile'}
+        values={() => ({
+          nickname,
+          bio,
+          city,
+          instagram,
+          gender,
+          ...(!user.birthDate && birthDate ? { birthDate } : {}),
+        })}
+      >
         <div className={ui.nickname}>
           <NicknameField value={nickname} onChange={setNickname} initialNickname={user.nickname} />
         </div>
@@ -118,6 +138,37 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
           />
           <p className={ui.counter}>{t('bioCount', { count: bio.length })}</p>
         </div>
+        <div className={ui.group}>
+          <p className={ui.hint}>{t('profileDetailsPrivate')}</p>
+          <Input
+            name="birthDate"
+            type="date"
+            autoComplete="bday"
+            label={t('birthDate')}
+            value={user.birthDate || birthDate}
+            readOnly={Boolean(user.birthDate)}
+            hint={user.birthDate ? t('profileBirthFixed') : undefined}
+            onChange={(event) => setBirthDate(event.target.value)}
+          />
+          <Input
+            name="instagram"
+            label={t('instagram')}
+            value={instagram}
+            autoCapitalize="none"
+            spellCheck={false}
+            autoComplete="off"
+            maxLength={31}
+            placeholder={t('instagramHint')}
+            onChange={(event) => setInstagram(event.target.value)}
+          />
+          <Select
+            name="gender"
+            label={t('gender')}
+            value={gender}
+            onValueChange={setGender}
+            items={genderItems}
+          />
+        </div>
       </SaveForm>
       <SaveForm hidden={active !== 'privacy'} values={() => ({ privacy, adultConfirmed: adult })}>
         <div className={ui.switches}>
@@ -130,12 +181,15 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
               onCheckedChange={(value) => setPrivacy({ ...privacy, [key]: value })}
             />
           ))}
-          <Switch
-            name="adultConfirmed"
-            checked={adult}
-            onCheckedChange={setAdult}
-            label={t('adultConsent', { age: portal.adultAge })}
-          />
+          {user.onboardingCompletedAt &&
+            (!user.birthDate || hasReachedAge(user.birthDate, portal.adultAge)) && (
+              <Switch
+                name="adultConfirmed"
+                checked={adult}
+                onCheckedChange={setAdult}
+                label={t('adultConsent', { age: portal.adultAge })}
+              />
+            )}
         </div>
       </SaveForm>
       <SaveForm
