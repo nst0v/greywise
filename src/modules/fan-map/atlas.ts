@@ -65,6 +65,22 @@ export function zoomAround(view: View, bounds: Size, offset: Point, scale: numbe
   );
 }
 
+// Arrow keys move the viewport in fixed screen increments, never changing a saved pin.
+export function panByKey(view: View, bounds: Size, key: string, fast: boolean): View {
+  const zoom = Math.max(2, view.zoom);
+  const step = (fast ? 180 : 72) / atlasSize(bounds, zoom).width;
+  return camera(
+    zoomAt(
+      {
+        x: view.x + (key === 'ArrowRight' ? step : key === 'ArrowLeft' ? -step : 0),
+        y: view.y + (key === 'ArrowDown' ? step : key === 'ArrowUp' ? -step : 0),
+      },
+      zoom,
+    ),
+    bounds,
+  ).view;
+}
+
 export function stepPin(pin: Pin, key: string, fast: boolean) {
   const step = fast ? 5 : 0.5;
   const lat = pin.lat + (key === 'ArrowUp' ? step : key === 'ArrowDown' ? -step : 0);
@@ -79,12 +95,21 @@ export function ownMarker(pin: ColoredPin): Group {
 }
 
 // Start with the viewer's pin so nearby hearts share its anchor instead of hiding the count.
-export function groupPins({ pins, own }: FanMapState, size: Size, gap: number): Group[] {
+export function groupPins(
+  { pins, own }: FanMapState,
+  size: Size,
+  gap: number,
+  ownGap = gap,
+): Group[] {
   const buckets = new Map<number, Group[]>();
-  const cols = Math.ceil(size.width / gap) + 3;
+  // Use the visible position at the date line, where the edge pushes buttons inward.
+  const inset = gap / 2 + 3;
+  const left = (x: number) => clamp(x * size.width, inset, size.width - inset);
+  const cell = own ? Math.max(gap, ownGap) : gap;
+  const cols = Math.ceil(size.width / cell) + 3;
   const groups: Group[] = [];
   const keyOf = ({ x, y }: Point) =>
-    Math.floor((y * size.height) / gap) * cols + Math.floor((x * size.width) / gap);
+    Math.floor((y * size.height) / cell) * cols + Math.floor(left(x) / cell);
   if (own) {
     const marker = ownMarker(own);
     groups.push(marker);
@@ -97,14 +122,14 @@ export function groupPins({ pins, own }: FanMapState, size: Size, gap: number): 
     const { x, y } = project(pin);
     const key = keyOf({ x, y });
     let closest: Group | undefined;
-    let distance = gap;
+    let distance = cell;
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++) {
         const candidates = buckets.get(key + i * cols + j);
         if (!candidates) continue;
         for (const group of candidates) {
-          const d = Math.hypot((group.x - x) * size.width, (group.y - y) * size.height);
-          if (d < distance) {
+          const d = Math.hypot(left(group.x) - left(x), (group.y - y) * size.height);
+          if (d < distance && (group.own || d < gap)) {
             closest = group;
             distance = d;
           }
