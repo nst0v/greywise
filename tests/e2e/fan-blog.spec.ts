@@ -9,6 +9,34 @@ import { expectAccessible } from '../helpers/axe';
 
 const copy = { ru, uk };
 for (const locale of locales) {
+  test(locale + ' blog video icons stay on the first line when titles wrap', async ({ page }) => {
+    await page.goto('/' + locale);
+    const section = page.locator('main section').filter({
+      has: page.getByRole('heading', { name: copy[locale].watch, exact: true }),
+    });
+    test.skip(!(await section.count()), 'No videos on the home page');
+    const captions = section.locator('a[href^="/' + locale + '/watch/"] > span');
+    await expect(captions.first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const positions = await captions.evaluateAll((items) =>
+      items.map((item, index) => {
+        const title = item.querySelector('span');
+        const icon = item.querySelector('svg');
+        if (!title || !icon) throw new Error('Missing video caption or icon');
+        // Vary the title length even if the latest videos have equally short names.
+        if (index === 0) title.textContent = (title.textContent + ' ').repeat(8);
+        const box = icon.getBoundingClientRect();
+        const firstLine =
+          title.getBoundingClientRect().top + parseFloat(getComputedStyle(title).lineHeight) / 2;
+        return { center: box.top + box.height / 2, firstLine };
+      }),
+    );
+    for (const { center, firstLine } of positions) {
+      expect(Math.abs(center - firstLine)).toBeLessThan(1);
+      expect(center).toBeCloseTo(positions[0]?.center ?? 0, 0);
+    }
+  });
+
   test(
     locale + ' fans can read the lead once or jump directly to its comments',
     async ({ page, isMobile }) => {
