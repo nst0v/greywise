@@ -262,6 +262,12 @@
 .toolbar button:disabled {
   text-decoration: none;
 }
+/* Leave the compact chat button clear when the toolbar reaches the bottom of the screen. */
+@media (min-width: 30rem), (max-height: 47rem) {
+  .frame[data-full='false'] + .toolbar {
+    padding-inline-end: calc(var(--touch-target) + 2 * var(--chat-gap));
+  }
+}
 .cover {
   position: fixed;
   inset: 0;

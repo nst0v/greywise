@@ -205,11 +205,24 @@ for (const locale of locales) {
     page,
     isMobile,
   }) => {
-    if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+    await page.setViewportSize(
+      isMobile ? { width: 320, height: 568 } : { width: 1440, height: 960 },
+    );
     await page.goto('/' + locale + '/fans');
     const trigger = page.locator('main [data-expand-map]');
     const full = page.locator('[data-expanded-map]');
     await expect(trigger).toHaveAccessibleName(labels.expand);
+    await expectWorld(page.locator('main [data-fan-map]'));
+    await expect
+      .poll(() =>
+        trigger.evaluate((button) => {
+          const box = button.getBoundingClientRect();
+          return button.contains(
+            document.elementFromPoint(box.right - 4, box.top + box.height / 2),
+          );
+        }),
+      )
+      .toBe(true);
     await trigger.click();
     await expectWorld(full);
     expect(await full.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
