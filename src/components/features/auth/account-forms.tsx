@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { ArrowUpRight, LocateFixed } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -79,7 +79,6 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
   const [bio, setBio] = useState(user.bio);
   const [language, setLanguage] = useState<Locale>(user.locale);
   const [currency, setCurrency] = useState<Currency>(user.currency);
-  const [timezone, setTimezone] = useState(user.timezone);
   const [interests, setInterests] = useState<string[]>(user.interests);
   const [pinned, setPinned] = useState(user.pinnedBadges);
   const [privacy, setPrivacy] = useState(user.privacy);
@@ -89,7 +88,6 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
       ? '/' + language + '/account?tab=preferences'
       : undefined;
   const [city, setCity] = useState(user.city);
-  const [zoneError, setZoneError] = useState(false);
   const options = [
     ['publicProfile', t('publicProfile')],
     ['showBadges', t('showBadges')],
@@ -144,7 +142,7 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
       </SaveForm>
       <SaveForm
         hidden={active !== 'preferences'}
-        values={() => ({ locale: language, currency, timezone, interests })}
+        values={() => ({ locale: language, currency, interests })}
         redirectTo={destination}
       >
         <div className={ui.region}>
@@ -154,39 +152,6 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
             onLocale={setLanguage}
             onCurrency={setCurrency}
           />
-        </div>
-        <div>
-          <Input
-            label={t('timezone')}
-            name="timezone"
-            autoComplete="off"
-            required
-            value={timezone}
-            onChange={(e) => {
-              setTimezone(e.target.value);
-              setZoneError(false);
-            }}
-            error={zoneError ? t('unknownZone') : undefined}
-            onBlur={() => {
-              try {
-                new Intl.DateTimeFormat(locale, { timeZone: timezone }).resolvedOptions();
-                setZoneError(false);
-              } catch {
-                setZoneError(true);
-              }
-            }}
-          />
-          <button
-            className={ui.link}
-            type="button"
-            onClick={() => {
-              setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-              setZoneError(false);
-            }}
-          >
-            <LocateFixed size={16} aria-hidden />
-            <span className="hover-underline">{t('useTimezone')}</span>
-          </button>
         </div>
         <div className={ui.interests}>
           <Interests value={interests} onChange={setInterests} />

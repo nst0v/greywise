@@ -110,7 +110,8 @@ test.describe('member settings', () => {
       await choose(copy.privacyTitle);
       await expect(privacy).toHaveAttribute('aria-checked', String(checked));
       await choose(copy.preferences);
-      await expect(main.getByLabel(copy.timezone, { exact: true })).toBeVisible();
+      await expect(main.locator('[name="timezone"]')).toHaveCount(0);
+      await save(['currency', 'interests', 'locale']);
       await choose(copy.pinnedBadges);
       await choose(copy.access);
       await expect(main.getByRole('heading', { name: copy.sessionsTitle })).toBeVisible();
