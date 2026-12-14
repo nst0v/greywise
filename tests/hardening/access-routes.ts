@@ -444,6 +444,12 @@ export const accessRoutes = [
     policy: 'csrf',
   },
   {
+    source: 'src/app/api/fans/pins/route.ts',
+    path: '/api/fans/pins?cells=all',
+    methods: ['GET', 'POST'],
+    policy: 'public',
+  },
+  {
     source: 'src/app/api/forum/[action]/route.ts',
     path: '/api/forum/categories',
     methods: ['GET', 'POST'],
