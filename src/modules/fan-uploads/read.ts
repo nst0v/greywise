@@ -7,6 +7,7 @@ import { isEditor, isStaff } from '@/access';
 import { isEnabled } from '@/config/features';
 import { getPayloadClient } from '@/lib/payload';
 import { AuthError } from '@/modules/auth/errors';
+import { demoFanFrame } from '@/modules/demo/fan-frames';
 import { contestVoteCounts } from '@/modules/fan-creations/contests';
 import { listFanCities } from '@/modules/fan-creations/map';
 import { decodeCursor, encodeCursor, cursorWhere } from '@/modules/forum/cursor';
@@ -53,13 +54,14 @@ export function fanUploadDto(
 ) {
   const owned = relationId(upload.author) === viewerId;
   const ready = upload.processingStatus === 'ready';
+  const frame = demoFanFrame(upload, nickname);
   return {
     liked,
     favorited,
     id: upload.id,
     kind: upload.kind,
     source: upload.source,
-    caption: upload.caption ?? '',
+    caption: frame?.caption ?? upload.caption ?? '',
     textBody: upload.textBody ?? '',
     externalUrl: upload.externalUrl ?? null,
     city:
@@ -88,10 +90,12 @@ export function fanUploadDto(
       ready,
     blurhash: upload.blurhash ?? null,
     imageUrl: ready && upload.kind === 'image' ? fanMediaUrl(upload.id, '800') : null,
+    posterAlt: frame?.alt,
     posterUrl:
-      ready && upload.kind === 'video' && !upload.externalUrl
+      frame?.posterUrl ??
+      (ready && upload.kind === 'video' && !upload.externalUrl
         ? fanMediaUrl(upload.id, 'poster')
-        : null,
+        : null),
     videoUrl:
       ready && upload.kind === 'video' && !upload.externalUrl
         ? fanMediaUrl(upload.id, 'video')

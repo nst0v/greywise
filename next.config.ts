@@ -24,7 +24,10 @@ const nextConfig: NextConfig = {
     webpackBuildWorker: true,
   },
   images: {
-    localPatterns: [{ pathname: '/api/media/file/**' }],
+    localPatterns: [
+      { pathname: '/api/media/file/**' },
+      { pathname: '/demo-frames/*.webp', search: '' },
+    ],
     remotePatterns: ['maxresdefault', 'hqdefault'].map((size) => ({
       protocol: 'https' as const,
       hostname: 'i.ytimg.com',

@@ -1,4 +1,9 @@
+import sharp from 'sharp';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ruThreads } from '@/modules/demo/forum.ru';
+import { moreThreads } from '@/modules/demo/more-threads.ru';
+import { fanIdentity } from '@/modules/demo/personas';
 
 const mocks = vi.hoisted(() => ({
   client: vi.fn(),
@@ -71,6 +76,54 @@ async function list(input: unknown = {}, action = 'list') {
 }
 
 describe('fan media public projection', () => {
+  it('uses the five portrait covers for both editions of the fictional videos', async () => {
+    const covers = new Set<string>();
+    for (const [actor, current, previous] of [
+      [0, ruThreads[0][1], 'Можно просто побыть рядом'],
+      [69, moreThreads[15][1], 'Какой набросок хочется разобрать подробнее?'],
+      [68, moreThreads[14][1], 'Что вас сегодня рассмешило?'],
+      [67, ruThreads[23][1], 'Бумажная открытка добралась до итогов'],
+      [66, ruThreads[22][1], 'Какой вопрос вы бы оставили к разбору?'],
+    ] as const) {
+      const read = (caption: string) =>
+        fanUploadDto(
+          base({ demo: true, kind: 'video', caption }) as unknown as FanUpload,
+          fanIdentity(actor).nickname,
+        );
+      const item = read(current);
+      expect(item.posterUrl).toEqual(read(previous).posterUrl);
+      expect(item.videoUrl).toContain('variant=video');
+      expect(item.posterAlt?.uk).not.toMatch(/[ыэъё]/iu);
+      expect(item.posterAlt?.ru).not.toEqual(item.posterAlt?.uk);
+      if (!item.posterUrl) throw new Error('Missing cover');
+      if (actor === 0) expect(item.posterAlt?.ru).toContain('Эйфелева башня');
+      covers.add(item.posterUrl);
+      const info = await sharp(`public${item.posterUrl}`).metadata();
+      expect(info).toMatchObject({ format: 'webp', width: 576, height: 1024 });
+    }
+    expect(covers.size).toBe(5);
+  });
+  it('preserves real, edited and nonpublic uploads even when a handle matches', () => {
+    const video = { demo: true, kind: 'video', caption: ruThreads[0][1] };
+    for (const edits of [
+      { demo: false },
+      { caption: 'Edited' },
+      { status: 'pending' },
+      { kind: 'image' },
+      { processingStatus: 'queued' },
+      { externalUrl: 'https://youtu.be/example' },
+    ]) {
+      const item = fanUploadDto(
+        base({ ...video, ...edits }) as unknown as FanUpload,
+        fanIdentity(0).nickname,
+      );
+      expect(item.caption).toBe(edits.caption ?? video.caption);
+      expect(item.posterAlt).toBeUndefined();
+      if (item.posterUrl) expect(item.posterUrl).toContain('variant=poster');
+    }
+    const item = fanUploadDto(base(video) as unknown as FanUpload, 'someone.else');
+    expect(item.posterUrl).toContain('variant=poster');
+  });
   it('keeps processing keys, scan details, author PII and rejection reasons private for guests', () => {
     const source = base({
       email: 'secret',

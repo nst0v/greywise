@@ -55,19 +55,20 @@ export async function FanHub({ locale }: { locale: Locale }) {
   const catalogBadges = state?.badges ?? (await getBadgeCatalog(locale, requestHeaders));
   const earned = catalogBadges.filter((badge) => !badge.locked);
   const frames = (duplicate: boolean) =>
-    videos?.items
-      ?.slice(0, 5)
-      .map((item) => (
-        <FloatingReelCard
-          key={item.id}
-          duplicate={duplicate}
-          title={item.caption || item.author.nickname}
-          platform={`@${item.author.nickname}`}
-          placeholder={t('videos')}
-          href={`/${locale}/fans/videos/${item.id}`}
-          imageSrc={item.posterUrl ?? item.imageUrl ?? undefined}
-        />
-      ));
+    videos?.items?.slice(0, 5).map((item) => (
+      <FloatingReelCard
+        key={item.id}
+        duplicate={duplicate}
+        title={item.caption || item.author.nickname}
+        platform={`@${item.author.nickname}`}
+        placeholder={t('videos')}
+        href={`/${locale}/fans/videos/${item.id}`}
+        image={{
+          src: item.posterUrl ?? item.imageUrl ?? undefined,
+          alt: item.posterAlt?.[locale] ?? (item.caption || item.author.nickname),
+        }}
+      />
+    ));
   const monthlyFan = month?.items[0];
   const links = [
     { href: 'fans/leaderboard', icon: ChartNoAxesColumn, label: t('rating') },
