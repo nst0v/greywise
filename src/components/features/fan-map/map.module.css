@@ -40,7 +40,7 @@
   justify-self: end;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1);
   margin: var(--space-5) var(--page-gutter) 0;
   pointer-events: none;
 }
@@ -60,11 +60,16 @@
 .invitation span span {
   display: block;
 }
-.invitation svg {
+.arrow {
   flex: none;
   width: clamp(3rem, 4vw, 4.5rem);
+  color: var(--color-navigation-active);
+  transition: opacity var(--duration-fast) var(--ease-response);
 }
-.hero:has([data-zoomed='true']) .invitation {
+.arrow path:last-child {
+  display: none;
+}
+.hero:has([data-zoomed='true']) :is(.invitation, .arrow) {
   opacity: 0;
 }
 .hero .add {
@@ -73,6 +78,9 @@
   font-size: 0.9375rem;
   gap: var(--space-2);
   box-shadow: 0 2px 6px var(--color-paper-ghost);
+}
+.add[data-has-pin='false'] svg {
+  fill: currentColor;
 }
 .hero .add[data-has-pin='true'] {
   width: 3rem;
@@ -394,7 +402,6 @@
   .hero .add {
     min-height: var(--touch-target);
     font-size: 0.875rem;
-    gap: var(--space-1);
   }
   .hero .add[data-has-pin='false'] {
     padding-inline: var(--space-4);
@@ -438,24 +445,38 @@
     background: none;
     padding-bottom: 0;
   }
+  .action {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    position: relative;
+    justify-self: stretch;
+    gap: 0;
+  }
+  .add {
+    grid-area: 1 / 2;
+  }
   .invitation {
     --award-size: clamp(2.875rem, 13vw, 3.5rem);
-    position: absolute;
-    top: var(--map-headroom);
-    inset-inline: var(--space-3);
-    justify-content: center;
+    grid-area: 2 / 1 / 3 / -1;
+    margin-top: var(--space-3);
+    padding-inline-end: clamp(3rem, 13vw, 4rem);
+    justify-content: end;
     font-size: clamp(1.125rem, 5vw, 1.375rem);
     gap: var(--space-2);
   }
-  .invitation svg {
-    width: clamp(2.25rem, 12vw, 4rem);
-    transform: translateY(-10%) rotate(-48deg);
+  /* The second column is exactly as wide as the button in either language. */
+  .arrow {
+    grid-area: 2 / 2;
+    position: absolute;
+    top: 0;
+    inset-inline-start: 50%;
+    width: clamp(2.875rem, 13vw, 3.25rem);
   }
-}
-@media (min-width: 35rem) and (max-width: 54rem) {
-  .invitation {
-    inset-inline-end: 6rem;
-    justify-content: end;
+  .arrow path:first-child {
+    display: none;
+  }
+  .arrow path:last-child {
+    display: block;
   }
 }
 @media (max-width: 35rem) {
@@ -486,9 +507,6 @@
   }
   .top h2 {
     font-size: 1.45rem;
-  }
-  .header p svg {
-    display: none;
   }
   .actions {
     gap: var(--space-2);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, X } from 'lucide-react';
+import { Heart, Pencil, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
@@ -47,7 +47,8 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
     });
     const url = new URL(location.href);
     url.searchParams.delete('pin');
-    window.history.replaceState(window.history.state, '', url);
+    // Let the App Router consume the one-time return flag before the next refresh.
+    window.history.replaceState(null, '', url);
   }, [initial]);
   useEffect(() => {
     if (!notice) return;
@@ -81,29 +82,34 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
           <>
             <div className={styles.action}>
               {invite && (
-                <p className={styles.invitation} id={rewardId} data-map-reward="">
-                  <BadgeArt code={mapHeartBadge.code} />
-                  <span>
-                    {t('hubIntro')} <span>{t('hubReward')}</span>
-                  </span>
+                <>
+                  <p className={styles.invitation} id={rewardId} data-map-reward="">
+                    <BadgeArt code={mapHeartBadge.code} />
+                    <span>
+                      {t('hubIntro')} <span>{t('hubReward')}</span>
+                    </span>
+                  </p>
                   <svg
                     aria-hidden
-                    viewBox="0 0 64 42"
+                    className={styles.arrow}
+                    data-reward-arrow=""
+                    viewBox="0 0 56 48"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="1.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   >
-                    <path d="M3 32C22 34 31 5 60 15m-10-11 11 11-14 6" />
+                    <path d="M54 24C35 11 23 37 2 34M44 11L54 24 39 28" />
+                    <path d="M3 3C18 15 18 40 52 45M5 18L3 3 18 5" />
                   </svg>
-                </p>
+                </>
               )}
               <Dialog.Trigger
                 data-pin-edit=""
                 aria-describedby={invite ? rewardId : undefined}
                 data-has-pin={!!state.own}
-                aria-label={state.own ? t('atlas.move') : undefined}
+                aria-label={state.own ? t('atlas.move') : t('atlas.add')}
                 title={state.own ? t('atlas.move') : undefined}
                 className={`pill-button pill-button--ink ${styles.add}`}
               >
@@ -111,8 +117,8 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
                   <Pencil size={19} aria-hidden />
                 ) : (
                   <>
-                    <Plus size={18} aria-hidden />
-                    {t('atlas.add')}
+                    {t('atlas.addShort')}
+                    <Heart size={17} aria-hidden />
                   </>
                 )}
               </Dialog.Trigger>
