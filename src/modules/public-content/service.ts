@@ -8,6 +8,7 @@ import { isStaff } from '@/access';
 import { getPayloadClient } from '@/lib/payload';
 import { decide } from '@/modules/access/decide';
 import { getContentViewer } from '@/modules/access/viewer';
+import { blogCourseLegacyId } from '@/modules/courses/blog-identity';
 import { formatSchema, seriesSchema } from '@/modules/feed/series';
 
 import { contentCopy } from './copy';
@@ -62,6 +63,7 @@ const publicWhere = (): Where => ({
 const summaries = {
   title: true,
   slug: true,
+  legacyId: true,
   description: true,
   excerpt: true,
   subtitle: true,
@@ -210,6 +212,7 @@ export function toPublicContent(
     stats: rows(doc.stats).map((stat) => ({ value: text(stat.value), label: text(stat.label) })),
     audience: contentInterests(doc.audienceChecklist),
     outcomes: rows(doc.outcomes).map((row) => text(row.text)),
+    isBlogCourse: collection === 'courses' && doc.legacyId === blogCourseLegacyId,
     tariffs: contentTariffs(doc.tariffs),
     layout: unlocked ? editorialBlocks(doc.layout) : [],
     externalCheckoutUrl: publicHref(doc.externalCheckoutUrl),
@@ -363,6 +366,47 @@ export async function getContentList(
         ),
       })),
   };
+}
+
+// The shared list cache only contains summaries. Read the one comparison for the current
+// viewer, keeping lessons and other course content out of the catalogue.
+export async function getBlogComparison(list: ContentList, locale: Locale) {
+  const summary = list.docs.find((doc) => doc.isBlogCourse);
+  if (!summary || (summary.gate !== 'open' && summary.gate !== 'granted')) return null;
+  const { payload, user, level } = await contentViewer();
+  const result = await payload.find({
+    collection: 'courses',
+    locale,
+    fallbackLocale: false,
+    overrideAccess: false,
+    user,
+    depth: 1,
+    limit: 1,
+    where: {
+      and: [
+        publicWhere(),
+        { id: { equals: summary.id } },
+        { legacyId: { equals: blogCourseLegacyId } },
+      ],
+    },
+    select: {
+      title: true,
+      slug: true,
+      legacyId: true,
+      status: true,
+      minLevel: true,
+      nativeCheckoutEnabled: true,
+      minLevelDiscount: true,
+      tariffs: true,
+    },
+  });
+  const doc = toPublicContent(result.docs[0], 'courses', locale, level, user?.id);
+  return doc.title &&
+    doc.slug &&
+    doc.tariffs.length &&
+    (doc.gate === 'open' || doc.gate === 'granted')
+    ? doc
+    : null;
 }
 
 // Personal lists never enter the shared public-content cache.

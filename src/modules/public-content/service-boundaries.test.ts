@@ -33,6 +33,7 @@ vi.mock('@/modules/access/viewer', () => ({
 vi.mock('./stats', () => ({ getHomeCounts: async () => ({ users: 1234, tracks: 12, posts: 8 }) }));
 
 import {
+  getBlogComparison,
   getCategories,
   getContentDetail,
   getContentList,
@@ -313,6 +314,40 @@ describe('public content projections', () => {
 });
 
 describe('public list caches and publication boundaries', () => {
+  it('reads only a published course comparison and rechecks access after the cached summary', async () => {
+    const source = { ...summary, legacyId: 'greywiese.blog:root-course' };
+    io.find.mockResolvedValueOnce(page([source]));
+    const list = await getContentList('courses', 'uk');
+    expect(list.docs[0]?.tariffs).toEqual([]);
+    const comparison = { ...source, tariffs: [{ name: 'Груповий', photo }] };
+    io.find.mockResolvedValueOnce(page([comparison]));
+    expect((await getBlogComparison(list, 'uk'))?.tariffs[0]?.name).toBe('Груповий');
+    expect(io.find).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        locale: 'uk',
+        fallbackLocale: false,
+        overrideAccess: false,
+        depth: 1,
+        limit: 1,
+        select: expect.objectContaining({ tariffs: true }),
+      }),
+    );
+    expect(JSON.stringify(io.find.mock.calls.at(-1))).toContain('publishedAt');
+    expect(JSON.stringify(io.find.mock.calls.at(-1))).not.toContain('episodes');
+    io.find.mockResolvedValueOnce(page([{ ...comparison, minLevel: 2 }]));
+    expect(await getBlogComparison(list, 'uk')).toBeNull();
+    io.find.mockResolvedValueOnce(page([]));
+    expect(await getBlogComparison(list, 'uk')).toBeNull();
+    io.find.mockClear();
+    expect(
+      await getBlogComparison(
+        { ...list, docs: list.docs.map((doc) => ({ ...doc, gate: 'teaser' })) },
+        'uk',
+      ),
+    ).toBeNull();
+    expect(io.find).not.toHaveBeenCalled();
+  });
+
   it('shares only guest-safe summary data, then derives each viewer gate outside the cache', async () => {
     io.find.mockResolvedValue(
       page([{ ...summary, minLevel: 2, body, externalId: 'never-cache-this' }]),

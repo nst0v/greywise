@@ -126,9 +126,10 @@ export function contentTariffs(value: unknown): ContentTariff[] {
         ? [{ currency, amount, vipAmount: number(price.vipAmount) }]
         : [];
     }),
-    installment: number(record(row.installment).months)
+    accessAfterSeasonMonths: number(row.accessAfterSeasonMonths),
+    installment: rows(record(row.installment).prices).length
       ? {
-          months: number(record(row.installment).months) ?? 1,
+          months: number(record(row.installment).months),
           prices: rows(record(row.installment).prices).flatMap((price) => {
             const currency = currencies.find((candidate) => candidate === price.currency);
             const amount = number(price.amount);

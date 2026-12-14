@@ -42,7 +42,8 @@ export type ContentTariff = {
   style: 'paper' | 'peach' | 'olive';
   features: { text: string; tooltip?: string; included: boolean }[];
   prices: { currency: Currency; amount: number; vipAmount?: number }[];
-  installment?: { months: number; prices: { currency: Currency; amount: number }[] };
+  installment?: { months?: number; prices: { currency: Currency; amount: number }[] };
+  accessAfterSeasonMonths?: number;
   seatsLeft?: number;
   status: string;
 };
@@ -91,6 +92,7 @@ export type PublicContent = {
   stats: { value: string; label: string }[];
   audience: ContentInterest[];
   outcomes: string[];
+  isBlogCourse?: boolean;
   tariffs: ContentTariff[];
   layout: unknown[];
   externalCheckoutUrl?: string;
