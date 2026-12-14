@@ -28,6 +28,7 @@ import {
   text,
 } from './sanitize';
 import { getHomeCounts } from './stats';
+import { watchCatalog } from './watch';
 
 import type { ContentCollection, ContentList, ContentQuery, PublicContent } from './types';
 import type { Locale } from '@/i18n/config';
@@ -221,12 +222,39 @@ export function toPublicContent(
   };
 }
 
+function watchVideo(value: unknown, locale: Locale, level: number, userId?: number | string) {
+  const doc = toPublicContent(value, 'videos', locale, level, userId);
+  if (!doc.cover && doc.externalId) {
+    doc.cover = { src: `https://i.ytimg.com/vi/${doc.externalId}/hqdefault.jpg`, alt: doc.title };
+  }
+  if (!doc.id) doc.alternates = { ru: doc.pathname, uk: doc.pathname };
+  return doc;
+}
+
 export async function getContentList(
   collection: ContentCollection,
   locale: Locale,
   query: ContentQuery = {},
 ): Promise<ContentList> {
   const page = Math.max(1, Math.min(10000, query.page ?? 1));
+  if (collection === 'videos') {
+    const [catalog, viewer] = await Promise.all([watchCatalog(locale), contentViewer()]);
+    const term = query.q?.slice(0, 100).trim().toLowerCase();
+    const clips = (catalog ?? []).filter(
+      (item) => !term || item.title.toLowerCase().includes(term),
+    );
+    return {
+      docs:
+        page === 1
+          ? clips.map((clip) => watchVideo(clip, locale, viewer.level, viewer.user?.id))
+          : [],
+      page,
+      totalDocs: clips.length,
+      totalPages: clips.length ? 1 : 0,
+      hasNextPage: false,
+      unavailable: catalog === null,
+    };
+  }
   const getCached = unstable_cache(
     async () => {
       const payload = await getPayloadClient();
@@ -361,33 +389,44 @@ export const getContentDetail = cache(
   ): Promise<PublicContent | null> => {
     const viewer = await contentViewer();
     const draft = await editorialPreview();
-    const preview = await viewer.payload.find({
-      collection,
-      locale,
-      draft,
-      fallbackLocale: false,
-      overrideAccess: true,
-      depth: 1,
-      limit: 1,
-      where: {
-        and: [
-          ...(draft ? [] : [publicWhere()]),
-          ...(collection === 'tracks' && !draft
-            ? [
-                { 'album._status': { equals: 'published' } },
-                { 'album.isPublished': { equals: true } },
-                parentPublished(),
-              ]
-            : []),
-          { slug: { equals: slug } },
-          ...(collection === 'albums' && !draft ? [{ isPublished: { equals: true } }] : []),
-        ],
-      },
-      select: summaries,
-    });
-    const summary = preview.docs[0];
+    const clip =
+      collection === 'videos'
+        ? (await watchCatalog(locale, draft))?.find((item) => item.slug === slug)
+        : undefined;
+    if (collection === 'videos' && !clip) return null;
+    const summary =
+      clip ??
+      (
+        await viewer.payload.find({
+          collection,
+          locale,
+          draft,
+          fallbackLocale: false,
+          overrideAccess: true,
+          depth: 1,
+          limit: 1,
+          where: {
+            and: [
+              ...(draft ? [] : [publicWhere()]),
+              ...(collection === 'tracks' && !draft
+                ? [
+                    { 'album._status': { equals: 'published' } },
+                    { 'album.isPublished': { equals: true } },
+                    parentPublished(),
+                  ]
+                : []),
+              { slug: { equals: slug } },
+              ...(collection === 'albums' && !draft ? [{ isPublished: { equals: true } }] : []),
+            ],
+          },
+          select: summaries,
+        })
+      ).docs[0];
     if (!summary) return null;
-    const mapped = toPublicContent(summary, collection, locale, viewer.level, viewer.user?.id);
+    const mapped = clip
+      ? watchVideo(clip, locale, viewer.level, viewer.user?.id)
+      : toPublicContent(summary, collection, locale, viewer.level, viewer.user?.id);
+    if (clip && !clip.id) return mapped;
     let result = mapped;
     if (mapped.gate === 'open' || mapped.gate === 'granted') {
       const full = await viewer.payload.findByID({
@@ -400,7 +439,15 @@ export const getContentDetail = cache(
         user: viewer.user,
         depth: 2,
       });
-      result = toPublicContent(full, collection, locale, viewer.level, viewer.user?.id);
+      if (clip) {
+        if (
+          !('provider' in full) ||
+          full.provider !== 'youtube' ||
+          full.externalId !== clip.externalId
+        )
+          return null;
+        result = watchVideo(full, locale, viewer.level, viewer.user?.id);
+      } else result = toPublicContent(full, collection, locale, viewer.level, viewer.user?.id);
     }
     const sibling = await viewer.payload.findByID({
       collection,
@@ -502,7 +549,6 @@ export async function listContentPaths(locale: Locale) {
   for (const collection of [
     'albums',
     'tracks',
-    'videos',
     'galleryAlbums',
     'events',
     'news',
@@ -552,6 +598,10 @@ export async function listContentPaths(locale: Locale) {
       hasNext = result.hasNextPage;
       page += 1;
     }
+  }
+  for (const clip of (await watchCatalog(locale)) ?? []) {
+    if (clip.minLevel === 0)
+      paths.push({ pathname: contentPath('videos', clip.slug), updatedAt: clip.updatedAt });
   }
   return paths;
 }

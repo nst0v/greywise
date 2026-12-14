@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const io = vi.hoisted(() => ({
   find: vi.fn<(input: Record<string, unknown>) => Promise<unknown>>(),
   findByID: vi.fn<(input: Record<string, unknown>) => Promise<unknown>>(),
+  feed: vi.fn(),
   header: new Headers(),
   user: null as { id: number; roles: string[] } | null,
   level: 0,
@@ -16,6 +17,7 @@ const io = vi.hoisted(() => ({
       ) => () => Promise<unknown>
     >(),
 }));
+vi.mock('./youtube', () => ({ channelFeed: io.feed }));
 vi.mock('next/cache', () => ({ unstable_cache: io.cache }));
 vi.mock('next/headers', () => ({ headers: async () => io.header }));
 vi.mock('@/lib/payload', () => ({
@@ -80,6 +82,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   io.values.clear();
   io.header = new Headers();
+  io.feed.mockResolvedValue([
+    {
+      title: 'Clip',
+      externalId: 'abc-123_456',
+      publishedAt: '2026-01-03T19:00:00Z',
+    },
+  ]);
   io.user = null;
   io.level = 0;
   io.find.mockResolvedValue(page([summary]));
@@ -395,6 +404,89 @@ describe('detail access and editable page layouts', () => {
   });
 });
 
+describe('videos from the artist channel', () => {
+  const localClip = {
+    ...summary,
+    externalId: 'abc-123_456',
+    provider: 'youtube',
+    _status: 'published',
+  };
+
+  it('only serves verified feed IDs, including on direct links and alternate locale URLs', async () => {
+    io.find.mockResolvedValue(page([]));
+    const list = await getContentList('videos', 'ru', { q: 'clIP' });
+    expect(list.docs.map((doc) => doc.pathname)).toEqual(['/watch/yt_abc-123_456']);
+    expect(io.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'videos',
+        trash: true,
+        where: {
+          and: [{ provider: { equals: 'youtube' } }, { externalId: { in: ['abc-123_456'] } }],
+        },
+      }),
+    );
+    expect((await getContentList('videos', 'ru', { page: 2 })).docs).toEqual([]);
+    expect((await getContentList('videos', 'ru', { q: 'other' })).docs).toEqual([]);
+    const doc = await getContentDetail('videos', 'yt_abc-123_456', 'uk');
+    expect(doc?.alternates.ru).toBe('/watch/yt_abc-123_456');
+    expect(doc?.cover?.src).toBe('https://i.ytimg.com/vi/abc-123_456/hqdefault.jpg');
+    expect(doc?.provider).toBe('youtube');
+    expect(await getContentDetail('videos', 'yt_dQw4w9WgXcQ', 'ru')).toBeNull();
+    expect(await getContentDetail('videos', 'demo-vlog-1', 'ru')).toBeNull();
+    expect(io.findByID).not.toHaveBeenCalled();
+  });
+
+  it('never falls back to arbitrary CMS records when YouTube is unavailable', async () => {
+    io.feed.mockResolvedValue(null);
+    expect(await getContentList('videos', 'ru')).toMatchObject({ docs: [], unavailable: true });
+    expect(await getContentDetail('videos', 'letter', 'ru')).toBeNull();
+    expect(io.find).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { _status: 'draft' },
+    { deletedAt: '2020-04-04' },
+    { publishedAt: '2999-01-01' },
+    { slug: '' },
+  ])('does not republish a hidden CMS match (%s)', async (fields) => {
+    io.find.mockResolvedValue(page([{ ...localClip, ...fields }]));
+    expect((await getContentList('videos', 'ru')).docs).toEqual([]);
+    expect(await getContentDetail('videos', 'yt_abc-123_456', 'ru')).toBeNull();
+    expect(await getContentDetail('videos', 'letter', 'ru')).toBeNull();
+  });
+
+  it('uses the CMS gate and slug for a matched video and rechecks the full result', async () => {
+    const vip = { ...localClip, minLevel: 2 };
+    io.find.mockResolvedValue(page([vip]));
+    io.findByID.mockResolvedValue({ slug: 'pysmo' });
+    const guest = await getContentList('videos', 'ru');
+    expect(guest.docs[0]).toMatchObject({ gate: 'teaser', pathname: '/watch/letter' });
+    expect(JSON.stringify(guest)).not.toContain('abc-123_456');
+    expect(await getContentDetail('videos', 'yt_abc-123_456', 'ru')).toBeNull();
+    expect((await getContentDetail('videos', 'letter', 'ru'))?.externalId).toBeUndefined();
+    io.user = { id: 42, roles: ['fan'] };
+    io.level = 2;
+    io.findByID.mockResolvedValueOnce(vip);
+    expect(await getContentDetail('videos', 'letter', 'ru')).toMatchObject({
+      gate: 'granted',
+      id: 7,
+      provider: 'youtube',
+      externalId: 'abc-123_456',
+    });
+    expect(io.findByID).toHaveBeenCalledWith(
+      expect.objectContaining({ user: io.user, overrideAccess: false }),
+    );
+    for (const changed of [
+      { provider: 'vk' },
+      { provider: 'file' },
+      { externalId: 'dQw4w9WgXcQ' },
+    ]) {
+      io.findByID.mockResolvedValueOnce({ ...vip, ...changed });
+      expect(await getContentDetail('videos', 'letter', 'ru')).toBeNull();
+    }
+  });
+});
+
 describe('public home and sitemap source filtering', () => {
   it('selects only publishable localized paths, scans all pages and excludes orphan tracks', async () => {
     io.find.mockImplementation(async ({ collection, page: number }) =>
@@ -415,6 +507,9 @@ describe('public home and sitemap source filtering', () => {
     );
     const paths = await listContentPaths('uk');
     expect(paths).toHaveLength(9);
+    expect(paths.filter(({ pathname }) => pathname.startsWith('/watch/'))).toEqual([
+      { pathname: '/watch/yt_abc-123_456', updatedAt: '2026-01-03T19:00:00Z' },
+    ]);
     expect(paths.every((path) => path.pathname.startsWith('/'))).toBe(true);
     expect(paths.some((path) => path.pathname.endsWith('/orphan'))).toBe(false);
     expect(paths.filter((path) => path.pathname.startsWith('/journal/'))).toHaveLength(2);
@@ -422,7 +517,7 @@ describe('public home and sitemap source filtering', () => {
       expect(input).toMatchObject({
         locale: 'uk',
         fallbackLocale: false,
-        overrideAccess: false,
+        overrideAccess: input.collection === 'videos',
         limit: 100,
       });
   });

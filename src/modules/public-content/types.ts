@@ -98,6 +98,7 @@ export type PublicContent = {
 };
 export type ContentList = {
   docs: PublicContent[];
+  unavailable?: boolean;
   page: number;
   totalPages: number;
   totalDocs: number;
