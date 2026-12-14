@@ -1,0 +1,192 @@
+.hub {
+  container-type: inline-size;
+}
+.page,
+.counters {
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+.page {
+  padding-bottom: var(--space-12);
+}
+.band {
+  background: var(--color-olive);
+  color: var(--color-on-olive);
+}
+.counters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  row-gap: var(--space-5);
+  padding-block: var(--space-6);
+}
+.counters div {
+  --icon: 1.55rem;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  position: relative;
+  padding-inline: calc(var(--icon) + var(--space-3)) var(--space-1);
+}
+.counters div:nth-child(even) {
+  margin-inline-start: var(--space-2);
+}
+.counters dt {
+  font-size: var(--text-small);
+  line-height: 1.25;
+}
+.counters svg {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--icon);
+  height: var(--icon);
+  transform: translateY(-50%);
+  stroke-width: 1.3;
+}
+.counters dd {
+  font: 500 clamp(2rem, 3vw, 2.875rem)/1.12 var(--font-display);
+  margin: 0 0 var(--space-1);
+}
+.overview {
+  display: grid;
+  gap: var(--space-8);
+  padding-block: clamp(2rem, 4vw, 4rem);
+}
+.overview h2,
+.section h2 {
+  font: 400 clamp(2.1rem, 3.8vw, 3.75rem)/1.12 var(--font-display);
+  margin: 0 0 var(--space-4);
+}
+.overview ul {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  gap: 0 var(--space-3);
+}
+.rewards p {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+.rewards ul {
+  grid-template-columns: repeat(4, 1fr);
+  margin-block: var(--space-5);
+}
+.rewards li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  min-width: 0;
+  font-size: var(--text-small);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.rewards li svg {
+  width: clamp(3.1rem, 15.8vw, 5rem);
+  height: auto;
+  max-width: 100%;
+  border-radius: var(--radius-circle);
+  background: var(--color-forum-surface);
+}
+.rewards a {
+  margin-top: var(--space-1);
+}
+.links ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.links a,
+.section > a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3.375rem;
+  font-size: clamp(0.875rem, 1.08vw, 1rem);
+  line-height: 1.3;
+  text-decoration: none;
+  color: inherit;
+}
+.links a {
+  border-bottom: 1px solid var(--color-line);
+}
+.links svg,
+.section svg {
+  flex: none;
+  stroke-width: var(--stroke-icon);
+}
+.links svg:last-child {
+  margin-left: auto;
+}
+.links a:hover,
+.section > a:hover {
+  color: var(--color-navigation-active);
+  text-decoration: underline;
+}
+.section {
+  border-top: 1px solid var(--color-line-strong);
+  padding-block: var(--space-8);
+  overflow-wrap: anywhere;
+}
+.section h3 {
+  margin-bottom: var(--space-4);
+}
+.section h3 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
+.section > a {
+  width: fit-content;
+  margin-top: var(--space-2);
+  text-decoration: underline;
+}
+@media (max-width: 24rem) {
+  .links svg:last-child {
+    display: none;
+  }
+  .counters div {
+    --icon: 1.25rem;
+  }
+  .counters dt {
+    font-size: 0.75rem;
+  }
+}
+@media (min-width: 42rem) {
+  .counters {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    padding-block: var(--space-8);
+  }
+  .counters div:nth-child(n) {
+    margin-inline: 0;
+    padding-inline: var(--space-2);
+    align-items: center;
+    text-align: center;
+    justify-content: start;
+  }
+  .counters div + div {
+    border-inline-start: 1px solid color-mix(in srgb, var(--color-cream) 32%, transparent);
+  }
+  .counters svg {
+    display: none;
+  }
+  .overview {
+    grid-template-columns: 1fr 1.15fr;
+    gap: clamp(2rem, 6vw, 7rem);
+  }
+  .links ul {
+    column-gap: var(--space-5);
+  }
+}
+@media (min-width: 60rem) {
+  .counters div:nth-child(n) {
+    --icon: 2.1rem;
+    align-items: flex-start;
+    text-align: left;
+    padding-inline-start: calc(18% + var(--icon) + var(--space-4));
+  }
+  .counters svg {
+    left: 18%;
+    display: block;
+  }
+}

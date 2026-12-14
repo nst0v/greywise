@@ -618,6 +618,7 @@
       .content-detail--posts,
       .chat-faq[data-visible],
       .watch-layout,
+      [data-fan-map],
       .watch-catalog
     )
   )

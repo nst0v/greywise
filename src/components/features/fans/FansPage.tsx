@@ -34,11 +34,12 @@ export async function FansPage({
   parts: readonly string[];
   query?: { city?: string; contest?: string; page?: string; period?: string };
 }) {
-  if (!isEnabled('fans') || !isEnabled('fanUploads')) notFound();
+  if (!isEnabled('fans')) notFound();
   if (!parts.length) return <FanHub locale={locale} />;
   if (parts[0] === 'badges') return <BadgesPage locale={locale} />;
   const period = query.period === 'allTime' ? 'allTime' : 'weekly';
   if (parts[0] === 'leaderboard') return <LeaderboardPage locale={locale} period={period} />;
+  if (!isEnabled('fanUploads')) notFound();
   const catalog = await getCatalog(locale, ['fans', 'fanCam', 'forum', 'polls']);
   const t = createTranslator({ locale, messages: catalog, namespace: 'fans' });
   const formatDate = (date: string) =>
