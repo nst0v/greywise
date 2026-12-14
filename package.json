@@ -88,6 +88,7 @@
     "htmlparser2": "8.0.2",
     "ioredis": "^5.8.0",
     "lucide-react": "1.86.0",
+    "maplibre-gl": "5.24.1",
     "next": "15.5.29",
     "next-intl": "^4.16.2",
     "payload": "3.94.2",

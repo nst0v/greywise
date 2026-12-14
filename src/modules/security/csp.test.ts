@@ -24,6 +24,16 @@ describe('content security policy', () => {
     expect(contentSecurityPolicy('production', 'https://storage.invalid')).not.toContain('ws:');
   });
 
+  it('only allows public map tiles as data, never as scripts or admin resources', () => {
+    const policy = contentSecurityPolicy('public', 'https://storage.invalid');
+    expect(policy.split('; ').filter((part) => part.includes('openfreemap'))).toEqual([
+      "connect-src 'self' https://storage.invalid https://tiles.openfreemap.org",
+    ]);
+    expect(contentSecurityPolicy('admin', 'https://storage.invalid', false, true)).not.toContain(
+      'openfreemap',
+    );
+  });
+
   it('scopes the existing pinned Payload editor assets to admin pages and permits same-origin preview', () => {
     const publicPolicy = contentSecurityPolicy('public', 'https://storage.invalid');
     const adminPolicy = contentSecurityPolicy('admin', 'https://storage.invalid', false, true);
