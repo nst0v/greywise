@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import ruContent from '../../messages/ru/content.json' with { type: 'json' };
 import ru from '../../messages/ru/design.json' with { type: 'json' };
 import uk from '../../messages/uk/design.json' with { type: 'json' };
 
@@ -57,14 +58,16 @@ for (const [locale, copy] of [
     const faq = page.locator('.chat-faq').first();
     const first = faq.getByRole('button', { name: copy.question1, exact: true });
     const second = faq.getByRole('button', { name: copy.question2, exact: true });
-    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(first).toHaveAttribute('aria-pressed', 'false');
+    await expect(faq.locator('.chat-turn')).toHaveCount(0);
     await second.focus();
     await page.keyboard.press('Enter');
     await expect(second).toHaveAttribute('aria-pressed', 'true');
     await expect(first).toHaveAttribute('aria-pressed', 'false');
     await expect(faq.locator('[data-chat-answer-accessible]')).toHaveText(copy.answer2);
-    await expect(faq.getByRole('textbox', { name: copy.ask })).toBeDisabled();
-    await expect(faq.getByRole('button', { name: copy.send })).toBeDisabled();
+    await expect(faq.locator('[data-chat-answer-visual]')).toHaveText(copy.answer2);
+    await expect(faq.locator('.chat-typing, form')).toHaveCount(0);
+    await expect(second).toBeFocused();
     await expect(faq.getByText(copy.supportUnavailable, { exact: true })).toBeVisible();
     const animated = await faq.locator('.chat-answer').evaluate((node) => {
       const styles = getComputedStyle(node);
@@ -199,16 +202,29 @@ test('FAQ types visual text without repeated screen-reader announcements or layo
   await page.goto('/styleguide');
   const faq = page.locator('.chat-faq').first();
   await faq.getByRole('button', { name: ru.question2, exact: true }).click();
-  const answer = faq.locator('.chat-answer');
+  const chat = faq.locator('.chat-window');
+  const log = chat.getByRole('log');
+  const outgoing = log.locator('.chat-outgoing');
+  await expect(outgoing).toContainText(ru.question2);
+  await expect(chat.getByText(ruContent.faqChat.typing)).toBeVisible();
+  await expect(log.locator('.chat-typing i')).toHaveCount(3);
+  const answer = log.locator('.chat-answer').first();
+  await expect(log.locator('[data-chat-answer-accessible]')).toHaveText(ru.answer2);
+  await expect(answer).toHaveAttribute('aria-hidden', 'true');
+  const before = await chat.boundingBox();
   const visual = answer.locator('[data-chat-answer-visual]');
-  await expect(answer.locator('[data-chat-answer-accessible]')).toHaveText(ru.answer2);
-  await expect(answer.locator('.typed-answer')).toHaveAttribute('aria-hidden', 'true');
-  const before = await answer.boundingBox();
+  await expect(visual).toBeVisible();
   expect(await visual.textContent()).not.toBe(ru.answer2);
   await expect(visual).toHaveText(ru.answer2);
-  const after = await answer.boundingBox();
-  expect(after?.height).toBe(before?.height);
+  await expect(chat.getByText(ru.online)).toBeVisible();
+  expect((await chat.boundingBox())?.height).toBe(before?.height);
+
   await faq.getByRole('button', { name: ru.question3, exact: true }).click();
+  await expect(log.locator('.chat-typing')).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(visual).toHaveText(ru.answer3);
+  await expect(log.locator('[data-chat-answer-visual]')).toHaveText([ru.answer2, ru.answer3]);
+  await expect(log.locator('.chat-typing')).toHaveCount(0);
+  await chat.getByRole('button', { name: ruContent.faqChat.reset }).click();
+  await expect(log.locator('.chat-turn')).toHaveCount(0);
+  await expect(faq.getByRole('button', { name: ru.question1, exact: true })).toBeFocused();
 });

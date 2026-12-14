@@ -2,9 +2,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { PlanCard, VipLock } from '@/components/brand/cards';
+import { ChatFAQ } from '@/components/brand/chat-faq';
 import { SectionShell } from '@/components/brand/compositions';
-import { ChatFAQ, ViewfinderCTA } from '@/components/brand/interactions';
+import { ViewfinderCTA } from '@/components/brand/interactions';
 import { FloatingReelCard } from '@/components/brand/reels';
+import { contentCopy } from '@/modules/public-content/copy';
 
 const cameraLabels = {
   title: 'Кадр для себе',
@@ -34,9 +36,7 @@ const chatProps = {
   title: 'Поговорімо',
   questions: [{ question: 'Як почати?', answer: 'З першого кадру.' }],
   artistName: 'greywiese',
-  onlineLabel: 'Приклад відповіді',
-  placeholder: 'Твоє запитання',
-  sendLabel: 'Надіслати',
+  copy: contentCopy('uk'),
   unavailableLabel: 'Підтримка ще не підключена.',
 };
 const lockProps = {
@@ -75,7 +75,7 @@ describe('visual-only brand components', () => {
       </>,
     );
     expect(markup).toContain('Підтримка ще не підключена.');
-    expect(markup).toContain('name="question"');
+    expect(markup).not.toContain('<form');
     expect(markup).toContain('disabled=""');
     expect(markup).not.toContain('href=');
   });
@@ -97,11 +97,23 @@ describe('visual-only brand components', () => {
     expect(markup).toContain('<h2 class="brand-title">Епізоди</h2>');
   });
 
-  it('keeps the complete answer accessible and reserves visual typing space before hydration', () => {
-    const markup = renderToStaticMarkup(<ChatFAQ {...chatProps} />);
-    expect(markup).toContain('aria-live="polite" aria-atomic="true" data-chat-answer-accessible');
-    expect(markup).toContain('class="typed-answer" aria-hidden="true"');
-    expect(markup).toContain('class="typed-answer__measure"');
-    expect(markup).toContain(chatProps.questions[0]?.answer);
+  it('starts with one greeting and no preselected answer or draft submission', () => {
+    const askHref = '/uk/questions#ask';
+    const markup = renderToStaticMarkup(<ChatFAQ {...chatProps} askHref={askHref} />);
+    expect(markup).toContain('role="log"');
+    expect(markup).toContain(chatProps.copy.faqChat.greeting);
+    expect(markup).toContain('aria-pressed="false"');
+    expect(markup).toContain('href="/uk/questions#ask"');
+    expect(markup).not.toContain('З першого кадру.');
+    expect(markup).not.toContain(chatProps.unavailableLabel);
+    expect(markup.match(/<h2\b/gu)).toHaveLength(1);
+    expect(markup).not.toContain('<h3');
+  });
+
+  it('omits empty chats and escapes the question supplied by the editor', () => {
+    expect(renderToStaticMarkup(<ChatFAQ {...chatProps} questions={[]} />)).toBe('');
+    const questions = [{ question: '<script>test</script>', answer: 'Так' }];
+    const markup = renderToStaticMarkup(<ChatFAQ {...chatProps} questions={questions} />);
+    expect(markup).toContain('&lt;script&gt;test&lt;/script&gt;');
   });
 });
