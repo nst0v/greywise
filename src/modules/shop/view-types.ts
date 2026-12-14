@@ -25,10 +25,22 @@ export type ShopProduct = {
   shippingInfo?: string | null;
 };
 
+export type ShopFilters = {
+  category?: string;
+  size?: string;
+  min?: number;
+  max?: number;
+  inStock: boolean;
+  sort: 'newest' | 'priceAsc' | 'priceDesc';
+  currency: Currency;
+};
+
 export type ShopCatalog = {
   products: ShopProduct[];
   categories: { id: number; title: string; slug?: string | null }[];
   sizes: string[];
+  filters: ShopFilters;
+  total: number;
   page: number;
   hasNextPage: boolean;
   currency: Currency;

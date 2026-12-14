@@ -19,27 +19,45 @@ import type { Currency, Locale } from '@/i18n/config';
 import type { Order, Product } from '@/payload-types';
 import type { PayloadRequest } from 'payload';
 
+const pageSize = 12;
+const pageLimit = 1000;
+const filterText = (limit: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(limit)
+    .refine((value) => !value.includes('\0'));
+const priceFilter = z
+  .union([
+    z.number(),
+    z
+      .string()
+      .trim()
+      .regex(/^(?:\d+|\d*[.,]\d{1,2})$/u)
+      .transform((value) => Number(value.replace(',', '.'))),
+  ])
+  .pipe(z.number().nonnegative().max(1e9).multipleOf(0.01))
+  .optional()
+  .catch(undefined);
 const querySchema = z.object({
   category: z
-    .union([z.number().int().positive(), z.string().min(1).max(160)])
+    .preprocess(
+      (value) => (typeof value === 'string' && /^\d+$/u.test(value.trim()) ? Number(value) : value),
+      z.union([z.int32().positive(), filterText(160)]),
+    )
     .optional()
     .catch(undefined),
-  size: z.string().max(80).optional(),
-  min: z
-    .preprocess(
-      (v) => (v === '' ? undefined : v),
-      z.coerce.number().nonnegative().max(1e9).optional(),
-    )
-    .catch(undefined),
-  max: z
-    .preprocess(
-      (v) => (v === '' ? undefined : v),
-      z.coerce.number().nonnegative().max(1e9).optional(),
-    )
-    .catch(undefined),
+  size: filterText(80).optional().catch(undefined),
+  min: priceFilter,
+  max: priceFilter,
   inStock: z.enum(['1', 'true', 'on']).optional().catch(undefined),
   sort: z.enum(['newest', 'priceAsc', 'priceDesc']).default('newest').catch('newest'),
-  page: z.coerce.number().int().min(1).max(1000).default(1).catch(1),
+  page: z
+    .union([z.number(), z.string().regex(/^\d+$/u).transform(Number)])
+    .pipe(z.number().int().min(1).max(pageLimit))
+    .default(1)
+    .catch(1),
   currency: z.enum(currencies).optional().catch(undefined),
 });
 
@@ -111,6 +129,28 @@ function visibleSql(level: number) {
   return sql`p.deleted_at IS NULL AND p.is_active=true AND p._status='published' AND (p.published_at IS NULL OR p.published_at<=now()) AND coalesce(p.min_level,0)<=${level}`;
 }
 
+const garmentSizes = [
+  '3XS',
+  'XXXS',
+  '2XS',
+  'XXS',
+  'XS',
+  'S',
+  'M',
+  'L',
+  'XL',
+  'XXL',
+  '2XL',
+  'XXXL',
+  '3XL',
+];
+function sizeRank(size: string) {
+  const code = size.toUpperCase();
+  const index = garmentSizes.indexOf(code);
+  if (index >= 0) return index;
+  return code === 'ONE SIZE' ? garmentSizes.length + 1 : garmentSizes.length;
+}
+
 export async function getShopCatalog(
   locale: Locale,
   headers: Headers,
@@ -126,15 +166,36 @@ export async function getShopCatalog(
       : q.sort === 'priceDesc'
         ? sql`price DESC,p.id DESC`
         : sql`p.created_at DESC,p.id DESC`;
+  const categoryFilter =
+    typeof q.category === 'number'
+      ? sql`AND p.category_id=${q.category}`
+      : q.category
+        ? sql`AND EXISTS (
+            SELECT 1 FROM product_categories_locales c
+            WHERE c._parent_id=p.category_id AND c._locale=${locale} AND c.slug=${q.category}
+          )`
+        : sql``;
+  const variantFilter =
+    q.size || q.inStock
+      ? sql`AND EXISTS (
+        SELECT 1 FROM products_variants v WHERE v._parent_id=p.id
+        ${q.size ? sql`AND v.size=${q.size}` : sql``}
+        ${q.inStock ? sql`AND v.stock>v.reserved` : sql``}
+      )`
+      : sql``;
   const [rows, categories, sizes] = await Promise.all([
-    payload.db.drizzle
-      .execute(sql`SELECT p.id,${price} AS price FROM products p JOIN products_prices pr ON pr._parent_id=p.id AND pr.currency=${currency}
-      WHERE ${visibleSql(level)}
-      ${q.category ? (/^\d+$/u.test(String(q.category)) ? sql`AND p.category_id=${Number(q.category)}` : sql`AND EXISTS(SELECT 1 FROM product_categories_locales c WHERE c._parent_id=p.category_id AND c._locale=${locale} AND c.slug=${q.category})`) : sql``}
-      ${q.min !== undefined ? sql`AND ${price}>=${Math.round(q.min * 100)}` : sql``}
-      ${q.max !== undefined ? sql`AND ${price}<=${Math.round(q.max * 100)}` : sql``}
-      ${q.size || q.inStock ? sql`AND EXISTS(SELECT 1 FROM products_variants v WHERE v._parent_id=p.id ${q.size ? sql`AND v.size=${q.size}` : sql``} ${q.inStock ? sql`AND v.stock>v.reserved` : sql``})` : sql``}
-      ORDER BY ${order} LIMIT 13 OFFSET ${(q.page - 1) * 12}`),
+    payload.db.drizzle.execute(sql`WITH matches AS (
+        SELECT p.id,p.created_at,${price} AS price
+        FROM products p JOIN products_prices pr ON pr._parent_id=p.id AND pr.currency=${currency}
+        WHERE ${visibleSql(level)}
+        ${categoryFilter}
+        ${q.min !== undefined ? sql`AND ${price}>=${Math.round(q.min * 100)}` : sql``}
+        ${q.max !== undefined ? sql`AND ${price}<=${Math.round(q.max * 100)}` : sql``}
+        ${variantFilter}
+      )
+      SELECT count(*)::int AS total,
+        ARRAY(SELECT p.id FROM matches p ORDER BY ${order} LIMIT ${pageSize} OFFSET ${(q.page - 1) * pageSize}) AS ids
+      FROM matches`),
     payload.find({
       collection: 'productCategories',
       req,
@@ -148,10 +209,9 @@ export async function getShopCatalog(
       sql`SELECT DISTINCT v.size FROM products_variants v JOIN products p ON p.id=v._parent_id WHERE ${visibleSql(level)} AND v.size IS NOT NULL ORDER BY v.size LIMIT 100`,
     ),
   ]);
-  const ids = z
-    .array(z.object({ id: z.coerce.number() }))
-    .parse(rows.rows)
-    .map((r) => r.id);
+  const { ids, total } = z
+    .object({ ids: z.array(z.coerce.number()), total: z.coerce.number().int().nonnegative() })
+    .parse(rows.rows[0]);
   const docs = ids.length
     ? (
         await payload.find({
@@ -160,8 +220,8 @@ export async function getShopCatalog(
           overrideAccess: false,
           locale,
           depth: 1,
-          limit: 12,
-          where: { id: { in: ids.slice(0, 12) } },
+          limit: pageSize,
+          where: { id: { in: ids } },
         })
       ).docs
     : [];
@@ -169,15 +229,32 @@ export async function getShopCatalog(
     req,
     docs.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)),
   );
+  const category =
+    q.category === undefined
+      ? undefined
+      : String(categories.docs.find((row) => row.slug === q.category)?.id ?? q.category);
+  const collator = new Intl.Collator(locale, { numeric: true });
   return {
     products,
     categories: categories.docs.map((c) => ({ id: c.id, title: c.title, slug: c.slug })),
     sizes: z
       .array(z.object({ size: z.string() }))
       .parse(sizes.rows)
-      .map((r) => r.size),
+      .map((r) => r.size)
+      .filter(Boolean)
+      .sort((a, b) => sizeRank(a) - sizeRank(b) || collator.compare(a, b)),
+    filters: {
+      category,
+      size: q.size,
+      min: q.min,
+      max: q.max,
+      inStock: Boolean(q.inStock),
+      sort: q.sort,
+      currency,
+    },
+    total,
     page: q.page,
-    hasNextPage: ids.length > 12,
+    hasNextPage: q.page < pageLimit && total > q.page * pageSize,
     currency,
     vip: level > 0,
   };

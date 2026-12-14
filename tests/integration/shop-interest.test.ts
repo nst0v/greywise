@@ -88,6 +88,7 @@ describe('shop catalog and opt-in notifications on PostgreSQL', () => {
       max: 20,
     });
     expect(data.products.map((p) => p.id)).toEqual([product]);
+    expect(data.total).toBe(1);
     expect(
       (
         await getShopCatalog('ru', new Headers(), { category, currency: 'EUR', min: '', max: '' })
@@ -98,9 +99,11 @@ describe('shop catalog and opt-in notifications on PostgreSQL', () => {
       (await getShopCatalog('ru', new Headers(), { category, currency: 'EUR', max: 2 })).products,
     ).toEqual([]);
     expect(
-      (await getShopCatalog('ru', new Headers(), { category, currency: 'EUR', inStock: '1' }))
-        .products,
-    ).toEqual([]);
+      await getShopCatalog('ru', new Headers(), { category, currency: 'EUR', inStock: '1' }),
+    ).toMatchObject({ products: [], total: 0 });
+    expect(
+      await getShopCatalog('ru', new Headers(), { category: `test-shop-category-${run}`, page: 2 }),
+    ).toMatchObject({ products: [], total: 1, filters: { category: String(category) } });
     expect(
       (await getShopProduct('ru', new Headers(), `test-shop-interest-${run}`))?.product.title,
     ).toBe('Блокнот для песен');

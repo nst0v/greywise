@@ -37,6 +37,7 @@ vi.mock('@/config/features', async (importOriginal) => {
   };
 });
 
+import { shopCatalogHref } from './catalog-filters';
 import {
   getShopCart,
   getShopCatalog,
@@ -111,7 +112,7 @@ beforeEach(() => {
     io.statements.push({ sql: compiled.sql, params: compiled.params });
     if (compiled.sql.includes('greatest')) return { rows: [{ sku: 'SKU-7', available: '7' }] };
     if (compiled.sql.includes('SELECT DISTINCT')) return { rows: [{ size: 'M' }] };
-    return { rows: [] };
+    return { rows: [{ ids: [], total: 0 }] };
   });
 });
 
@@ -220,6 +221,8 @@ describe('shop catalog filters and pagination', () => {
     });
     expect(catalog).toMatchObject({
       products: [],
+      total: 0,
+      filters: { currency: 'EUR', sort: 'newest', inStock: false },
       currency: 'EUR',
       vip: false,
       page: 1,
@@ -235,6 +238,63 @@ describe('shop catalog filters and pagination', () => {
     expect(query?.sql).toContain("p._status='published'");
     expect(query?.sql).toContain('p.deleted_at IS NULL');
     expect(query?.sql).not.toContain('v.stock>v.reserved');
+    expect(shopCatalogHref('ru', catalog.filters)).toBe('/ru/shop?currency=EUR');
+  });
+  it('resolves a category slug and round-trips the applied filters, including zero and decimal prices', async () => {
+    io.user = { id: 12, roles: ['fan'], currency: 'UAH' };
+    const { filters } = await getShopCatalog('uk', new Headers(), {
+      category: 'paper',
+      size: 'ONE SIZE',
+      min: '0',
+      max: '12,30',
+      inStock: 'on',
+      sort: 'priceDesc',
+      page: '2',
+      extra: 'ignore',
+    });
+    expect(filters).toEqual({
+      category: '4',
+      size: 'ONE SIZE',
+      min: 0,
+      max: 12.3,
+      inStock: true,
+      sort: 'priceDesc',
+      currency: 'UAH',
+    });
+    const href = shopCatalogHref('uk', filters, 3);
+    expect(href).toBe(
+      '/uk/shop?category=4&size=ONE+SIZE&min=0&max=12.3&inStock=1&sort=priceDesc&currency=UAH&page=3',
+    );
+    const parsed = Object.fromEntries(new URL(href, 'https://example.invalid').searchParams);
+    const next = await getShopCatalog('uk', new Headers(), parsed);
+    expect(next.filters).toEqual(filters);
+    expect(next.page).toBe(3);
+    expect(shopCatalogHref('uk', filters)).not.toContain('page=');
+  });
+  it('ignores repeated fields, invalid prices and oversized category IDs without throwing', async () => {
+    const { filters, page } = await getShopCatalog('ru', new Headers(), {
+      size: ['M', 'S'],
+      min: '0.005',
+      max: ['12'],
+      inStock: '0',
+      category: '99999999999999999999',
+      page: ['9'],
+    });
+    expect(page).toBe(1);
+    expect(shopCatalogHref('ru', filters)).toBe('/ru/shop?currency=EUR');
+  });
+  it('returns the full filtered count even when the requested page is empty', async () => {
+    io.execute.mockResolvedValueOnce({ rows: [{ ids: [], total: 10 }] });
+    const catalog = await getShopCatalog('uk', new Headers(), { category: 'paper', page: 2 });
+    expect(catalog).toMatchObject({ products: [], total: 10, page: 2, hasNextPage: false });
+    expect(io.find).toHaveBeenCalledOnce();
+  });
+  it('orders clothing sizes before numeric sizes and keeps ONE SIZE last', async () => {
+    io.execute.mockResolvedValueOnce({ rows: [{ ids: [], total: 0 }] }).mockResolvedValueOnce({
+      rows: ['10', 'L', 'M', 'ONE SIZE', 'XS', '2', 'S', 'XL', ''].map((size) => ({ size })),
+    });
+    const catalog = await getShopCatalog('uk', new Headers(), {});
+    expect(catalog.sizes).toEqual(['XS', 'S', 'M', 'L', 'XL', '2', '10', 'ONE SIZE']);
   });
   it.each([
     ['priceAsc', 'ASC'],
@@ -270,7 +330,7 @@ describe('shop catalog filters and pagination', () => {
       io.statements.push(compiled);
       if (compiled.sql.includes('greatest')) return { rows: [] };
       if (compiled.sql.includes('SELECT DISTINCT')) return { rows: [] };
-      return { rows: Array.from({ length: 13 }, (_, index) => ({ id: index + 1 })) };
+      return { rows: [{ ids: Array.from({ length: 12 }, (_, index) => index + 1), total: 27 }] };
     });
     io.find.mockImplementation(async ({ collection }) =>
       result(
@@ -285,7 +345,13 @@ describe('shop catalog filters and pagination', () => {
       currency: 'RUB',
       sort: 'priceAsc',
     });
-    expect(catalog).toMatchObject({ currency: 'RUB', page: 1, hasNextPage: true });
+    expect(catalog).toMatchObject({
+      currency: 'RUB',
+      page: 1,
+      hasNextPage: true,
+      total: 27,
+      filters: { category: '4' },
+    });
     expect(catalog.products.map((item) => item.id)).toEqual(
       Array.from({ length: 12 }, (_, index) => index + 1),
     );
