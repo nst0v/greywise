@@ -41,6 +41,33 @@ async function expectBadge(image: Locator, filled: boolean) {
   else await expect(image).toHaveCSS('filter', /grayscale\(1\)/u);
 }
 
+for (const [locale, index] of [
+  ['ru', 0],
+  ['uk', 1],
+] as const) {
+  test(`${locale} visitors can inspect both social medals and their descriptions`, async ({
+    page,
+  }) => {
+    test.skip(!isEnabled('fans'), 'Requires the fan club');
+    await page.goto(`/${locale}/fans/badges`);
+    const main = page.getByRole('main');
+    for (const { code, title, description } of socialBadges) {
+      const trigger = main.getByRole('button', { name: new RegExp(title[index], 'u') });
+      await expect(trigger.locator('img')).toHaveAttribute('src', awardImage(code));
+      await trigger.click();
+      const dialog = page.getByRole('dialog', { name: title[index], exact: true });
+      await expect(dialog).toHaveAccessibleDescription(description[index]);
+      const medal = dialog.locator('img');
+      await expect(medal).toHaveAttribute('src', awardImage(code, true));
+      await expect
+        .poll(() => medal.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBe(480);
+      await page.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();
+    }
+  });
+}
+
 test('social badges follow each private handle across edits, reloads and locales', async ({
   page,
   request,
@@ -132,7 +159,8 @@ test('social badges follow each private handle across edits, reloads and locales
     await page.reload();
     await expect(instagramInput).toHaveValue(instagram);
     await expect(telegramInput).toHaveValue(telegram);
-    const settings = await page.request.get('/api/account/settings');
+    const settings = await page.request.get('/api/account/settings', { headers });
+    expect(settings.status()).toBe(200);
     expect(await settings.json()).toMatchObject({
       user: { instagram, telegramHandle: telegram },
       providers: { telegram: false },
