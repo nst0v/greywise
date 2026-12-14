@@ -60,8 +60,8 @@ export function PinEditor({
         <p role="status">{place || caption}</p>
         <Atlas
           key={searchVersion}
-          labels={(view, size) =>
-            mapLabels(view, size, locale).map((label) => (
+          labels={(view, size, bounds) =>
+            mapLabels(view, size, locale, { pin, bounds }).map((label) => (
               <span
                 key={label.x + ',' + label.y}
                 className={styles.cityName}
@@ -71,10 +71,8 @@ export function PinEditor({
               </span>
             ))
           }
-          editing
-          state={state}
           pin={pin}
-          initial={pin ? zoomAt(project(pin), 5) : world}
+          initial={pin ? zoomAt(project(pin), 8) : world}
           choose={(selection) => {
             setPin(selection);
             setPlace('');

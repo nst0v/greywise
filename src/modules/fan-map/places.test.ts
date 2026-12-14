@@ -37,8 +37,12 @@ describe('fan map place search', () => {
 
   it('places local reference labels near the selected map area', () => {
     const view = { ...project({ lat: 50.5, lng: 30.5 }), zoom: 6 };
-    const labels = mapLabels(view, { width: 2400, height: 1200 }, 'uk');
+    const labels = mapLabels(view, { width: 2400, height: 1200 }, 'uk', {
+      pin: { lat: 50.5, lng: 30.5 },
+      bounds: { width: 400, height: 240 },
+    });
     expect(labels.map((label) => label.name)).toContain('Київ');
+    expect(labels.map((label) => label.name)).not.toContain('Санкт-Петербург');
     expect(labels.map((label) => label.name)).not.toContain('Токіо');
     for (const label of labels) expect(Math.abs(label.x - view.x)).toBeLessThanOrEqual(0.1);
   });

@@ -43,12 +43,33 @@ export function searchPlaces(query: string, locale: Locale): Place[] {
 }
 
 // Place names are geographical references independent of the anonymous fan pins.
-export function mapLabels(view: View, size: Size, locale: Locale) {
+export function mapLabels(
+  view: View,
+  size: Size,
+  locale: Locale,
+  { pin, bounds }: { pin: Pin | null; bounds: Size },
+) {
   const labels: (Point & { name: string })[] = [];
+  const marker = pin && project(pin);
   for (const city of index) {
     const { x, y } = project(city);
-    if (Math.abs(x - view.x) * view.zoom > 0.6 || Math.abs(y - view.y) * view.zoom > 0.75) continue;
+    const left = bounds.width / 2 + (x - view.x) * size.width;
+    const top = bounds.height / 2 + (y - view.y) * size.height;
+    if (top < 5 || top > bounds.height - 24 || left < 0 || left > bounds.width) continue;
     const name = city[locale].split(',')[0] ?? city[locale];
+    const halfWidth = name.length * 4 + 8;
+    if (left < halfWidth || left > bounds.width - halfWidth) continue;
+    // Leave room for the zoom controls and the head of the viewer's pin.
+    const narrow = bounds.width <= 768;
+    if (
+      left + halfWidth > bounds.width - (narrow ? 156 : 64) &&
+      top > bounds.height - (narrow ? 80 : 172)
+    )
+      continue;
+    if (marker && Math.abs(marker.x - x) * size.width < halfWidth + 18) {
+      const above = (marker.y - y) * size.height;
+      if (above > 5 && above < 70) continue;
+    }
     if (
       labels.some(
         (label) =>

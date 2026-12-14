@@ -16,22 +16,21 @@ export function Atlas({
   state,
   pin,
   choose,
-  editing = false,
   initial = world,
   labels,
 }: {
-  state: FanMapState;
+  state?: FanMapState;
   pin: Pin | null;
   choose: (pin: Pin) => void;
-  editing?: boolean;
   initial?: View;
-  labels?: (view: View, size: Size) => React.ReactNode;
+  labels?: (view: View, size: Size, bounds: Size) => React.ReactNode;
 }) {
   const t = useTranslations('badges.atlas');
+  const editing = !state;
   const { ref, view, size, bounds, setView, handlers } = useAtlas(pin, initial, choose);
   const gap = size.width / view.zoom < 620 ? 21 : 23;
   const groups = useMemo(
-    () => groupPins(state, { width: size.width, height: size.height }, gap),
+    () => (state ? groupPins(state, { width: size.width, height: size.height }, gap) : []),
     [state, size.width, size.height, gap],
   );
   const zoom = (factor: number) =>
@@ -63,7 +62,7 @@ export function Atlas({
               <span>{t('indian')}</span>
             </span>
           )}
-          {view.zoom >= 3 && labels?.(view, size)}
+          {view.zoom >= 3 && labels?.(view, size, bounds)}
           {groups
             .filter(
               ({ x, y }) =>
