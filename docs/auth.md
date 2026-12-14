@@ -24,7 +24,7 @@ Open [Russian registration](http://localhost:3000/ru/auth/register) or [Ukrainia
 - `POST /api/auth/confirm-registration` requires the same email and password plus a six-character numeric `code`. Redis stores a keyed digest for 10 minutes and atomically consumes it on success or after five incorrect attempts. The general credential limits also apply. A replacement can be requested once per minute. A successful resend replaces the previous code.
 - A correct code creates one verified fan. A registered address keeps the original password and login methods. Legacy verification links, linking an email to an existing account and password resets still have their own flows.
 
-Use the [REG.RU setup prompt](reg-ru-registration.md) when deploying. The SMTP settings also control other Payload mail. Do not copy the development outbox or pending demo jobs to production. Check receipt separately from SMTP acceptance. The health endpoint does not test inbox delivery.
+Use the [REG.RU deployment and mail guide](reg-ru-registration.md) when deploying. The SMTP settings also control other Payload mail. Do not copy the development outbox or pending demo jobs to production. Check receipt separately from SMTP acceptance. The health endpoint does not test inbox delivery.
 
 For a schema change, generate and review a migration with `pnpm payload migrate:create auth_schema_change`, then run `pnpm db:migrate` and regenerate types. Do not use schema push on deployed databases.
 
