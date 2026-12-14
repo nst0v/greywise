@@ -69,6 +69,23 @@ async function expectWorld(map: Locator) {
     .toBeGreaterThanOrEqual(1024);
 }
 
+// Pin positions depend on the current audience and zoom level.
+async function emptySpot(surface: Locator) {
+  await surface.scrollIntoViewIfNeeded();
+  return surface.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    for (const row of [0.55, 0.4, 0.65]) {
+      for (const column of [0.3, 0.45, 0.6, 0.15, 0.75]) {
+        const x = Math.round(box.width * column);
+        const y = Math.round(box.height * row);
+        const hit = document.elementFromPoint(box.left + x, box.top + y);
+        if (hit && node.contains(hit) && !hit.closest('button, a, [data-color]')) return { x, y };
+      }
+    }
+    throw new Error('No empty space on the map');
+  });
+}
+
 for (const locale of locales) {
   const labels = (locale === 'ru' ? ruBadges : ukBadges).atlas;
   test(`${locale} guests see a full-width map before the counters and can return after login`, async ({
@@ -101,6 +118,8 @@ for (const locale of locales) {
     );
     const edit = page.locator('main button[data-pin-edit]');
     const zoomIn = map.getByRole('button', { name: labels.zoomIn, exact: true });
+    await expect(edit).toHaveText(labels.add);
+    expect((await edit.boundingBox())?.y).toBeLessThan(atlas.y + atlas.height / 2);
     for (const control of [edit, zoomIn]) {
       await expect(control).toBeVisible();
       await expect(control).toBeEnabled();
@@ -150,32 +169,59 @@ for (const locale of locales) {
     if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(`/${locale}/fans`);
     const map = page.locator('main [data-fan-map]');
-    const surface = map.locator('button[data-atlas]');
+    const surface = map.locator('div[data-atlas]');
     const header = map.locator('header');
+    const dialog = page.getByRole('dialog');
+    const reset = map.getByRole('button', { name: labels.reset, exact: true });
     await expectWorld(map);
     await expect(header).toHaveCSS('opacity', '1');
+    await expect(surface).toHaveRole('group');
+    await surface.click({ position: await emptySpot(surface) });
+    await expect(dialog).toHaveCount(0);
+    await expect(surface).toHaveAttribute('data-zoomed', 'false');
     await map.getByRole('button', { name: labels.zoomIn, exact: true }).click();
     await expect(surface).toHaveAttribute('data-zoomed', 'true');
     await expect(header).toHaveCSS('opacity', '0');
-    await surface.scrollIntoViewIfNeeded();
+    const spot = await emptySpot(surface);
+    await surface.click({ position: spot });
+    await expect(dialog).toHaveCount(0);
     const box = await surface.boundingBox();
     if (!box) throw new Error('Missing zoomed map');
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
+    const x = box.x + spot.x;
+    const y = box.y + spot.y;
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 75, y - 25, { steps: 8 });
     await page.mouse.up();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await map.getByRole('button', { name: labels.reset }).click();
+    await expect(dialog).toHaveCount(0);
+    const world = map.locator('img[data-world]').first();
+    const left = await world.evaluate((node) => node.getBoundingClientRect().left);
+    await surface.press('ArrowRight');
+    await expect(surface).toBeFocused();
+    await expect
+      .poll(() => world.evaluate((node) => node.getBoundingClientRect().left))
+      .not.toBe(left);
+    await expect(dialog).toHaveCount(0);
+    await reset.click();
     await expect(surface).toHaveAttribute('data-zoomed', 'false');
     await expect(header).toHaveCSS('opacity', '1');
     await expectWorld(map);
-    const group = map.locator('[data-cluster="true"]').first();
+    await surface.dblclick({ position: await emptySpot(surface) });
+    await expect(surface).toHaveAttribute('data-zoomed', 'true');
+    await expect(dialog).toHaveCount(0);
+    await map.locator('[data-pin-edit]').click();
+    await expect(dialog.locator('button[data-atlas]')).toHaveAttribute('data-zoomed', 'true');
+    await expect(dialog.locator('[data-own-pin]')).toHaveCount(0);
+    await dialog.getByRole('button', { name: labels.close, exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(surface).toHaveAttribute('data-zoomed', 'true');
+    await reset.click();
+    await expect(surface).toHaveAttribute('data-zoomed', 'false');
+    const group = surface.locator('button[data-cluster]').first();
     if (await group.count()) {
       await group.click();
       await expect(surface).toHaveAttribute('data-zoomed', 'true');
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(dialog).toHaveCount(0);
     }
   });
 
@@ -251,6 +297,7 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await expect(blue).toBeChecked();
     await expect(preview).toHaveAttribute('data-color', 'blue');
     await expect(own).toHaveCount(0);
+    await expect(edit).toHaveText(ruBadges.atlas.add);
     await search.fill('Киев');
     await dialog.getByRole('button', { name: 'Киев', exact: true }).click();
     await expect(preview).toHaveAttribute('data-color', 'blue');
@@ -269,15 +316,30 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await expect(own).toHaveCount(1);
     await expect(own).toHaveAttribute('data-color', 'blue');
     await page.reload();
+    await expectWorld(page.locator('main [data-fan-map]'));
     await expect(own).toHaveCount(1);
     await expect(own).toHaveAttribute('data-color', 'blue');
     await expect(own.locator('svg')).toHaveCount(1);
-    if (await own.getAttribute('data-cluster')) {
-      await expect(own).toHaveText(/^\d+\+?$/u);
-      await own.click();
-      await expect(page.locator('main [data-atlas]')).toHaveAttribute('data-zoomed', 'true');
-      await expect(own).toBeInViewport();
-    }
+    await expect(own).not.toHaveAttribute('data-cluster');
+    const count = (await own.innerText()).trim();
+    if (count) expect(count).toMatch(/^\d+\+?$/u);
+    await expect(own).toBeInViewport();
+    const markerBox = await own.boundingBox();
+    if (!markerBox) throw new Error('Missing personal marker');
+    const x = markerBox.x + markerBox.width / 2;
+    const y = markerBox.y + markerBox.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 12, y + 3, { steps: 4 });
+    await page.mouse.up();
+    await expect(dialog).toHaveCount(0);
+    if (isMobile) await own.tap();
+    else await own.click();
+    await expect(blue).toBeChecked();
+    await colorOption(dialog, 'pink').check();
+    await dialog.getByRole('button', { name: ruBadges.atlas.close, exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(own).toHaveAttribute('data-color', 'blue');
 
     await page.context().clearCookies();
     await page.goto('/ru/fans');
@@ -287,6 +349,9 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await signIn(/\/ru\/?$/u);
     await page.goto('/ru/fans');
     await expect(own).toHaveAttribute('data-color', 'blue');
+    await expect(edit).toHaveAttribute('aria-label', ruBadges.atlas.move);
+    await expect(edit).toHaveText('');
+    await expect(edit.locator('svg')).toBeVisible();
     await edit.click();
     await expect(blue).toBeChecked();
     await expect(save).toBeDisabled();
@@ -321,6 +386,7 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await page.goto('/uk/fans');
     await expect(own).toHaveCount(1);
     await expect(own).toHaveAttribute('data-color', 'teal');
+    await expect(edit).toHaveAccessibleName(ukBadges.atlas.move);
     await edit.click();
     await dialog.locator('button[data-pin-remove]').click();
     await dialog.getByRole('button', { name: ukBadges.atlas.cancel, exact: true }).click();
@@ -329,8 +395,11 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     const removed = await submit(page, dialog.locator('button[data-pin-confirm-remove]'));
     expect(removed).toEqual({ own: null, total: placed.total - 1 });
     await expect(own).toHaveCount(0);
+    await expect(edit).toHaveText(ukBadges.atlas.add);
+    await expect(edit).toBeFocused();
     await page.reload();
     await expect(edit).toBeVisible();
+    await expect(edit).toHaveText(ukBadges.atlas.add);
     await expect(own).toHaveCount(0);
   } finally {
     fixture('delete', marker);
