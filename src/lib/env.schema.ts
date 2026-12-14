@@ -33,6 +33,14 @@ export const environmentSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((value) => value === 'true'),
+    S3_READ_ONLY_DIR: optionalText.refine(
+      (value) =>
+        !value ||
+        (value.startsWith('/') &&
+          value.split('/').some(Boolean) &&
+          !value.split('/').some((part) => part === '.' || part === '..')),
+      { message: 'Set an absolute path to the private snapshot directory' },
+    ),
     S3_ENDPOINT: endpoint,
     S3_REGION: z.string().min(1),
     S3_BUCKET_MEDIA: bucket,

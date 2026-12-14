@@ -15,6 +15,7 @@ import { payloadLanguages } from './i18n/generated-payload-languages';
 import { env } from './lib/env';
 import { loggerOptions } from './lib/logger';
 import { smtpTransportOptions } from './lib/mail';
+import { storageConfig } from './lib/s3';
 import { accountTasks, registerAccountListeners } from './modules/account/jobs';
 import { retentionTasks } from './modules/account/retention-jobs';
 import { configureJobReview } from './modules/admin-center/jobs';
@@ -159,30 +160,14 @@ export default buildConfig({
       acl: 'private',
       collections: { media: true },
       disableLocalStorage: true,
-      config: {
-        endpoint: env.S3_ENDPOINT,
-        region: env.S3_REGION,
-        forcePathStyle: true,
-        credentials: {
-          accessKeyId: env.S3_ACCESS_KEY_ID,
-          secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-        },
-      },
+      config: storageConfig,
     }),
     s3Storage({
       bucket: env.S3_BUCKET_PRIVATE,
       acl: 'private',
       collections: { privateMedia: true },
       disableLocalStorage: true,
-      config: {
-        endpoint: env.S3_ENDPOINT,
-        region: env.S3_REGION,
-        forcePathStyle: true,
-        credentials: {
-          accessKeyId: env.S3_ACCESS_KEY_ID,
-          secretAccessKey: env.S3_SECRET_ACCESS_KEY,
-        },
-      },
+      config: storageConfig,
     }),
   ],
 });

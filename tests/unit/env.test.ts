@@ -49,6 +49,11 @@ describe('environment configuration', () => {
     expect(result.NODE_ENV).toBe('development');
     expect(result.TELEGRAM_BOT_TOKEN).toBeUndefined();
     expect(result.SENTRY_DSN).toBeUndefined();
+    expect(result.S3_READ_ONLY_DIR).toBeUndefined();
+    expect(parseEnvironment({ ...valid, S3_READ_ONLY_DIR: '' }).S3_READ_ONLY_DIR).toBeUndefined();
+    expect(parseEnvironment({ ...valid, S3_READ_ONLY_DIR: '/srv/snapshot' }).S3_READ_ONLY_DIR).toBe(
+      '/srv/snapshot',
+    );
   });
 
   it('names invalid fields without disclosing their configured values', () => {
@@ -67,6 +72,9 @@ describe('environment configuration', () => {
     ['DATABASE_URI', 'https://example.test'],
     ['REDIS_URL', 'https://example.test'],
     ['S3_ENDPOINT', 'ftp://example.test'],
+    ['S3_READ_ONLY_DIR', 'archive'],
+    ['S3_READ_ONLY_DIR', '/'],
+    ['S3_READ_ONLY_DIR', '/srv/../site'],
     ['SMTP_PORT', '65536'],
     ['SMTP_FROM_ADDRESS', 'invalid'],
     ['PAYMENTS_DEFAULT_PROVIDER', 'yookassa'],

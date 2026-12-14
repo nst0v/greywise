@@ -9,6 +9,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
+import { env } from '@/lib/env';
 import { getStorage } from '@/lib/s3';
 import { AuthError } from '@/modules/auth/errors';
 import { forumTransaction } from '@/modules/forum/transaction';
@@ -112,6 +113,7 @@ async function completedObject(session: UploadSession) {
 }
 export async function runMultipart(action: string, input: unknown, headers: Headers) {
   return forumTransaction(headers, async (context) => {
+    if (env.S3_READ_ONLY_DIR) throw new AuthError('unavailable', 503);
     const { payload, req, user } = context;
     req.context.fanMutation = true;
     if (action === 'initiate') {
