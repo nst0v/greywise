@@ -415,6 +415,10 @@
     {
       "word": "ґґ",
       "reason": "Paired upper/lower Ukrainian glyph specimens on the design-system font page, deliberately displayed as letters rather than words."
+    },
+    {
+      "word": "эрмесовки",
+      "reason": "Родительный падеж вымышленного названия из медали «За взятие Эрмесовки»."
     }
   ],
   "uk": [
@@ -573,6 +577,10 @@
     {
       "word": "ґґ",
       "reason": "Paired upper/lower Ukrainian glyph specimens on the design-system font page, deliberately displayed as letters rather than words."
+    },
+    {
+      "word": "ермесівки",
+      "reason": "Родовий відмінок вигаданої назви в написі «За взяття Ермесівки»."
     }
   ]
 }

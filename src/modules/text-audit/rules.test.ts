@@ -50,6 +50,11 @@ describe('shared bilingual text rules', () => {
 
   it('rejects untranslated English while preserving brands and ICU arguments', () => {
     expect(ids('Save changes')).toContain('leftover.english');
+    expect(ids('Сумка Hermès Birkin')).not.toContain('leftover.english');
+    expect(ids('Брелок Chanel, хустка Gucci й парфуми Dior', 'uk')).not.toContain(
+      'leftover.english',
+    );
+    expect(ids('Buy Hermès Birkin')).toContain('leftover.english');
     expect(ids('Подключить Telegram, VK ID и Fan Cam')).not.toContain('leftover.english');
     expect(ids('Напиши на hello@example.invalid или https://greywiese.blog/read.')).not.toContain(
       'leftover.english',
