@@ -10,12 +10,14 @@ import { getPayloadClient } from '@/lib/payload';
 import { AuthError, requireUser } from '@/modules/auth/guards';
 import { relationId } from '@/modules/public-content/sanitize';
 
+import { clubTaskCards, currentActivity } from './checklists';
 import { criterionProgress } from './evaluate';
 import { badgeFactSchema, criteriaSchema } from './schemas';
 
 import type { BadgeFact } from './schemas';
 import type { BadgeState, BadgeView, ChecklistItem } from './types';
 import type { Locale } from '@/i18n/config';
+import type { SitePolicy } from '@/modules/settings/policy';
 import type { Payload, PayloadRequest } from 'payload';
 
 async function readFacts(payload: Payload, req: PayloadRequest): Promise<BadgeFact[]> {
@@ -118,10 +120,12 @@ export async function getBadgeCatalog(locale: Locale, headers = new Headers()) {
   const req = await createLocalReq({ user: active, locale, req: { headers } }, payload);
   return catalog(payload, req, locale);
 }
-export async function getBadgeState(headers: Headers, locale: Locale): Promise<BadgeState> {
+async function readMemberBadges(headers: Headers, locale: Locale) {
   const { payload, user, req } = await requireUser(headers);
   const facts = await readFacts(payload, req);
-  const completed = new Set(facts.filter((fact) => !fact.revokedAt).map((fact) => fact.type));
+  const now = Date.now();
+  const activity = currentActivity(facts, now);
+  const { completed } = activity;
   const [badges, awards] = await Promise.all([
     catalog(payload, req, locale, facts),
     payload.find({
@@ -143,7 +147,7 @@ export async function getBadgeState(headers: Headers, locale: Locale): Promise<B
   const pending = new Set(
     awards.docs.filter((award) => !award.notifiedAt).map((award) => award.id),
   );
-  return {
+  const state: BadgeState = {
     badges,
     xp: user.xp ?? 0,
     pendingUnlocks: badges.filter((badge) => badge.awardId !== null && pending.has(badge.awardId)),
@@ -154,8 +158,22 @@ export async function getBadgeState(headers: Headers, locale: Locale): Promise<B
       ),
     checklist,
     leaderboardOptOut: user.privacy?.leaderboardOptOut ?? false,
-    firstWeek: Date.now() - Date.parse(user.createdAt) < 7 * 86400000,
+    firstWeek: now - Date.parse(user.createdAt) < 7 * 86400000,
   };
+  return { state, activity };
+}
+
+export async function getBadgeState(headers: Headers, locale: Locale): Promise<BadgeState> {
+  return (await readMemberBadges(headers, locale)).state;
+}
+
+export async function getFanHubBadges(
+  headers: Headers,
+  locale: Locale,
+  features: SitePolicy['features'],
+) {
+  const { state, activity } = await readMemberBadges(headers, locale);
+  return { ...state, tasks: clubTaskCards(state, activity, features, locale) };
 }
 
 const leaderboardRow = z.object({
