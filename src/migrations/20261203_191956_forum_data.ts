@@ -21,8 +21,8 @@ export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
         req,
         overrideAccess: true,
         depth: 0,
-        // Later migrations add fields to posts. Only the ID exists uniformly at this step.
-        select: { id: true },
+        // Payload includes IDs automatically. Avoid reading fields added by later migrations.
+        select: { createdAt: true },
         page,
         limit: 100,
       });
