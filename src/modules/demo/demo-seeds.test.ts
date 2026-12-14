@@ -31,6 +31,7 @@ vi.mock('./assets', () => ({
 
 import { fanCities } from '@/modules/fan-creations/cities';
 import { forumCategories } from '@/modules/forum/seed';
+import { auditText, isLeftoverFinding } from '@/modules/text-audit/rules';
 
 import { richText } from './channel-posts';
 import { seedAccounts } from './seed-accounts';
@@ -344,6 +345,14 @@ describe('bilingual editorial and commerce demo graph', () => {
         ).toBe(true);
       }
       expect(course.locales.ru?.title).not.toBe(course.locales.uk?.title);
+      for (const locale of ['ru', 'uk'] as const) {
+        const instructor = z
+          .object({ name: z.string().min(1), user: z.number() })
+          .parse(course.locales[locale]?.instructor);
+        expect(instructor.user).toBe(accounts.artist.id);
+        expect(instructor.name).not.toBe(accounts.artist.nickname);
+        expect(auditText(instructor.name, locale).filter(isLeftoverFinding)).toEqual([]);
+      }
     }
     for (const post of graph.collection('posts')) {
       expect(post.data.author).toBe(accounts.artist.id);

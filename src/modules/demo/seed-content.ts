@@ -206,7 +206,7 @@ export async function seedContent(
         ],
         audienceChecklist: index === 0 ? copy.checklist.map((text) => ({ text })) : [],
         outcomes: copy.outcomes.map((text) => ({ text })),
-        instructor: { user: accounts.artist.id, name: accounts.artist.nickname, bio: copy.bio },
+        instructor: { user: accounts.artist.id, name: copy.instructorName, bio: copy.bio },
         faqItems: faqs,
         reels,
         tariffs: copy.tariffs.map((name, tariff) => ({
