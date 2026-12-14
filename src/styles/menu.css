@@ -44,6 +44,7 @@
   overscroll-behavior: contain;
   padding: 0 var(--space-6) var(--space-6);
   scroll-padding-top: calc(var(--space-24) + env(safe-area-inset-top));
+  background: var(--color-background);
   background: color-mix(in srgb, var(--color-background) 92%, transparent);
 }
 .mobile-menu__sheet .mobile-tabs {
