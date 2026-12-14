@@ -13,6 +13,66 @@ const counter = (
   threshold: number,
   windowDays?: number,
 ): Criterion => ({ type: 'counter', event, threshold, ...(windowDays ? { windowDays } : {}) });
+
+const parcel = counter('ReactionGiven', 5);
+const birkin = counter('ReactionReceived', 10);
+export const fashionBadges: readonly CatalogBadge[] = [
+  {
+    code: 'hermes-parcel',
+    title: ['Пакет Hermès', 'Пакет Hermès'],
+    description: [
+      'Оставь реакции под 5 разными публикациями на форуме или в галерее.',
+      'Відреагуй на 5 різних дописів на форумі чи робіт у галереї.',
+    ],
+    rarity: 'common',
+    criteria: parcel,
+  },
+  {
+    code: 'chanel-keyring',
+    title: ['Брелок Chanel', 'Брелок Chanel'],
+    description: ['Оставь 3 ответа в обсуждениях.', 'Долучися до обговорень. Залиш 3 відповіді.'],
+    rarity: 'rare',
+    criteria: counter('ReplyCreated', 3),
+  },
+  {
+    code: 'gucci-scarf',
+    title: ['Шёлковый платок Gucci', 'Шовкова хустка Gucci'],
+    description: [
+      'Покажи свою работу в клубе. Платок твой, когда её одобрят.',
+      'Щойно команда схвалить твою першу роботу, хустка твоя.',
+    ],
+    rarity: 'rare',
+    criteria: counter('UploadApproved', 1),
+  },
+  {
+    code: 'dior-perfume',
+    title: ['Духи Dior', 'Парфуми Dior'],
+    description: ['Загляни к нам в 5 разных дней.', 'Побудь з нами 5 днів. Можна з перервами.'],
+    rarity: 'rare',
+    criteria: counter('DailyVisit', 5),
+  },
+  {
+    code: 'hermes-birkin',
+    title: ['Сумка Hermès Birkin', 'Сумка Hermès Birkin'],
+    description: [
+      'Собери 10 реакций от других участников на форуме или в галерее.',
+      'Отримай 10 реакцій від спільноти на форумі чи в галереї.',
+    ],
+    rarity: 'epic',
+    criteria: birkin,
+  },
+  {
+    code: 'hermesovka',
+    title: ['За взятие Эрмесовки', 'За взяття Ермесівки'],
+    description: [
+      'Пакет и Birkin в сборе. Оставь 5 реакций и получи 10 в ответ.',
+      'Збери пару Hermès. Відреагуй на 5 публікацій та отримай 10 реакцій.',
+    ],
+    rarity: 'legendary',
+    criteria: { type: 'composite', allOf: [parcel, birkin] },
+  },
+];
+
 export const badgeCatalog: readonly CatalogBadge[] = [
   {
     code: 'level-newcomer',
@@ -172,4 +232,5 @@ export const badgeCatalog: readonly CatalogBadge[] = [
     isSecret: true,
     criteria: counter('FanCamCreated', 3),
   },
+  ...fashionBadges,
 ];
