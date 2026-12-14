@@ -29,11 +29,13 @@ function SaveForm({
   hidden,
   values,
   redirectTo,
+  onSaved,
   children,
 }: {
   hidden: boolean;
   values: () => Record<string, unknown>;
   redirectTo?: string;
+  onSaved?: () => void;
   children: ReactNode;
 }) {
   const t = useTranslations('auth');
@@ -50,7 +52,7 @@ function SaveForm({
   });
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!save.isPending) save.mutate(values());
+    if (!save.isPending) save.mutate(values(), { onSuccess: onSaved });
   }
   return (
     <div hidden={hidden}>
@@ -86,6 +88,8 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
     telegramHandle: user.telegramHandle,
   });
   const [gender, setGender] = useState<string>(user.gender);
+  // A second save can happen before the refreshed server props arrive.
+  const [saved, setSaved] = useState({ ...handles, gender });
   const fans = isEnabled('fans');
   const [bio, setBio] = useState(user.bio);
   const [language, setLanguage] = useState<Locale>(user.locale);
@@ -114,15 +118,16 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
     <>
       <SaveForm
         hidden={active !== 'profile'}
+        onSaved={() => setSaved({ ...handles, gender })}
         values={() => ({
           nickname,
           bio,
           city,
-          ...(handles.instagram !== user.instagram ? { instagram: handles.instagram } : {}),
-          ...(handles.telegramHandle !== user.telegramHandle
+          ...(handles.instagram !== saved.instagram ? { instagram: handles.instagram } : {}),
+          ...(handles.telegramHandle !== saved.telegramHandle
             ? { telegramHandle: handles.telegramHandle }
             : {}),
-          ...(gender !== user.gender ? { gender } : {}),
+          ...(gender !== saved.gender ? { gender } : {}),
           ...(!user.birthDate && birthDate ? { birthDate } : {}),
         })}
       >

@@ -5,8 +5,11 @@ import { expect, test } from '@playwright/test';
 
 import { isEnabled } from '@/config/features';
 import { env } from '@/lib/env';
+import { socialBadges } from '@/modules/badges/catalog';
+import { awardImage } from '@/modules/badges/presentation';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
+import awardsRu from '../../messages/ru/badges.json' with { type: 'json' };
 import uk from '../../messages/uk/auth.json' with { type: 'json' };
 
 import type { Locator } from '@playwright/test';
@@ -109,6 +112,20 @@ test('social badges follow each private handle across edits, reloads and locales
     await telegramInput.fill(telegram);
     await expectBadge(preview('telegramHandle'), true);
     await save(ru);
+    if (isEnabled('fans')) {
+      const toast = page.getByTestId('badge-unlock');
+      const remaining = new Set<string>(socialBadges.map(({ title }) => title[0]));
+      while (remaining.size) {
+        await expect(toast).toBeVisible();
+        const title = await toast.locator('strong').innerText();
+        expect(remaining.delete(title)).toBe(true);
+        const award = socialBadges.find((item) => item.title[0] === title);
+        if (!award) throw new Error('Unexpected award');
+        await expect(toast.locator('img')).toHaveAttribute('src', awardImage(award.code));
+        await toast.getByRole('button', { name: awardsRu.close, exact: true }).click();
+        await expect(toast).not.toContainText(title);
+      }
+    }
     await page.reload();
     await expect(instagramInput).toHaveValue(instagram);
     await expect(telegramInput).toHaveValue(telegram);
@@ -151,6 +168,15 @@ test('social badges follow each private handle across edits, reloads and locales
     await page.goto('/uk/account');
     await expectBadge(edit('instagram').locator('img'), false);
     await expectBadge(edit('telegramHandle').locator('img'), false);
+    if (isEnabled('fans')) {
+      await page.goto('/uk/account?tab=badges');
+      for (const award of socialBadges) {
+        const earned = main.getByRole('checkbox', { name: award.title[1], exact: true });
+        await expect(earned).toBeEnabled();
+        await expect(earned).not.toBeChecked();
+      }
+      await expect(page.getByTestId('badge-unlock')).toHaveCount(0);
+    }
   } finally {
     fixture('delete', marker);
   }
