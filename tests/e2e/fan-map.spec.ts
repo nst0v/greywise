@@ -8,6 +8,8 @@ import { locales } from '@/i18n/config';
 import { env } from '@/lib/env';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
+import ruBadges from '../../messages/ru/badges.json' with { type: 'json' };
+import ukBadges from '../../messages/uk/badges.json' with { type: 'json' };
 
 import type { Locator, Page } from '@playwright/test';
 
@@ -73,6 +75,20 @@ for (const locale of locales) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
+    const labels = (locale === 'ru' ? ruBadges : ukBadges).atlas;
+    const surface = map.locator('button[data-atlas]');
+    await expect
+      .poll(() =>
+        map
+          .locator('svg use')
+          .last()
+          .evaluate((node) => node instanceof SVGUseElement && node.getBBox().width > 6000),
+      )
+      .toBe(true);
+    await map.getByRole('button', { name: labels.zoomIn }).click();
+    await expect(surface).toHaveAttribute('data-zoomed', 'true');
+    await map.getByRole('button', { name: labels.reset }).click();
+    await expect(surface).toHaveAttribute('data-zoomed', 'false');
     const edit = page.locator('main button[data-pin-edit]');
     await expect(edit).toBeEnabled();
     expect((await edit.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -85,6 +101,9 @@ for (const locale of locales) {
     const href = new URL((await login.getAttribute('href')) ?? '', page.url());
     expect(href.pathname).toBe(`/${locale}/auth/login`);
     expect([...href.searchParams]).toEqual([['returnTo', `/${locale}/fans?pin=1`]]);
+    const editor = dialog.locator('button[data-atlas]');
+    await editor.press('ArrowUp');
+    await expect(dialog.getByRole('status')).toContainText('0.5°');
     await page.keyboard.press('Escape');
     await expect(edit).toBeFocused();
   });
@@ -108,15 +127,27 @@ test('returning from sign-in, one fan places a city pin, moves it on the map and
     const own = page.locator('main [data-own-pin]');
     const dialog = page.getByRole('dialog');
     await edit.click();
+    await dialog.locator('input[type="search"]').fill('Paris');
+    await dialog.getByRole('button', { name: 'Париж', exact: true }).click();
     await dialog.locator('a[data-pin-login]').click();
     await page.getByLabel(ru.email, { exact: true }).fill(`fan-map-${marker}@journeys.invalid`);
     await page.getByLabel(ru.password, { exact: true }).fill(password);
     await page.getByRole('button', { name: ru.signIn, exact: true }).click();
     await expect(page).toHaveURL(/\/ru\/fans(?:\?pin=1)?$/u, { timeout: 15000 });
     const search = dialog.locator('input[type="search"]');
+    await expect(dialog.locator('button[data-pin-save]')).toBeEnabled();
+    await expect(own).toHaveCount(0);
     await search.fill('Киев');
     await dialog.getByRole('button', { name: 'Киев', exact: true }).click();
     const save = dialog.locator('button[data-pin-save]');
+    await page.route(
+      '**/api/fans/pins',
+      (route) => route.fulfill({ status: 429, json: { error: 'rateLimit' } }),
+      { times: 1 },
+    );
+    await save.click();
+    await expect(dialog.getByRole('alert')).toHaveText(ruBadges.atlas.limited);
+    await expect(own).toHaveCount(0);
     const placed = await submit(page, save);
     expect(placed.own).toEqual({ lat: 50.5, lng: 30.5 });
     await expect(own).toHaveCount(1);
@@ -140,6 +171,9 @@ test('returning from sign-in, one fan places a city pin, moves it on the map and
     await page.goto('/uk/fans');
     await expect(own).toHaveCount(1);
     await edit.click();
+    await dialog.locator('button[data-pin-remove]').click();
+    await dialog.getByRole('button', { name: ukBadges.atlas.cancel, exact: true }).click();
+    await expect(own).toHaveCount(1);
     await dialog.locator('button[data-pin-remove]').click();
     const removed = await submit(page, dialog.locator('button[data-pin-confirm-remove]'));
     expect(removed).toEqual({ own: null, total: placed.total - 1 });
