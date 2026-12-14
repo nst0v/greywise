@@ -30,8 +30,6 @@ The minute `shop-maintenance` job releases expired stock and queues due interest
 
 `pnpm test:shop` covers actual PostgreSQL row locking, twenty concurrent HTTP checkouts for five units, Fake payment replay, late capture refunds, cancellation, guest merge, currency locks, price changes, promos, VIP drop boundaries, opt-ins and admin protections. No live payment or carrier request is made. CDEK, Russian Post and Nova Poshta remain unavailable interface stubs.
 
-Browser and performance verification results are recorded in `docs/shop-verification.json` after the phone journeys complete.
-
 Run the browser suite against a production build with port 3000 free (Playwright starts and stops its own server):
 
 ```sh

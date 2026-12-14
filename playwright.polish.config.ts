@@ -4,6 +4,8 @@ import { env } from './src/lib/env';
 
 export default defineConfig({
   testDir: './tests/polish',
+  snapshotDir: './.local/playwright/polish',
+  updateSnapshots: 'none',
   workers: 1,
   fullyParallel: false,
   retries: 0,

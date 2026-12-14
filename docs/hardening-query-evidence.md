@@ -18,7 +18,7 @@ The fixture temporarily creates one public blog record, category, thread and 20 
 
 The thread test separately asserts that growing from one to twenty replies adds at most two statements. Both observed reads used nine. This detects a database query loop across replies. It does not measure React rendering, the shared page shell, middleware, authentication, browser assets or HTTP round trips; those need the browser/load reports.
 
-The measured local database contained about 363 users, 12 blog posts, 69 threads, 403 replies, 103 fan uploads, 1800 analytics visitors and 7771 analytics-day rows before the additional replies. Those are presentation-scale cardinalities, not a claim about a production-size dataset. Counts and final results are saved in [query-evidence.json](reports/query-evidence.json).
+The measured local database contained about 363 users, 12 blog posts, 69 threads, 403 replies, 103 fan uploads, 1800 analytics visitors and 7771 analytics-day rows before the additional replies. Those are presentation-scale cardinalities, not a claim about a production-size dataset. Each run writes counts and plans to `docs/reports/query-evidence.json` locally.
 
 Five statements are captured directly from those domain services and passed back to PostgreSQL using `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`, with their original bound parameters. Only SELECT/CTE reads are eligible. The saved report keeps SQL placeholders plus plan node types, row counts, index names, timings and buffer counts; it excludes parameter values and plan expressions that could contain user data.
 

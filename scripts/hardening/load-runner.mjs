@@ -27,6 +27,7 @@ try {
 execFileSync('k6', ['version'], { stdio: 'pipe', timeout: 5000 });
 const marker = `hardening-load-${Date.now()}`;
 await mkdir('.local', { recursive: true });
+await mkdir('docs/reports', { recursive: true });
 const fixtures = ['content', 'forum', 'payment'].map((name) => ({
   name,
   filename: path.resolve('.local', `${marker}-${name}.json`),

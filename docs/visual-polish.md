@@ -9,6 +9,9 @@ Use Node 22.23.5 and pnpm 10.34.9. PostgreSQL, Redis and local storage must be a
 ```sh
 export NEXT_PUBLIC_SITE_URL=http://localhost:3001 PORT=3001 PAYLOAD_JOBS_AUTORUN=false
 pnpm build
+# On a reviewed build, create any missing local reference images once.
+pnpm test:polish --grep 'eight page types' --update-snapshots=missing
+# Inspect the images before comparing another build.
 pnpm test:polish
 CHROME_PATH=/opt/google/chrome/chrome TMPDIR=/tmp pnpm perf:lighthouse:polish \
   --collect.numberOfRuns=1 \
@@ -19,10 +22,10 @@ pnpm design:check
 
 The browser lane reads published sitemap entries, checks 360/390/768/1280 px in ru/uk under light/dark system preferences, audits axe and compares eight page-type screenshots. Its first light-phone baseline run writes the actual public paths to `docs/reports/polish-pages.json`; the Lighthouse command requires all eight page types in each locale and refuses external/private URLs. The presentation dataset must already exist; the lane never seeds, resets or purges a database.
 
-Review changed screenshots before deliberately updating them:
+Screenshots stay in `.local/playwright/polish/`. The usual comparison fails on missing or changed baselines. Keep the same browser version and demo dataset for both builds. After reviewing a change, regenerate the affected reference images explicitly.
 
 ```sh
-pnpm test:polish --update-snapshots
+pnpm test:polish --grep 'eight page types' --update-snapshots=changed
 ```
 
 On this workstation the immutable older preview uses port 3000. Verification owns port 3001 with `NEXT_PUBLIC_SITE_URL=http://localhost:3001 PORT=3001 PAYLOAD_JOBS_AUTORUN=false`. Build and browser must use the same canonical origin and database; move any old Next fetch cache aside when switching database environments. If the optional local preview is running, stop `greywiese-neutral-preview.service` before browser commands; the test lane owns port 3001 and refuses to reuse another server.

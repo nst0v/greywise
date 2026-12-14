@@ -4,7 +4,7 @@ Date: 4 December 2026. Supporting evidence for `docs/hardening.md`; the final ac
 
 ## Measured single-home diagnostic
 
-[The diagnostic report](reports/lighthouse-diagnostic.json) records one mobile Lighthouse 13.6.0 visit to `http://localhost:3000/ru` at 20:34 Moscow time on 4 December 2026 (17:34 UTC). It predates the latest prefetch and client CSP changes.
+The diagnostic run recorded one mobile Lighthouse 13.6.0 visit to `http://localhost:3000/ru` at 20:34 Moscow time on 4 December 2026 (17:34 UTC). It predates the latest prefetch and client CSP changes.
 
 | Measured audit  |       Result |       Configured limit | This diagnostic |
 | --------------- | -----------: | ---------------------: | --------------- |
@@ -46,7 +46,6 @@ PATH="$PWD/.local/hardening-tools/k6-v1.4.2-linux-amd64:$PATH" pnpm perf:load
 
 Generate baselines with `pnpm test:hardening:browser --update-snapshots` only as an explicit review operation; CI never updates them.
 
-- `docs/reports/lighthouse-diagnostic.json`: the single-home measurement above.
 - `docs/reports/lighthouse-summary.json`: final runner output, with LHCI exit status, URLs, dates, version, measured metrics, actual throttling and runtime/audit errors. Missing/error audits stay unknown. CLI override arguments are forwarded unchanged.
 - `docs/reports/lighthouse/` and `.lighthouseci/`: full raw reports, ignored by Git and retained as CI artifacts.
 - `docs/reports/initial-js.json`: conservative static gzip graph with build provenance.

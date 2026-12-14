@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
@@ -6,6 +6,10 @@ import { expect, test } from '@playwright/test';
 import { publicRoutePaths } from '@/config/routes';
 
 import type { Page } from '@playwright/test';
+
+test.beforeAll(async () => {
+  await mkdir('docs/reports', { recursive: true });
+});
 
 async function ready(page: Page) {
   await expect(page.locator('main h1').first()).toBeVisible();

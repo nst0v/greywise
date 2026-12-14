@@ -57,7 +57,7 @@ Replace `{locale}` with `ru` or `uk`; Russian is the default locale.
 
 ## Account navigation
 
-The private account layout keeps the settings menu and profile drafts mounted across `/account`, `/account/notifications`, `/account/safety`, `/account/courses` and `/account/billing`. At 864 px and above the menu stays on the left. On smaller screens the back button returns focus to the selected menu item. The [safety panel](reports/account-67/safety-1440.png) includes reports, appeals, blocked members and muted topics. The separate `/account/safety/appeal` route accepts an appeal token without a login session.
+The private account layout keeps the settings menu and profile drafts mounted across `/account`, `/account/notifications`, `/account/safety`, `/account/courses` and `/account/billing`. At 864 px and above the menu stays on the left. On smaller screens the back button returns focus to the selected menu item. The safety panel includes reports, appeals, blocked members and muted topics. The separate `/account/safety/appeal` route accepts an appeal token without a login session.
 
 ## Telegram
 
@@ -101,7 +101,7 @@ Automated tests cover signed Telegram payloads, tampering, expiry, replay, brows
 
 ## Verified build — 2026-12-03
 
-[Recorded results](auth-verification.json): 1,207 Vitest checks passed with coverage gates, including the five-role matrix. The focused auth/account suite passed 73 checks on PostgreSQL 16.16. Fresh migrations, full rollback and reapplication passed on an isolated PostgreSQL 16 database. Production build, typecheck, lint, catalogs and design-token checks passed.
+1,207 Vitest checks passed with coverage gates, including the five-role matrix. The focused auth/account suite passed 73 checks on PostgreSQL 16.16. Fresh migrations, full rollback and reapplication passed on an isolated PostgreSQL 16 database. Production build, typecheck, lint, catalogs and design-token checks passed.
 
 The mobile/desktop Playwright run passed all 22 journeys and routing checks. Automated email registration, verification, onboarding and return home took 3.031 s on mobile and 3.151 s on desktop with local Mailpit. Human reading time and external mail delivery are additional. Lighthouse accessibility scored 100/100 on login, register, forgot, reset and verify pages in both languages; the individual reports stay in `.local/`.
 

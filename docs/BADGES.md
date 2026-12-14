@@ -4,9 +4,9 @@ Public routes are `/ru/fans`, `/uk/fans`, `/ru/fans/badges` and `/ru/fans/leader
 
 Run migrations before starting the application. The bilingual catalog contains 24 built-in awards. Migration `20261214_111522_fashion_awards` adds six missing codes and their translations. Repeated seeds and rollback preserve artist edits and earned awards. The Payload worker processes source events after commit and runs every minute. Hourly badge refresh evaluates existing activity and settles the previous completed UTC week's Top Commenter award. `courseEnrollments.completedAt` is the artist-controlled course-completion signal.
 
-The [map medal](reports/fan-map-57/medal.png) is awarded once when a member saves their first map pin. Editing or removing the pin keeps the medal. The event records participation without location or caption data and gives no extra XP. Migration `20261214_134700_fan_map_medal` also grants the medal to eligible members who already have a pin.
+The [map medal](../public/icons/awards/large/map-heart.webp) is awarded once when a member saves their first map pin. Editing or removing the pin keeps the medal. The event records participation without location or caption data and gives no extra XP. Migration `20261214_134700_fan_map_medal` also grants the medal to eligible members who already have a pin.
 
-Each newly earned award appears in a [shared notification](reports/fan-map-57/toast.png). A signed-in member can dismiss it or pin the award to their profile. The server acknowledges one award at a time across tabs. The notice stays for eight seconds and waits while hovered or focused. Reduced motion disables the animation. See the [map and notification checks](reports/fan-map-57/README.md).
+Each newly earned award appears in a shared notification. A signed-in member can dismiss it or pin the award to their profile. The server acknowledges one award at a time across tabs. The notice stays for eight seconds and waits while hovered or focused. Reduced motion disables the animation. See the [map and notification checks](fan-map.md).
 
 The four existing level medals represent registration, 100 XP, 500 XP and 2,000 XP. The fashion collection consists of virtual profile awards. All six can be earned without a purchase.
 
@@ -21,11 +21,9 @@ The four existing level medals represent registration, 100 XP, 500 XP and 2,000 
 
 The medal counts activity directly. Manual grants of the two bags do not grant the medal. After editing a bag's criteria in Payload, edit the corresponding condition on the medal if they should stay in sync.
 
-See the [club on mobile](reports/awards-63/club-390.png), [full collection](reports/awards-63/catalog-1440.png) and the detail view in [Russian](reports/awards-63/medal-390.png) and [Ukrainian](reports/awards-63/medal-320-uk.png).
+At `/{locale}/account?tab=badges`, the personal collection includes every active award. Members can pin up to three earned awards. Muted images and progress bars show what remains. Hover, focus or tap an award to read the condition. Secret awards keep their name and condition hidden until earned.
 
-At `/{locale}/account?tab=badges`, the [personal collection](reports/account-67/awards-1440.png) includes every active award. Members can pin up to three earned awards. Muted images and progress bars show what remains. Hover, focus or [tap an award](reports/account-67/tooltip-390.png) to read the condition. Secret awards keep their name and condition hidden until earned.
-
-In the first seven days after registration, signed-in members see three task lists in the fan hub. Each list has a separate progress bar. At 960 px and above the cards share a row. On phones members can swipe or use the carousel buttons. See [Russian desktop](reports/club-tasks-66/desktop.png), [Russian mobile](reports/club-tasks-66/phone.png), [Ukrainian desktop](reports/club-tasks-66/desktop-uk.png) and [Ukrainian mobile](reports/club-tasks-66/phone-uk.png).
+In the first seven days after registration, signed-in members see three task lists in the fan hub. Each list has a separate progress bar. At 960 px and above the cards share a row. On phones members can swipe or use the carousel buttons.
 
 Run the following checks on an isolated local test database with the seeded catalog. The signed-in browser test requires a database named `greywiese_<name>_test` or `greywiese_demo_verify`.
 

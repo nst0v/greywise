@@ -12,4 +12,25 @@ test-results/
 *.log
 .DS_Store
 /media/
-docs/reports/lighthouse/
+
+# Browser captures and generated test reports
+.playwright-mcp/
+tests/**/*.spec.ts-snapshots/
+/docs/reports/
+/docs/*-verification.json
+/docs/text-audit-report.md
+/docs/text-blind-review.md
+/docs/text-suggestions.md
+/gitleaks-report.json
+
+# Database backups belong outside the checkout
+*.dump
+*.dump.gz
+*.pgdump
+*.sql
+*.sql.gz
+*.sql.zst
+*.backup
+*.sqlite
+*.sqlite3
+!/src/migrations/*.sql
