@@ -2,6 +2,10 @@ import type { NamespacedTranslator } from '@/i18n/messages';
 
 export function badgeLabels(t: NamespacedTranslator<'badges'>) {
   return {
+    bronze: t('bronze'),
+    silver: t('silver'),
+    gold: t('gold'),
+    diamond: t('diamond'),
     common: t('common'),
     rare: t('rare'),
     epic: t('epic'),

@@ -1,6 +1,6 @@
 import type { BadgeEventType, BadgeFact } from './schemas';
 
-export const xpRules: Partial<Record<BadgeEventType, { type: string; amount: number }>> = {
+const rules = {
   PostCreated: { type: 'post', amount: 5 },
   ReplyCreated: { type: 'reply', amount: 3 },
   ReactionReceived: { type: 'reactionReceived', amount: 1 },
@@ -10,6 +10,8 @@ export const xpRules: Partial<Record<BadgeEventType, { type: string; amount: num
   DailyVisit: { type: 'dailyVisit', amount: 2 },
   SubscriptionActivated: { type: 'vipPurchase', amount: 50 },
 };
+export const xpRules: Partial<Record<BadgeEventType, { type: string; amount: number }>> = rules;
+export const xpExamples = { visit: rules.DailyVisit.amount, reply: rules.ReplyCreated.amount };
 export type XpAllocation = {
   key: string;
   type: string;

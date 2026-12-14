@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import { headers } from 'next/headers';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 
@@ -6,6 +7,7 @@ import { getCatalog } from '@/i18n/messages';
 import { AuthError } from '@/modules/auth/guards';
 import { getBadgeCatalog, getBadgeState, getLeaderboard } from '@/modules/badges/read';
 
+import awards from './awards.module.css';
 import { BadgeCatalog } from './BadgeCatalog';
 import styles from './badges.module.css';
 import { LeaderboardPrivacy } from './LeaderboardPrivacy';
@@ -26,9 +28,22 @@ export async function BadgesPage({ locale }: { locale: Locale }) {
   const t = createTranslator({ locale, messages: catalog, namespace: 'badges' });
   return (
     <NextIntlClientProvider messages={{ badges: catalog.badges }}>
-      <main className={styles.page} id="main-content">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <main className={`${styles.page} ${awards.page}`} id="main-content">
+        <NextLink className={awards.back} href={`/${locale}/fans`}>
+          <ArrowLeft size={17} aria-hidden />
+          {t('hubTitle')}
+        </NextLink>
+        <header className={awards.heading}>
+          <h1>{t('title')}</h1>
+          {state && (
+            <a href="#showcase">
+              {t('awards', {
+                current: badges.filter((badge) => !badge.locked).length,
+                total: badges.length,
+              })}
+            </a>
+          )}
+        </header>
         <BadgeCatalog badges={badges} state={state} />
         {state && <TicketForm />}
       </main>

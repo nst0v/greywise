@@ -58,7 +58,7 @@ export function BadgeRuntime({ locale }: { locale: Locale }) {
   return (
     <aside className={styles.toast} role="status" aria-live="polite" data-testid="badge-unlock">
       <div className={styles.row}>
-        <BadgeArt code={unlocked.code} rarity={unlocked.rarity} />
+        <BadgeArt code={unlocked.code} />
         <div>
           <p>{t('unlocked')}</p>
           <strong>{unlocked.title}</strong>

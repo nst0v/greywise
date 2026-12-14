@@ -126,7 +126,7 @@ export default async function FanProfilePage({
       <div className={styles.actions}>
         {profile.badges.map((badge) => (
           <BadgeChip key={badge.id}>
-            <BadgeArt code={badge.code} rarity={badge.rarity} />
+            <BadgeArt code={badge.code} />
             {badge.title}
           </BadgeChip>
         ))}

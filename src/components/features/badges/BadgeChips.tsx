@@ -11,7 +11,7 @@ export function BadgeChips({ badges }: { badges: ForumAuthor['badges'] }) {
         .slice(0, 2)
         .map((badge) => (
           <span key={badge.code} role="img" title={badge.title} aria-label={badge.title}>
-            <BadgeArt code={badge.code} rarity={badge.rarity} />
+            <BadgeArt code={badge.code} />
           </span>
         ))}
     </span>

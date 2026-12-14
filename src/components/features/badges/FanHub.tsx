@@ -25,7 +25,7 @@ import { getFanMap } from '@/modules/fan-map/server';
 import { runFanRead } from '@/modules/fan-uploads/read';
 import { getSitePolicy } from '@/modules/settings/runtime';
 
-import { BadgeArt } from './BadgeArt';
+import { AwardPreview } from './AwardPreview';
 import { Checklist } from './Checklist';
 import styles from './hub.module.css';
 import { HubCounters } from './HubCounters';
@@ -54,10 +54,6 @@ export async function FanHub({ locale }: { locale: Locale }) {
   const t = createTranslator({ locale, messages: catalog, namespace: 'badges' });
   const catalogBadges = state?.badges ?? (await getBadgeCatalog(locale, requestHeaders));
   const earned = catalogBadges.filter((badge) => !badge.locked);
-  const preview = (earned.length ? earned : catalogBadges.filter((badge) => !badge.secret)).slice(
-    0,
-    4,
-  );
   const frames = (duplicate: boolean) =>
     videos?.items
       ?.slice(0, 5)
@@ -106,18 +102,7 @@ export async function FanHub({ locale }: { locale: Locale }) {
                   {t('xp', { count: state.xp })}
                 </p>
               )}
-              {preview.length ? (
-                <ul>
-                  {preview.map((badge) => (
-                    <li key={badge.id}>
-                      <BadgeArt code={badge.code} rarity={badge.rarity} />
-                      <span>{badge.title || t('unnamed')}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>{t('empty')}</p>
-              )}
+              <AwardPreview badges={catalogBadges} signedIn={Boolean(state)} t={t} />
               <NextLink
                 className="pill-button pill-button--outline"
                 href={`/${locale}/fans/badges`}
