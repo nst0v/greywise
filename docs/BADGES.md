@@ -25,7 +25,7 @@ pnpm badges:replay fixtures
 pnpm test:badges
 pnpm typecheck
 pnpm lint
-pnpm exec playwright test tests/e2e/badge-unlock.spec.ts tests/e2e/badge-admin.spec.ts --project=mobile-chromium --workers=1
+pnpm exec playwright test tests/e2e/award-collections.spec.ts tests/e2e/badge-unlock.spec.ts tests/e2e/badge-admin.spec.ts --project=mobile-chromium --workers=1
 ```
 
 The prepared replay compares the full result with `fixtures/badges/events.json` and checks a second delivery of the stream. The database suite checks transactional awards, concurrent receipt claims, XP caps, moderation, repeated events, ticket verification and artist-only actions. Browser journeys check one-time/reduced-motion toasts and badge creation/manual award at 390 px.
