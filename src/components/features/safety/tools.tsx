@@ -45,10 +45,12 @@ export function ReportForm({
   locale,
   collection,
   id,
+  onSent,
 }: {
   locale: Locale;
   collection?: SafetyTarget;
   id?: number;
+  onSent?: () => Promise<void>;
 }) {
   const t = useTranslations('safety');
   const reasons = [
@@ -62,11 +64,29 @@ export function ReportForm({
   const mutation = useMutation({
     mutationFn: (input: object) =>
       safetyRequest(`/api/safety/${collection ? 'report' : 'report-link'}`, input),
+    onSuccess: onSent,
   });
-  if (mutation.isSuccess) return <p role="status">{t('sent')}</p>;
+  if (mutation.isSuccess)
+    return (
+      <>
+        <p role="status">{t('sent')}</p>
+        {!collection && (
+          <button
+            type="button"
+            className="pill-button pill-button--outline"
+            onClick={mutation.reset}
+          >
+            {t('anotherReport')}
+          </button>
+        )}
+      </>
+    );
+  const field = collection ? styles.field : 'brand-field';
+  const input = collection ? undefined : 'brand-input';
   return (
     <form
-      className={styles.form}
+      className={collection ? styles.form : undefined}
+      aria-busy={mutation.isPending}
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -79,14 +99,14 @@ export function ReportForm({
       }}
     >
       {!collection && (
-        <label className={styles.field}>
+        <label className={field}>
           {t('reportUrl')}
-          <input name="url" type="url" required maxLength={2048} />
+          <input className={input} name="url" type="url" required maxLength={2048} />
         </label>
       )}
-      <label className={styles.field}>
+      <label className={field}>
         {t('reason')}
-        <select name="reason">
+        <select className={input} name="reason">
           {reasons.map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -94,11 +114,19 @@ export function ReportForm({
           ))}
         </select>
       </label>
-      <label className={styles.field}>
+      <label className={field}>
         {t('note')}
-        <textarea name="details" maxLength={4000} />
+        <textarea
+          className={collection ? undefined : 'brand-input brand-textarea'}
+          name="details"
+          maxLength={4000}
+        />
       </label>
-      <button className={styles.button} type="submit" disabled={mutation.isPending}>
+      <button
+        className={collection ? styles.button : 'pill-button pill-button--ink'}
+        type="submit"
+        disabled={mutation.isPending}
+      >
         {mutation.isPending ? t('pending') : t('send')}
       </button>
       {mutation.isError && <p role="alert">{t('error')}</p>}
@@ -123,10 +151,12 @@ export function SafetyPreferenceButton({
   locale,
   kind,
   id,
+  compact = false,
 }: {
   locale: Locale;
   kind: 'block' | 'mute-thread';
   id: number;
+  compact?: boolean;
 }) {
   const t = useTranslations('safety');
   const state = useSafetyState();
@@ -146,7 +176,7 @@ export function SafetyPreferenceButton({
   return (
     <span className={styles.preference}>
       <button
-        className={styles.button}
+        className={compact ? 'pill-button pill-button--outline' : styles.button}
         type="button"
         aria-pressed={Boolean(active)}
         disabled={mutation.isPending}
@@ -160,7 +190,7 @@ export function SafetyPreferenceButton({
             ? t('unmuteThread')
             : t('muteThread')}
       </button>
-      {kind === 'block' && <small>{t('blockHint')}</small>}
+      {kind === 'block' && !compact && <small>{t('blockHint')}</small>}
       {mutation.isError && <span role="alert">{t('error')}</span>}
     </span>
   );
