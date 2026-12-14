@@ -66,6 +66,46 @@ describe('badge public projection', () => {
     const rows = await getBadgeCatalog('uk');
     expect(rows.map((badge) => badge.progress)).toEqual([{ current: 1, target: 2 }, null, null]);
   });
+  it('includes later pages of definitions and owner awards, and counts visible streaks', async () => {
+    mocks.auth.mockResolvedValue({ user: { id: 4 } });
+    mocks.find.mockImplementation(({ collection, page }: { collection: string; page: number }) => {
+      if (collection === 'badges')
+        return page === 1
+          ? {
+              docs: [{ ...normal, criteria: { type: 'streak', event: 'DailyVisit', days: 7 } }],
+              hasNextPage: true,
+            }
+          : { docs: [secret], hasNextPage: false };
+      if (collection === 'userBadges')
+        return page === 1
+          ? { docs: [{ id: 13, badge: 400 }], hasNextPage: true }
+          : { docs: [{ id: 14, badge: secret.id }], hasNextPage: false };
+      return {
+        docs: [
+          {
+            key: 'today',
+            type: 'DailyVisit',
+            subjectCollection: 'users',
+            subjectId: '4',
+            occurredAt: new Date().toISOString(),
+          },
+        ],
+      };
+    });
+    const rows = await getBadgeCatalog('uk');
+    expect(rows).toMatchObject([
+      { id: normal.id, locked: true, progress: { current: 1, target: 7 } },
+      { id: secret.id, locked: false, awardId: 14, title: secret.title },
+    ]);
+    expect(mocks.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        collection: 'userBadges',
+        page: 2,
+        overrideAccess: false,
+        where: { user: { equals: 4 }, revokedAt: { exists: false } },
+      }),
+    );
+  });
   it('reveals only the current owner award and derives progress from unrevoked facts', async () => {
     mocks.auth.mockResolvedValue({ user: { id: 4 } });
     mocks.find.mockImplementation(({ collection }: { collection: string }) => {

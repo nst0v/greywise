@@ -14,7 +14,7 @@ import { clubTaskCards, currentActivity } from './checklists';
 import { criterionProgress } from './evaluate';
 import { badgeFactSchema, criteriaSchema } from './schemas';
 
-import type { BadgeFact } from './schemas';
+import type { BadgeFact, Criterion } from './schemas';
 import type { BadgeState, BadgeView, ChecklistItem } from './types';
 import type { Locale } from '@/i18n/config';
 import type { SitePolicy } from '@/modules/settings/policy';
@@ -55,49 +55,76 @@ async function readFacts(payload: Payload, req: PayloadRequest): Promise<BadgeFa
   return events;
 }
 
-async function catalog(
-  payload: Payload,
-  req: PayloadRequest,
-  locale: Locale,
-  facts?: readonly BadgeFact[],
-): Promise<BadgeView[]> {
-  const [badges, awards] = await Promise.all([
-    payload.find({
-      collection: 'badges',
-      req,
-      overrideAccess: true,
-      depth: 0,
-      locale,
-      limit: 100,
-      sort: 'id',
-      where: { isActive: { equals: true } },
-    }),
-    req.user
-      ? payload.find({
-          collection: 'userBadges',
-          req,
-          overrideAccess: false,
-          depth: 0,
-          limit: 100,
-          where: { user: { equals: req.user.id }, revokedAt: { exists: false } },
-        })
-      : null,
+async function allPages<T>(read: (page: number) => Promise<{ docs: T[]; hasNextPage: boolean }>) {
+  const items: T[] = [];
+  for (let page = 1; ; page++) {
+    const rows = await read(page);
+    items.push(...rows.docs);
+    if (!rows.hasNextPage) return items;
+  }
+}
+
+function measurable(criterion: Criterion): boolean {
+  return (
+    criterion.type === 'counter' ||
+    criterion.type === 'streak' ||
+    (criterion.type === 'composite' && criterion.allOf.every(measurable))
+  );
+}
+
+async function catalog(payload: Payload, req: PayloadRequest, locale: Locale) {
+  const user = req.user;
+  const [definitions, awards, events] = await Promise.all([
+    allPages((page) =>
+      payload.find({
+        collection: 'badges',
+        req,
+        // Secret entries are needed for the placeholders. Redact them before returning.
+        overrideAccess: true,
+        depth: 0,
+        locale,
+        page,
+        limit: 100,
+        sort: 'id',
+        where: { isActive: { equals: true } },
+        select: {
+          code: true,
+          title: true,
+          description: true,
+          rarity: true,
+          criteria: true,
+          isSecret: true,
+        },
+      }),
+    ),
+    user
+      ? allPages((page) =>
+          payload.find({
+            collection: 'userBadges',
+            req,
+            overrideAccess: false,
+            depth: 0,
+            page,
+            limit: 100,
+            sort: 'id',
+            select: { badge: true, notifiedAt: true },
+            where: { user: { equals: user.id }, revokedAt: { exists: false } },
+          }),
+        )
+      : [],
+    readFacts(payload, req),
   ]);
-  const events = facts ?? (await readFacts(payload, req));
-  return badges.docs.map((badge) => {
-    const award = awards?.docs.find((candidate) => relationId(candidate.badge) === badge.id);
+  const owned = new Map(awards.map((award) => [relationId(award.badge), award]));
+  const context = { now: new Date().toISOString(), xp: user?.xp ?? 0 };
+  const pending = new Set<number>();
+  const badges = definitions.map((badge): BadgeView => {
+    const award = owned.get(badge.id);
+    if (award && !award.notifiedAt) pending.add(award.id);
     const concealed = badge.isSecret && !award;
     const criterion = criteriaSchema.safeParse(badge.criteria);
     const progress =
-      !concealed &&
-      criterion.success &&
-      (criterion.data.type === 'counter' ||
-        (criterion.data.type === 'composite' &&
-          criterion.data.allOf.every((child) => child.type === 'counter')))
-        ? criterionProgress(criterion.data, events, {
-            now: new Date().toISOString(),
-            xp: req.user?.xp ?? 0,
-          })
+      !concealed && criterion.success && measurable(criterion.data)
+        ? criterionProgress(criterion.data, events, context)
         : null;
     return {
       id: badge.id,
@@ -111,6 +138,7 @@ async function catalog(
       progress: progress ? { current: progress.current, target: progress.target } : null,
     };
   });
+  return { badges, pending, events };
 }
 export async function getBadgeCatalog(locale: Locale, headers = new Headers()) {
   if (!isEnabled('fans')) throw new AuthError('forbidden', 404);
@@ -118,25 +146,14 @@ export async function getBadgeCatalog(locale: Locale, headers = new Headers()) {
   const { user } = await payload.auth({ headers });
   const active = user && !user.bannedAt && !user.deletedAt && !user.anonymizedAt ? user : undefined;
   const req = await createLocalReq({ user: active, locale, req: { headers } }, payload);
-  return catalog(payload, req, locale);
+  return (await catalog(payload, req, locale)).badges;
 }
 async function readMemberBadges(headers: Headers, locale: Locale) {
   const { payload, user, req } = await requireUser(headers);
-  const facts = await readFacts(payload, req);
+  const { badges, pending, events } = await catalog(payload, req, locale);
   const now = Date.now();
-  const activity = currentActivity(facts, now);
+  const activity = currentActivity(events, now);
   const { completed } = activity;
-  const [badges, awards] = await Promise.all([
-    catalog(payload, req, locale, facts),
-    payload.find({
-      collection: 'userBadges',
-      req,
-      overrideAccess: false,
-      depth: 0,
-      limit: 100,
-      where: { user: { equals: user.id }, revokedAt: { exists: false } },
-    }),
-  ]);
   const checklist: ChecklistItem[] = [
     { key: 'avatar', complete: Boolean(user.avatar), href: `/${locale}/account` },
     { key: 'interests', complete: Boolean(user.interests?.length), href: `/${locale}/account` },
@@ -144,9 +161,6 @@ async function readMemberBadges(headers: Headers, locale: Locale) {
     { key: 'post', complete: completed.has('PostCreated'), href: `/${locale}/community` },
     { key: 'fanCam', complete: completed.has('FanCamCreated'), href: `/${locale}/fans/cam` },
   ];
-  const pending = new Set(
-    awards.docs.filter((award) => !award.notifiedAt).map((award) => award.id),
-  );
   const state: BadgeState = {
     badges,
     xp: user.xp ?? 0,
@@ -154,7 +168,7 @@ async function readMemberBadges(headers: Headers, locale: Locale) {
     pinned: (user.pinnedBadges ?? [])
       .map(relationId)
       .filter(
-        (id): id is number => id !== undefined && awards.docs.some((award) => award.id === id),
+        (id): id is number => id !== undefined && badges.some((badge) => badge.awardId === id),
       ),
     checklist,
     leaderboardOptOut: user.privacy?.leaderboardOptOut ?? false,
