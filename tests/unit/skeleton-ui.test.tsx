@@ -196,9 +196,20 @@ describe('header visibility', () => {
     expect(member).toContain(ru.navigation.account);
     expect(member).not.toContain(ru.navigation.login);
     for (const header of [guest, member]) {
-      expect(header).toContain(ru.navigation.fansHint);
+      expect(header).toContain(`aria-description="${ru.navigation.fansHint}"`);
       expect(header).toContain(ru.navigation.vipHint);
     }
+  });
+
+  it('hides a disabled club while keeping the shop in the mobile menu', async () => {
+    state.disabled.add('fans');
+    const header = await renderHeader();
+    expect(header).not.toContain('href="/fans"');
+    expect(header).not.toContain(ru.navigation.fansHint);
+    expect(header).not.toContain(ru.navigation.membersHint);
+    const [tabs, sheet] = header.split('</header>')[1]?.split('<dialog') ?? [];
+    expect(tabs).not.toContain('href="/shop"');
+    expect(sheet).toContain('href="/shop"');
   });
 
   it('honors CMS flags for the main links, the forum search and dependent links', async () => {

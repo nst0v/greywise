@@ -13,11 +13,13 @@ function currentSection(pathname: string, href: string) {
 
 export function NavigationLink({
   href,
+  hint,
   className,
   children,
   section = false,
 }: {
   href: string;
+  hint?: string;
   className?: string;
   children: ReactNode;
   section?: boolean;
@@ -27,8 +29,10 @@ export function NavigationLink({
   return (
     <Link
       href={href}
+      aria-description={hint}
       className={className}
       aria-current={section || current === 'page' ? current : undefined}
+      onClick={closeMenu}
     >
       {children}
     </Link>

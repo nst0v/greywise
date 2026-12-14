@@ -155,7 +155,7 @@ test('more menu links select the requested page and dismiss the menu', async ({ 
   const menu = page.locator(mobile ? '.mobile-menu__sheet' : '.more-navigation__links');
   await toggle.click();
   await expect(menu.locator('[aria-current="page"].menu-link')).toHaveAttribute('href', '/uk/vip');
-  const destination = mobile ? '/uk/fans' : '/uk/journal';
+  const destination = mobile ? '/uk/shop' : '/uk/journal';
   await menu.locator(`a[href="${destination}"]`).click();
   await expect(menu).toBeHidden();
   await expect(page).toHaveURL(destination);

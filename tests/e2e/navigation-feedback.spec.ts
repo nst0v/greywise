@@ -82,7 +82,8 @@ test('reduced motion keeps the loading layout static and the translated status a
   // Direct HTML can still be streaming after the header has hydrated.
   await expect(page.getByRole('main').getByRole('searchbox')).toBeVisible();
   await expect(page.locator('.route-loading')).toHaveCount(0);
-  const nav = page.locator(isMobile ? '.mobile-tabs' : '.desktop-navigation');
+  if (isMobile) await page.locator('.mobile-tabs button').tap();
+  const nav = page.locator(isMobile ? '.mobile-menu__links' : '.desktop-navigation');
   const origin = await page.evaluate(() => {
     const observer = new MutationObserver(() => {
       if (document.querySelector('.route-loading')) performance.mark('second-placeholder');

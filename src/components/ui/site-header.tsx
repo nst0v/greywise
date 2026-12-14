@@ -38,20 +38,18 @@ export async function SiteHeader({
   ]);
   const routeEnabled = (id: Parameters<typeof isRouteEnabled>[0]) =>
     isRouteEnabled(id) && (!policy || policyRouteEnabled(id, policy));
+  const fansHint =
+    routeEnabled('gallery') && routeEnabled('contests')
+      ? t('navigation.fansHint')
+      : t('navigation.membersHint');
   const tabs = navigationGroups.mobile.filter(routeEnabled).map((id) => ({
     id,
     href: routePath(id, locale),
     label: labels[id],
+    hint: id === 'fans' ? fansHint : undefined,
   }));
   const menuItem = (id: (typeof navigationGroups.sheet)[number]): MenuItem => {
     const link = { href: routePath(id, locale), label: labels[id] };
-    if (id === 'fans') {
-      const hint =
-        routeEnabled('gallery') && routeEnabled('contests')
-          ? t('navigation.fansHint')
-          : t('navigation.membersHint');
-      return { ...link, group: 'community', hint };
-    }
     if (id === 'questions') return { ...link, group: 'community' };
     if (id === 'vip') return { ...link, group: 'subscription', hint: t('navigation.vipHint') };
     return {

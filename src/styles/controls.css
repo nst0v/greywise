@@ -74,7 +74,8 @@ summary {
     opacity: 1;
   }
 
-  dialog[open],
+  dialog[open]:not(.mobile-menu__sheet),
+  .mobile-menu__sheet[open] .mobile-menu__panel,
   dialog[open]::backdrop,
   .brand-overlay,
   .brand-dialog,

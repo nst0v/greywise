@@ -93,11 +93,11 @@ describe('portal route registry', () => {
     }
   });
 
-  it('places the fan club last in the header and after questions in the mobile menu', () => {
+  it('links directly to the fan club and keeps the shop in the mobile menu', () => {
     const { desktop, more, mobile, sheet } = navigationGroups;
-    expect(mobile).toEqual(['home', 'community', 'polls', 'shop']);
+    expect(mobile).toEqual(['home', 'community', 'polls', 'fans']);
     expect(desktop).toEqual(['home', 'community', 'polls', 'questions', 'shop', 'fans']);
-    expect(sheet.slice(0, 2)).toEqual(['questions', 'fans']);
+    expect(sheet.slice(0, 2)).toEqual(['questions', 'shop']);
     expect(more).not.toContain('fans');
     expect(more).toEqual(expect.arrayContaining(['vip', 'watch', 'courses', 'music', 'journal']));
     const wide = [...desktop, ...more];

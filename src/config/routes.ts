@@ -190,8 +190,8 @@ const moreLinks = [
 export const navigationGroups = {
   desktop: [...communityLinks, 'questions', 'shop', 'fans'],
   more: moreLinks,
-  mobile: [...communityLinks, 'shop'],
-  sheet: ['questions', 'fans', ...moreLinks],
+  mobile: [...communityLinks, 'fans'],
+  sheet: ['questions', 'shop', ...moreLinks],
   footer: ['about', 'press', 'faq', 'rules', 'privacy', 'terms', 'cookies', 'copyright'],
 } as const satisfies Record<string, readonly RouteId[]>;
 

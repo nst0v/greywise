@@ -53,7 +53,8 @@ for (const locale of ['ru', 'uk']) {
         expect(await page.evaluate(() => performance.timeOrigin)).toBe(started);
       };
       await check('');
-      const paths = ['/community', '/polls', '/shop'];
+      const lastPath = mobile ? '/fans' : '/shop';
+      const paths = ['/community', '/polls', lastPath];
       if (!mobile) {
         await expect(nav.locator(`a[href="${base}/fans"] + .more-navigation`)).toBeVisible();
         await expect(nav.locator(`.more-navigation a[href="${base}/fans"]`)).toHaveCount(0);
@@ -69,13 +70,49 @@ for (const locale of ['ru', 'uk']) {
       await expect(page).toHaveURL(base + '/polls');
       await check('/polls');
       await page.goForward();
-      await expect(page).toHaveURL(base + '/shop');
-      await check('/shop');
+      await expect(page).toHaveURL(base + lastPath);
+      await check(lastPath);
       await brand.click();
       await expect(page).toHaveURL(base);
       await check('');
     },
   );
+
+  test(`${locale} mobile menu keeps the bottom tabs usable while scrolling`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, 'Mobile navigation only');
+    await page.setViewportSize({ width: 390, height: 480 });
+    await page.goto(`/${locale}/polls`);
+    await page.evaluate(() => document.fonts.ready);
+    const tabs = page.locator('.mobile-tabs');
+    const toggle = tabs.getByRole('button');
+    const sheet = page.locator('#mobile-menu-sheet');
+    const position = await toggle.boundingBox();
+    await toggle.tap();
+    await expect(sheet).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(tabs.getByRole('link')).toHaveCount(4);
+    const last = sheet.locator('.mobile-menu__links a').last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    const bottom = await last.evaluate((node) => node.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThanOrEqual(
+      await tabs.evaluate((node) => node.getBoundingClientRect().top),
+    );
+    expect(await toggle.boundingBox()).toEqual(position);
+    await toggle.tap();
+    await expect(sheet).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page).toHaveURL(`/${locale}/polls`);
+
+    await toggle.tap();
+    await expect(sheet).toBeVisible();
+    await tabs.locator(`a[href="/${locale}/fans"]`).tap();
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(`/${locale}/fans`);
+  });
 
   test(`${locale} forum categories keep the forum highlighted as the parent section`, async ({
     page,

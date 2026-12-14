@@ -45,8 +45,7 @@ for (const locale of locales) {
         );
       }
       for (const id of mobile ? navigationGroups.sheet : navigationGroups.more) {
-        const hint =
-          id === 'fans' ? copy.navigation.fansHint : id === 'vip' ? copy.navigation.vipHint : '';
+        const hint = id === 'vip' ? copy.navigation.vipHint : '';
         const name = hint ? copy.navigation[id] + ' ' + hint : copy.navigation[id];
         const link = menu.getByRole('link', { name, exact: true });
         await expect(link).toHaveAttribute('href', `/${locale}${routePath(id, locale)}`);
