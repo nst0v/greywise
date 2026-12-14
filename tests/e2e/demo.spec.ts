@@ -15,7 +15,7 @@ for (const locale of ['ru', 'uk']) {
     page,
   }) => {
     await page.goto(`/${locale}/watch`);
-    const cards = page.locator('.content-grid > article');
+    const cards = page.locator('.watch-grid > article');
     for (const [width, columns] of [
       [390, 1],
       [700, 2],
@@ -23,14 +23,14 @@ for (const locale of ['ru', 'uk']) {
       [1440, 3],
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
-      await expectAlignedCards(cards, columns);
+      await expectAlignedCards(cards, columns, '.watch-card');
     }
 
     // Exercise optional CMS fields in the rendered page only.
     await cards.first().evaluate((node) => {
       const description = document.createElement('p');
       description.textContent = node.querySelector('h2')?.textContent?.repeat(6) ?? '';
-      node.append(description);
+      node.querySelector('h2')?.parentElement?.append(description);
     });
     await cards.nth(1).evaluate((node) => node.querySelector('p')?.remove());
     await cards
@@ -39,16 +39,16 @@ for (const locale of ['ru', 'uk']) {
       .evaluate((node) => node.remove());
     await cards
       .first()
-      .locator('h2 a')
+      .locator('h2')
       .evaluate((node) => {
         node.textContent = (node.textContent ?? '').repeat(6);
       });
-    await expectAlignedCards(cards, 3);
+    await expectAlignedCards(cards, 3, '.watch-card');
     const titles = await cards
       .locator('h2')
       .evaluateAll((items) => items.slice(0, 3).map((item) => item.getBoundingClientRect().top));
     expect(Math.max(...titles) - Math.min(...titles)).toBeLessThan(1);
-    const link = cards.nth(1).locator('.pill-button');
+    const link = cards.nth(1).locator('.watch-card');
     const href = await link.getAttribute('href');
     if (!href) throw new Error('Missing video link');
     await link.click();
