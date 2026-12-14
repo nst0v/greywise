@@ -108,7 +108,6 @@ test.describe('member settings', () => {
       const quick = main.getByRole('navigation', { name: copy.quickLinks, exact: true });
       const compact = await back.isVisible();
       if (compact) await back.click();
-      const bounds = await menu.boundingBox();
       const original = await menu.elementHandle();
       for (const [path, nav, name, heading] of [
         ['notifications', menu, copy.notificationLink, copy.notificationLink],
@@ -117,6 +116,9 @@ test.describe('member settings', () => {
         ['billing', quick, copy.shortBilling, payment.billingTitle],
       ] as const) {
         const link = nav.getByRole('link', { name, exact: true });
+        // Measure the position after the browser has scrolled the link into view.
+        await link.scrollIntoViewIfNeeded();
+        const bounds = await menu.boundingBox();
         await link.click();
         await expect(page).toHaveURL('/' + locale + '/account/' + path);
         await expect(main.getByRole('heading', { name: heading, level: 1 })).toBeVisible();

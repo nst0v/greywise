@@ -154,6 +154,9 @@
   justify-items: start;
 }
 .account :global(.content-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   margin: 0;
   gap: var(--space-2);
 }
