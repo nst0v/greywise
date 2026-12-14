@@ -61,15 +61,15 @@ test('menu rows highlight as a whole and footer text links keep their underline'
   });
   const current = more.locator('a[aria-current=page]');
   await expect(current).toHaveAttribute('href', '/ru/watch');
-  const fans = more.locator('a[href="/ru/fans"]');
-  await expect(fans).toBeInViewport();
-  const idle = await fans.evaluate((node) => getComputedStyle(node).backgroundColor);
-  await hoverWithoutLine(fans);
-  await expect(fans).not.toHaveCSS('background-color', idle);
-  await expect(fans.locator('svg')).toHaveCSS('opacity', '1');
+  const journal = more.locator('a[href="/ru/journal"]');
+  await expect(journal).toBeInViewport();
+  const idle = await journal.evaluate((node) => getComputedStyle(node).backgroundColor);
+  await hoverWithoutLine(journal);
+  await expect(journal).not.toHaveCSS('background-color', idle);
+  await expect(journal.locator('svg')).toHaveCSS('opacity', '1');
   await page.keyboard.press('Escape');
   await expect(summary).toBeFocused();
-  await expect(fans).toBeHidden();
+  await expect(journal).toBeHidden();
   await page.mouse.move(0, 0);
   const footer = page.locator('.footer-navigation a').first();
   await footer.scrollIntoViewIfNeeded();
@@ -155,11 +155,15 @@ test('more menu links select the requested page and dismiss the menu', async ({ 
   const menu = page.locator(mobile ? '.mobile-menu__sheet' : '.more-navigation__links');
   await toggle.click();
   await expect(menu.locator('[aria-current="page"].menu-link')).toHaveAttribute('href', '/uk/vip');
-  await menu.locator('a[href="/uk/fans"]').click();
+  const destination = mobile ? '/uk/fans' : '/uk/journal';
+  await menu.locator(`a[href="${destination}"]`).click();
   await expect(menu).toBeHidden();
-  await expect(page).toHaveURL('/uk/fans');
+  await expect(page).toHaveURL(destination);
   await toggle.click();
-  await expect(menu.locator('[aria-current="page"].menu-link')).toHaveAttribute('href', '/uk/fans');
+  await expect(menu.locator('[aria-current="page"].menu-link')).toHaveAttribute(
+    'href',
+    destination,
+  );
   if (!mobile) {
     await page
       .locator('main h1')

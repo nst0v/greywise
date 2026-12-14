@@ -212,6 +212,9 @@
   :root {
     --mobile-tabs-height: 0px;
   }
+  .site-header {
+    padding-inline: clamp(var(--space-4), 25vw - 15rem, var(--page-gutter));
+  }
   .mobile-tabs {
     display: none;
   }
@@ -221,7 +224,7 @@
     align-items: center;
   }
   .desktop-navigation {
-    gap: clamp(var(--space-3), 5vw - 2.5rem, var(--space-8));
+    gap: clamp(var(--space-2), 5vw - 3rem, var(--space-8));
   }
   .desktop-locale {
     margin-inline-end: var(--space-2);

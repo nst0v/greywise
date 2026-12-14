@@ -175,7 +175,6 @@ const definitions: Record<RouteId, RouteDefinition> = routes;
 
 const communityLinks = ['home', 'community', 'polls'] as const;
 const moreLinks = [
-  'fans',
   'journal',
   'watch',
   'music',
@@ -189,10 +188,10 @@ const moreLinks = [
 ] as const;
 
 export const navigationGroups = {
-  desktop: [...communityLinks, 'questions', 'shop'],
+  desktop: [...communityLinks, 'questions', 'shop', 'fans'],
   more: moreLinks,
   mobile: [...communityLinks, 'shop'],
-  sheet: ['questions', ...moreLinks],
+  sheet: ['questions', 'fans', ...moreLinks],
   footer: ['about', 'press', 'faq', 'rules', 'privacy', 'terms', 'cookies', 'copyright'],
 } as const satisfies Record<string, readonly RouteId[]>;
 

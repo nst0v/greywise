@@ -53,7 +53,13 @@ for (const locale of ['ru', 'uk']) {
         expect(await page.evaluate(() => performance.timeOrigin)).toBe(started);
       };
       await check('');
-      for (const path of ['/community', '/polls', '/shop']) {
+      const paths = ['/community', '/polls', '/shop'];
+      if (!mobile) {
+        await expect(nav.locator(`a[href="${base}/fans"] + .more-navigation`)).toBeVisible();
+        await expect(nav.locator(`.more-navigation a[href="${base}/fans"]`)).toHaveCount(0);
+        paths.unshift('/fans');
+      }
+      for (const path of paths) {
         await nav.locator(`:scope > a[href="${base}${path}"]`).click();
         await expect(page).toHaveURL(base + path);
         if (!mobile) await page.mouse.move(10, 350);
@@ -97,9 +103,9 @@ for (const locale of ['ru', 'uk']) {
         : '.desktop-navigation > a, .more-navigation summary',
     );
     await page.goto(`/${locale}/polls`);
-    for (const width of mobile ? [320, 390, 768] : [1024, 1440]) {
+    for (const width of mobile ? [320, 390, 768] : [1024, 1200, 1440]) {
       await page.setViewportSize({ width, height: 844 });
-      await expect(controls).toHaveCount(mobile ? 5 : 6);
+      await expect(controls).toHaveCount(mobile ? 5 : 7);
       await page.evaluate(() => document.fonts.ready);
       const bounds = await controls.evaluateAll((elements) =>
         elements.map((element) => {
