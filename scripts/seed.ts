@@ -7,6 +7,7 @@ import { env } from '../src/lib/env';
 import { seedShortLinks } from '../src/modules/analytics/seed';
 import { seedBadgeCatalog } from '../src/modules/badges/seed';
 import { seedLegalDocuments } from '../src/modules/content/seed-legal';
+import { seedBlogCourse } from '../src/modules/courses/seed-blog';
 import { seedForumCategories } from '../src/modules/forum/seed';
 import { seedModerationFilters } from '../src/modules/moderation/seed';
 import { seedPaymentPlans } from '../src/modules/payments/seed';
@@ -60,6 +61,7 @@ try {
   await seedModerationTemplates(payload);
   await seedBadgeCatalog(payload);
   await seedShortLinks(payload);
+  await seedBlogCourse(payload);
 } finally {
   await payload.destroy();
 }
