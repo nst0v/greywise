@@ -617,7 +617,7 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
       color: 'blue',
     });
     await page.goto('/ru/auth/login');
-    await signIn(/\/ru\/?$/u);
+    await signIn(/\/ru\/account$/u);
     await page.goto('/ru/fans');
     await expect(own).toHaveAttribute('data-color', 'blue');
     await expect(edit).toHaveAttribute('aria-label', ruBadges.atlas.move);

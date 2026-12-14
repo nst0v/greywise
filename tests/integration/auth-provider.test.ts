@@ -23,15 +23,20 @@ vi.mock('@/lib/env', async (importOriginal) => {
   };
 });
 
+import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { getReadyRedis } from '@/lib/redis';
+import { getAccountSettings, getPublicProfile } from '@/modules/account/profile';
+import { updateProfile } from '@/modules/account/service';
 import { connectEmail, verifyLinkedEmail } from '@/modules/auth/email-link';
+import { handleAuthPost } from '@/modules/auth/http';
 import { authenticatePassword } from '@/modules/auth/local-login';
 import {
   handleNativeLogin,
   handleNativeLogout,
   handleNativeRefresh,
 } from '@/modules/auth/native-endpoints';
+import { getRegistrationTerms } from '@/modules/auth/registration-terms';
 import { runAuthAction } from '@/modules/auth/service';
 import { logoutOtherSessions, refreshSession, revokeAllSessions } from '@/modules/auth/sessions';
 import {
@@ -52,9 +57,10 @@ const extraUsers: User[] = [];
 const telegramId = randomInt(100_000_000, 900_000_000);
 const usedHashes: string[] = [];
 const emailMessages: string[] = [];
+const origin = new URL(env.NEXT_PUBLIC_SITE_URL).origin;
 const requestHeaders = (cookieValue?: string, ip = '198.51.100.91') =>
   new Headers({
-    origin: 'http://localhost:3000',
+    origin,
     'sec-fetch-site': 'same-origin',
     'x-forwarded-for': ip,
     ...(cookieValue ? { cookie: cookieValue.split(';')[0] ?? '' } : {}),
@@ -428,7 +434,7 @@ describe('real Payload Telegram sign-in and linked credentials', () => {
         req: {
           headers: requestHeaders(),
           data: { email: fan.email, password },
-          url: 'http://localhost:3000/api/users/login',
+          url: origin + '/api/users/login',
           method: 'POST',
         },
       },
@@ -455,7 +461,7 @@ describe('real Payload Telegram sign-in and linked credentials', () => {
         {
           req: {
             headers: requestHeaders(currentCookie),
-            url: 'http://localhost:3000/api/users/refresh-token',
+            url: origin + '/api/users/refresh-token',
             method: 'POST',
           },
         },
@@ -471,7 +477,7 @@ describe('real Payload Telegram sign-in and linked credentials', () => {
         {
           req: {
             headers: requestHeaders(latestCookie),
-            url: 'http://localhost:3000/api/users/logout',
+            url: origin + '/api/users/logout',
             method: 'POST',
           },
         },
@@ -501,4 +507,103 @@ describe('real Payload Telegram sign-in and linked credentials', () => {
     ).rejects.toThrow();
     expect(payload.collections.users?.config.auth.useSessions).toBe(true);
   });
+});
+
+describe('registration at the HTTP boundary', () => {
+  it.each(['ru', 'uk'] as const)(
+    'opens one private %s account only after email confirmation',
+    async (locale) => {
+      const { consentPdVersion, consentRulesVersion } = await getRegistrationTerms(payload, locale);
+      const suffix = randomBytes(4).toString('hex');
+      const password = randomBytes(24).toString('base64url');
+      const nickname = 'reader_' + suffix;
+      const data = {
+        locale,
+        email: `reader-${suffix}@fan.invalid`,
+        nickname,
+        birthDate: '2000-02-29',
+        password,
+        passwordConfirm: password,
+        consentPd: true,
+        consentRules: true,
+        consentPdVersion,
+        consentRulesVersion,
+        ...(locale === 'ru' ? { instagram: '@Photo_' + suffix, gender: 'female' } : {}),
+      };
+      const headers = requestHeaders(
+        undefined,
+        `2001:db8::${suffix.slice(0, 4)}:${suffix.slice(4)}`,
+      );
+      const post = (
+        action: 'register' | 'confirm-registration',
+        changes: Record<string, unknown> = {},
+      ) =>
+        handleAuthPost(
+          new Request(origin + '/api/auth/' + action, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ ...data, ...changes }),
+          }),
+          action,
+        );
+      const before = emailMessages.length;
+      for (const [changes, error] of [
+        [{ passwordConfirm: password + 'x' }, 'passwordMismatch'],
+        [{ consentPd: false }, 'rulesRequired'],
+        [{ consentRulesVersion: 'obsolete' }, 'rulesRequired'],
+        [{ birthDate: new Date().toISOString().slice(0, 10) }, 'tooYoung'],
+        [{ birthDate: '2001-02-29' }, 'invalidBirthDate'],
+        [{ instagram: '@@invalid' }, 'invalidInstagram'],
+      ] as const) {
+        const rejected = await post('register', changes);
+        expect(rejected.ok).toBe(false);
+        expect(rejected.headers.has('set-cookie')).toBe(false);
+        expect(await rejected.json()).toMatchObject({ ok: false, error });
+      }
+      expect(emailMessages).toHaveLength(before);
+      const sent = await post('register');
+      expect(await sent.json()).toEqual({ ok: true, sent: true });
+      expect(sent.headers.has('set-cookie')).toBe(false);
+      expect(emailMessages).toHaveLength(before + 1);
+      const code = emailMessages.at(-1)?.match(/>([0-9]{6})</u)?.[1];
+      if (!code) throw new Error('Missing registration email code');
+      const changed = await post('confirm-registration', { code, nickname: 'other_' + suffix });
+      expect(changed.headers.has('set-cookie')).toBe(false);
+      expect(await changed.json()).toEqual({ ok: false, error: 'invalidCode' });
+      const pending = await payload.count({
+        collection: 'users',
+        overrideAccess: true,
+        where: { email: { equals: data.email } },
+      });
+      expect(pending.totalDocs).toBe(0);
+      const confirmed = await post('confirm-registration', { code });
+      expect(await confirmed.json()).toEqual({ ok: true, next: '/' + locale + '/account' });
+      const session = confirmed.headers.get('set-cookie');
+      if (!session) throw new Error('Missing session after confirmation');
+      const signedIn = requestHeaders(session);
+      const { user: fan } = await payload.auth({ headers: signedIn });
+      if (!fan) throw new Error('Registration session was not recognized');
+      extraUsers.push(fan);
+      expect(fan.roles).toEqual(['fan']);
+      expect(fan.onboardingCompletedAt).toBeTruthy();
+      expect(fan.consentPdVersion).toBe(consentPdVersion);
+      expect(fan.consentRulesVersion).toBe(consentRulesVersion);
+      const settings = await getAccountSettings(signedIn);
+      expect(settings.user).toMatchObject({
+        nickname,
+        birthDate: data.birthDate,
+        gender: locale === 'ru' ? 'female' : 'unspecified',
+        instagram: locale === 'ru' ? 'photo_' + suffix : '',
+      });
+      await updateProfile(signedIn, { privacy: { ...settings.user.privacy, publicProfile: true } });
+      const visible = await getPublicProfile(nickname, locale);
+      expect(visible?.nickname).toBe(nickname);
+      for (const key of ['email', 'birthDate', 'birthYear', 'instagram', 'gender'])
+        expect(visible).not.toHaveProperty(key);
+      const replay = await post('confirm-registration', { code });
+      expect(replay.headers.has('set-cookie')).toBe(false);
+      expect(await replay.json()).toEqual({ ok: false, error: 'invalidCode' });
+    },
+    30_000,
+  );
 });

@@ -21,6 +21,7 @@ import {
   requestDeletion,
   updateProfile,
 } from '@/modules/account/service';
+import { runAuthAction } from '@/modules/auth/service';
 import { defaultPreference } from '@/modules/notifications/model';
 
 import { issueFixtureSession as issueSession } from '../helpers/auth-session';
@@ -71,6 +72,54 @@ afterAll(async () => {
 }, 60_000);
 
 describe('fan account PostgreSQL and S3 lifecycle', () => {
+  it('lets an existing fan reach settings without silently supplying a birthday or accepting terms', async () => {
+    const user = await createFan();
+    const headers = new Headers({ origin: new URL(env.NEXT_PUBLIC_SITE_URL).origin });
+    await expect(getAccountSettings(headers)).rejects.toMatchObject({ status: 401 });
+    const result = await runAuthAction(
+      'login',
+      { email: user.email, password, locale: 'uk' },
+      headers,
+    );
+    expect(result.body).toEqual({ ok: true, next: '/uk/account' });
+    if (!('cookie' in result) || typeof result.cookie !== 'string')
+      throw new Error('Missing session after password login');
+    headers.set('cookie', result.cookie.split(';')[0] ?? '');
+    const settings = await getAccountSettings(headers);
+    expect(settings.user).toMatchObject({
+      nickname: user.nickname,
+      birthDate: '',
+      instagram: '',
+      gender: 'unspecified',
+      onboardingCompletedAt: null,
+    });
+    const stored = await payload.findByID({
+      collection: 'users',
+      id: user.id,
+      depth: 0,
+      overrideAccess: true,
+    });
+    for (const key of ['consentPdAt', 'consentRulesAt', 'ageConfirmedAt', 'birthDate'] as const) {
+      expect(stored[key] ?? null).toBeNull();
+    }
+    await updateProfile(headers, {
+      birthDate: '2000-02-29',
+      gender: 'male',
+      instagram: '@Old_Profile',
+    });
+    await expect(updateProfile(headers, { birthDate: '2000-03-01' })).rejects.toMatchObject({
+      code: 'invalidBirthDate',
+    });
+    expect((await getAccountSettings(headers)).user).toMatchObject({
+      birthDate: '2000-02-29',
+      gender: 'male',
+      instagram: 'old_profile',
+      onboardingCompletedAt: null,
+    });
+    await runAuthAction('logout', { locale: 'uk' }, headers);
+    await expect(getAccountSettings(headers)).rejects.toMatchObject({ status: 401 });
+  }, 30_000);
+
   it('requires a valid session and current legal consents, then stores notification defaults and respects public privacy', async () => {
     const user = await createFan();
     const session = await issueSession(payload, user, true, new Headers());
@@ -283,6 +332,10 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
         deletedAt,
         avatar: media.id,
         bio: 'Особистий текст',
+        birthYear: 2000,
+        birthDate: '2000-02-29',
+        instagram: `photo_${user.id}`,
+        gender: 'male',
         city: 'Тестове місто',
         telegramId: `test_${user.id}`,
       },
@@ -297,6 +350,10 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
     expect(anonymized).toMatchObject({
       email: `deleted-${user.id}@users.invalid`,
       bio: null,
+      birthYear: null,
+      birthDate: null,
+      instagram: null,
+      gender: null,
       telegramId: null,
       avatar: null,
       city: null,
@@ -379,11 +436,17 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
       depth: 0,
     });
     refs.push({ collection: 'media', id: media.id });
+    const personal = {
+      birthYear: 2000,
+      birthDate: '2000-02-29',
+      gender: 'female',
+      instagram: `photo_${user.id}`,
+    } as const;
     await payload.update({
       collection: 'users',
       id: user.id,
       overrideAccess: true,
-      data: { avatar: media.id },
+      data: { avatar: media.id, ...personal },
       depth: 0,
     });
     const fanOriginal = await sharp({
@@ -446,11 +509,19 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
     const key = listed.Contents?.[0]?.Key;
     expect(key).toBeTruthy();
     if (!key) throw new Error('Expected private archive');
+    privateObjects.push(key);
     const archived = await getStorage().send(
       new GetObjectCommand({ Bucket: env.S3_BUCKET_PRIVATE, Key: key }),
     );
     const data = Buffer.from((await archived.Body?.transformToByteArray()) ?? []);
     expect(data.readUInt32LE(0)).toBe(0x04034b50);
+    // The first entry is the uncompressed profile, followed by its ZIP data descriptor.
+    const start = 30 + data.readUInt16LE(26) + data.readUInt16LE(28);
+    const end = data.indexOf(Buffer.from('504b0708', 'hex'), start);
+    expect(data.toString('utf8', 30, start)).toBe('account.json');
+    expect(end).toBeGreaterThan(start);
+    const snapshot: unknown = JSON.parse(data.toString('utf8', start, end));
+    expect(snapshot).toMatchObject({ profile: personal });
     expect(data.includes(Buffer.from(user.email))).toBe(true);
     expect(data.includes(Buffer.from('"hash"'))).toBe(false);
     expect(data.includes(Buffer.from(`media/${media.id}.webp`))).toBe(true);

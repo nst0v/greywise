@@ -86,6 +86,34 @@ function registrationCode(request: APIRequestContext, email: string) {
   return emailValue(request, email, (html) => />([0-9]{6})</u.exec(html)?.[1]);
 }
 
+async function fillRegistration(page: Page, locale: 'ru' | 'uk') {
+  const copy = locale === 'ru' ? ru : uk;
+  const email = `auth-${randomUUID()}@journeys.invalid`;
+  const password = randomBytes(24).toString('base64url');
+  const nickname = `fan_${randomBytes(4).toString('hex')}`;
+  await page.goto(`/${locale}/auth/register`);
+  const form = page.locator('main form');
+  await form.locator('input[name="email"]').fill(email);
+  await form.locator('input[name="nickname"]').fill(nickname);
+  await form.locator('input[name="birthDate"]').fill('2000-02-29');
+  await form.locator('input[name="password"]').fill(password);
+  await form.locator('input[name="passwordConfirm"]').fill(password);
+  for (const name of [copy.consentPd, copy.consentRules]) {
+    const consent = form.getByRole('checkbox', { name, exact: true });
+    await expect(consent).not.toBeChecked();
+    await consent.check();
+  }
+  return { email, password, nickname };
+}
+
+async function checkSession(page: Page, nickname: string, remember = false) {
+  await expect(page.locator('main').getByText('@' + nickname, { exact: true })).toBeVisible();
+  const cookie = (await page.context().cookies()).find((entry) => entry.name === 'payload-token');
+  expect(cookie?.httpOnly).toBe(true);
+  expect(cookie?.sameSite).toBe('Lax');
+  if (remember) expect(cookie?.expires).toBeGreaterThan(Date.now() / 1000 + 86_400);
+}
+
 function emailLink(request: APIRequestContext, email: string, pathname: string) {
   return emailValue(request, email, (html) => {
     const hrefs = [...html.matchAll(/href="([^"]+)"/gu)].map((match) =>
@@ -186,17 +214,22 @@ for (const [locale, copy] of [
   });
 }
 
-test('Ukrainian email code registration rejects a wrong code and accepts the code from Mailpit', async ({
+test('Ukrainian registration rejects mismatched passwords and a wrong code before opening the account', async ({
   page,
   request,
 }) => {
   test.setTimeout(150_000);
   await waitForCredentialWindow();
-  const email = `auth-${randomUUID()}@journeys.invalid`;
-  await page.goto('/uk/auth/register');
-  await page.getByLabel(uk.email, { exact: true }).fill(email);
-  await page.getByLabel(uk.password, { exact: true }).fill(randomBytes(24).toString('base64url'));
-  await page.getByRole('button', { name: uk.sendCode }).click();
+  const { email, password, nickname } = await fillRegistration(page, 'uk');
+  const repeat = page.locator('main input[name="passwordConfirm"]');
+  const send = page.getByRole('button', { name: uk.sendCode, exact: true });
+  await repeat.fill(password + 'x');
+  await send.click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: uk.errors.passwordMismatch }),
+  ).toBeVisible();
+  await repeat.fill(password);
+  await send.click();
   const field = page.getByLabel(uk.registrationCode, { exact: true });
   await expect(field).toBeFocused({ timeout: 15_000 });
   await expect(page.locator('main form')).toHaveAttribute('method', 'post');
@@ -209,12 +242,26 @@ test('Ukrainian email code registration rejects a wrong code and accepts the cod
   const confirm = page.getByRole('button', { name: uk.verifyEmail, exact: true });
   await confirm.click();
   await expect(page.getByRole('alert').filter({ hasText: uk.errors.invalidCode })).toBeVisible();
+  expect((await page.context().cookies()).some((cookie) => cookie.name === 'payload-token')).toBe(
+    false,
+  );
   await field.fill(code);
   await confirm.click();
-  await expect(page).toHaveURL('/uk/auth/login?verified=1');
+  await expect(page).toHaveURL('/uk/account', { timeout: 15_000 });
+  await checkSession(page, nickname);
+  await page.locator('main').getByRole('button', { name: uk.logout, exact: true }).click();
+  await expect(page).toHaveURL('/uk');
+  await page.goto('/uk/account');
+  await expect(page).toHaveURL('/uk/auth/login');
+  await page.getByLabel(uk.email, { exact: true }).fill(email);
+  await page.getByLabel(uk.password, { exact: true }).fill(password);
+  await page.getByLabel(uk.remember, { exact: true }).check();
+  await page.getByRole('button', { name: uk.signIn, exact: true }).click();
+  await expect(page).toHaveURL('/uk/account');
+  await checkSession(page, nickname, true);
 });
 
-test('email verification, onboarding under a minute, avatar, export, deletion and reactivation', async ({
+test('Russian registration opens a private account, with avatar, export, deletion and reactivation', async ({
   page,
   request,
   playwright,
@@ -223,46 +270,33 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
   test.setTimeout(180_000);
   // Both browser projects share the real IP budget; wait for its window without resetting it.
   await waitForCredentialWindow();
-  const email = `auth-${randomUUID()}@journeys.invalid`;
-  const password = `${randomBytes(24).toString('base64url')}!`;
-  const nickname = `fan_${randomUUID().replaceAll('-', '').slice(0, 14)}`;
-  await page.goto('/ru/auth/register');
+  const { email, password, nickname } = await fillRegistration(page, 'ru');
+  const instagram = 'photo_' + nickname;
+  await page.locator('main input[name="instagram"]').fill('@' + instagram);
+  await page.getByRole('combobox', { name: ru.gender }).click();
+  await page.getByRole('option', { name: ru.genderFemale }).click();
   const started = Date.now();
-  await page.getByLabel(ru.email, { exact: true }).fill(email);
-  await page.getByLabel(ru.password, { exact: true }).fill(password);
   await page.getByRole('button', { name: ru.sendCode, exact: true }).click();
   const field = page.getByLabel(ru.registrationCode, { exact: true });
   await expect(field).toBeVisible({ timeout: 15_000 });
   await field.fill(await registrationCode(request, email));
   await page.getByRole('button', { name: ru.verifyEmail, exact: true }).click();
-  await expect(page).toHaveURL('/ru/auth/login?verified=1');
-  await page.getByLabel(ru.email, { exact: true }).fill(email);
-  await page.getByLabel(ru.password, { exact: true }).fill(password);
-  await page.getByLabel(ru.remember, { exact: true }).check();
-  await page.getByRole('button', { name: ru.signIn, exact: true }).click();
-  await expect(page).toHaveURL('/ru/onboarding');
-  await page.getByLabel(ru.nickname, { exact: true }).fill(nickname);
-  await expect(page.locator('#nickname-status')).toHaveText(ru.nicknameAvailable);
-  await page.getByRole('button', { name: ru.next, exact: true }).click();
-  await page.getByRole('button', { name: ru.next, exact: true }).click();
-  await page.getByLabel(ru.interestMusic, { exact: true }).check();
-  await page.getByLabel(ru.consentPd, { exact: true }).check();
-  await page.getByLabel(ru.consentRules, { exact: true }).check();
-  await page.getByLabel(ru.ageConsent.replace('{age}', '16'), { exact: true }).check();
-  await page.getByRole('button', { name: ru.finish, exact: true }).click();
-  await expect(page).toHaveURL('/ru');
-  const onboardingMs = Date.now() - started;
-  await test.info().attach('email-onboarding-timing', {
-    body: JSON.stringify({ project: test.info().project.name, onboardingMs }),
+  await expect(page).toHaveURL('/ru/account', { timeout: 15_000 });
+  await checkSession(page, nickname);
+  const registrationMs = Date.now() - started;
+  await test.info().attach('email-registration-timing', {
+    body: JSON.stringify({ project: test.info().project.name, registrationMs }),
     contentType: 'application/json',
   });
-  expect(onboardingMs).toBeLessThan(60_000);
-  const cookie = (await page.context().cookies()).find((entry) => entry.name === 'payload-token');
-  expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax' });
-  expect(cookie?.expires).toBeGreaterThan(Date.now() / 1000 + 86_400);
-
-  await page.goto('/ru/account');
+  expect(registrationMs).toBeLessThan(60_000);
+  expect((await request.get(`/ru/fans/${nickname}`)).status()).toBe(404);
   await openSettings(page, ru.profileTitle);
+  await expect(page.getByLabel(ru.nickname, { exact: true })).toHaveValue(nickname);
+  const birthDate = page.getByLabel(ru.birthDate, { exact: true });
+  await expect(birthDate).toHaveValue('2000-02-29');
+  await expect(birthDate).not.toBeEditable();
+  await expect(page.getByLabel(ru.instagram, { exact: true })).toHaveValue(instagram);
+  await expect(page.getByRole('combobox', { name: ru.gender })).toHaveText(ru.genderFemale);
   await page.getByLabel(ru.bio, { exact: true }).fill('Слушаю музыку и рисую.');
   await page.getByRole('button', { name: ru.save, exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: ru.saved })).toBeVisible();
@@ -288,6 +322,8 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
   ).toBeVisible();
   await page.goto(`/ru/fans/${nickname}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(nickname);
+  await expect(page.locator('main')).not.toContainText(instagram);
+  await expect(page.locator('main')).not.toContainText('2000-02-29');
   await expect(page.getByText('Слушаю музыку и рисую.', { exact: true })).toBeVisible();
   await expect(page.getByText(ru.posts, { exact: true })).toBeVisible();
   await expect
@@ -337,8 +373,10 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
   await page.getByLabel(ru.email, { exact: true }).fill(email);
   await page.getByLabel(ru.password, { exact: true }).fill(password);
   await page.getByRole('button', { name: ru.signIn, exact: true }).click();
-  await expect(page).toHaveURL('/ru');
-  await page.goto('/ru/account');
+  await expect(page).toHaveURL('/ru/account');
+  await checkSession(page, nickname);
   await openSettings(page, ru.profileTitle);
   await expect(page.getByLabel(ru.nickname, { exact: true })).toHaveValue(nickname);
+  await expect(birthDate).toHaveValue('2000-02-29');
+  await expect(page.getByLabel(ru.instagram, { exact: true })).toHaveValue(instagram);
 });
