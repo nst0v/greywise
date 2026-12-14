@@ -1,0 +1,157 @@
+import { execFileSync } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+
+import { expect, test } from '@playwright/test';
+
+import { isEnabled } from '@/config/features';
+import { env } from '@/lib/env';
+
+import ru from '../../messages/ru/auth.json' with { type: 'json' };
+import uk from '../../messages/uk/auth.json' with { type: 'json' };
+
+import type { Locator } from '@playwright/test';
+
+function fixture(action: 'create' | 'delete', marker: string, password?: string) {
+  execFileSync(
+    'env',
+    [
+      'NODE_ENV=test',
+      'PAYLOAD_JOBS_AUTORUN=false',
+      process.execPath,
+      '--loader=./tests/helpers/server-only-loader.mjs',
+      '--import=tsx',
+      'tests/helpers/fan-map-user.ts',
+      action,
+      marker,
+    ],
+    { input: password, timeout: 60_000, stdio: 'pipe' },
+  );
+}
+
+async function expectBadge(image: Locator, filled: boolean) {
+  await expect(image).toBeVisible();
+  await expect(image).toHaveAttribute('data-filled', String(filled));
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  if (filled) await expect(image).toHaveCSS('filter', 'none');
+  else await expect(image).toHaveCSS('filter', /grayscale\(1\)/u);
+}
+
+test('social badges follow each private handle across edits, reloads and locales', async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  const db = new URL(env.DATABASE_URI);
+  const site = new URL(env.NEXT_PUBLIC_SITE_URL);
+  const local = ['localhost', '127.0.0.1', '[::1]'];
+  test.skip(
+    !local.includes(db.hostname) ||
+      !local.includes(site.hostname) ||
+      !/^\/greywiese_(?:[a-z0-9_]+_test|demo_verify)$/u.test(db.pathname),
+    'Requires a local site and an isolated verification database',
+  );
+  test.setTimeout(150_000);
+  const marker = randomUUID();
+  const password = randomBytes(24).toString('base64url');
+  const headers = { origin: site.origin };
+  const instagram = 'sample.fan_' + marker.slice(0, 8);
+  const telegram = 'sample_fan_' + marker.slice(0, 8);
+  const main = page.getByRole('main');
+  const edit = (name: string) => main.locator(`button[data-social-edit="${name}"]`);
+  const preview = (name: string) => main.locator(`form img[data-social="${name}"]`);
+  const instagramInput = main.locator('input[name="instagram"]');
+  const telegramInput = main.locator('input[name="telegramHandle"]');
+  async function save(copy: Pick<typeof ru, 'save' | 'saved'>) {
+    const [response] = await Promise.all([
+      page.waitForResponse('**/api/account/profile'),
+      main.getByRole('button', { name: copy.save, exact: true }).click(),
+    ]);
+    expect(response.status()).toBe(200);
+    await expect(main.getByRole('status').filter({ hasText: copy.saved })).toBeVisible();
+  }
+  fixture('create', marker, password);
+  try {
+    const login = await page.request.post('/api/auth/login', {
+      headers,
+      data: { email: `fan-map-${marker}@journeys.invalid`, password, locale: 'ru' },
+    });
+    expect(login.status()).toBe(200);
+    const guestEdit = await request.post('/api/account/profile', {
+      headers,
+      data: { telegramHandle: telegram },
+    });
+    expect(guestEdit.status()).toBe(401);
+    const publish = await page.request.post('/api/account/profile', {
+      headers,
+      data: {
+        privacy: { publicProfile: true, showBadges: false, showUploads: false, showCity: false },
+      },
+    });
+    expect(publish.status()).toBe(200);
+    await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'closed'));
+    if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/ru/account');
+    for (const name of ['instagram', 'telegramHandle']) {
+      const button = edit(name);
+      await expect(button).toHaveAccessibleName(/\S/u);
+      await expectBadge(button.locator('img'), false);
+      const box = await button.boundingBox();
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    }
+    await edit('instagram').press('Enter');
+    await expect(page).toHaveURL('/ru/account?tab=profile');
+    await expect(instagramInput).toBeFocused();
+    await instagramInput.fill('@' + instagram);
+    await expectBadge(preview('instagram'), true);
+    await expectBadge(preview('telegramHandle'), false);
+    await telegramInput.fill(telegram);
+    await expectBadge(preview('telegramHandle'), true);
+    await save(ru);
+    await page.reload();
+    await expect(instagramInput).toHaveValue(instagram);
+    await expect(telegramInput).toHaveValue(telegram);
+    const settings = await page.request.get('/api/account/settings');
+    expect(await settings.json()).toMatchObject({
+      user: { instagram, telegramHandle: telegram },
+      providers: { telegram: false },
+    });
+
+    if (isEnabled('fans')) {
+      const nickname = await main.locator('input[name="nickname"]').inputValue();
+      const profile = await request.get('/ru/fans/' + encodeURIComponent(nickname));
+      expect(profile.status()).toBe(200);
+      const html = await profile.text();
+      expect(html).toContain(nickname);
+      expect(html).not.toContain(instagram);
+      expect(html).not.toContain(telegram);
+    }
+
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.goto('/uk/account');
+    await expectBadge(edit('instagram').locator('img'), true);
+    await expectBadge(edit('telegramHandle').locator('img'), true);
+    await edit('telegramHandle').click();
+    await expect(page).toHaveURL('/uk/account?tab=profile');
+    await expect(telegramInput).toBeFocused();
+    await telegramInput.clear();
+    await expectBadge(preview('telegramHandle'), false);
+    await expectBadge(preview('instagram'), true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await save(uk);
+    await page.reload();
+    await expect(telegramInput).toHaveValue('');
+    await expect(instagramInput).toHaveValue(instagram);
+    await instagramInput.clear();
+    await expectBadge(preview('instagram'), false);
+    await save(uk);
+    await page.goto('/uk/account');
+    await expectBadge(edit('instagram').locator('img'), false);
+    await expectBadge(edit('telegramHandle').locator('img'), false);
+  } finally {
+    fixture('delete', marker);
+  }
+});
