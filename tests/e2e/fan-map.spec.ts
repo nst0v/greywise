@@ -257,6 +257,13 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await expect(own).toHaveCount(1);
     await expect(own).toHaveAttribute('data-color', 'blue');
 
+    await page.context().clearCookies();
+    await page.goto('/ru/fans');
+    await expectWorld(page.locator('main [data-fan-map]'));
+    await expect(own).toHaveCount(0);
+    await page.goto('/ru/auth/login?returnTo=%2Fru%2Ffans');
+    await signIn();
+    await expect(own).toHaveAttribute('data-color', 'blue');
     await edit.click();
     await expect(blue).toBeChecked();
     await expect(save).toBeDisabled();
