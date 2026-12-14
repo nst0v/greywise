@@ -64,11 +64,15 @@ test('private grouped inbox, matrix and mark-all-read work on a phone', async ({
   ).toBeVisible();
   const email = page.getByRole('checkbox', { name: 'Відповідь · Електронна пошта', exact: true });
   await email.check();
-  await page.getByRole('textbox', { name: copy.timezone, exact: true }).fill('Europe/Kyiv');
+  await expect(page.locator('[name="timezone"]')).toHaveCount(0);
+  await page.getByLabel(copy.from, { exact: true }).fill('22:30');
+  await page.getByLabel(copy.to, { exact: true }).fill('08:00');
   await page.getByRole('button', { name: copy.save, exact: true }).click();
   await expect(page.getByText(copy.saved, { exact: true })).toBeVisible();
   await page.reload();
   await expect(email).toBeChecked();
+  await expect(page.getByLabel(copy.from, { exact: true })).toHaveValue('22:30');
+  await expect(page.getByLabel(copy.to, { exact: true })).toHaveValue('08:00');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );

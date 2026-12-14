@@ -5,7 +5,6 @@ import { notificationChannels, notificationTypes } from '@/modules/schema/commun
 import { notificationPreferencesSchema } from './preferences';
 
 const valid = () => ({
-  timezone: 'Europe/Kyiv',
   quietFrom: '22:30',
   quietTo: '08:00',
   matrix: notificationTypes.flatMap((type) =>
@@ -13,8 +12,11 @@ const valid = () => ({
   ),
 });
 describe('notification preference boundary', () => {
-  it('accepts a complete matrix with cross-midnight quiet hours and an IANA zone', () => {
+  it('accepts cross-midnight quiet hours with or without an explicit timezone', () => {
     expect(notificationPreferencesSchema.safeParse(valid()).success).toBe(true);
+    expect(
+      notificationPreferencesSchema.safeParse({ ...valid(), timezone: 'Europe/Kyiv' }).success,
+    ).toBe(true);
     expect(
       notificationPreferencesSchema.safeParse({ ...valid(), quietFrom: '', quietTo: '' }).success,
     ).toBe(true);

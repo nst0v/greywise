@@ -206,8 +206,28 @@ describe('private PostgreSQL notification inbox', () => {
     await expect(
       saveNotificationPreferences(payload, fan, { ...data, matrix: data.matrix.slice(1) }),
     ).rejects.toThrow();
-    await saveNotificationPreferences(payload, fan, { ...data, quietFrom: '', quietTo: '' });
-    expect((await getNotificationPreferences(payload, currentUser)).quietFrom).toBe('');
+    await saveNotificationPreferences(payload, fan, {
+      matrix: data.matrix,
+      quietFrom: '',
+      quietTo: '',
+    });
+    const updatedUser = await payload.findByID({
+      collection: 'users',
+      id: fan.id,
+      overrideAccess: true,
+      depth: 0,
+    });
+    expect(await getNotificationPreferences(payload, updatedUser)).toMatchObject({
+      quietFrom: '',
+      quietTo: '',
+      timezone: 'Europe/Kyiv',
+    });
+    const preserved = await payload.count({
+      collection: 'notificationPrefs',
+      overrideAccess: true,
+      where: { user: { equals: fan.id }, timezone: { equals: 'Europe/Kyiv' } },
+    });
+    expect(preserved.totalDocs).toBe(data.matrix.length);
   }, 30000);
   it('unsubscribes one email type concurrently without changing the other matrix cells', async () => {
     const before = await getNotificationPreferences(payload, fan);

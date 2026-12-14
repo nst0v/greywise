@@ -44,7 +44,6 @@ export function NotificationPreferences({
     const data = new FormData(event.currentTarget);
     save.mutate({
       matrix,
-      timezone: data.get('timezone'),
       quietFrom: data.get('quietFrom'),
       quietTo: data.get('quietTo'),
     });
@@ -103,13 +102,6 @@ export function NotificationPreferences({
           <legend>{copy.quiet}</legend>
           <Input type="time" name="quietFrom" label={copy.from} defaultValue={initial.quietFrom} />
           <Input type="time" name="quietTo" label={copy.to} defaultValue={initial.quietTo} />
-          <Input
-            name="timezone"
-            label={copy.timezone}
-            required
-            maxLength={100}
-            defaultValue={initial.timezone}
-          />
         </fieldset>
         <PillButton type="submit" disabled={save.isPending}>
           {save.isPending ? copy.pending : copy.save}

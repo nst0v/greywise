@@ -3,6 +3,7 @@ import 'server-only';
 import { createLocalReq } from 'payload';
 import { z } from 'zod';
 
+import { timezoneSchema } from '@/modules/account/policies';
 import { paymentTransaction } from '@/modules/payments/transaction';
 import { notificationChannels, notificationTypes } from '@/modules/schema/community-constants';
 
@@ -12,20 +13,9 @@ import type { User } from '@/payload-types';
 import type { Payload } from 'payload';
 
 const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u);
-const timezone = z
-  .string()
-  .max(100)
-  .refine((value) => {
-    try {
-      new Intl.DateTimeFormat('ru', { timeZone: value });
-      return true;
-    } catch {
-      return false;
-    }
-  });
 export const notificationPreferencesSchema = z
   .object({
-    timezone,
+    timezone: timezoneSchema.max(100).optional(),
     quietFrom: z.union([clock, z.literal('')]),
     quietTo: z.union([clock, z.literal('')]),
     matrix: z
@@ -85,14 +75,16 @@ export async function saveNotificationPreferences(payload: Payload, user: User, 
       limit: notificationTypes.length * notificationChannels.length,
       where: { user: { equals: user.id } },
     });
-    await payload.update({
-      collection: 'users',
-      id: user.id,
-      req,
-      overrideAccess: false,
-      depth: 0,
-      data: { timezone: data.timezone },
-    });
+    if (data.timezone !== undefined) {
+      await payload.update({
+        collection: 'users',
+        id: user.id,
+        req,
+        overrideAccess: false,
+        depth: 0,
+        data: { timezone: data.timezone },
+      });
+    }
     for (const row of data.matrix) {
       const existing = previous.docs.find(
         (candidate) => candidate.type === row.type && candidate.channel === row.channel,
@@ -101,7 +93,7 @@ export async function saveNotificationPreferences(payload: Payload, user: User, 
         ...row,
         quietFrom: data.quietFrom || null,
         quietTo: data.quietTo || null,
-        timezone: data.timezone,
+        ...(data.timezone !== undefined && { timezone: data.timezone }),
       };
       if (existing)
         await payload.update({
