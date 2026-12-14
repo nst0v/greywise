@@ -88,6 +88,7 @@ export function useAtlas(pin: Pin | null, initial: View, choose: (pin: Pin) => v
   }
   return {
     ref,
+    bounds,
     view,
     size,
     setView,

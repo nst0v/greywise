@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { PageLink } from '@/components/ui/page-link';
 import { project, samePin, world, zoomAt } from '@/modules/fan-map/atlas';
+import { mapLabels } from '@/modules/fan-map/places';
 import { roundPin, type FanMapState, type Pin } from '@/modules/fan-map/schema';
 
 import { leaveDraft, savePin } from './api';
@@ -31,6 +32,7 @@ export function PinEditor({
   const t = useTranslations('badges.atlas');
   const [pin, setPin] = useState(initial);
   const [place, setPlace] = useState('');
+  const [searchVersion, setSearchVersion] = useState(0);
   const [removing, setRemoving] = useState(false);
   const save = useMutation({
     mutationFn: savePin,
@@ -52,11 +54,23 @@ export function PinEditor({
           onSelect={(city) => {
             setPin(roundPin(city));
             setPlace(city.name);
+            setSearchVersion((value) => value + 1);
           }}
         />
         <p role="status">{place || caption}</p>
         <Atlas
-          key={place}
+          key={searchVersion}
+          labels={(view, size) =>
+            mapLabels(view, size, locale).map((label) => (
+              <span
+                key={label.x + ',' + label.y}
+                className={styles.cityName}
+                style={{ left: label.x * 100 + '%', top: label.y * 100 + '%' }}
+              >
+                {label.name}
+              </span>
+            ))
+          }
           editing
           state={state}
           pin={pin}

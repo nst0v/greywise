@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { fanCities } from '@/modules/fan-creations/cities';
 
+import { project } from './atlas';
 import { otherPlaces } from './place-data';
-import { searchPlaces } from './places';
+import { mapLabels, searchPlaces } from './places';
 
 describe('fan map place search', () => {
   it('reuses the existing city centres without exposing identifiers to the editor', () => {
@@ -32,6 +33,14 @@ describe('fan map place search', () => {
     ['ош', 'ru', 'Ош'],
   ] as const)('finds %s and returns the %s label', (input, locale, expected) => {
     expect(searchPlaces(input, locale)[0]?.name).toBe(expected);
+  });
+
+  it('places local reference labels near the selected map area', () => {
+    const view = { ...project({ lat: 50.5, lng: 30.5 }), zoom: 6 };
+    const labels = mapLabels(view, { width: 2400, height: 1200 }, 'uk');
+    expect(labels.map((label) => label.name)).toContain('Київ');
+    expect(labels.map((label) => label.name)).not.toContain('Токіо');
+    for (const label of labels) expect(Math.abs(label.x - view.x)).toBeLessThanOrEqual(0.1);
   });
 
   it('distinguishes cities with the same name and limits broad searches', () => {

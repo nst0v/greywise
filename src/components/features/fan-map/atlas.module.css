@@ -19,7 +19,15 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.surface:focus-visible {
+.target {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: inherit;
+  touch-action: inherit;
+}
+.target:focus-visible {
   outline-offset: -3px;
 }
 .surface[data-zoomed='true'],
@@ -141,6 +149,9 @@
 .needle[data-own-pin] {
   --head: 1.5rem;
   z-index: 2;
+}
+.needle[data-own-pin][data-south='true'] {
+  transform: rotate(150deg);
 }
 .needle[data-own-pin] > span {
   background: radial-gradient(

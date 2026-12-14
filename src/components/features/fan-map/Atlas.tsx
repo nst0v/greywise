@@ -7,7 +7,7 @@ import { groupPins, project, world, zoomAt } from '@/modules/fan-map/atlas';
 import styles from './atlas.module.css';
 import { useAtlas } from './use-atlas';
 
-import type { Point, View } from '@/modules/fan-map/atlas';
+import type { Point, Size, View } from '@/modules/fan-map/atlas';
 import type { FanMapState, Pin } from '@/modules/fan-map/schema';
 
 const position = ({ x, y }: Point) => ({ left: x * 100 + '%', top: y * 100 + '%' });
@@ -18,15 +18,17 @@ export function Atlas({
   choose,
   editing = false,
   initial = world,
+  labels,
 }: {
   state: FanMapState;
   pin: Pin | null;
   choose: (pin: Pin) => void;
   editing?: boolean;
   initial?: View;
+  labels?: (view: View, size: Size) => React.ReactNode;
 }) {
   const t = useTranslations('badges.atlas');
-  const { ref, view, size, setView, handlers } = useAtlas(pin, initial, choose);
+  const { ref, view, size, bounds, setView, handlers } = useAtlas(pin, initial, choose);
   const gap = size.width / view.zoom < 620 ? 21 : 23;
   const groups = useMemo(
     () => groupPins(state, { width: size.width, height: size.height }, gap),
@@ -36,15 +38,7 @@ export function Atlas({
     setView(zoomAt(view.zoom === 1 && pin ? project(pin) : view, view.zoom * factor));
   return (
     <div className={styles.frame} data-editing={editing}>
-      <button
-        ref={ref}
-        type="button"
-        className={styles.surface}
-        data-atlas=""
-        data-zoomed={view.zoom > 1}
-        aria-label={editing ? t('select') : t('map')}
-        {...handlers}
-      >
+      <div className={styles.surface} data-zoomed={view.zoom > 1}>
         <span
           aria-hidden
           className={styles.plane}
@@ -69,23 +63,44 @@ export function Atlas({
               <span>{t('indian')}</span>
             </span>
           )}
-          {groups.map(({ x, y, count }) => (
-            <span
-              className={styles.needle}
-              style={position({ x, y })}
-              data-cluster={count > 1}
-              key={x + ',' + y}
-            >
-              <span>{count > 1 ? count : null}</span>
-            </span>
-          ))}
+          {view.zoom >= 3 && labels?.(view, size)}
+          {groups
+            .filter(
+              ({ x, y }) =>
+                Math.abs(x - view.x) * size.width <= bounds.width / 2 + 40 &&
+                Math.abs(y - view.y) * size.height <= bounds.height / 2 + 55,
+            )
+            .map(({ x, y, count }) => (
+              <span
+                className={styles.needle}
+                style={position({ x, y })}
+                data-cluster={count > 1}
+                key={x + ',' + y}
+              >
+                <span>{count > 1 ? count : null}</span>
+              </span>
+            ))}
           {pin && (
-            <span data-own-pin="" className={styles.needle} style={position(project(pin))}>
+            <span
+              data-own-pin=""
+              data-south={view.zoom === 1 && project(pin).y * size.height < 44}
+              className={styles.needle}
+              style={position(project(pin))}
+            >
               <span />
             </span>
           )}
         </span>
-      </button>
+        <button
+          ref={ref}
+          type="button"
+          className={styles.target}
+          data-atlas=""
+          data-zoomed={view.zoom > 1}
+          aria-label={editing ? t('select') : t('map')}
+          {...handlers}
+        />
+      </div>
       <div className={styles.controls}>
         <button
           type="button"
