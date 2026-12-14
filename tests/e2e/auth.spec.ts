@@ -99,6 +99,21 @@ for (const [locale, copy] of [
   ['ru', ru],
   ['uk', uk],
 ] as const) {
+  test(`${locale} credential forms never put secrets in the URL before hydration`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+    try {
+      for (const mode of ['login', 'register', 'forgot', 'reset']) {
+        await page.goto(`/${locale}/auth/${mode}`);
+        await expect(page.locator('main form')).toHaveAttribute('method', 'post');
+      }
+    } finally {
+      await page.close();
+    }
+  });
+
   test(`${locale} Telegram login uses the browser-bound flow with strict CSP`, async ({
     page,
     baseURL,
@@ -177,6 +192,7 @@ test('Ukrainian email code registration rejects a wrong code and accepts the cod
   await page.getByRole('button', { name: uk.sendCode }).click();
   const field = page.getByLabel(uk.registrationCode, { exact: true });
   await expect(field).toBeFocused({ timeout: 15_000 });
+  await expect(page.locator('main form')).toHaveAttribute('method', 'post');
   await expect(field).toHaveAttribute('autocomplete', 'one-time-code');
   await expect(field).toHaveAttribute('inputmode', 'numeric');
   await expect(page.getByRole('button', { name: uk.resendDelay })).toBeDisabled();

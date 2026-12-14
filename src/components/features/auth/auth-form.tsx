@@ -116,7 +116,12 @@ export function AuthForm({
               {t('checkInbox')}
             </p>
           ) : (
-            <form className={styles.form} onSubmit={submit} aria-busy={mutation.isPending}>
+            <form
+              method="post"
+              className={styles.form}
+              onSubmit={submit}
+              aria-busy={mutation.isPending}
+            >
               {hasEmail && (
                 <Input
                   label={t('email')}

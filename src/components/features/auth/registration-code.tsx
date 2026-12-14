@@ -56,6 +56,7 @@ export function RegistrationCode({
 
   return (
     <form
+      method="post"
       className={styles.form}
       aria-busy={mutation.isPending}
       onSubmit={(event) => {

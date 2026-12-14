@@ -8,7 +8,11 @@ const configuration = vi.hoisted(() => ({
   SMTP_PASSWORD: undefined,
 }));
 vi.mock('@/lib/env', () => ({ env: configuration }));
-afterEach(() => vi.resetModules());
+const original = { ...configuration };
+afterEach(() => {
+  Object.assign(configuration, original);
+  vi.resetModules();
+});
 
 it.each([
   ['production', 'smtp.example.invalid', true],
@@ -29,3 +33,32 @@ it.each([
     });
   },
 );
+
+it('uses implicit TLS for the REG.RU mailbox and no authentication on local Mailpit', async () => {
+  const password = crypto.randomUUID();
+  const user = 'contact@greywiese.site';
+  Object.assign(configuration, {
+    NODE_ENV: 'production',
+    SMTP_HOST: 'mail.hosting.reg.ru',
+    SMTP_PORT: 465,
+    SMTP_USER: user,
+    SMTP_PASSWORD: password,
+  });
+  const remote = await import('@/lib/mail');
+  expect(remote.smtpTransportOptions).toMatchObject({
+    secure: true,
+    requireTLS: true,
+    auth: { user, pass: password },
+  });
+  vi.resetModules();
+  Object.assign(configuration, {
+    NODE_ENV: 'development',
+    SMTP_HOST: '127.0.0.1',
+    SMTP_PORT: 1025,
+    SMTP_USER: undefined,
+    SMTP_PASSWORD: undefined,
+  });
+  const local = await import('@/lib/mail');
+  expect(local.smtpTransportOptions).toMatchObject({ secure: false, requireTLS: false });
+  expect(local.smtpTransportOptions).not.toHaveProperty('auth');
+});
