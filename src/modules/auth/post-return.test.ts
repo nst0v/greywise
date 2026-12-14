@@ -38,3 +38,11 @@ it.each([
 ])('ignores a malformed forum redirect %s', (path) => {
   expect(postLoginDestination('/ru/', 'ru', query(path))).toBe('/ru/');
 });
+
+it('resumes only a local fan pin preview with no location in the URL', () => {
+  const path = '/uk/fans?pin=1';
+  expect(postLoginDestination('/uk/', 'uk', query(path))).toBe(path);
+  expect(postLoginDestination('/uk/onboarding', 'uk', query(path))).toBe('/uk/onboarding');
+  expect(postLoginDestination('/ru/', 'ru', query(path))).toBe('/ru/');
+  expect(postLoginDestination('/uk/', 'uk', query(path + '&next=elsewhere'))).toBe('/uk/');
+});
