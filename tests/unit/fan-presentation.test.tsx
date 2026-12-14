@@ -10,7 +10,7 @@ import { FansPage } from '@/components/features/fans/FansPage';
 import ruBadges from '../../messages/ru/badges.json';
 import ukBadges from '../../messages/uk/badges.json';
 
-const mocks = vi.hoisted(() => ({ cities: vi.fn() }));
+const mocks = vi.hoisted(() => ({ cities: vi.fn(), events: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/components/features/badges/BadgePages', () => ({
   BadgesPage: () => null,
@@ -24,7 +24,7 @@ vi.mock('@/modules/fan-creations/contests', () => ({
 }));
 vi.mock('@/modules/fan-creations/map', () => ({
   listFanCities: mocks.cities,
-  cityUpcomingEvents: vi.fn(),
+  cityUpcomingEvents: mocks.events,
 }));
 vi.mock('@/modules/fan-uploads/read', () => ({ runFanRead: vi.fn() }));
 
@@ -98,6 +98,23 @@ describe('fan page presentation boundaries', () => {
     expect(markup).toContain('role="group"');
     expect(markup).not.toContain('role="img"');
     expect(markup).toContain('/uk/fans/gallery?city=kyiv');
+    expect(markup).toContain('/uk/fans/videos?city=kyiv');
+    expect(markup).toContain('href="/uk/fans"');
+  });
+
+  it('only shows events for cities that participants have made public', async () => {
+    mocks.cities.mockResolvedValue([{ id: 'kyiv', name: 'Київ', lat: 50, lng: 30, fansCount: 3 }]);
+    mocks.events.mockResolvedValue([{ id: 8, slug: 'fixture-show', title: 'Вечір' }]);
+    const cityPage = (city: string) => FansPage({ locale: 'uk', parts: ['map'], query: { city } });
+    expect(render(await cityPage('lviv'))).not.toContain('id="city"');
+    expect(mocks.events).not.toHaveBeenCalled();
+    const selected = render(await cityPage('kyiv'));
+    expect(mocks.events).toHaveBeenCalledWith('kyiv', 'uk');
+    expect(selected).toContain('aria-current="location"');
+    expect(selected).toContain('/uk/events/fixture-show');
+    mocks.cities.mockResolvedValue([]);
+    expect(render(await cityPage('kyiv'))).not.toContain('/uk/events/');
+    expect(mocks.events).toHaveBeenCalledTimes(1);
   });
 
   it.each([
