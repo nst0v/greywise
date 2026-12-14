@@ -1,6 +1,7 @@
 import Form from 'next/form';
 import { notFound, redirect } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
 import {
   EpisodeCard,
@@ -38,6 +39,7 @@ import { contentSectionLabel, musicPlatformLabel } from '@/modules/public-conten
 import { publicImage, record, text } from '@/modules/public-content/sanitize';
 import {
   contentViewer,
+  getBlogComparison,
   getCategories,
   getContentDetail,
   getContentList,
@@ -49,6 +51,7 @@ import { contentJsonLd } from '@/modules/seo/content';
 import { pageJsonLd } from '@/modules/seo/metadata';
 import { getSitePolicy } from '@/modules/settings/runtime';
 
+import { BlogCourseTitle } from './BlogTariffs';
 import { ContentCards, formatContentDate as formatDate } from './ContentCards';
 import { EventLocalTime, ShareButton, StoredInterests } from './ContentInteractions';
 import { CoursePlans } from './CoursePlans';
@@ -183,6 +186,32 @@ export async function ContentRoutePage({
       description: collectionTitle,
       schema: 'CollectionPage',
     });
+    if (route.collection === 'courses') {
+      const course = await getBlogComparison(list, locale);
+      if (course) {
+        const other = list.docs.filter((doc) => doc.id !== course.id);
+        const t = await getTranslations({ locale, namespace: 'courses' });
+        return (
+          <main id="main-content" className="public-content">
+            <StructuredData json={json} />
+            <BlogCourseTitle doc={course} catalog />
+            <CoursePlans doc={course} locale={locale} />
+            {other.length > 0 && (
+              <SectionShell title={t('more')} className="content-list">
+                <ContentCards docs={other} locale={locale} copy={copy} />
+              </SectionShell>
+            )}
+            <Pagination
+              list={list}
+              locale={locale}
+              pathname={listPath}
+              params={query}
+              copy={copy}
+            />
+          </main>
+        );
+      }
+    }
     if (route.collection === 'videos') {
       return (
         <main id="main-content" className="public-content">
@@ -794,6 +823,15 @@ async function CoursePage({
         <VipLock locale={locale} state={lockedState(doc.gate)} minLevel={doc.minLevel} />
       </SectionShell>
     );
+  if (doc.isBlogCourse && !doc.layout.length && !doc.episodes.length) {
+    return (
+      <>
+        <BlogCourseTitle doc={doc} />
+        <CoursePlans doc={doc} locale={locale} />
+        <FaqSection locale={locale} questions={doc.faqs} />
+      </>
+    );
+  }
   const available = doc.status === 'available';
   const courseHero = (
     <section

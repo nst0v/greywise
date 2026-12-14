@@ -4,12 +4,14 @@ import { contentCopy } from '@/modules/public-content/copy';
 import { checkoutUrl } from '@/modules/public-content/editorial';
 import { contentViewer } from '@/modules/public-content/service';
 
+import { BlogTariffs } from './BlogTariffs';
 import { WaitlistForm } from './MutationButton';
 
 import type { Locale } from '@/i18n/config';
 import type { PublicContent } from '@/modules/public-content/types';
 
 export async function CoursePlans({ doc, locale }: { doc: PublicContent; locale: Locale }) {
+  if (doc.isBlogCourse) return <BlogTariffs doc={doc} />;
   const copy = contentCopy(locale);
   const viewer = await contentViewer();
   const paidLevel = await getLevel(viewer.req);

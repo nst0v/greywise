@@ -22,6 +22,7 @@
   --color-film: #f4f0e9;
   --color-sprocket: #dcd3c6;
   --color-placeholder: #dfd9ce;
+  --color-tariff-paper: var(--color-placeholder);
   --color-white: #ffffff;
   --color-backdrop: rgba(31, 29, 24, 0.6);
   --color-header: rgba(237, 233, 225, 0.92);
@@ -210,6 +211,7 @@
 
 @utility night-palette {
   --color-paper-2: var(--color-night-paper-2);
+  --color-tariff-paper: var(--color-night-paper-2);
   --color-peach: var(--color-night-peach);
   --color-text-1: var(--color-night-muted);
   --color-text-2: var(--color-night-muted);
