@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { coloredPin, pinChange, pinColors, pinDescriptionLimit, pinPage, roundPin } from './schema';
+import {
+  coloredPin,
+  encodeCells,
+  pinCellLimit,
+  pinChange,
+  pinColors,
+  pinDescriptionLimit,
+  pinDirectoryPage,
+  pinLookup,
+  pinPage,
+  roundPin,
+} from './schema';
 
 describe('fan map commands', () => {
   it('uses the preview grid even when the caller supplied a precise location', () => {
@@ -83,6 +94,45 @@ describe('pin signature', () => {
     ])
       expect(
         pinPage.safeParse({ items: [{ ...item, ...privateData }], hasMore: false }).success,
+      ).toBe(false);
+  });
+});
+
+describe('fan pin directory', () => {
+  it('encodes both ends of a row and deduplicates repeated colors at the same place', () => {
+    const first = { lat: -90, lng: -180 };
+    const cells = [
+      first,
+      { lat: -90, lng: 180 },
+      { lat: -89.5, lng: -180 },
+      { lat: 50.5, lng: 30.5 },
+      { lat: 90, lng: 180 },
+    ];
+    const encoded = encodeCells([...cells, first]);
+    expect(encoded.split(',')).toHaveLength(cells.length);
+    expect(pinLookup.parse({ cells: encoded + ',0' })).toEqual({ cells, page: 1 });
+    expect(pinLookup.parse({ cells: 'all', page: '2' })).toEqual({ cells: 'all', page: 2 });
+  });
+
+  it('accepts a bounded cluster and rejects a larger one even with repeated ids', () => {
+    const cells = Array.from({ length: pinCellLimit }, (_, i) => ({ lat: 90, lng: 180 - i / 2 }));
+    const encoded = encodeCells(cells);
+    expect(pinLookup.parse({ cells: encoded })).toEqual({ cells, page: 1 });
+    expect(pinLookup.safeParse({ cells: encoded + ',0' }).success).toBe(false);
+    expect(pinLookup.safeParse({ cells: '0,'.repeat(pinCellLimit) + '0' }).success).toBe(false);
+  });
+
+  it('accepts rounded place hints only and rejects identifying fields in directory rows', () => {
+    const item = { lat: 50.5, lng: 30.5, nickname: null, color: 'blue', description: '' };
+    expect(pinDirectoryPage.parse({ items: [item], hasMore: false }).items).toEqual([item]);
+    for (const extra of [
+      { userId: 1 },
+      { email: 'private@example.invalid' },
+      { lat: 50.45 },
+      { lng: 30.52 },
+    ])
+      expect(
+        pinDirectoryPage.safeParse({ items: [{ ...item, ...extra }], hasMore: false }).success,
       ).toBe(false);
   });
 });

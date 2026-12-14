@@ -50,28 +50,68 @@ export const pinGroups = z.array(
   }),
 );
 
-// A read addresses one existing half-degree cell. Never round a precise query into a match.
+// One integer per half-degree cell keeps the URL short even for a cluster on a phone.
+export const pinCellLimit = 128;
+const columns = 360 * 2 + 1;
+const lastCell = (180 * 2 + 1) * columns - 1;
+
+export function encodeCells(cells: readonly Pin[]): string {
+  const ids = cells.map(({ lat, lng }) => (lat + 90) * 2 * columns + (lng + 180) * 2);
+  return [...new Set(ids)].join(',');
+}
+
+const cellId = z
+  .string()
+  .regex(/^(?:0|[1-9]\d{0,5})$/u)
+  .transform(Number)
+  .pipe(z.number().max(lastCell));
+const cellList = z
+  .string()
+  .max(pinCellLimit * 7 - 1)
+  .transform((encoded) => encoded.split(','))
+  .pipe(z.array(cellId).max(pinCellLimit))
+  .transform((ids) =>
+    [...new Set(ids)].map((id) => ({
+      lat: Math.floor(id / columns) / 2 - 90,
+      lng: (id % columns) / 2 - 180,
+    })),
+  );
+
+// Preserve single-cell links. Never round a precise query into a match.
 const cellCoordinate = z
   .string()
   .regex(/^-?\d{1,3}(?:\.[05])?$/u)
   .transform(Number);
-export const pinLookup = z.strictObject({
-  lat: cellCoordinate.pipe(point.shape.lat),
-  lng: cellCoordinate.pipe(point.shape.lng),
-  page: z
-    .string()
-    .regex(/^[1-9]\d{0,7}$/u)
-    .transform(Number)
-    .default(1),
+const page = z
+  .string()
+  .regex(/^[1-9]\d{0,7}$/u)
+  .transform(Number)
+  .default(1);
+export const pinLookup = z.union([
+  z.strictObject({
+    lat: cellCoordinate.pipe(point.shape.lat),
+    lng: cellCoordinate.pipe(point.shape.lng),
+    page,
+  }),
+  z.strictObject({ cells: z.union([z.literal('all'), cellList]), page }),
+]);
+
+const pinNote = z.strictObject({
+  nickname: z.string().nullable(),
+  description,
+  color: z.enum(pinColors),
 });
 export const pinPage = z.strictObject({
-  items: z.array(
-    z.strictObject({
-      nickname: z.string().nullable(),
-      description,
-      color: z.enum(pinColors),
-    }),
-  ),
+  items: z.array(pinNote),
   hasMore: z.boolean(),
 });
+export const pinDirectoryPage = pinPage.extend({
+  items: z.array(
+    pinNote.extend({
+      lat: point.shape.lat.multipleOf(0.5),
+      lng: point.shape.lng.multipleOf(0.5),
+    }),
+  ),
+});
 export type PinPage = z.infer<typeof pinPage>;
+export type PinDirectoryPage = z.infer<typeof pinDirectoryPage>;

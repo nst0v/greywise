@@ -35,6 +35,7 @@ describe('fan map write boundary', () => {
     try {
       expect((await handleFanMapWrite(request())).status).toBe(404);
       expect((await handleFanMapRead(lookup('lat=0&lng=0'))).status).toBe(404);
+      expect((await handleFanMapRead(lookup('cells=all'))).status).toBe(404);
       expect(getPinPage).not.toHaveBeenCalled();
       expect(saveFanMapPin).not.toHaveBeenCalled();
     } finally {
@@ -103,8 +104,19 @@ describe('pin page read boundary', () => {
   it.each([
     ['lat=-45.5&lng=180', { lat: -45.5, lng: 180, page: 1 }],
     ['lat=0&lng=-1.0&page=3', { lat: 0, lng: -1, page: 3 }],
+    ['cells=all&page=2', { cells: 'all', page: 2 }],
+    [
+      'cells=0%2C1',
+      {
+        cells: [
+          { lat: -90, lng: -180 },
+          { lat: -90, lng: -179.5 },
+        ],
+        page: 1,
+      },
+    ],
   ] as const)(
-    'loads only the requested cell and page without shared caching (%s)',
+    'loads only the requested selection and page without shared caching (%s)',
     async (params, parsed) => {
       const page = { items: [], hasMore: false };
       vi.mocked(getPinPage).mockResolvedValueOnce(page);
@@ -130,6 +142,17 @@ describe('pin page read boundary', () => {
     'lat=0&lng=0&page=2.5',
     'lat=0&lng=0&page=999999999',
     'lat=0&lng=0&userId=1',
+    'cells=',
+    'cells=-1',
+    'cells=00',
+    'cells=260281',
+    'cells=0,',
+    'cells=1.5',
+    'cells=all,0',
+    'cells=all&cells=0',
+    'cells=0&lat=0&lng=0',
+    'cells=all&page=0',
+    'cells=all&userId=1',
   ])('rejects ambiguous or invalid requests (%s)', async (query) => {
     expect((await handleFanMapRead(lookup(query))).status).toBe(400);
     expect(getPinPage).not.toHaveBeenCalled();

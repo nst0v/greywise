@@ -10,9 +10,9 @@ import { canWriteForum } from '@/modules/forum/policy';
 import { forumTransaction } from '@/modules/forum/transaction';
 import { getSitePolicy } from '@/modules/settings/runtime';
 
-import { pinChange, pinGroups, pinPage } from './schema';
+import { pinChange, pinDirectoryPage, pinGroups, pinPage } from './schema';
 
-import type { FanMapState, pinLookup, PinPage } from './schema';
+import type { FanMapState, PinDirectoryPage, pinLookup, PinPage } from './schema';
 import type { ForumDb } from '@/modules/forum/transaction';
 import type { User } from '@/payload-types';
 import type { z } from 'zod';
@@ -78,19 +78,33 @@ export async function getFanMap(headers: Headers): Promise<FanMapState> {
   return mapState(db, viewer);
 }
 
+type Lookup = z.infer<typeof pinLookup>;
+
+function pinSelection(query: Lookup) {
+  if ('lat' in query) return sql`AND p.lat = ${query.lat} AND p.lng = ${query.lng}`;
+  if (query.cells === 'all') return sql``;
+  // Match exact pairs on the position index. Nearby cells can belong to a different cluster.
+  const pairs = query.cells.map(({ lat, lng }) => sql`(${lat}, ${lng})`);
+  return sql`AND (p.lat, p.lng) IN (${sql.join(pairs, sql`,`)})`;
+}
+
 export async function getPinPage(
   headers: Headers,
-  query: z.infer<typeof pinLookup>,
-): Promise<PinPage> {
+  query: Lookup,
+): Promise<PinPage | PinDirectoryPage> {
   const { db, viewer } = await reader(headers);
+  const directory = 'cells' in query;
   const limit = 5;
   const result = await db.execute(sql`
     SELECT CASE WHEN p.show_author THEN u.nickname END AS nickname, p.description, p.color
+      ${directory ? sql`, p.lat, p.lng` : sql``}
     FROM fan_map_pins p JOIN users u ON u.id = p.user_id
-    WHERE p.lat = ${query.lat} AND p.lng = ${query.lng} AND ${visiblePins(viewer)}
-    ORDER BY p.user_id LIMIT ${limit + 1} OFFSET ${(query.page - 1) * limit}
+    WHERE ${visiblePins(viewer)} ${pinSelection(query)}
+    ORDER BY ${directory ? sql`(p.description <> '') DESC, p.lat, p.lng,` : sql``} p.user_id
+    LIMIT ${limit + 1} OFFSET ${(query.page - 1) * limit}
   `);
-  return pinPage.parse({ items: result.rows.slice(0, limit), hasMore: result.rows.length > limit });
+  const schema = directory ? pinDirectoryPage : pinPage;
+  return schema.parse({ items: result.rows.slice(0, limit), hasMore: result.rows.length > limit });
 }
 
 export async function saveFanMapPin(headers: Headers, input: unknown): Promise<FanMapState> {

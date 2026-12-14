@@ -133,8 +133,10 @@ describe('fan map on PostgreSQL', () => {
     expect((await getPinPage(guest, query)).items).toEqual([]);
   }, 30_000);
 
-  it('paginates one cell and protects anonymous pins from block-based identification', async () => {
+  it('paginates exact cells and groups while keeping blocked anonymous authors private', async () => {
     const query = { lat: -79, lng: 11.5, page: 1 };
+    const neighbor = { lat: -78.5, lng: 12 };
+    const group = { cells: [query, neighbor], page: 1 };
     const pin: ColoredPin = { lat: query.lat, lng: query.lng, color: 'violet' };
     const first = await member();
     const viewer = await member();
@@ -152,6 +154,26 @@ describe('fan map on PostgreSQL', () => {
     const last = await getPinPage(guest, { ...query, page: 2 });
     expect(last.hasMore).toBe(false);
     expect(last.items.map(({ nickname }) => nickname)).toEqual(names.slice(5));
+    const signed = {
+      pin: { ...neighbor, color: 'blue' },
+      description: 'Здесь слушаем вместе.',
+      showAuthor: true,
+    };
+    await saveFanMapPin(viewer.headers, signed);
+    const cluster = await getPinPage(guest, group);
+    expect(cluster.items).toHaveLength(5);
+    expect(cluster.hasMore).toBe(true);
+    expect(cluster.items[0]).toEqual({
+      ...signed.pin,
+      nickname: viewer.nickname,
+      description: signed.description,
+    });
+    const clusterEnd = await getPinPage(guest, { ...group, page: 2 });
+    expect(clusterEnd.hasMore).toBe(false);
+    expect(clusterEnd.items.map(({ nickname }) => nickname)).toEqual(names.slice(4));
+    await saveFanMapPin(viewer.headers, { pin: { ...pin, lat: neighbor.lat } });
+    expect((await getPinPage(guest, { ...group, page: 2 })).items).toHaveLength(1);
+    await saveFanMapPin(viewer.headers, { pin: null });
     await setSafetyPreference(
       viewer.headers,
       { id: first.id, active: true, locale: 'ru' },
@@ -161,8 +183,10 @@ describe('fan map on PostgreSQL', () => {
       names.slice(1),
     );
     expect(countAt(await getFanMap(viewer.headers), pin)).toBe(5);
+    expect((await getPinPage(viewer.headers, group)).hasMore).toBe(false);
     await saveFanMapPin(first.headers, { ...story, showAuthor: false });
     expect(await getPinPage(viewer.headers, query)).toEqual(await getPinPage(guest, query));
+    expect(await getPinPage(viewer.headers, group)).toEqual(await getPinPage(guest, group));
     expect(countAt(await getFanMap(viewer.headers), pin)).toBe(6);
     await setSafetyPreference(
       viewer.headers,
@@ -234,14 +258,22 @@ describe('fan map on PostgreSQL', () => {
   it('hides restricted accounts and permits a muted member to remove their pin', async () => {
     const { id, headers } = await member();
     const before = await getFanMap(guest);
-    const pin: ColoredPin = { lat: 52.5, lng: 14, color: 'violet' };
+    const pin: ColoredPin = { lat: -90, lng: -180, color: 'violet' };
     const query = { lat: pin.lat, lng: pin.lng, page: 1 };
+    const directory = { cells: 'all', page: 1 } as const;
+    const initial = await getPinPage(guest, directory);
     const publicPage = await getPinPage(guest, query);
-    await saveFanMapPin(headers, { pin });
+    await saveFanMapPin(headers, { pin, showAuthor: false, description: 'Слушаю с друзьями.' });
+    expect((await getPinPage(guest, directory)).items[0]).toEqual({
+      ...pin,
+      nickname: null,
+      description: 'Слушаю с друзьями.',
+    });
     await payload.db.drizzle.execute(
       sql`UPDATE users SET shadow_banned_at = now() WHERE id = ${id}`,
     );
     expect(await getFanMap(guest)).toEqual(before);
+    expect(await getPinPage(guest, directory)).toEqual(initial);
     expect(await getPinPage(guest, query)).toEqual(publicPage);
     expect((await getFanMap(headers)).own).toEqual(pin);
     await payload.db.drizzle.execute(
