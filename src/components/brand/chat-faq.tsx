@@ -66,7 +66,7 @@ export function ChatFAQ({
     const element = section.current;
     if (!element) return;
     const observer = new IntersectionObserver(
-      ([entry]) => setVisible(Boolean(entry?.isIntersecting)),
+      (entries) => setVisible(Boolean(entries.at(-1)?.isIntersecting)),
       {
         rootMargin: '-96px 0px -96px',
       },

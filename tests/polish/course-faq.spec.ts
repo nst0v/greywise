@@ -72,6 +72,17 @@ for (const locale of ['ru', 'uk'] as const) {
     await expect(log.locator('.chat-outgoing').first()).toBeInViewport();
     await expect(log.locator('.chat-answer')).toHaveText([/\S/u, /\S/u]);
 
+    const viewport = page.viewportSize();
+    if (viewport?.width === 390) {
+      for (const size of [{ width: 1440, height: 900 }, viewport]) {
+        await page.setViewportSize(size);
+        await log.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await expect(section).toHaveAttribute('data-visible', 'true');
+        await expect(page.locator('[data-chat]')).toHaveCSS('width', '44px');
+        await expect(log.locator('.chat-outgoing')).toContainText(prompts);
+      }
+    }
+
     const ask = section.getByRole('link', { name: faqChat.ask });
     const target = `/${locale}/questions#ask`;
     await expect(ask).toHaveAttribute('href', target);
