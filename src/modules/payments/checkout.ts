@@ -18,6 +18,14 @@ import type { CheckoutInput, PaymentMetadata } from './schema';
 import type { Payment, User } from '@/payload-types';
 import type { Payload, PayloadRequest } from 'payload';
 
+function requireCheckoutEnabled(kind: CheckoutInput['kind']) {
+  if (kind === 'subscription') return;
+  if (env.PAYMENTS_MODE !== 'test') throw new PaymentError('disabled', 404);
+  const enabled =
+    kind === 'course' ? isEnabled('courses') : isEnabled('shop') && isEnabled('shopCheckout');
+  if (!enabled) throw new PaymentError('disabled', 404);
+}
+
 export async function resolveProduct(
   req: PayloadRequest,
   input: Pick<
@@ -25,15 +33,13 @@ export async function resolveProduct(
     'kind' | 'productId' | 'currency' | 'interval' | 'locale' | 'tariffId' | 'gift'
   >,
 ) {
+  requireCheckoutEnabled(input.kind);
   const { payload } = req;
   const policy = await getSitePolicy();
   const feature =
     input.kind === 'subscription' ? 'vip' : input.kind === 'course' ? 'courses' : 'shop';
   if (policy.maintenanceMode || !policy.features[feature]) throw new PaymentError('disabled', 404);
-  if (
-    !isEnabled(input.kind === 'subscription' ? 'vip' : input.kind === 'course' ? 'courses' : 'shop')
-  )
-    throw new PaymentError('disabled', 404);
+  if (input.kind === 'subscription' && !isEnabled('vip')) throw new PaymentError('disabled', 404);
   if (input.gift && (input.kind !== 'subscription' || !isEnabled('giftSubscriptions')))
     throw new PaymentError('disabled', 404);
   if (input.kind === 'subscription') {
@@ -82,8 +88,6 @@ export async function resolveProduct(
       tariffId: tariff.id ?? undefined,
     };
   }
-  if (!isEnabled('shopCheckout') || env.PAYMENTS_MODE !== 'test')
-    throw new PaymentError('disabled', 404);
   const order = await payload.findByID({
     collection: 'orders',
     id: input.productId,
@@ -112,11 +116,7 @@ export async function startCheckout(payload: Payload, user: User, raw: unknown) 
   const parsed = checkoutSchema.safeParse(raw);
   if (!parsed.success) throw new PaymentError('validation');
   const input = parsed.data;
-  if (
-    input.kind === 'order' &&
-    (!isEnabled('shop') || !isEnabled('shopCheckout') || env.PAYMENTS_MODE !== 'test')
-  )
-    throw new PaymentError('disabled', 404);
+  requireCheckoutEnabled(input.kind);
   const intentKey = createHash('sha256')
     .update(
       JSON.stringify([

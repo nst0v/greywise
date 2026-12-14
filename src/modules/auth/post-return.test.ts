@@ -46,3 +46,29 @@ it('resumes only a local fan pin preview with no location in the URL', () => {
   expect(postLoginDestination('/ru/', 'ru', query(path))).toBe('/ru/');
   expect(postLoginDestination('/uk/', 'uk', query(path + '&next=elsewhere'))).toBe('/uk/');
 });
+
+it.each([
+  ['ru', 'EUR'],
+  ['ru', 'RUB'],
+  ['uk', 'UAH'],
+] as const)('resumes a %s course quote in %s only after sign-in', (locale, currency) => {
+  const path = `/${locale}/checkout?kind=course&productId=42&currency=${currency}&tariff=group-2`;
+  const onboarding = `/${locale}/onboarding`;
+  expect(postLoginDestination(`/${locale}/`, locale, query(path))).toBe(path);
+  expect(postLoginDestination(onboarding, locale, query(path))).toBe(onboarding);
+  const other = locale === 'ru' ? 'uk' : 'ru';
+  expect(postLoginDestination(`/${other}/`, other, query(path))).toBe(`/${other}/`);
+});
+
+it.each([
+  'kind=order&productId=1&currency=EUR&tariff=group',
+  'kind=course&productId=0&currency=EUR&tariff=group',
+  'kind=course&productId=9007199254740992&currency=EUR&tariff=group',
+  'kind=course&productId=1&currency=USD&tariff=group',
+  'kind=course&productId=1&currency=EUR&tariff=',
+  'kind=course&productId=1&currency=EUR&tariff=group&amount=1',
+  'kind=course&productId=1&currency=EUR&tariff=group%26next%3Dadmin',
+  'kind=course&productId=1&currency=EUR&tariff=group#pay',
+])('ignores a malformed checkout return query %s', (params) => {
+  expect(postLoginDestination('/ru/', 'ru', query('/ru/checkout?' + params))).toBe('/ru/');
+});

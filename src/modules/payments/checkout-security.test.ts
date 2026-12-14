@@ -332,6 +332,21 @@ describe('checkout product prices remain server-authoritative', () => {
     expect(mocks.quote).toHaveBeenCalledWith(test.req, test.order);
   });
   it.each(['flag', 'live'] as const)(
+    'blocks course quotes and existing checkout reuse with a disabled %s boundary',
+    async (kind) => {
+      const test = fixture();
+      const course = { ...input(), kind: 'course' as const, tariffId: 'paper' };
+      if (kind === 'flag') mocks.enabled.mockImplementation((name: string) => name !== 'courses');
+      else Reflect.set(env, 'PAYMENTS_MODE', 'live');
+      const disabled = { code: 'disabled', status: 404 };
+      await expect(resolveProduct(test.req, course)).rejects.toMatchObject(disabled);
+      await expect(startCheckout(test.payload, viewer, course)).rejects.toMatchObject(disabled);
+      expect(test.findByID).not.toHaveBeenCalled();
+      expect(test.find).not.toHaveBeenCalled();
+      expect(mocks.provider).not.toHaveBeenCalled();
+    },
+  );
+  it.each(['flag', 'live'] as const)(
     'does not open order checkout with a disabled %s boundary',
     async (kind) => {
       const test = fixture();
