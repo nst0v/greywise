@@ -1,9 +1,9 @@
 import { createTranslator } from 'next-intl';
 
 import { ColumnList, EpisodeCard, PlanCard } from '@/components/brand/cards';
+import { ChatFAQ } from '@/components/brand/chat-faq';
 import { Annotation, HairlineCurve, SectionShell, StatsRow } from '@/components/brand/compositions';
 import {
-  ChatFAQ,
   AudienceChecklist,
   EpisodeCarousel,
   ReactionBar,
@@ -14,6 +14,7 @@ import { EmptyState, PillButton } from '@/components/ui/primitives';
 import { getCommonMessages } from '@/i18n/common';
 import { getCatalog } from '@/i18n/messages';
 import { displayPrice } from '@/modules/pricing/prices';
+import { contentCopy } from '@/modules/public-content/copy';
 
 import type { Locale } from '@/i18n/config';
 import type { NamespacedTranslator } from '@/i18n/messages';
@@ -187,14 +188,13 @@ export function SamplePlans({ t, locale }: SampleProps) {
     </div>
   );
 }
-export function SampleFaq({ t }: { t: Copy }) {
+export function SampleFaq({ t, locale }: SampleProps) {
+  const copy = contentCopy(locale);
   return (
     <ChatFAQ
       title={t('faq')}
       artistName={t('artist')}
-      onlineLabel={t('online')}
-      placeholder={t('ask')}
-      sendLabel={t('send')}
+      copy={{ faqChat: { ...copy.faqChat, status: t('online') } }}
       unavailableLabel={t('supportUnavailable')}
       questions={[
         { question: t('question1'), answer: t('answer1') },
@@ -280,9 +280,7 @@ export function SampleCourse({ t, locale }: SampleProps) {
       <SectionShell surface="paper" title={t('plans')} ghost={t('plansGhost')}>
         <SamplePlans t={t} locale={locale} />
       </SectionShell>
-      <SectionShell surface="olive" title={t('faq')}>
-        <SampleFaq t={t} />
-      </SectionShell>
+      <SampleFaq t={t} locale={locale} />
       <SampleCamera t={t} locale={locale} />
     </div>
   );

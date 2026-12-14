@@ -1,4 +1,5 @@
 export { Annotation, GhostTitle, HairlineCurve, SectionShell, StatsRow } from './compositions';
+export { ChatFAQ } from './chat-faq';
 export { FilmStrip, FloatingReelCard, ReelsField } from './reels';
 export {
   ColumnList,
@@ -12,11 +13,5 @@ export {
   UploadCard,
   VipLock,
 } from './cards';
-export {
-  AudienceChecklist,
-  ChatFAQ,
-  EpisodeCarousel,
-  ReactionBar,
-  ViewfinderCTA,
-} from './interactions';
+export { AudienceChecklist, EpisodeCarousel, ReactionBar, ViewfinderCTA } from './interactions';
 export type { Surface } from './compositions';

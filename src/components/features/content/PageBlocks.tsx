@@ -1,7 +1,6 @@
 import { Fragment } from 'react';
 
 import {
-  ChatFAQ,
   EpisodeCarousel,
   EpisodeCard,
   PlanCard,
@@ -27,13 +26,13 @@ import {
 
 import { StoredInterests } from './ContentInteractions';
 import { CoursePlans } from './CoursePlans';
+import { FaqSection } from './FaqSection';
 import { EditorialBlock, safeBlockImage } from './RichText';
 
 import type { ArtistImageProps } from '@/components/ui/media';
 import type { Locale } from '@/i18n/config';
 import type { PublicContent } from '@/modules/public-content/types';
 
-const artistName = 'greywiese';
 const pageHeading = 'h1';
 const sectionHeading = 'h2';
 const formatEpisodeDate = (value: string, locale: string) =>
@@ -271,21 +270,14 @@ export function PageBlocks({
           );
         else if (kind === 'chatFAQ')
           content = (
-            <SectionShell title={title || copy.faq}>
-              <ChatFAQ
-                title={title || copy.faq}
-                questions={rows(block.items).map((item) => ({
-                  question: text(item.question),
-                  answer: text(item.answer),
-                }))}
-                artistName={artistName}
-                onlineLabel={copy.faqOffline}
-                placeholder={copy.question}
-                sendLabel={copy.send}
-                supportHref={`/${locale}/community`}
-                unavailableLabel={copy.faqUnavailable}
-              />
-            </SectionShell>
+            <FaqSection
+              title={title}
+              locale={locale}
+              questions={rows(block.items).map((item) => ({
+                question: text(item.question),
+                answer: text(item.answer),
+              }))}
+            />
           );
         else if (kind === 'viewfinderCTA')
           content = (

@@ -607,3 +607,23 @@
     }
   }
 }
+
+/* Keep the room controls available without covering the course conversation. */
+:global(body:has(.chat-faq[data-visible]))
+  .dock[data-chat='window']:not(:has(.pane > :not(.heading):focus-within)) {
+  min-height: 0;
+  height: calc(var(--touch-target) + 2px);
+
+  & .pane > :not(.heading),
+  & [data-chat-resize] {
+    display: none;
+  }
+
+  & .heading {
+    padding-inline-start: var(--space-4);
+  }
+
+  @media (min-width: 64rem) {
+    height: calc(var(--touch-target) + var(--space-2) + 2px);
+  }
+}

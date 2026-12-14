@@ -626,3 +626,7 @@
   align-items: center;
   min-height: var(--touch-target);
 }
+
+body:has(.chat-faq[data-visible]) .content-sticky-cta:not(:focus) {
+  display: none;
+}

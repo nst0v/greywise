@@ -275,9 +275,7 @@ export async function DesignShowcase({ locale }: { locale: Locale }) {
             <SectionShell surface="inherit" title={t('plans')}>
               <SamplePlans t={t} locale={locale} />
             </SectionShell>
-            <SectionShell surface="inherit" title={t('faq')}>
-              <SampleFaq t={t} />
-            </SectionShell>
+            <SampleFaq t={t} locale={locale} />
             <SampleCamera t={t} locale={locale} />
             <SectionShell surface="inherit" title={t('episodes')}>
               <SampleEpisodes t={t} locale={locale} />

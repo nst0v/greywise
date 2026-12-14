@@ -1,15 +1,13 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { PageLink as NextLink } from '@/components/ui/page-link';
-import { Avatar, PillButton } from '@/components/ui/primitives';
+import { PillButton } from '@/components/ui/primitives';
 import { ReactionIcon } from '@/components/ui/reaction-icon';
 import { isPageHref } from '@/modules/i18n/path';
 
-import { TypedAnswer } from './typed-answer';
-
-import type { FormEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 export function AudienceChecklist({ legend, items }: { legend: string; items: readonly string[] }) {
   return (
@@ -161,87 +159,6 @@ export function ReactionBar({
           <span>{item.count}</span>
         </button>
       ))}
-    </div>
-  );
-}
-
-export function ChatFAQ({
-  title,
-  questions,
-  artistName,
-  onlineLabel,
-  placeholder,
-  sendLabel,
-  supportHref,
-  unavailableLabel,
-}: {
-  title: string;
-  questions: readonly { question: string; answer: string }[];
-  artistName: string;
-  onlineLabel: string;
-  placeholder: string;
-  sendLabel: string;
-  supportHref?: string;
-  unavailableLabel: string;
-}) {
-  const questionId = useId();
-  const [active, setActive] = useState(0);
-  const [question, setQuestion] = useState('');
-  const current = questions[active];
-  function submit(event: FormEvent<HTMLFormElement>) {
-    if (!supportHref || !question.trim()) event.preventDefault();
-  }
-  return (
-    <div className="chat-faq">
-      <div className="chat-faq__questions">
-        <h3>{title}</h3>
-        {questions.map((item, index) => (
-          <button
-            type="button"
-            key={item.question}
-            aria-pressed={active === index}
-            onClick={() => setActive(index)}
-          >
-            {item.question}
-          </button>
-        ))}
-      </div>
-      <section className="chat-window surface-paper" aria-label={title}>
-        <header>
-          <Avatar name={artistName} />
-          <div>
-            <strong>{artistName}</strong>
-            <p>
-              <span className="online-dot" aria-hidden="true" />
-              {onlineLabel}
-            </p>
-          </div>
-        </header>
-        <div className="chat-answer">
-          <TypedAnswer answer={current?.answer ?? unavailableLabel} />
-        </div>
-        <form action={supportHref} method="get" onSubmit={submit}>
-          <label className="sr-only" htmlFor={questionId}>
-            {placeholder}
-          </label>
-          <input
-            id={questionId}
-            name="question"
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder={placeholder}
-            maxLength={500}
-            disabled={!supportHref}
-            required
-          />
-          <button type="submit" disabled={!supportHref || !question.trim()} aria-label={sendLabel}>
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
-              <path d="m4 12 16-8-5 16-4-7-7-1Zm7 1 9-9" stroke="currentColor" strokeWidth="1.5" />
-            </svg>
-          </button>
-        </form>
-        {!supportHref && <p className="chat-unavailable">{unavailableLabel}</p>}
-      </section>
     </div>
   );
 }

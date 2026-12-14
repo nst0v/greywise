@@ -3,7 +3,6 @@ import { notFound, redirect } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 
 import {
-  ChatFAQ,
   EpisodeCard,
   EpisodeCarousel,
   FilmStrip,
@@ -54,6 +53,7 @@ import { ContentCards, formatContentDate as formatDate } from './ContentCards';
 import { EventLocalTime, ShareButton, StoredInterests } from './ContentInteractions';
 import { CoursePlans } from './CoursePlans';
 import { EventsCalendar } from './EventsCalendar';
+import { FaqSection } from './FaqSection';
 import { Gallery } from './Gallery';
 import { MutationButton } from './MutationButton';
 import { PageBlocks } from './PageBlocks';
@@ -74,7 +74,6 @@ import type { ReactNode } from 'react';
 import '@/styles/content.css';
 
 export type ContentSearchParams = Record<string, string | string[] | undefined>;
-const artistName = 'greywiese';
 const lockedState = (gate: string) => (gate === 'teaser' ? 'teaser' : 'upsell');
 const scalar = (value: string | string[] | undefined) =>
   typeof value === 'string' ? value : undefined;
@@ -894,18 +893,12 @@ async function CoursePage({
       {!doc.layout.some((block) => record(block).blockType === 'plans') ? (
         <CoursePlans doc={doc} locale={locale} />
       ) : null}
-      <SectionShell title={copy.faq}>
-        <ChatFAQ
-          title={copy.faq}
-          questions={doc.faqs}
-          artistName={artistName}
-          onlineLabel={copy.faqOffline}
-          placeholder={copy.question}
-          sendLabel={copy.send}
-          supportHref={`/${locale}/community`}
-          unavailableLabel={copy.faqUnavailable}
-        />
-      </SectionShell>
+      {!doc.layout
+        .map(record)
+        .some(
+          (block) =>
+            block.blockType === 'chatFAQ' && Array.isArray(block.items) && block.items.length,
+        ) && <FaqSection locale={locale} questions={doc.faqs} />}
       <ViewfinderCTA
         title={copy.viewfinder}
         intro={doc.title}
