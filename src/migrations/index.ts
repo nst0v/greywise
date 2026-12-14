@@ -41,6 +41,7 @@ import * as migration_20261214_111709_fan_pin_stories from './20261214_111709_fa
 import * as migration_20261214_134700_fan_map_medal from './20261214_134700_fan_map_medal';
 import * as migration_20261214_155456_private_registration_profile from './20261214_155456_private_registration_profile';
 import * as migration_20261214_160631_private_telegram_handle from './20261214_160631_private_telegram_handle';
+import * as migration_20261214_160850_profile_social_awards from './20261214_160850_profile_social_awards';
 
 export const migrations = [
   {
@@ -257,5 +258,10 @@ export const migrations = [
     up: migration_20261214_160631_private_telegram_handle.up,
     down: migration_20261214_160631_private_telegram_handle.down,
     name: '20261214_160631_private_telegram_handle',
+  },
+  {
+    up: migration_20261214_160850_profile_social_awards.up,
+    down: migration_20261214_160850_profile_social_awards.down,
+    name: '20261214_160850_profile_social_awards',
   },
 ];

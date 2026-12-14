@@ -84,6 +84,29 @@ export const mapHeartBadge: CatalogBadge = {
   criteria: counter('FanMapPinPlaced', 1),
 };
 
+export const socialBadges = [
+  {
+    code: 'linked-telegram',
+    title: ['Привязан Telegram', 'Telegram прив’язано'],
+    description: [
+      'Сохрани в профиле свой ник в Telegram.',
+      'Додай до профілю свій нік у Telegram.',
+    ],
+    rarity: 'common',
+    criteria: { type: 'counter', event: 'TelegramHandleAdded', threshold: 1 },
+  },
+  {
+    code: 'linked-instagram',
+    title: ['Привязан Instagram', 'Instagram прив’язано'],
+    description: [
+      'Укажи ник в Instagram при регистрации или в профиле.',
+      'Додай свій нік в Instagram до профілю або вкажи його під час реєстрації.',
+    ],
+    rarity: 'common',
+    criteria: { type: 'counter', event: 'InstagramHandleAdded', threshold: 1 },
+  },
+] satisfies readonly CatalogBadge[];
+
 export const badgeCatalog: readonly CatalogBadge[] = [
   {
     code: 'level-newcomer',
@@ -245,4 +268,5 @@ export const badgeCatalog: readonly CatalogBadge[] = [
   },
   ...fashionBadges,
   mapHeartBadge,
+  ...socialBadges,
 ];

@@ -16,6 +16,8 @@ const artwork = new Map<string, string>([
   ...fashion,
   ['newcomer', 'letter'],
   ['map-heart', 'map-heart'],
+  ['linked-telegram', 'linked-telegram'],
+  ['linked-instagram', 'linked-instagram'],
   ['vip', 'crown'],
   ['early-100', 'hundred'],
   ['concert-goer', 'ticket'],

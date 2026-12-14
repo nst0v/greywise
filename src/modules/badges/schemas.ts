@@ -23,6 +23,8 @@ export const badgeEventTypes = [
   'InterestsPicked',
   'FanCamCreated',
   'FanMapPinPlaced',
+  'InstagramHandleAdded',
+  'TelegramHandleAdded',
   'XpEarned',
 ] as const;
 export const badgeEventTypeSchema = z.enum(badgeEventTypes);
