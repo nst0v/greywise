@@ -19,6 +19,7 @@ import { RequestFeedback } from './feedback';
 
 import type { Locale } from '@/i18n/config';
 import type { BadgeView } from '@/modules/badges/types';
+import type { FocusEvent } from 'react';
 
 function LockedAward({ badge }: { badge: BadgeView }) {
   const t = useTranslations('auth');
@@ -29,12 +30,22 @@ function LockedAward({ badge }: { badge: BadgeView }) {
   const progress = badge.secret ? null : badge.progress;
   const text = progress ? awards('progress', progress) : awards('locked');
   const condition = badge.secret ? awards('secretDescription') : badge.description.trim();
+  function openOnFocus(event: FocusEvent<HTMLButtonElement>) {
+    const trigger = event.currentTarget;
+    if (!trigger.matches(':focus-visible')) return;
+    // Focusing an offscreen award scrolls it into view. Radix dismisses on scroll.
+    event.preventDefault();
+    requestAnimationFrame(() => {
+      if (document.activeElement === trigger) setOpen(true);
+    });
+  }
   return (
     <li className={styles.locked}>
       <Tooltip.Root open={open} onOpenChange={setOpen}>
         <Tooltip.Trigger
           type="button"
           className={styles.inspect}
+          onFocus={openOnFocus}
           onPointerDown={() => {
             wasOpen.current = open;
           }}

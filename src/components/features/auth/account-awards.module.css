@@ -119,6 +119,11 @@
 .inspect {
   flex: 1;
   color: var(--color-text);
+  text-wrap: balance;
+  hyphens: auto;
+}
+.locked {
+  padding-inline: var(--space-1);
 }
 .inspect::after {
   content: '';
@@ -158,6 +163,7 @@
   align-items: center;
   gap: var(--space-1);
   margin-top: calc(-1 * var(--space-1));
+  color: var(--color-text);
 }
 .hint {
   display: grid;

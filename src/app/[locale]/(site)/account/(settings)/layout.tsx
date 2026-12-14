@@ -38,7 +38,7 @@ export default async function AccountLayout({
     loadNamespace(locale, 'payments'),
   ]);
   return (
-    <DocumentBoundary>
+    <DocumentBoundary persistent>
       <NextIntlClientProvider messages={{ auth, safety, badges, payments }}>
         <main className={styles.page} id="main-content">
           <AccountSettings locale={locale} settings={settings} key={settings.user.id}>

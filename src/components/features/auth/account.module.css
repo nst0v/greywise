@@ -289,9 +289,9 @@
   overflow: hidden;
 }
 @media (hover: hover) {
-  .quick a:hover,
-  .menu button:hover,
-  .menu a:hover,
+  .quick a:not([aria-current]):hover,
+  .menu button:not([aria-current]):hover,
+  .menu a:not([aria-current]):hover,
   .logout:hover {
     background: var(--color-ghost);
   }
