@@ -32,12 +32,17 @@
   cursor: crosshair;
   touch-action: inherit;
 }
+.surface:focus-visible,
 .target:focus-visible {
   outline-offset: -3px;
 }
-.target[data-zoomed='true'] {
+.surface[data-zoomed='false'] {
+  cursor: zoom-in;
+}
+.surface[data-zoomed='true'] {
   cursor: grab;
 }
+.surface[data-zoomed='true']:active,
 .target[data-zoomed='true']:active {
   cursor: grabbing;
 }
@@ -220,7 +225,7 @@
 
 @media (max-height: 40rem) and (max-width: 48rem) {
   .frame {
-    height: clamp(16.5rem, 85vw, 48svh);
+    height: clamp(17rem, 100vw, 56svh);
   }
   .frame[data-editing='true'] {
     height: clamp(10.5rem, 31dvh, 12rem);

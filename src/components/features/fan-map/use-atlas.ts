@@ -4,8 +4,10 @@ import {
   atlasSize,
   camera,
   locate,
+  panByKey,
   project,
   stepPin,
+  world,
   zoomAround,
   zoomAt,
 } from '@/modules/fan-map/atlas';
@@ -26,15 +28,12 @@ function point(node: HTMLElement, e: { clientX: number; clientY: number }) {
   return { x: e.clientX - rect.left - rect.width / 2, y: e.clientY - rect.top - rect.height / 2 };
 }
 
-export function useAtlas(
-  pin: Pin | null,
-  initial: View,
-  choose: (pin: Pin) => void,
-  editing: boolean,
-) {
+export function useAtlas(pin: Pin | null, initial: View, choose?: (pin: Pin) => void) {
   const [requested, setView] = useState(initial);
   const [bounds, setBounds] = useState({ width: 390, height: 355, measured: false });
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const lastTap = useRef<(Point & { time: number }) | null>(null);
+  const editing = !!choose;
   const pointers = useRef(new Map<number, Point>());
   const start = useRef<(Point & { distance: number; view: View }) | undefined>(undefined);
   const moved = useRef(false);
@@ -88,27 +87,35 @@ export function useAtlas(
     animation.current = requestAnimationFrame(frame);
   }
 
-  function onPointerDown(e: PointerEvent<HTMLButtonElement>) {
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return;
     cancelAnimationFrame(animation.current);
-    e.currentTarget.setPointerCapture(e.pointerId);
+    // Keep a tap on its button. A drag belongs to the map, even if a cluster splits.
+    const button = e.target instanceof Element && e.target.closest('button');
+    (button || e.currentTarget).setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, point(e.currentTarget, e));
     const origin = gesture(pointers.current);
     moved.current = pointers.current.size > 1;
+    if (moved.current) {
+      lastTap.current = null;
+      for (const id of pointers.current.keys()) e.currentTarget.setPointerCapture(id);
+    }
     if (origin) start.current = { ...origin, view };
   }
-  function end(e: PointerEvent<HTMLButtonElement>) {
+  function end(e: PointerEvent<HTMLDivElement>) {
     pointers.current.delete(e.pointerId);
     const origin = gesture(pointers.current);
     start.current = origin ? { ...origin, view } : undefined;
   }
-  function onPointerMove(e: PointerEvent<HTMLButtonElement>) {
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
     const from = start.current;
     if (!from || !pointers.current.has(e.pointerId)) return;
     pointers.current.set(e.pointerId, point(e.currentTarget, e));
     const to = gesture(pointers.current);
     if (!to || (!moved.current && Math.hypot(to.x - from.x, to.y - from.y) < 5)) return;
+    if (!moved.current) e.currentTarget.setPointerCapture(e.pointerId);
     moved.current = true;
+    lastTap.current = null;
     const zoom = Math.min(
       maxZoom,
       from.view.zoom * (from.distance ? to.distance / from.distance : 1),
@@ -125,21 +132,51 @@ export function useAtlas(
       ),
     );
   }
-  function onClick(e: MouseEvent<HTMLButtonElement>) {
-    if (e.detail === 0) return choose(pin ?? locate(view));
-    if (moved.current) return;
+  function onClickCapture(e: MouseEvent<HTMLDivElement>) {
+    if (e.detail !== 0 && moved.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (e.detail === 0) {
+      choose?.(pin ?? locate(view));
+      return;
+    }
     const offset = point(e.currentTarget, e);
+    if (!choose) {
+      const first = lastTap.current;
+      lastTap.current = null;
+      if (e.target !== e.currentTarget) return;
+      if (
+        first &&
+        e.timeStamp - first.time < 350 &&
+        Math.hypot(first.x - offset.x, first.y - offset.y) < 24
+      ) {
+        flyTo(zoomAround(view, bounds, offset, view.zoom * 2));
+      } else {
+        lastTap.current = { ...offset, time: e.timeStamp };
+      }
+      return;
+    }
     const at = { x: view.x + offset.x / size.width, y: view.y + offset.y / size.height };
     choose(locate(at));
-    if (editing && view.zoom < 3) flyTo(zoomAt(at, 6));
+    if (view.zoom < 3) flyTo(zoomAt(at, 6));
   }
-  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key.startsWith('Arrow')) {
       e.preventDefault();
       cancelAnimationFrame(animation.current);
-      const next = stepPin(pin ?? locate(view), e.key, e.shiftKey);
-      choose(next);
-      setView(zoomAt(project(next), Math.max(3, view.zoom)));
+      if (choose) {
+        const next = stepPin(pin ?? locate(view), e.key, e.shiftKey);
+        choose(next);
+        setView(zoomAt(project(next), Math.max(3, view.zoom)));
+      } else {
+        setView(panByKey(view, bounds, e.key, e.shiftKey));
+      }
+    } else if (['+', '=', '-', 'Home'].includes(e.key)) {
+      e.preventDefault();
+      flyTo(e.key === 'Home' ? world : zoomAt(view, view.zoom * (e.key === '-' ? 0.5 : 2)));
     }
   }
   return {
@@ -154,7 +191,7 @@ export function useAtlas(
       onPointerMove,
       onPointerUp: end,
       onPointerCancel: end,
-      onClick,
+      onClickCapture,
       onKeyDown,
     },
   };

@@ -54,6 +54,12 @@
   margin: var(--space-6) var(--page-gutter) 0;
   min-height: 3rem;
   font-size: 0.9375rem;
+  gap: var(--space-2);
+  box-shadow: 0 2px 6px var(--color-paper-ghost);
+}
+.hero .add[data-has-pin='true'] {
+  width: 3rem;
+  padding: 0;
 }
 .hero .legend {
   align-self: end;
@@ -238,9 +244,16 @@
     width: 2rem;
   }
   .hero .add {
-    grid-area: 2 / 1;
-    justify-self: stretch;
-    margin: var(--space-4) var(--page-gutter) var(--space-5);
+    margin: var(--space-3) var(--space-4) 0;
+    min-height: var(--touch-target);
+    font-size: 0.875rem;
+    gap: var(--space-1);
+  }
+  .hero .add[data-has-pin='false'] {
+    padding-inline: var(--space-4);
+  }
+  .hero .add[data-has-pin='true'] {
+    width: var(--touch-target);
   }
   .legend span {
     padding: var(--space-1) var(--space-2);
@@ -268,7 +281,31 @@
     padding-inline: var(--space-4);
   }
 }
+@media (max-width: 35rem) {
+  .hero:has([data-has-pin='false']) .header p {
+    display: none;
+  }
+  .header {
+    padding-inline: var(--space-4);
+  }
+  .header h1 {
+    line-height: var(--touch-target);
+  }
+}
 @media (max-width: 23rem) {
+  .hero .add[data-has-pin='false'] {
+    padding-inline: var(--space-3);
+    font-size: 0.8125rem;
+  }
+  .hero .add {
+    margin-inline-end: var(--space-3);
+  }
+  .header {
+    padding-inline: var(--space-3);
+  }
+  .header h1 {
+    font-size: 9.3vw;
+  }
   .top h2 {
     font-size: 1.45rem;
   }
@@ -281,9 +318,6 @@
 }
 
 @media (max-height: 40rem) and (max-width: 48rem) {
-  .hero .add {
-    margin-inline-end: calc(var(--page-gutter) + var(--space-12));
-  }
   .footer {
     gap: var(--space-2);
     padding-block: var(--space-2) max(env(safe-area-inset-bottom), var(--space-2));

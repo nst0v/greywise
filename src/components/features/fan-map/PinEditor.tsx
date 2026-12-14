@@ -5,7 +5,7 @@ import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 
 import { PageLink } from '@/components/ui/page-link';
-import { project, samePin, world, zoomAt } from '@/modules/fan-map/atlas';
+import { project, samePin, zoomAt, type View } from '@/modules/fan-map/atlas';
 import { mapLabels } from '@/modules/fan-map/places';
 import { roundPin, type FanMapState } from '@/modules/fan-map/schema';
 
@@ -20,12 +20,14 @@ import type { Locale } from '@/i18n/config';
 export function PinEditor({
   state,
   initial,
+  initialView,
   locale,
   onSave,
   setBusy,
 }: {
   state: FanMapState;
   initial: PinDraft;
+  initialView?: View;
   locale: Locale;
   onSave: (next: FanMapState) => void;
   setBusy: (busy: boolean) => void;
@@ -76,7 +78,7 @@ export function PinEditor({
             ))
           }
           pin={selected}
-          initial={pin ? zoomAt(project(pin), 48) : world}
+          initial={pin ? zoomAt(project(pin), 48) : initialView}
           choose={(selection) => {
             setPin(selection);
             setPlace('');

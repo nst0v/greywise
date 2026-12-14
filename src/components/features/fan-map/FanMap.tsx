@@ -1,6 +1,6 @@
 'use client';
 
-import { MapPin, Pin as PinIcon, X } from 'lucide-react';
+import { Pencil, Plus, UsersRound, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
@@ -11,6 +11,7 @@ import { Atlas } from './Atlas';
 import styles from './map.module.css';
 
 import type { Locale } from '@/i18n/config';
+import type { View } from '@/modules/fan-map/atlas';
 import type { FanMapState } from '@/modules/fan-map/schema';
 
 const PinEditor = lazy(() =>
@@ -23,7 +24,8 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
   const router = useRouter();
   const [updated, setUpdated] = useState<FanMapState>();
   const state = updated ?? initial;
-  const [preview, setPreview] = useState<PinDraft>();
+  const [preview, setPreview] = useState<PinDraft & { view?: View }>();
+  const locationOnMap = useRef<View | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const title = useRef<HTMLHeadingElement>(null);
@@ -56,7 +58,7 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
       <Dialog.Root
         open={preview !== undefined}
         onOpenChange={(open) => {
-          if (!busy) setPreview(open ? selection : undefined);
+          if (!busy) setPreview(open ? { ...selection, view: locationOnMap.current } : undefined);
         }}
       >
         <header className={styles.header}>
@@ -78,17 +80,34 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
         </header>
         {state ? (
           <>
+            <Dialog.Trigger
+              data-pin-edit=""
+              data-has-pin={!!state.own}
+              aria-label={state.own ? t('atlas.move') : undefined}
+              title={state.own ? t('atlas.move') : undefined}
+              className={`pill-button pill-button--ink ${styles.add}`}
+            >
+              {state.own ? (
+                <Pencil size={19} aria-hidden />
+              ) : (
+                <>
+                  <Plus size={18} aria-hidden />
+                  {t('atlas.add')}
+                </>
+              )}
+            </Dialog.Trigger>
             <Atlas
               locale={locale}
               paused={preview !== undefined}
               key={state.own?.lat + ',' + state.own?.lng}
               state={state}
               pin={state.own}
-              choose={(pin) => setPreview({ ...selection, pin })}
+              onEdit={() => setPreview(selection)}
+              viewRef={locationOnMap}
             />
             <div className={styles.legend}>
               <span>
-                <MapPin size={15} aria-hidden />
+                <UsersRound size={16} aria-hidden />
                 {t('atlas.count', { count })}
               </span>
               <span role="status">
@@ -101,13 +120,6 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
                 {notice || (state.own ? t('atlas.mine') : '')}
               </span>
             </div>
-            <Dialog.Trigger
-              data-pin-edit=""
-              className={`pill-button pill-button--ink ${styles.add}`}
-            >
-              <PinIcon size={18} aria-hidden />
-              {state.own ? t('atlas.move') : t('atlas.add')}
-            </Dialog.Trigger>
             <Dialog.Portal>
               <Dialog.Overlay className={styles.overlay} />
               <Dialog.Content
@@ -136,6 +148,7 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
                     state={state}
                     locale={locale}
                     initial={preview ?? selection}
+                    initialView={preview?.view}
                     setBusy={setBusy}
                     onSave={saved}
                   />
