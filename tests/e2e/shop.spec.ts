@@ -16,6 +16,7 @@ import { expectAccessible } from '../helpers/axe';
 import type { BrowserContext, Page } from '@playwright/test';
 
 const fixtureSchema = z.object({
+  category: z.number(),
   users: z.array(z.object({ id: z.number(), cookie: z.string() })),
   products: z.array(
     z.object({ id: z.number(), slug: z.string(), sku: z.string(), drop: z.boolean() }),
@@ -108,11 +109,18 @@ for (const [locale, copy] of [
 
 test('editorial catalog filters and product gallery fit a phone', async ({ page }) => {
   await page.goto('/uk/shop');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(uk.title);
-  await page.getByRole('combobox', { name: uk.size, exact: true }).selectOption('M');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(uk.catalogTitle);
+  await page.getByRole('button', { name: uk.filters, exact: true }).click();
+  const filters = page.getByRole('dialog', { name: uk.filters });
+  await filters.getByText('M', { exact: true }).click();
+  await expect(filters.getByRole('radio', { name: 'M', exact: true })).toBeChecked();
+  await filters.getByRole('button', { name: uk.filter, exact: true }).click();
+  await expect(filters).toBeHidden();
+  await expect(page).toHaveURL((url) => url.searchParams.get('size') === 'M');
   await page.getByRole('combobox', { name: uk.sort, exact: true }).selectOption('priceAsc');
-  await page.getByRole('button', { name: uk.filter, exact: true }).click();
-  await expect(page).toHaveURL(/size=M.*sort=priceAsc/u);
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get('size') === 'M' && url.searchParams.get('sort') === 'priceAsc',
+  );
   await page.goto(`/uk/shop/p/${product(false).slug}`);
   await expect(
     page
@@ -126,6 +134,47 @@ test('editorial catalog filters and product gallery fit a phone', async ({ page 
     true,
   );
   await expectAccessible(page);
+});
+
+test('a price chip clears one constraint and keeps the selected category and currency', async ({
+  page,
+}) => {
+  await page.goto(`/ru/shop?category=${fixture.category}&page=2`);
+  await page.getByRole('button', { name: ru.filters, exact: true }).click();
+  const panel = page.getByRole('dialog', { name: ru.filters });
+  await expectAccessible(page);
+  await panel.getByText('UAH', { exact: true }).click();
+  await panel.getByRole('checkbox', { name: ru.inStock }).check();
+  await panel.getByRole('spinbutton', { name: ru.maxPrice }).fill('1000');
+  await panel.getByRole('button', { name: ru.filter }).click();
+  await expect(page.getByRole('heading', { name: ru.noProducts })).toBeVisible();
+  await expect(page).toHaveURL(({ searchParams }) => !searchParams.has('page'));
+  const selected = page.getByRole('navigation', { name: ru.filters });
+  await selected.getByRole('link').filter({ hasText: ru.maxPrice }).click();
+  await expect(page).toHaveURL(
+    ({ searchParams }) =>
+      searchParams.get('category') === String(fixture.category) &&
+      searchParams.get('currency') === 'UAH' &&
+      searchParams.get('inStock') === '1' &&
+      !searchParams.has('max'),
+  );
+  const items = page.getByTestId('shop-catalog').getByRole('article');
+  await expect(items).toHaveCount(2);
+  await expect(page.locator('main header [role="status"]')).toHaveText('2 товара');
+  await expect(items.first().locator('h2 + p')).toContainText('UAH');
+  await expectAccessible(page);
+  if (!checkoutEnabled) {
+    const item = items.first();
+    const title = await item.getByRole('heading').innerText();
+    await item.getByRole('button', { name: ru.remindAbout.replace('{title}', title) }).click();
+    await expect(page.getByRole('dialog', { name: ru.interestTitle })).toContainText(title);
+    await page.keyboard.press('Escape');
+  }
+  await items.first().getByRole('heading').click();
+  await expect(page).toHaveURL(
+    ({ pathname, searchParams }) =>
+      pathname.startsWith('/ru/shop/p/') && searchParams.get('currency') === 'UAH',
+  );
 });
 
 test('guest cart survives login, keeps its currency and updates quantities', async ({ page }) => {

@@ -23,28 +23,54 @@ test('quick search submits the entered text and closes without reloading the doc
 test('catalog filters keep validation and restore the selection through browser history', async ({
   page,
 }) => {
-  await page.goto('/uk/shop');
+  await page.goto('/uk/shop?currency=UAH');
   const started = await page.evaluate(() => performance.timeOrigin);
-  const form = page.locator('main form[action="/uk/shop"]');
-  const sort = form.getByRole('combobox', { name: shop.sort, exact: true });
-  const price = form.getByRole('spinbutton', { name: shop.minPrice });
-  const apply = form.getByRole('button', { name: shop.filter });
+  const sort = page.getByRole('combobox', { name: shop.sort, exact: true });
+  const open = page.getByRole('button', { name: shop.filters, exact: true });
+  const dialog = page.getByRole('dialog', { name: shop.filters });
+  const min = dialog.getByRole('spinbutton', { name: shop.minPrice });
+  const max = dialog.getByRole('spinbutton', { name: shop.maxPrice });
+  const apply = dialog.getByRole('button', { name: shop.filter, exact: true });
   await sort.selectOption('priceAsc');
-  await price.fill('-1');
+  await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'priceAsc');
+  const sorted = page.url();
+
+  await open.click();
+  await min.fill('-1');
   await apply.click();
-  await expect(form.locator('input:invalid')).toHaveAttribute('name', 'min');
-  await expect(page).toHaveURL('/uk/shop');
-  await price.fill('12.50');
+  await expect(dialog.locator('input:invalid')).toHaveAttribute('name', 'min');
+  await min.fill('12.50');
+  await max.fill('10');
   await apply.click();
+  await expect(dialog.getByRole('alert')).toHaveText(shop.invalidRange);
+  await expect(page).toHaveURL(sorted);
+  await max.fill('3000');
+  await apply.click();
+  await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(
-    (url) => url.searchParams.get('sort') === 'priceAsc' && url.searchParams.get('min') === '12.50',
+    ({ searchParams }) =>
+      searchParams.get('min') === '12.5' &&
+      searchParams.get('max') === '3000' &&
+      searchParams.get('sort') === 'priceAsc' &&
+      searchParams.get('currency') === 'UAH',
   );
-  await form.getByRole('link', { name: shop.reset }).click();
-  await expect(page).toHaveURL('/uk/shop');
-  await expect(sort).toHaveValue('newest');
-  await expect(price).toHaveValue('');
+  const filtered = page.url();
+
+  await open.click();
+  await dialog.getByRole('button', { name: shop.reset, exact: true }).click();
+  await expect(min).toHaveValue('');
+  await expect(max).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+  await expect(page).toHaveURL(filtered);
+
+  await page.getByRole('link', { name: shop.reset, exact: true }).click();
+  await expect(page).toHaveURL(sorted);
   await page.goBack();
+  await expect(page).toHaveURL(filtered);
   await expect(sort).toHaveValue('priceAsc');
-  await expect(price).toHaveValue('12.50');
+  await open.click();
+  await expect(min).toHaveValue('12.5');
+  await expect(max).toHaveValue('3000');
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(started);
 });

@@ -12,7 +12,7 @@ for (const locale of ['ru', 'uk']) {
     // A streamed grid can already be in the DOM while it still has no layout.
     await expect(grid).toBeVisible();
 
-    for (const width of [390, 768, 1024, 1440]) {
+    for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const layout = await grid.evaluate(async (root) => {
         await new Promise<void>((done) => requestAnimationFrame(() => done()));
@@ -32,21 +32,23 @@ for (const locale of ['ru', 'uk']) {
         });
         return {
           width: bounds.width,
+          top: bounds.top,
           right: bounds.right,
           limit: innerWidth,
           columns: getComputedStyle(root).gridTemplateColumns.split(' ').length,
           cards,
         };
       });
-      const columns = layout.width >= 864 ? 3 : layout.width >= 544 ? 2 : 1;
+      const columns = layout.width >= 960 ? 4 : layout.width >= 624 ? 3 : 2;
       expect(layout.columns).toBe(columns);
+      expect(layout.top).toBeLessThan(320);
       expect(layout.right).toBeLessThanOrEqual(layout.limit + 1);
       for (const [index, card] of layout.cards.entries()) {
         const first = layout.cards[index - (index % columns)];
         if (!first) throw new Error('Missing first card of a row');
         expect(card.overflow).toBeLessThanOrEqual(1);
         expect(card.width).toBeGreaterThan(0);
-        if (width === 390) expect(card.width).toBeLessThanOrEqual(320);
+        if (width === 390) expect(card.width).toBeGreaterThanOrEqual(155);
         for (const [level, offset] of card.levels.entries()) {
           expect(Math.abs(offset - (first.levels[level] ?? Infinity))).toBeLessThan(1);
         }
