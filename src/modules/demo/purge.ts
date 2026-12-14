@@ -139,6 +139,9 @@ export async function purgeDemo(payload: Payload) {
       }
     } while (added > 0);
     for (const key of keys) {
+      // The pin's sole key is its owning user. ON DELETE CASCADE removes only demo owners' pins.
+      if (key.source === 'fan_map_pins' && key.column === 'user_id' && key.target === 'users')
+        continue;
       const result = await client.query(
         `SELECT s.id FROM ${quote(key.source)} s JOIN ${quote(key.target)} t ON s.${quote(key.column)}=t.${quote(key.target_column)} JOIN demo_purge_rows d ON d.table_name=$1 AND d.row_id=t.id::text WHERE NOT EXISTS (SELECT 1 FROM demo_purge_rows own WHERE own.table_name=$2 AND own.row_id=s.id::text) LIMIT 1`,
         [key.target, key.source],
