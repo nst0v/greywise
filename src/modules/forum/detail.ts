@@ -126,10 +126,12 @@ export async function readThread(
   ]);
   const docs = result.docs.slice(0, forumPageSize);
   const [authors, reactions, followed, linked, reviewMinutes] = await Promise.all([
-    readAuthors(payload, req, [
-      relationId(thread.author) ?? 0,
-      ...docs.map((post) => relationId(post.author) ?? 0),
-    ]),
+    readAuthors(
+      payload,
+      req,
+      [relationId(thread.author) ?? 0, ...docs.map((post) => relationId(post.author) ?? 0)],
+      input.locale,
+    ),
     readReactions(
       payload,
       req,

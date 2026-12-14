@@ -224,7 +224,10 @@ describe('account projection privacy and image boundaries', () => {
   it('uses private defaults when older settings have no privacy object or saved currency', async () => {
     mocks.actor = { id: 7 };
     mocks.profile.privacy = undefined;
-    const result = await getAccountSettings(new Headers());
+    const result = await getAccountSettings(new Headers(), 'uk');
+    expect(mocks.find).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: 'userBadges', locale: 'uk', overrideAccess: false }),
+    );
     expect(result.user.currency).toBe('RUB');
     expect(result.user.privacy).toEqual({
       publicProfile: false,

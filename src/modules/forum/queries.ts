@@ -102,6 +102,7 @@ export async function readAuthors(
   payload: Payload,
   req: PayloadRequest,
   ids: number[],
+  locale: Locale,
 ): Promise<Map<number, ForumAuthor>> {
   const unique = [...new Set(ids)];
   if (!unique.length) return new Map();
@@ -145,6 +146,7 @@ export async function readAuthors(
   const badgeRecords = badgeIds.length
     ? await payload.find({
         collection: 'badges',
+        locale,
         req,
         overrideAccess: true,
         depth: 0,
@@ -309,6 +311,7 @@ export async function listThreads(
     payload,
     req,
     docs.flatMap((doc) => (relationId(doc.author) ? [relationId(doc.author) ?? 0] : [])),
+    input.locale,
   );
   const reviewMinutes = await averageReviewMinutes(payload);
   const last = docs.at(-1);

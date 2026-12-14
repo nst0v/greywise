@@ -23,7 +23,7 @@ export default async function AccountPage({
   const { locale } = await params;
   if (!isLocale(locale) || !isEnabled('account')) notFound();
   setRequestLocale(locale);
-  const settings = await getAccountSettings(new Headers(await headers())).catch(
+  const settings = await getAccountSettings(new Headers(await headers()), locale).catch(
     (error: unknown) => {
       if (error instanceof AuthError && error.status === 401) redirect(`/${locale}/auth/login`);
       throw error;

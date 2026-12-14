@@ -163,6 +163,7 @@ export async function runForumRead(action: string, input: unknown, headers: Head
     payload,
     req,
     docs.map((row) => relationId(row.user) ?? 0),
+    data.locale,
   );
   return {
     items: [...authors.values()],

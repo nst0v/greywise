@@ -59,6 +59,7 @@ export async function searchForum(
     payload,
     req,
     threads.docs.map((thread) => relationId(thread.author) ?? 0),
+    input.locale,
   );
   const reviewMinutes = await averageReviewMinutes(payload);
   return {

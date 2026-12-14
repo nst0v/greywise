@@ -73,6 +73,21 @@ describe('hidden activity projections', () => {
     const profile = await getPublicProfile('тиха_дівчина', 'uk');
     expect(profile?.uploads.filter((item) => item.editorPick).map((item) => item.id)).toEqual([20]);
   });
+  it('projects pinned awards in the language of the thread viewer', async () => {
+    mocks.find
+      .mockResolvedValueOnce({
+        docs: [{ id: 7, roles: ['fan'], privacy: { showBadges: true }, pinnedBadges: [3] }],
+      })
+      .mockResolvedValueOnce({ docs: [{ id: 3, user: 7, badge: 5 }] })
+      .mockResolvedValueOnce({
+        docs: [{ id: 5, code: 'gucci-scarf', title: 'Шовкова хустка Gucci', rarity: 'rare' }],
+      });
+    const authors = await readAuthors(mocks as unknown as Payload, {} as PayloadRequest, [7], 'uk');
+    expect(authors.get(7)?.badges?.[0]?.title).toBe('Шовкова хустка Gucci');
+    expect(mocks.find).toHaveBeenLastCalledWith(
+      expect.objectContaining({ collection: 'badges', locale: 'uk' }),
+    );
+  });
   it('omits activity-derived awards from visible forum author identities', async () => {
     mocks.find.mockResolvedValue({
       docs: [
@@ -85,7 +100,7 @@ describe('hidden activity projections', () => {
         },
       ],
     });
-    const authors = await readAuthors(mocks as unknown as Payload, {} as PayloadRequest, [7]);
+    const authors = await readAuthors(mocks as unknown as Payload, {} as PayloadRequest, [7], 'uk');
     expect(authors.get(7)).toMatchObject({ nickname: 'тиха_дівчина', badges: [] });
     expect(mocks.find).toHaveBeenCalledTimes(1);
   });

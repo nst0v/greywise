@@ -59,7 +59,7 @@ export async function checkNickname(value: string, headers = new Headers()) {
   };
 }
 
-export async function getAccountSettings(headers: Headers) {
+export async function getAccountSettings(headers: Headers, locale?: Locale) {
   const { payload, user, req } = await requireUser(headers);
   const [profile, badges, preferences] = await Promise.all([
     payload.findByID({
@@ -72,6 +72,7 @@ export async function getAccountSettings(headers: Headers) {
     }),
     payload.find({
       collection: 'userBadges',
+      locale: locale ?? user.locale,
       overrideAccess: false,
       req,
       user,
