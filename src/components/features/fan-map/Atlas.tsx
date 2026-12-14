@@ -138,6 +138,7 @@ export function Atlas({
           data-measured={bounds.measured}
           role={editing ? undefined : 'group'}
           aria-label={editing ? undefined : t('map')}
+          aria-description={!editing && count ? t('hint') : undefined}
           tabIndex={editing ? undefined : 0}
           {...handlers}
         >
@@ -222,9 +223,9 @@ export function Atlas({
                 if (!open && expandedView.current) flyTo(expandedView.current);
               }}
             >
-              <Dialog.Trigger data-expand-map="">
+              <Dialog.Trigger data-expand-map="" aria-label={t('expand')}>
                 <Expand size={17} aria-hidden />
-                {t('expand')}
+                <span>{t('expand')}</span>
               </Dialog.Trigger>
               {large && (
                 <FullMap

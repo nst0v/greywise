@@ -35,23 +35,40 @@
   margin: 0;
   font: 400 clamp(2.5rem, 4vw, 4.25rem)/1.08 var(--font-display);
 }
-.header p {
-  font: 400 var(--text-script)/1.4 var(--font-script);
-  color: var(--color-navigation-active);
-  transform: rotate(-4deg);
+.action {
+  z-index: 1;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  margin: var(--space-5) var(--page-gutter) 0;
+  pointer-events: none;
 }
-.header p svg {
-  width: clamp(3rem, 5vw, 5rem);
-  transform: translateY(38%) rotate(9deg);
+.invitation {
+  --award-size: clamp(3rem, 4.5vw, 4.5rem);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-navigation-active);
+  font: 400 clamp(1.375rem, 1.8vw, 1.875rem)/1.04 var(--font-script);
+  text-align: center;
+  transition: opacity var(--duration-fast) var(--ease-response);
+}
+.invitation > span {
+  transform: rotate(-3deg);
+}
+.invitation span span {
+  display: block;
+}
+.invitation svg {
+  flex: none;
+  width: clamp(3rem, 4vw, 4.5rem);
+}
+.hero:has([data-zoomed='true']) .invitation {
+  opacity: 0;
 }
 .hero .add {
-  grid-area: 1 / 1;
-  justify-self: end;
-  z-index: 1;
-  margin: var(--space-6) var(--page-gutter) 0;
+  pointer-events: auto;
   min-height: 3rem;
   font-size: 0.9375rem;
   gap: var(--space-2);
@@ -61,31 +78,19 @@
   width: 3rem;
   padding: 0;
 }
-.hero .legend {
+.legend {
   align-self: end;
   justify-self: start;
-  margin: 0 0 var(--space-8) var(--space-5);
+  margin: 0 0 calc(var(--touch-target) + var(--space-8)) var(--space-4);
   z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
   font-size: var(--text-small);
   pointer-events: none;
 }
-.legend span {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.legend:not(:empty) {
   background: var(--color-background);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-pill);
   box-shadow: 0 1px 4px var(--color-paper-ghost);
-}
-.hero > div:has(> [data-pin-list]) {
-  grid-area: 2 / 1;
-}
-.hero:has([data-zoomed='true']) .legend {
-  display: none;
 }
 .overlay {
   position: fixed;
@@ -383,15 +388,10 @@
   .header h1 {
     font-size: clamp(2rem, 9.3vw, 3rem);
   }
-  .header p {
-    font-size: clamp(1rem, 4.6vw, 1.35rem);
-    gap: var(--space-2);
-  }
-  .header p svg {
-    width: 2rem;
+  .action {
+    margin: var(--space-3) var(--space-4) 0;
   }
   .hero .add {
-    margin: var(--space-3) var(--space-4) 0;
     min-height: var(--touch-target);
     font-size: 0.875rem;
     gap: var(--space-1);
@@ -401,17 +401,6 @@
   }
   .hero .add[data-has-pin='true'] {
     width: var(--touch-target);
-  }
-  .legend span {
-    padding: var(--space-2) var(--space-3);
-    line-height: 1.55;
-  }
-  .hero .legend {
-    margin: 0 0 var(--space-4) var(--space-3);
-    min-height: var(--touch-target);
-    flex-wrap: wrap;
-    max-width: calc(100% - 7.5rem);
-    gap: var(--space-1);
   }
   .personal {
     gap: var(--space-2);
@@ -432,10 +421,44 @@
     padding-inline: var(--space-4);
   }
 }
-@media (max-width: 35rem) {
-  .hero:has([data-has-pin='false']) .header p {
-    display: none;
+@media (max-width: 54rem) {
+  .hero:has(.invitation) {
+    --map-headroom: 4.25rem;
   }
+  .hero:has(.invitation) .header {
+    padding-bottom: 6rem;
+    background: linear-gradient(
+      var(--color-background) 41%,
+      color-mix(in srgb, var(--color-background) 76%, transparent) 65%,
+      transparent
+    );
+  }
+  .hero:has(.invitation):has([data-zoomed='true']) .header {
+    opacity: 1;
+    background: none;
+    padding-bottom: 0;
+  }
+  .invitation {
+    --award-size: clamp(2.875rem, 13vw, 3.5rem);
+    position: absolute;
+    top: var(--map-headroom);
+    inset-inline: var(--space-3);
+    justify-content: center;
+    font-size: clamp(1.125rem, 5vw, 1.375rem);
+    gap: var(--space-2);
+  }
+  .invitation svg {
+    width: clamp(2.25rem, 12vw, 4rem);
+    transform: translateY(-10%) rotate(-48deg);
+  }
+}
+@media (min-width: 35rem) and (max-width: 54rem) {
+  .invitation {
+    inset-inline-end: 6rem;
+    justify-content: end;
+  }
+}
+@media (max-width: 35rem) {
   .header {
     padding-inline: var(--space-4);
   }
@@ -448,7 +471,7 @@
     padding-inline: var(--space-3);
     font-size: 0.8125rem;
   }
-  .hero .add {
+  .action {
     margin-inline-end: var(--space-3);
   }
   .header {
@@ -456,6 +479,10 @@
   }
   .header h1 {
     font-size: 9.3vw;
+  }
+  .invitation {
+    text-wrap: balance;
+    font-size: 1.0625rem;
   }
   .top h2 {
     font-size: 1.45rem;

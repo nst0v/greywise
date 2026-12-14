@@ -7,6 +7,9 @@
   color: var(--color-text);
   container-type: inline-size;
 }
+.frame[data-full='false'][data-editing='false'] {
+  margin-top: var(--map-headroom, 0px);
+}
 .surface,
 .target,
 .vector {
@@ -262,11 +265,22 @@
 .toolbar button:disabled {
   text-decoration: none;
 }
-/* Leave the compact chat button clear when the toolbar reaches the bottom of the screen. */
-@media (min-width: 30rem), (max-height: 47rem) {
-  .frame[data-full='false'] + .toolbar {
-    padding-inline-end: calc(var(--touch-target) + 2 * var(--chat-gap));
-  }
+.frame[data-full='false'] + .toolbar {
+  z-index: 1;
+  align-self: end;
+  justify-self: start;
+  margin: 0 0 var(--space-5) var(--space-5);
+  padding: 0;
+  background: transparent;
+}
+.frame[data-full='false'] + .toolbar button {
+  padding-inline: var(--space-4);
+  background: var(--color-background);
+  color: var(--color-text);
+  box-shadow: 0 1px 5px var(--color-paper-ghost);
+}
+.frame[data-full='false']:has(.credit) + .toolbar {
+  margin-bottom: var(--space-6);
 }
 .cover {
   position: fixed;
@@ -319,6 +333,16 @@
     margin-inline-end: var(--space-4);
     padding-inline: var(--space-3);
   }
+  .frame[data-full='false'] + .toolbar {
+    margin-inline-start: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+  .frame[data-full='false'] + .toolbar button {
+    padding-inline: var(--space-3);
+  }
+  .toolbar [data-expand-map] span {
+    display: none;
+  }
   .controls {
     bottom: var(--space-4);
   }
@@ -339,7 +363,33 @@
   .expanded > button {
     margin-inline-end: var(--space-3);
   }
+  .frame[data-full='false'] + .toolbar {
+    gap: var(--space-1);
+    margin-inline-start: var(--space-2);
+  }
+  .frame[data-full='false'] + .toolbar button {
+    padding-inline: var(--space-2);
+  }
+  .frame[data-full='false']:has(.credit) + .toolbar [data-pin-list] svg,
   .expanded .toolbar svg:first-child {
     display: none;
+  }
+}
+
+/* Short screens can put the compact chat launcher on the same row as the zoom controls. */
+@media (max-width: 48rem) and (max-height: 44rem),
+  (min-width: 27rem) and (max-width: 48rem) and (max-height: 51rem) {
+  .frame[data-full='false'][data-editing='false'] .controls {
+    right: calc(var(--touch-target) + 2 * var(--chat-gap));
+  }
+}
+@media (max-width: 26rem) and (max-height: 44rem) {
+  .frame[data-full='false'] + .toolbar [data-pin-list] svg {
+    display: none;
+  }
+}
+@media (max-width: 23rem) and (max-height: 44rem) {
+  .frame[data-full='false'][data-editing='false']:has(.credit) .controls {
+    bottom: calc(var(--touch-target) + var(--space-8));
   }
 }
