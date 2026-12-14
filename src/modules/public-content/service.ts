@@ -13,6 +13,7 @@ import { formatSchema, seriesSchema } from '@/modules/feed/series';
 import { contentCopy } from './copy';
 import { contentPath, resolveContentRoute } from './paths';
 import {
+  contentFaqs,
   contentTariffs,
   contentInterests,
   editorialBlocks,
@@ -210,10 +211,7 @@ export function toPublicContent(
     nativeCheckoutEnabled: doc.nativeCheckoutEnabled === true,
     minLevelDiscount: number(doc.minLevelDiscount) ?? 0,
     durationLabel: text(doc.durationLabel) || undefined,
-    faqs: rows(doc.faqItems).map((faq) => ({
-      question: text(faq.question),
-      answer: lexicalText(faq.answer),
-    })),
+    faqs: contentFaqs(doc.faqItems),
     reels: rows(doc.reels).map((reel) => ({
       title: text(reel.title),
       platform: text(reel.platform),

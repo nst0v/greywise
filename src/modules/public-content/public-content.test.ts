@@ -26,6 +26,56 @@ const body = {
 };
 
 describe('public content boundaries', () => {
+  it('projects the same paragraph replies for course FAQs and editable chat blocks', async () => {
+    const { toPublicContent } = await import('./service');
+    const answer = {
+      root: {
+        type: 'root',
+        children: [
+          {
+            type: 'paragraph',
+            children: [
+              { type: 'text', text: 'Відкрий ' },
+              {
+                type: 'link',
+                fields: { url: 'javascript:alert(1)' },
+                children: [{ type: 'text', text: 'запис', format: 1 }],
+              },
+              { type: 'text', text: '.' },
+              { type: 'linebreak' },
+              { type: 'text', text: 'Почни з приспіву.' },
+            ],
+          },
+          { type: 'paragraph', children: [] },
+          { type: 'upload', value: { text: 'private-original' } },
+          { type: 'paragraph', children: [{ type: 'text', text: 'Далі спробуй куплет.' }] },
+        ],
+      },
+    };
+    const items = [{ question: ' Як почати? ', answer }];
+    const expected = [
+      {
+        question: 'Як почати?',
+        answer: 'Відкрий запис.\nПочни з приспіву.\n\nДалі спробуй куплет.',
+      },
+    ];
+    expect(toPublicContent({ faqItems: items }, 'courses', 'uk').faqs).toEqual(expected);
+    expect(editorialBlocks([{ blockType: 'chatFAQ', items }])).toEqual([
+      { blockType: 'chatFAQ', items: expected },
+    ]);
+  });
+  it('skips unresolved FAQ relations and missing translations without empty replies', () => {
+    const items = [
+      null,
+      42,
+      { question: '  ', answer: body },
+      { question: 'Когда?', answer: null },
+      { question: 'Где?', answer: { root: { children: [{ type: 'text', text: '  ' }] } } },
+    ];
+    expect(editorialBlocks([{ blockType: 'chatFAQ', items }])).toEqual([
+      { blockType: 'chatFAQ', items: [] },
+    ]);
+  });
   it('projects tariff artwork through the public image boundary', () => {
     const tariffs = contentTariffs([
       { name: 'Paper', photo: { id: 1, filename: 'cover.webp', alt: 'Paper' } },

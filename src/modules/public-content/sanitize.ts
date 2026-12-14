@@ -68,6 +68,24 @@ export function lexicalText(value: unknown): string {
     .filter(Boolean)
     .join(' ');
 }
+function faqText(node: Record<string, unknown>): string {
+  if (node.type === 'text') return text(node.text);
+  if (node.type === 'linebreak') return '\n';
+  return rows(node.children)
+    .map(faqText)
+    .join(node.type === 'list' ? '\n' : '');
+}
+export function contentFaqs(value: unknown): { question: string; answer: string }[] {
+  return rows(value).flatMap((faq) => {
+    const question = text(faq.question).trim();
+    // Each top-level Lexical block is one reply. Inline formatting keeps its original spacing.
+    const answer = rows(record(record(faq.answer).root).children)
+      .map((block) => faqText(block).trim())
+      .filter(Boolean)
+      .join('\n\n');
+    return question && answer ? [{ question, answer }] : [];
+  });
+}
 export function contentTariffs(value: unknown): ContentTariff[] {
   return rows(value).map((row) => ({
     id: text(row.id) || undefined,
@@ -177,11 +195,7 @@ export function editorialBlocks(value: unknown): Record<string, unknown>[] {
         poster: publicImage(reel.poster),
         minLevel: number(reel.minLevel) ?? 0,
       }));
-    if (kind === 'chatFAQ')
-      result.items = rows(block.items).map((faq) => ({
-        question: text(faq.question),
-        answer: lexicalText(faq.answer),
-      }));
+    if (kind === 'chatFAQ') result.items = contentFaqs(block.items);
     return result;
   });
 }
