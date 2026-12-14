@@ -62,7 +62,7 @@ export function MenuLinks({ items }: { items: MenuItem[] }) {
         onClick={closeMenu}
       >
         <span>
-          <span className="hover-underline">{label}</span>
+          {label}
           {hint && <small>{hint}</small>}
         </span>
         <Icon size={16} strokeWidth={1.6} aria-hidden />

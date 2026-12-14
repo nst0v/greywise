@@ -61,7 +61,7 @@ export function HeaderDisclosure({
     <details className={className} ref={details}>
       <summary title={icon ? label : undefined}>
         {icon}
-        <span className={icon ? 'sr-only' : 'hover-underline'}>{label}</span>
+        {icon ? <span className="sr-only">{label}</span> : label}
         {indicator && <ChevronDown size={14} strokeWidth={1.75} aria-hidden />}
       </summary>
       {children}

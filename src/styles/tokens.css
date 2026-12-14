@@ -78,6 +78,7 @@
   --color-muted: var(--color-text-1);
   --color-border: var(--color-line-strong);
   --color-link: var(--color-text-0);
+  --color-link-hover: var(--color-navigation-active);
   --color-focus: var(--color-text-0);
   --color-paper-ghost: var(--color-ghost);
   --color-on-accent: var(--color-white);
@@ -179,6 +180,7 @@
   --color-muted: var(--color-cream);
   --color-border: var(--color-line-on-dark);
   --color-link: var(--color-cream);
+  --color-link-hover: var(--color-white);
   --color-focus: var(--color-cream);
   --color-ghost: var(--color-ghost-on-dark);
 }

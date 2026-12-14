@@ -578,10 +578,9 @@ html[lang='uk'] .example-image-uk {
   backdrop-filter: blur(var(--header-blur));
 }
 
-/* Paint only the text run. Inline backgrounds also follow a wrapped headline. */
+/* Opt in on text links. Buttons and navigation rows already respond as a whole. */
 @media (hover: hover) {
-  .hover-underline,
-  .pill-button:not(:has(> .hover-underline)) {
+  .hover-underline {
     background-image: linear-gradient(currentColor, currentColor);
     background-origin: content-box;
     background-repeat: no-repeat;
@@ -593,8 +592,7 @@ html[lang='uk'] .example-image-uk {
   }
   :is(a, button, summary):hover:not(:disabled, [aria-disabled='true'], [aria-current])
     .hover-underline,
-  a.hover-underline:hover,
-  .pill-button:not(:has(> .hover-underline), :disabled, [aria-disabled='true']):hover {
+  a.hover-underline:hover {
     background-size: 100% 1px;
   }
 }

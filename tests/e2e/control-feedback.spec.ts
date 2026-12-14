@@ -6,7 +6,7 @@ test('a keyboard press shades the button without moving its label or hiding focu
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
   await page.goto('/uk/auth/login');
   const submit = page.locator('main form button[type="submit"]');
-  const label = submit.locator('.hover-underline');
+  const label = submit.locator('.pill-button__label');
   await submit.focus();
   await page.evaluate(() => document.fonts.ready);
   const before = await label.boundingBox();

@@ -93,7 +93,7 @@ export async function SiteHeader({
         <nav aria-label={t('site.navigation')} className="desktop-navigation">
           {navigationGroups.desktop.filter(routeEnabled).map((id) => (
             <NavigationLink href={routePath(id, locale)} key={id} section>
-              <span className="hover-underline">{labels[id]}</span>
+              {labels[id]}
             </NavigationLink>
           ))}
           {more.length > 0 ? (

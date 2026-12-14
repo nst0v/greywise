@@ -114,7 +114,7 @@
       opacity var(--duration-fast),
       transform var(--duration-fast) var(--ease-out);
   }
-  .menu-link:hover {
+  .menu-link:not([aria-current]):hover {
     background: var(--color-ghost);
   }
   .menu-link:not([aria-current]):is(:hover, :focus-visible) svg {

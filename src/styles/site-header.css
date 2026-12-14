@@ -75,6 +75,10 @@
   background: var(--color-ghost);
 }
 @media (hover: hover) {
+  .desktop-navigation > a:not([aria-current]):hover,
+  .more-navigation summary:hover {
+    color: var(--color-link-hover);
+  }
   .header-actions summary:hover,
   .header-actions > a:hover {
     background: var(--color-ghost);
@@ -203,9 +207,6 @@
 .desktop-navigation > a::after,
 .more-navigation summary::after {
   bottom: var(--space-1);
-}
-.more-navigation:has(.menu-link[aria-current]) summary .hover-underline {
-  background-image: none;
 }
 @media (min-width: 64rem) {
   :root {
