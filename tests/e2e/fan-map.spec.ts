@@ -36,6 +36,7 @@ const story = { description: 'Слушаю по дороге домой.', showA
 const point = z.strictObject({ lat: z.number(), lng: z.number(), color: z.enum(pinColors) });
 const mapState = z.strictObject({
   signedIn: z.literal(true),
+  rewardEarned: z.literal(true),
   profile: z.strictObject({
     nickname: z.string().min(1),
     description: z.string().max(140),
@@ -118,7 +119,8 @@ async function emptySpot(surface: Locator) {
 }
 
 for (const locale of locales) {
-  const labels = (locale === 'ru' ? ruBadges : ukBadges).atlas;
+  const copy = locale === 'ru' ? ruBadges : ukBadges;
+  const labels = copy.atlas;
   test(`${locale} guests see a full-width map before the counters and can return after login`, async ({
     page,
     isMobile,
@@ -136,7 +138,20 @@ for (const locale of locales) {
     const atlas = await map.locator('[data-atlas]').boundingBox();
     const stats = await counters.boundingBox();
     if (!box || !atlas || !stats) throw new Error('Missing fan hub geometry');
-    expect(Math.abs(atlas.y - box.y)).toBeLessThanOrEqual(1);
+    const invitation = map.locator('[data-map-reward]');
+    await expect(invitation).toHaveText(copy.hubIntro + ' ' + copy.hubReward);
+    await expect(invitation.locator('img')).toHaveAttribute('src', '/icons/awards/map-heart.webp');
+    await expect(invitation.locator('svg')).toBeVisible();
+    await expect(map.locator('[data-pin-edit]')).toHaveAccessibleDescription(
+      copy.hubIntro + ' ' + copy.hubReward,
+    );
+    expect(Math.abs(stats.y - (atlas.y + atlas.height))).toBeLessThanOrEqual(1);
+    for (const selector of ['[data-pin-list]', '[data-expand-map]']) {
+      const bounds = await map.locator(selector).boundingBox();
+      if (!bounds) throw new Error('Missing map action');
+      expect(bounds.y).toBeGreaterThan(atlas.y);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(stats.y);
+    }
     expect(atlas.height).toBeGreaterThanOrEqual(viewport.width * (isMobile ? 0.8 : 0.5));
     expect(box.x).toBeCloseTo(0, 0);
     expect(box.width).toBeCloseTo(
@@ -256,18 +271,18 @@ for (const locale of locales) {
     await page.goto(`/${locale}/fans`);
     const map = page.locator('main [data-fan-map]');
     const surface = map.locator('div[data-atlas]');
-    const header = map.locator('header');
+    const invitation = map.locator('[data-map-reward]');
     const dialog = page.getByRole('dialog');
     const reset = map.getByRole('button', { name: labels.reset, exact: true });
     await expectWorld(map);
-    await expect(header).toHaveCSS('opacity', '1');
+    await expect(invitation).toHaveCSS('opacity', '1');
     await expect(surface).toHaveRole('group');
     await surface.click({ position: await emptySpot(surface) });
     await expect(dialog).toHaveCount(0);
     await expect(surface).toHaveAttribute('data-zoomed', 'false');
     await map.getByRole('button', { name: labels.zoomIn, exact: true }).click();
     await expect(surface).toHaveAttribute('data-zoomed', 'true');
-    await expect(header).toHaveCSS('opacity', '0');
+    await expect(invitation).toHaveCSS('opacity', '0');
     const spot = await emptySpot(surface);
     await surface.click({ position: spot });
     await expect(dialog).toHaveCount(0);
@@ -290,7 +305,7 @@ for (const locale of locales) {
     await expect(dialog).toHaveCount(0);
     await reset.click();
     await expect(surface).toHaveAttribute('data-zoomed', 'false');
-    await expect(header).toHaveCSS('opacity', '1');
+    await expect(invitation).toHaveCSS('opacity', '1');
     await expectWorld(map);
     await surface.dblclick({ position: await emptySpot(surface) });
     await expect(surface).toHaveAttribute('data-zoomed', 'true');
@@ -531,7 +546,10 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     await expect(description).toHaveValue(story.description);
     await expect(blue).toBeChecked();
     await expect(own).toHaveCount(0);
+    const invitation = page.locator('[data-map-reward]');
+    await expect(invitation).toHaveCount(1);
     const placed = await submit(page, save);
+    await expect(invitation).toHaveCount(0);
     const { nickname } = placed.profile;
     expect(placed.own).toEqual({ lat: 50.5, lng: 30.5, color: 'blue' });
     await expect(own).toHaveCount(1);
@@ -643,6 +661,7 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     await dialog.locator('button[data-pin-remove]').click();
     const removed = await submit(page, dialog.locator('button[data-pin-confirm-remove]'));
     expect(removed).toMatchObject({ own: null, total: placed.total - 1 });
+    await expect(invitation).toHaveCount(0);
     await expect(own).toHaveCount(0);
     await expect(edit).toHaveText(ukBadges.atlas.add);
     await expect(edit).toBeFocused();
@@ -650,6 +669,13 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     await expect(edit).toBeVisible();
     await expect(edit).toHaveText(ukBadges.atlas.add);
     await expect(own).toHaveCount(0);
+    await expect(invitation).toHaveCount(0);
+    await page.goto('/uk/fans/badges');
+    const medal = page
+      .getByRole('article')
+      .filter({ has: page.locator('img[src$="/map-heart.webp"]') });
+    await expect(medal.getByRole('heading')).toHaveText('Серце на мапі');
+    await expect(medal.getByRole('button', { name: new RegExp(ukBadges.pin, 'u') })).toBeVisible();
   } finally {
     fixture('delete', marker);
   }
