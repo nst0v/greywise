@@ -173,6 +173,16 @@
   width: 0.375rem;
   border-radius: var(--radius-circle);
 }
+@media (max-width: 55.99rem) {
+  .chat-faq__questions button {
+    padding-inline: var(--space-3);
+    gap: var(--space-2);
+    text-wrap: pretty;
+  }
+  body:has([data-chat]) .chat-faq :is(.chat-faq__questions, .chat-faq__ask) {
+    max-width: min(100%, 100vw - var(--page-gutter) - var(--touch-target) - 2 * var(--chat-gap));
+  }
+}
 @media (min-width: 56rem) {
   .chat-faq .section-shell__inner {
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);

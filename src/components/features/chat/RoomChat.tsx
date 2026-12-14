@@ -116,9 +116,11 @@ export function RoomChat(props: RoomProps) {
     // including the first time a saved, closed window is reopened.
     const frame = requestAnimationFrame(() => {
       restoreFocus.current = false;
-      dock.current
-        ?.querySelector<HTMLButtonElement>('[data-chat-primary]')
-        ?.focus({ preventScroll: true });
+      const buttons = dock.current?.querySelectorAll<HTMLButtonElement>('[data-chat-primary]');
+      if (buttons)
+        Array.from(buttons)
+          .find((button) => button.offsetWidth)
+          ?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [modal, mode]);
@@ -275,6 +277,18 @@ export function RoomChat(props: RoomProps) {
       data-chat={mode ?? 'window'}
       aria-label={t('title')}
     >
+      {!expanded && (
+        <button
+          type="button"
+          className={styles.faqLauncher}
+          data-chat-primary=""
+          aria-label={t('expand')}
+          title={t('title')}
+          onClick={() => change('expanded')}
+        >
+          <MessageCircle aria-hidden />
+        </button>
+      )}
       {mode === 'closed' ? (
         <button
           type="button"
