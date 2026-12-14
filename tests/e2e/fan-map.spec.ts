@@ -75,16 +75,21 @@ for (const locale of locales) {
     page,
     isMobile,
   }) => {
-    if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+    const viewport = isMobile ? { width: 320, height: 568 } : { width: 1280, height: 720 };
+    await page.setViewportSize(viewport);
     await page.goto(`/${locale}/fans`);
     const map = page.locator('main [data-fan-map]');
     const counters = page.locator('main dl').first();
     await expect(map).toBeInViewport();
     await expect(counters).toBeVisible();
     await expect(map.locator('[data-own-pin]')).toHaveCount(0);
+    await expectWorld(map);
     const box = await map.boundingBox();
+    const atlas = await map.locator('[data-atlas]').boundingBox();
     const stats = await counters.boundingBox();
-    if (!box || !stats) throw new Error('Missing fan hub geometry');
+    if (!box || !atlas || !stats) throw new Error('Missing fan hub geometry');
+    expect(Math.abs(atlas.y - box.y)).toBeLessThanOrEqual(1);
+    expect(atlas.height).toBeGreaterThanOrEqual(viewport.width * (isMobile ? 0.8 : 0.5));
     expect(box.x).toBeCloseTo(0, 0);
     expect(box.width).toBeCloseTo(
       await page.evaluate(() => document.documentElement.clientWidth),
@@ -94,10 +99,16 @@ for (const locale of locales) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await expectWorld(map);
     const edit = page.locator('main button[data-pin-edit]');
-    await expect(edit).toBeEnabled();
-    expect((await edit.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    const zoomIn = map.getByRole('button', { name: labels.zoomIn, exact: true });
+    for (const control of [edit, zoomIn]) {
+      await expect(control).toBeVisible();
+      await expect(control).toBeEnabled();
+      const target = await control.boundingBox();
+      expect(target?.height).toBeGreaterThanOrEqual(44);
+      expect(target?.width).toBeGreaterThanOrEqual(44);
+      if (isMobile) await expect(control).toBeInViewport({ ratio: 1 });
+    }
     if (isMobile) await edit.tap();
     else await edit.press('Enter');
     const dialog = page.getByRole('dialog');
@@ -140,9 +151,12 @@ for (const locale of locales) {
     await page.goto(`/${locale}/fans`);
     const map = page.locator('main [data-fan-map]');
     const surface = map.locator('button[data-atlas]');
+    const header = map.locator('header');
     await expectWorld(map);
+    await expect(header).toHaveCSS('opacity', '1');
     await map.getByRole('button', { name: labels.zoomIn, exact: true }).click();
     await expect(surface).toHaveAttribute('data-zoomed', 'true');
+    await expect(header).toHaveCSS('opacity', '0');
     await surface.scrollIntoViewIfNeeded();
     const box = await surface.boundingBox();
     if (!box) throw new Error('Missing zoomed map');
@@ -155,6 +169,7 @@ for (const locale of locales) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await map.getByRole('button', { name: labels.reset }).click();
     await expect(surface).toHaveAttribute('data-zoomed', 'false');
+    await expect(header).toHaveCSS('opacity', '1');
     await expectWorld(map);
     const group = map.locator('[data-cluster="true"]').first();
     if (await group.count()) {
@@ -256,6 +271,13 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await page.reload();
     await expect(own).toHaveCount(1);
     await expect(own).toHaveAttribute('data-color', 'blue');
+    await expect(own.locator('svg')).toHaveCount(1);
+    if (await own.getAttribute('data-cluster')) {
+      await expect(own).toHaveText(/^\d+\+?$/u);
+      await own.click();
+      await expect(page.locator('main [data-atlas]')).toHaveAttribute('data-zoomed', 'true');
+      await expect(own).toBeInViewport();
+    }
 
     await page.context().clearCookies();
     await page.goto('/ru/fans');
