@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 
 import { isEnabled } from '@/config/features';
 import { env } from '@/lib/env';
-import { socialBadges } from '@/modules/badges/catalog';
+import { badgeCatalog, socialBadges } from '@/modules/badges/catalog';
 import { awardImage } from '@/modules/badges/presentation';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
@@ -115,12 +115,15 @@ test('social badges follow each private handle across edits, reloads and locales
     if (isEnabled('fans')) {
       const toast = page.getByTestId('badge-unlock');
       const remaining = new Set<string>(socialBadges.map(({ title }) => title[0]));
+      // On a fresh database the fixture can also be one of the first 100 members.
+      let earlyMember = badgeCatalog.find(({ code }) => code === 'early-100');
       while (remaining.size) {
         await expect(toast).toBeVisible();
         const title = await toast.locator('strong').innerText();
-        expect(remaining.delete(title)).toBe(true);
-        const award = socialBadges.find((item) => item.title[0] === title);
-        if (!award) throw new Error('Unexpected award');
+        const award = badgeCatalog.find((item) => item.title[0] === title);
+        if (!award) throw new Error(`Unexpected award: ${title}`);
+        if (award === earlyMember) earlyMember = undefined;
+        else expect(remaining.delete(title), `Unexpected or repeated award: ${title}`).toBe(true);
         await expect(toast.locator('img')).toHaveAttribute('src', awardImage(award.code));
         await toast.getByRole('button', { name: awardsRu.close, exact: true }).click();
         await expect(toast).not.toContainText(title);
