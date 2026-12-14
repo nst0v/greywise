@@ -16,6 +16,16 @@ pnpm dev
 
 Local mail uses `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, with an empty SMTP username/password. Read verification, reset and export messages at <http://127.0.0.1:8025>. Use the `NEXT_PUBLIC_SITE_URL` origin for browser requests and provider callbacks. Production SMTP needs the deployment's own sender and credentials.
 
+## Registration by email
+
+Open [Russian registration](http://localhost:3000/ru/auth/register) or [Ukrainian registration](http://localhost:3000/uk/auth/register). Use a new address ending in `.invalid` with local Mailpit. Keep this tab open. Copy the six digits from the matching message into the registration form. On success, sign in with the password you just chose. Changing an address or reloading the page starts the form again.
+
+- `POST /api/auth/register` checks the password and emails a six-digit code. It does not create a user. The response is the same for new and existing addresses.
+- `POST /api/auth/confirm-registration` requires the same email and password plus a six-character numeric `code`. Redis stores a keyed digest for 10 minutes and atomically consumes it on success or after five incorrect attempts. The general credential limits also apply. A replacement can be requested once per minute. A successful resend replaces the previous code.
+- A correct code creates one verified fan. A registered address keeps the original password and login methods. Legacy verification links, linking an email to an existing account and password resets still have their own flows.
+
+Use the [REG.RU setup prompt](reg-ru-registration.md) when deploying. The SMTP settings also control other Payload mail. Do not copy the development outbox or pending demo jobs to production. Check receipt separately from SMTP acceptance. The health endpoint does not test inbox delivery.
+
 For a schema change, generate and review a migration with `pnpm payload migrate:create auth_schema_change`, then run `pnpm db:migrate` and regenerate types. Do not use schema push on deployed databases.
 
 ```sh
@@ -35,9 +45,9 @@ Replace `{locale}` with `ru` or `uk`; Russian is the default locale.
 
 | Route                                        | Purpose                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------ |
-| `/{locale}/auth/register`                    | Email registration and verification email                                |
+| `/{locale}/auth/register`                    | Request a code and confirm a new fan registration                        |
 | `/{locale}/auth/login`                       | Email, Telegram and enabled VK sign-in                                   |
-| `/{locale}/auth/verify?token=…`              | Verify email or a pending email login method                             |
+| `/{locale}/auth/verify?token=…`              | Verify a legacy email link or a pending email login method               |
 | `/{locale}/auth/forgot`                      | Request a password reset without exposing account existence              |
 | `/{locale}/auth/reset?token=…`               | Set a new password from the email link                                   |
 | `/{locale}/onboarding`                       | Nickname/avatar, preferences, interests and required consents            |
