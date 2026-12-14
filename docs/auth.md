@@ -45,6 +45,10 @@ Replace `{locale}` with `ru` or `uk`; Russian is the default locale.
 | `/{locale}/fans/{nickname}`                  | Curated public profile, subject to privacy settings                      |
 | `/{locale}/legal/privacy`, `/{locale}/rules` | Current consent documents                                                |
 
+## Account navigation
+
+The private account layout keeps the settings menu and profile drafts mounted across `/account`, `/account/notifications`, `/account/safety`, `/account/courses` and `/account/billing`. At 864 px and above the menu stays on the left. On smaller screens the back button returns focus to the selected menu item. The [safety panel](reports/account-67/safety-1440.png) includes reports, appeals, blocked members and muted topics. The separate `/account/safety/appeal` route accepts an appeal token without a login session.
+
 ## Telegram
 
 Set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` without `@`, and an independently generated `TELEGRAM_WEBHOOK_SECRET` together. The webhook secret accepts 32–256 letters, digits, underscores or hyphens; do not reuse the bot token. Leave all three blank to hide Telegram sign-in.
