@@ -24,6 +24,7 @@ const at = (point: Point) => ({ left: point.x * 100 + '%', top: point.y * 100 + 
 export function MapPins({
   groups,
   atLimit,
+  onEdit,
   view,
   bounds,
   size,
@@ -31,48 +32,63 @@ export function MapPins({
 }: {
   groups: Group[];
   atLimit: boolean;
+  onEdit?: () => void;
   view: View;
   bounds: Size;
   size: Size;
   explore: (point: Point) => void;
 }) {
   const t = useTranslations('badges.atlas');
-  // Point inward at the date line, keeping the tip on the selected cell.
-  const lean = (point: Point) => {
-    if ((1 - point.x) * size.width < 18) return 'left';
-    if (point.x * size.width < 18) return 'right';
-  };
-  const yOffset = (p: Point) => (p.y - view.y) * size.height + bounds.height / 2;
   return (
     <>
       {groups.map((group) => {
         const { x, y, count, colors } = group;
-        const top = yOffset(group);
-        if (
-          Math.abs(x - view.x) * size.width > bounds.width / 2 + 20 ||
-          top < 0 ||
-          top > bounds.height + 40
-        )
-          return null;
+        const left = (x - view.x) * size.width + bounds.width / 2;
+        const top = (y - view.y) * size.height + bounds.height / 2;
+        if (left < 0 || left > bounds.width || top < 0 || top > bounds.height + 36) return null;
         const key = x + ',' + y;
         const marker = {
           className: styles.pin,
-          style: at(group),
-          'data-lean': lean(group),
+          style: {
+            ...at(group),
+            '--pin-start': left,
+            '--pin-end': bounds.width - left,
+          },
           'data-low': top < (group.own ? 50 : 40),
           'data-own-pin': group.own ? '' : undefined,
           'data-color': colors[0],
         };
-        return count > 1 && !atLimit ? (
+        const head = (
+          <PinHead
+            colors={atLimit ? colors : colors.slice(0, 1)}
+            count={count > 1 ? count : undefined}
+          />
+        );
+        if (group.own && onEdit) {
+          return (
+            <button
+              key={key}
+              type="button"
+              {...marker}
+              aria-label={t('move')}
+              aria-description={count > 1 ? t('count', { count }) : undefined}
+              aria-haspopup="dialog"
+              onClick={onEdit}
+            >
+              {head}
+            </button>
+          );
+        }
+        return !group.own && !atLimit ? (
           <button
             key={key}
             type="button"
             {...marker}
-            data-cluster="true"
-            aria-label={t('group', { count })}
+            data-cluster={count > 1 ? true : undefined}
+            aria-label={count > 1 ? t('group', { count }) : t('explore')}
             onClick={() => explore(group)}
           >
-            <PinHead colors={colors.slice(0, 1)} count={count} />
+            {head}
           </button>
         ) : (
           <span
@@ -81,7 +97,7 @@ export function MapPins({
             role={count > 1 ? 'img' : undefined}
             aria-label={count > 1 ? t('count', { count }) : undefined}
           >
-            <PinHead colors={colors} count={count > 1 ? count : undefined} />
+            {head}
           </span>
         );
       })}
