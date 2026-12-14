@@ -24,10 +24,10 @@ describe('fan map participant labels', () => {
   });
 
   it.each([
-    [21, 'Приблизить группу из 21 участника', 'Наблизити групу з 21 учасника'],
-    [22, 'Приблизить группу из 22 участников', 'Наблизити групу з 22 учасників'],
-    [25, 'Приблизить группу из 25 участников', 'Наблизити групу з 25 учасників'],
-  ] as const)('names the zoom action for a group of %i', (count, ruLabel, ukLabel) => {
+    [21, 'Открыть группу из 21 участника', 'Переглянути групу з 21 учасника'],
+    [22, 'Открыть группу из 22 участников', 'Переглянути групу з 22 учасників'],
+    [25, 'Открыть группу из 25 участников', 'Переглянути групу з 25 учасників'],
+  ] as const)('names the open action for a group of %i', (count, ruLabel, ukLabel) => {
     expect(russian('group', { count })).toBe(ruLabel);
     expect(ukrainian('group', { count })).toBe(ukLabel);
   });
