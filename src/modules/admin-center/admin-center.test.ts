@@ -58,6 +58,11 @@ describe('phone publishing and reel ordering', () => {
     { minLevel: 200 },
     { minLevel: '1' },
     { pinned: 'false' },
+    { cover: -1 },
+    { cover: 2.5 },
+    { cover: '7' },
+    { cover: { id: 8, filename: 'private.webp' } },
+    { collection: 'news', cover: 4 },
     { series: 'unknown' },
     { format: 'unknown' },
     { ru: { ...input.ru, excerpt: 'A'.repeat(601) } },
@@ -126,6 +131,21 @@ describe('phone publishing and reel ordering', () => {
       ),
     ).rejects.toMatchObject({ status: 403 });
     expect(payload.db.beginTransaction).not.toHaveBeenCalled();
+  });
+  it('sets the optional cover on the access-checked publication shared by both languages', async () => {
+    await publishBilingualPost(payload as unknown as Payload, artist, {
+      ...input,
+      cover: 12,
+      pinned: true,
+    });
+    expect(payload.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        collection: 'posts',
+        req: expect.objectContaining({ user: artist, transactionID: 1 }),
+        overrideAccess: false,
+        data: expect.objectContaining({ _status: 'published', cover: 12 }),
+      }),
+    );
   });
   it('rolls back both languages when publication fails', async () => {
     payload.update.mockRejectedValueOnce(new Error('save failed'));

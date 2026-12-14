@@ -1,8 +1,11 @@
 import { BlocksFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 
 import { contentAccess, isEditor } from '@/access';
+import { adminCenterCopy } from '@/modules/admin-center/copy';
+import { postCoverOptions } from '@/modules/admin-center/post-cover';
 import { validateContentWrite } from '@/modules/content/model-validation';
 import { updateReadingTime } from '@/modules/content/reading-time';
+import { datePublishedPost } from '@/modules/feed/publication';
 import { series, formats } from '@/modules/feed/series';
 import { portalBlocks } from '@/modules/schema/blocks';
 import { defineCollection } from '@/modules/schema/collection';
@@ -17,7 +20,10 @@ export const Posts = defineCollection({
   admin: { group: { ru: 'Блог', uk: 'Блог' }, useAsTitle: 'title' },
   access: contentAccess,
   content: true,
-  hooks: { beforeValidate: [validateContentWrite], beforeChange: [updateReadingTime] },
+  hooks: {
+    beforeValidate: [validateContentWrite],
+    beforeChange: [datePublishedPost, updateReadingTime],
+  },
   fields: [
     f.title(),
     f.slug(),
@@ -33,7 +39,12 @@ export const Posts = defineCollection({
         ],
       }),
     }),
-    f.rel('cover', ['Обложка', 'Обкладинка'], 'media'),
+    f.rel('cover', [adminCenterCopy.ru.cover, adminCenterCopy.uk.cover], 'media', {
+      filterOptions: ({ req }) => postCoverOptions(req),
+      admin: {
+        description: { ru: adminCenterCopy.ru.coverHint, uk: adminCenterCopy.uk.coverHint },
+      },
+    }),
     f.select('series', ['Серия', 'Серія'], Object.keys(series), {
       options: Object.entries(series).map(([value, label]) => ({ value, label })),
     }),
@@ -53,7 +64,11 @@ export const Posts = defineCollection({
       admin: { readOnly: true },
       access: { create: () => false, update: () => false },
     }),
-    f.checkbox('pinned', ['Закрепить', 'Закріпити']),
+    f.checkbox('pinned', ['Закрепить', 'Закріпити'], {
+      admin: {
+        description: { ru: adminCenterCopy.ru.postPriority, uk: adminCenterCopy.uk.postPriority },
+      },
+    }),
     f.text('legacyUrl', ['Старый адрес', 'Стара адреса']),
     f.text('legacyId', ['Старый идентификатор', 'Старий ідентифікатор'], { unique: true }),
     f.json('migrationNotes', ['Отчёт переноса', 'Звіт перенесення'], {

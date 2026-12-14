@@ -1,6 +1,15 @@
 import { z } from 'zod';
 
 import { formatSchema, seriesSchema } from '@/modules/feed/series';
+import { supportedImageTypes } from '@/modules/uploads/validation';
+
+const coverId = z.number().int().positive();
+export const coverPreviewSchema = z.object({
+  id: coverId,
+  filename: z.string().trim().min(1),
+  mimeType: z.enum(supportedImageTypes),
+  alt: z.string().nullish(),
+});
 
 const translation = z.object({
   title: z.string().trim().min(1).max(200),
@@ -18,6 +27,7 @@ export const quickPublicationSchema = z.discriminatedUnion('collection', [
       uk: note,
       format: formatSchema.default('personal'),
       series: seriesSchema.optional(),
+      cover: coverId.optional(),
       minLevel: z.union([z.literal(0), z.literal(1)]).default(0),
       pinned: z.boolean().default(false),
     })

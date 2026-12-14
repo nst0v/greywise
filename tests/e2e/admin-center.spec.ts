@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test';
 import { z } from 'zod';
 
 import { env } from '@/lib/env';
+import { adminCenterCopy } from '@/modules/admin-center/copy';
 
 import type { BrowserContext } from '@playwright/test';
 
@@ -83,6 +84,88 @@ test.setTimeout(180000);
 test.use({
   viewport: { width: 390, height: 844 },
   extraHTTPHeaders: { origin: env.NEXT_PUBLIC_SITE_URL },
+});
+
+test('artist can remove a cover, then publish the same photo in both languages', async ({
+  page,
+  context,
+}) => {
+  await actor(context, 0);
+  const copy = adminCenterCopy.ru;
+  const upload = await page.request.post('/api/media?locale=ru', {
+    multipart: {
+      file: {
+        name: `window-${fixture.marker}.webp`,
+        mimeType: 'image/webp',
+        buffer: await readFile('fixtures/demo/photos/window.webp'),
+      },
+      _payload: JSON.stringify({ alt: 'Окно напротив' }),
+    },
+  });
+  expect(upload.ok()).toBe(true);
+  const { doc } = z
+    .object({ doc: z.object({ id: z.number(), filename: z.string() }) })
+    .parse(await upload.json());
+  try {
+    const translated = await page.request.patch(`/api/media/${doc.id}?locale=uk`, {
+      data: { alt: 'Вікно навпроти' },
+    });
+    expect(translated.ok()).toBe(true);
+    await page.goto('/admin/center/post');
+    const form = page.getByTestId('quick-publication');
+    await form.getByLabel(copy.pinPost).check();
+    await expect(form.getByText(copy.postPriority)).toBeVisible();
+    await form.locator('[name="ru-title"]').fill(`Вид из окна ${fixture.marker}`);
+    const selectPhoto = async () => {
+      await form.getByRole('button', { name: copy.addCover }).click();
+      const drawer = page.locator('.list-drawer');
+      await expect(drawer.locator('.list-header__create-new-button')).toBeVisible();
+      await drawer.locator('tbody button').filter({ hasText: doc.filename }).click();
+      await expect(form.locator('[name="cover"]')).toHaveValue(String(doc.id));
+      await expect(form.getByRole('img', { name: 'Окно напротив' })).toBeVisible();
+    };
+    await selectPhoto();
+    await form.getByRole('button', { name: copy.removeCover }).click();
+    await expect(form.locator('[name="cover"]')).toHaveCount(0);
+    await selectPhoto();
+    await expect(form.locator('[name="ru-title"]')).toHaveValue(`Вид из окна ${fixture.marker}`);
+    await form.locator('[name="ru-body"]').fill('В пятницу на стекле появился журавлик.');
+    await form.locator('[name="uk-title"]').fill(`Вигляд з вікна ${fixture.marker}`);
+    await form.locator('[name="uk-body"]').fill('У п’ятницю на шибці з’явився журавлик.');
+    await form.getByRole('button', { name: copy.publish }).click();
+    await expect(form.getByRole('status')).toHaveText(copy.saved, { timeout: 60000 });
+    const href = await form.getByRole('link', { name: copy.edit }).getAttribute('href');
+    const id = /posts\/(\d+)/u.exec(href ?? '')?.[1];
+    expect(id).toBeTruthy();
+    for (const locale of ['ru', 'uk']) {
+      const response = await page.request.get(`/api/posts/${id}?locale=${locale}&depth=0`);
+      expect(await response.json()).toMatchObject({
+        _status: 'published',
+        cover: doc.id,
+        pinned: true,
+      });
+      // Verify the published view, including the public media route, before removing the fixture.
+      await page.goto('/' + locale);
+      const lead = page.locator('main article').filter({ has: page.locator('h1') });
+      await expect(lead.locator('h1')).toContainText(fixture.marker);
+      const cover = lead.getByRole('img', {
+        name: locale === 'ru' ? 'Окно напротив' : 'Вікно навпроти',
+      });
+      await expect(cover).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+      const href = await lead.locator('h1 a').getAttribute('href');
+      if (!href) throw new Error('Missing published post');
+      const box = await cover.boundingBox();
+      if (!box) throw new Error('Missing published cover');
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(page).toHaveURL(href);
+      await expect(page.locator('.content-detail__header img')).toHaveCSS('object-fit', 'contain');
+    }
+  } finally {
+    expect((await page.request.delete(`/api/media/${doc.id}`)).ok()).toBe(true);
+  }
 });
 
 test('artist publishes both languages and approves an upload from a phone', async ({

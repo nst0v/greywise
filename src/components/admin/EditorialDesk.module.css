@@ -194,6 +194,57 @@
   accent-color: var(--color-olive);
 }
 
+.settings > small,
+.cover,
+.cover small {
+  grid-column: 1 / -1;
+}
+
+.settings > small {
+  margin-top: calc(-1 * var(--space-3));
+}
+
+.cover {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  border-top: 1px solid var(--color-line-strong);
+  padding-top: var(--space-3);
+}
+
+.cover img {
+  grid-row: span 2;
+  border-radius: var(--radius-frame);
+  object-fit: contain;
+  background-color: var(--color-film);
+}
+
+.cover button {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+.cover .chooseCover {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.cover button:hover {
+  color: var(--color-olive);
+}
+
 .visibility {
   margin: 0;
   padding-inline-start: var(--space-3);

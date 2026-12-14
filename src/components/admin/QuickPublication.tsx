@@ -10,19 +10,23 @@ import { formats, series } from '@/modules/feed/series';
 import { textCheckCopy } from '@/modules/text-audit/admin-copy';
 
 import styles from './EditorialDesk.module.css';
+import { PostCover } from './PostCover';
 
 import type { Locale } from '@/i18n/config';
+import type { Where } from 'payload';
 
 export function QuickPublication({
   locale,
   collection,
   vipOnly,
   allowVip,
+  coverOptions,
 }: {
   locale: Locale;
   collection: 'posts' | 'news';
   vipOnly: boolean;
   allowVip: boolean;
+  coverOptions?: Where;
 }) {
   const copy = adminCenterCopy[locale];
   const [pending, setPending] = useState(false);
@@ -36,6 +40,7 @@ export function QuickPublication({
       className={`greywiese-admin-form ${styles.editor}`}
       data-testid="quick-publication"
       onSubmit={async (event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         if (pending || result?.ok) return;
         const form = new FormData(event.currentTarget);
@@ -58,6 +63,7 @@ export function QuickPublication({
                     format: form.get('format'),
                     minLevel: vip ? 1 : 0,
                     pinned: form.has('pinned'),
+                    cover: form.has('cover') ? Number(form.get('cover')) : undefined,
                   }
                 : {}),
             }),
@@ -107,9 +113,11 @@ export function QuickPublication({
             </label>
           )}
           <label className={styles.check}>
-            <input type="checkbox" name="pinned" />
+            <input type="checkbox" name="pinned" aria-describedby={vip ? undefined : 'pin-note'} />
             {copy.pinPost}
           </label>
+          {!vip && <small id="pin-note">{copy.postPriority}</small>}
+          {coverOptions && <PostCover locale={locale} options={coverOptions} />}
         </fieldset>
       )}
       {vip && <p className={styles.visibility}>{copy.visibility}</p>}

@@ -83,7 +83,14 @@ export async function publishBilingualPost(
       overrideAccess: false,
       locale: 'ru',
       depth: 0,
-      data: { _status: 'published', publishedAt: new Date().toISOString() },
+      data: {
+        _status: 'published',
+        publishedAt: new Date().toISOString(),
+        // Validate the media relationship on the published write. Drafts skip field validation.
+        ...(parsed.data.collection === 'posts' && parsed.data.cover
+          ? { cover: parsed.data.cover }
+          : {}),
+      },
     });
     await payload.db.commitTransaction(transactionID);
     return { ok: true as const, id: document.id };

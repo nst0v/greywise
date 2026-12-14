@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { isEditor } from '@/access';
 import { defaultLocale, isLocale } from '@/i18n/config';
+import { postCoverOptions } from '@/modules/admin-center/post-cover';
 import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { BatchPhotos } from './BatchPhotos';
@@ -30,6 +31,7 @@ export async function CenterView(props: AdminViewServerProps) {
         collection={publicationCollection}
         vipOnly={path === 'vip'}
         allowVip={features.vip}
+        coverOptions={publicationCollection === 'posts' ? await postCoverOptions(req) : undefined}
       />
     );
   } else if (path === 'photos') content = <BatchPhotos locale={locale} />;
