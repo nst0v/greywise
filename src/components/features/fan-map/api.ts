@@ -3,13 +3,14 @@ import { z } from 'zod';
 import {
   pinColors,
   pinDescriptionLimit,
-  pinPage,
-  type Pin,
+  pinDirectoryPage,
   roundedPin,
   roundPin,
   type ColoredPin,
   type FanMapState,
 } from '@/modules/fan-map/schema';
+
+import type { Locale } from '@/i18n/config';
 
 const draftKey = 'greywiese:pin-draft';
 const draft = z.object({
@@ -66,9 +67,17 @@ export async function savePin(input: PinSubmission): Promise<FanMapState> {
   return response.json() as Promise<FanMapState>;
 }
 
-export async function readNotes({ lat, lng }: Pin, page: number, signal: AbortSignal) {
-  const params = new URLSearchParams({ lat: String(lat), lng: String(lng), page: String(page) });
+export async function readNotes(cells: string, page: number, locale: Locale, signal: AbortSignal) {
+  const params = new URLSearchParams({ cells, page: String(page) });
   const response = await fetch('/api/fans/pins?' + params, { cache: 'no-store', signal });
   if (!response.ok) throw new Error(String(response.status));
-  return pinPage.parse(await response.json());
+  const [data, { cityLabel }] = await Promise.all([
+    response.json(),
+    import('@/modules/fan-map/places'),
+  ]);
+  const result = pinDirectoryPage.parse(data);
+  return {
+    ...result,
+    items: result.items.map((entry) => ({ ...entry, city: cityLabel(entry, locale) })),
+  };
 }

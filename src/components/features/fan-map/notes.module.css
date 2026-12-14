@@ -9,6 +9,8 @@
   z-index: 94;
   width: min(25rem, calc(100vw - var(--space-6)));
   max-height: 85dvh;
+  display: flex;
+  flex-direction: column;
   overflow: auto;
   overscroll-behavior: contain;
   top: 50%;
@@ -46,10 +48,13 @@
 }
 .sheet > button {
   width: 100%;
+  flex-shrink: 0;
 }
 .entries {
   overflow-wrap: anywhere;
-  min-height: 5rem;
+  min-height: 4rem;
+  overflow: auto;
+  overscroll-behavior: contain;
   margin: var(--space-3) 0;
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-line);
@@ -63,9 +68,22 @@
 .entries article + article {
   border-top: 1px solid var(--color-line);
 }
-.entries svg {
+.entries article > svg {
   flex: none;
   width: 2rem;
+}
+.entries article > div {
+  min-width: 0;
+  flex: 1;
+}
+.entries small {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+.locate {
+  border-radius: var(--radius-circle);
+  background: var(--color-ghost);
 }
 .entries bdi {
   display: block;

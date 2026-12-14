@@ -1,6 +1,6 @@
 'use client';
 
-import { Pencil, Plus, UsersRound, X } from 'lucide-react';
+import { MousePointerClick, Pencil, Plus, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
@@ -106,22 +106,20 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
               key={state.own?.lat + ',' + state.own?.lng}
               state={state}
               pin={state.own}
-              onEdit={() => setPreview(selection)}
+              onEdit={(view) => setPreview({ ...selection, view })}
               viewRef={locationOnMap}
             />
             <div className={styles.legend}>
-              <span>
-                <UsersRound size={16} aria-hidden />
-                {t('atlas.count', { count })}
-              </span>
               <span role="status">
-                {state.own && (
-                  <i
-                    aria-hidden
-                    style={{ backgroundColor: `var(--color-pin-${state.own.color})` }}
-                  />
-                )}
-                {notice || (state.own ? t('atlas.mine') : '')}
+                {notice ||
+                  (count ? (
+                    <>
+                      <MousePointerClick size={16} aria-hidden />
+                      {t('atlas.hint')}
+                    </>
+                  ) : (
+                    t('atlas.empty')
+                  ))}
               </span>
             </div>
             <Dialog.Portal>
@@ -135,7 +133,7 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
               >
                 <div className={styles.top}>
                   <Dialog.Title ref={title} tabIndex={-1}>
-                    {t('atlas.title')}
+                    {state.own ? t('atlas.mine') : t('atlas.add')}
                   </Dialog.Title>
                   <Dialog.Close aria-label={t('atlas.close')} disabled={busy}>
                     <X size={20} aria-hidden />

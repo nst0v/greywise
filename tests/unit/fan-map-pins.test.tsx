@@ -19,7 +19,7 @@ function markers(groups: Group[], atLimit: boolean, onEdit?: () => void) {
         view={{ x: 0.5, y: 0.5, zoom: size / 390 }}
         bounds={{ width: 390, height: 355 }}
         size={{ width: size, height: size }}
-        explore={vi.fn()}
+
         onRead={vi.fn()}
         onEdit={onEdit}
       />
@@ -29,15 +29,16 @@ function markers(groups: Group[], atLimit: boolean, onEdit?: () => void) {
 
 describe('fan map markers', () => {
   const shared: Group = {
-    cell: { lat: 0, lng: 0 },
+    cells: [{ lat: 0, lng: 0 }],
     x: 0.5,
     y: 0.5,
     count: 8,
     colors: [...pinColors],
   };
-  it('keeps a group compact and lets the visitor zoom into it', () => {
-    const html = markers([{ ...shared, multiplePlaces: true }], false);
+  it('opens a compact group without requiring a zoom', () => {
+    const html = markers([{ ...shared, cells: [...shared.cells, { lat: 1, lng: 1 }] }], false);
     expect(html).toContain('data-cluster="true"');
+    expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain('>8</span>');
     expect(html.match(/<svg/gu)).toHaveLength(1);
   });
@@ -51,7 +52,7 @@ describe('fan map markers', () => {
   });
 
   it('keeps the viewer’s own color when someone else chose the same point', () => {
-    const html = markers([{ ...shared, colors: ['teal', 'violet'], own: true }], false);
+    const html = markers([{ ...shared, colors: ['teal', 'violet'], own: true }], false, vi.fn());
     expect(html).toContain('data-own-pin=""');
     expect(html).toContain('var(--color-pin-teal)');
     expect(html).toContain('>8</span>');

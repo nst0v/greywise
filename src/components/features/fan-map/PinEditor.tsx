@@ -5,16 +5,13 @@ import { Dialog } from 'radix-ui';
 import { useState } from 'react';
 
 import { PageLink } from '@/components/ui/page-link';
-import { project, samePin, zoomAt, type View } from '@/modules/fan-map/atlas';
-import { mapLabels } from '@/modules/fan-map/places';
-import { pinDescriptionLimit, roundPin, type FanMapState } from '@/modules/fan-map/schema';
+import { samePin, type View } from '@/modules/fan-map/atlas';
+import { pinDescriptionLimit, type FanMapState } from '@/modules/fan-map/schema';
 
 import { leaveDraft, savePin, type PinDraft } from './api';
-import { Atlas } from './Atlas';
-import { CitySearch } from './CitySearch';
 import { HeartPicker } from './HeartPicker';
 import styles from './map.module.css';
-import { PinNotes } from './PinNotes';
+import { PinLocation } from './PinLocation';
 
 import type { Locale } from '@/i18n/config';
 
@@ -42,17 +39,7 @@ export function PinEditor({
   const [showAuthor, setShowAuthor] = useState(
     initial.showAuthor ?? state.profile?.showAuthor ?? true,
   );
-  const [reading, setReading] = useState(false);
-  const shared =
-    pin &&
-    state.pins.some(
-      (point) =>
-        samePin(point, pin) &&
-        (point.count > 1 || point.color !== state.own?.color || !samePin(pin, state.own)),
-    );
   const selected = pin && { ...pin, color };
-  const [place, setPlace] = useState('');
-  const [searchVersion, setSearchVersion] = useState(0);
   const [removing, setRemoving] = useState(false);
   const save = useMutation({
     mutationFn: savePin,
@@ -68,44 +55,12 @@ export function PinEditor({
   const login = !state.signedIn || save.error?.message === '401';
   const pending = save.isPending;
   const error = save.error?.message;
-  const caption = pin ? t('coordinates', { lat: pin.lat, lng: pin.lng }) : t('searchHint');
   const loginHref =
     '/' + locale + '/auth/login?returnTo=' + encodeURIComponent('/' + locale + '/fans?pin=1');
   return (
     <>
       <div className={styles.form} inert={pending || removing}>
-        <div className={styles.location}>
-          <CitySearch
-            locale={locale}
-            onSelect={(city) => {
-              setPin(roundPin(city));
-              setPlace(city.name);
-              setSearchVersion((value) => value + 1);
-            }}
-          />
-          <p role="status">{place || caption}</p>
-          <Atlas
-            locale={locale}
-            key={searchVersion}
-            labels={(view, size, bounds) =>
-              mapLabels(view, size, locale, { pin, bounds }).map((label) => (
-                <span
-                  key={label.x + ',' + label.y}
-                  className={styles.cityName}
-                  style={{ left: label.x * 100 + '%', top: label.y * 100 + '%' }}
-                >
-                  {label.name}
-                </span>
-              ))
-            }
-            pin={selected}
-            initial={pin ? zoomAt(project(pin), 48) : initialView}
-            choose={(selection) => {
-              setPin(selection);
-              setPlace('');
-            }}
-          />
-        </div>
+        <PinLocation pin={selected} onChange={setPin} locale={locale} initial={initialView} />
         <div className={styles.personal}>
           <HeartPicker value={color} onChange={setColor} />
           {state.profile && (
@@ -138,16 +93,6 @@ export function PinEditor({
               {description.length} / {pinDescriptionLimit}
             </small>
           </label>
-          {shared ? (
-            <button
-              type="button"
-              className={styles.nearby}
-              aria-haspopup="dialog"
-              onClick={() => setReading(true)}
-            >
-              {t('nearby')}
-            </button>
-          ) : null}
         </div>
       </div>
       <div className={styles.footer}>
@@ -165,7 +110,6 @@ export function PinEditor({
                   : t('failed')}
           </p>
         )}
-        {login && <p>{t('loginHint')}</p>}
         {removing ? (
           <>
             <strong role="alert">{t('confirm')}</strong>
@@ -228,7 +172,6 @@ export function PinEditor({
           </div>
         )}
       </div>
-      {reading && pin && <PinNotes location={pin} shared onClose={() => setReading(false)} />}
     </>
   );
 }

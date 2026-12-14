@@ -29,7 +29,6 @@ export function MapPins({
   view,
   bounds,
   size,
-  explore,
 }: {
   groups: Group[];
   atLimit: boolean;
@@ -38,7 +37,6 @@ export function MapPins({
   view: View;
   bounds: Size;
   size: Size;
-  explore: (point: Point) => void;
 }) {
   const t = useTranslations('badges.atlas');
   return (
@@ -57,50 +55,58 @@ export function MapPins({
             '--pin-end': bounds.width - left,
           },
           'data-low': top < (group.own ? 50 : 40),
-          'data-own-pin': group.own ? '' : undefined,
+          'data-personal': group.own ? '' : undefined,
           'data-color': colors[0],
         };
-        const head = (
-          <PinHead
-            colors={atLimit ? colors : colors.slice(0, 1)}
-            count={count > 1 ? count : undefined}
-          />
-        );
-        if (group.own && onEdit) {
+        const visible = atLimit ? colors : colors.slice(0, 1);
+        const multiple = group.cells.length > 1;
+        const openLabel = count > 1 ? t('group', { count }) : t('explore');
+        if (group.own) {
+          if (!onEdit)
+            return (
+              <span key={key} {...marker} data-own-pin="">
+                <PinHead colors={visible} />
+              </span>
+            );
           return (
-            <button
-              key={key}
-              type="button"
-              {...marker}
-              aria-label={t('move')}
-              aria-description={count > 1 ? t('count', { count }) : undefined}
-              aria-haspopup="dialog"
-              onClick={onEdit}
-            >
-              {head}
-            </button>
-          );
-        }
-        if (group.own)
-          return (
-            <span key={key} {...marker}>
-              {head}
+            <span key={key} {...marker} className={styles.pin + ' ' + styles.personal}>
+              <button
+                type="button"
+                data-own-pin=""
+                data-color={colors[0]}
+                aria-label={t('move')}
+                aria-haspopup="dialog"
+                onClick={onEdit}
+              >
+                <PinHead colors={visible} />
+              </button>
+              {count > 1 && (
+                <button
+                  type="button"
+                  data-cluster={multiple || undefined}
+                  data-pin-details={multiple ? undefined : ''}
+                  aria-label={openLabel}
+                  aria-haspopup="dialog"
+                  onClick={() => onRead(group)}
+                >
+                  <span className={styles.number}>{count > 999 ? '999+' : count}</span>
+                </button>
+              )}
             </span>
           );
-        const zoom = group.multiplePlaces && !atLimit;
+        }
         return (
           <button
             key={key}
             type="button"
             {...marker}
-            data-cluster={zoom || undefined}
-            data-pin-details={zoom ? undefined : ''}
-            aria-haspopup={zoom ? undefined : 'dialog'}
-            aria-label={zoom ? t('group', { count }) : t('explore')}
-            aria-description={!zoom && count > 1 ? t('count', { count }) : undefined}
-            onClick={() => (zoom ? explore(group) : onRead(group))}
+            data-cluster={multiple || undefined}
+            data-pin-details={multiple ? undefined : ''}
+            aria-haspopup="dialog"
+            aria-label={openLabel}
+            onClick={() => onRead(group)}
           >
-            {head}
+            <PinHead colors={visible} count={count > 1 ? count : undefined} />
           </button>
         );
       })}

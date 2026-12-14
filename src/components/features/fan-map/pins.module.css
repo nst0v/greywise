@@ -23,9 +23,6 @@ button.pin {
   cursor: pointer;
   z-index: 1;
 }
-button.pin[data-cluster] {
-  cursor: zoom-in;
-}
 .art {
   position: relative;
   bottom: 18%;
@@ -61,15 +58,38 @@ button.pin[data-cluster] {
   font: 600 clamp(0.75rem, 1vw, 0.875rem)/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
-.pin[data-own-pin] {
+.pin[data-personal] {
   --pin-size: 2.15rem;
   z-index: 2;
   cursor: pointer;
 }
-.pin[data-own-pin] .head {
+.pin[data-personal] .head {
   filter: drop-shadow(0 0 1px var(--color-white)) drop-shadow(0 0 1px var(--color-white));
 }
-.pin[data-own-pin] .number {
+.personal button {
+  position: relative;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  border-radius: var(--radius-circle);
+}
+.personal button + button {
+  margin-left: calc(-1 * var(--space-2));
+  place-items: center start;
+}
+.personal .art {
+  bottom: 0;
+}
+.personal .number {
+  margin: 0;
+  padding-inline: var(--space-2);
+}
+.personal button:is(:hover, :focus-visible) .head {
+  transform: scale(1.08);
+}
+.pin[data-personal] .number {
   background: var(--color-ink);
   color: var(--color-white);
   box-shadow: none;

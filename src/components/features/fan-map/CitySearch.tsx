@@ -1,4 +1,4 @@
-import { MapPin, Search } from 'lucide-react';
+import { Check, MapPin, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
@@ -11,8 +11,12 @@ import type { Locale } from '@/i18n/config';
 export function CitySearch({
   locale,
   onSelect,
+  onType,
+  selected,
 }: {
   locale: Locale;
+  selected?: string;
+  onType: () => void;
   onSelect: (place: Place) => void;
 }) {
   const t = useTranslations('badges.atlas');
@@ -34,17 +38,24 @@ export function CitySearch({
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
-      <Search size={18} aria-hidden />
+      {selected ? <MapPin size={18} aria-hidden /> : <Search size={18} aria-hidden />}
+      {selected && !open && (
+        <span data-selected-place="" role="status" className={styles.selected}>
+          {selected}
+          <Check size={18} aria-hidden />
+        </span>
+      )}
       <input
         ref={input}
         type="search"
         maxLength={70}
         enterKeyHint="search"
-        placeholder={t('search')}
+        placeholder={selected && !open ? undefined : t('search')}
         autoComplete="off"
         aria-label={t('search')}
         value={query}
         onChange={(e) => {
+          onType();
           setQuery(e.currentTarget.value);
           setOpen(true);
         }}

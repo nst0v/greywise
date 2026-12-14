@@ -28,7 +28,12 @@ function point(node: HTMLElement, e: { clientX: number; clientY: number }) {
   return { x: e.clientX - rect.left - rect.width / 2, y: e.clientY - rect.top - rect.height / 2 };
 }
 
-export function useAtlas(pin: Pin | null, initial: View, choose?: (pin: Pin) => void) {
+export function useAtlas(
+  pin: Pin | null,
+  initial: View,
+  choose?: (pin: Pin) => void,
+  expanded = false,
+) {
   const [requested, setView] = useState(initial);
   const [bounds, setBounds] = useState({ width: 390, height: 355, measured: false });
   const ref = useRef<HTMLDivElement>(null);
@@ -49,7 +54,7 @@ export function useAtlas(pin: Pin | null, initial: View, choose?: (pin: Pin) => 
     observer.observe(node);
     // Keep ordinary scrolling available on the club page.
     function wheel(event: WheelEvent) {
-      if (!node || (!editing && !event.ctrlKey && !event.metaKey)) return;
+      if (!node || (!expanded && !editing && !event.ctrlKey && !event.metaKey)) return;
       event.preventDefault();
       cancelAnimationFrame(animation.current);
       const offset = point(node, event);
@@ -63,7 +68,7 @@ export function useAtlas(pin: Pin | null, initial: View, choose?: (pin: Pin) => 
       node.removeEventListener('wheel', wheel);
       cancelAnimationFrame(animation.current);
     };
-  }, [editing]);
+  }, [editing, expanded]);
 
   function flyTo(destination: View) {
     cancelAnimationFrame(animation.current);
@@ -89,6 +94,7 @@ export function useAtlas(pin: Pin | null, initial: View, choose?: (pin: Pin) => 
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return;
+    if (e.pointerType === 'mouse') pointers.current.clear();
     cancelAnimationFrame(animation.current);
     // Keep a tap on its button. A drag belongs to the map, even if a cluster splits.
     const button = e.target instanceof Element && e.target.closest('button');
@@ -112,7 +118,12 @@ export function useAtlas(pin: Pin | null, initial: View, choose?: (pin: Pin) => 
     if (!from || !pointers.current.has(e.pointerId)) return;
     pointers.current.set(e.pointerId, point(e.currentTarget, e));
     const to = gesture(pointers.current);
-    if (!to || (!moved.current && Math.hypot(to.x - from.x, to.y - from.y) < 5)) return;
+    if (
+      !to ||
+      (!moved.current &&
+        Math.hypot(to.x - from.x, to.y - from.y) < (e.pointerType === 'touch' ? 10 : 5))
+    )
+      return;
     if (!moved.current) e.currentTarget.setPointerCapture(e.pointerId);
     moved.current = true;
     lastTap.current = null;
@@ -120,6 +131,15 @@ export function useAtlas(pin: Pin | null, initial: View, choose?: (pin: Pin) => 
       maxZoom,
       from.view.zoom * (from.distance ? to.distance / from.distance : 1),
     );
+    if (expanded && zoom === 1 && !from.distance) {
+      const size = atlasSize(bounds, 1);
+      setView({
+        ...from.view,
+        x: from.view.x + (from.x - to.x) / size.width,
+        y: from.view.y + (from.y - to.y) / size.height,
+      });
+      return;
+    }
     const before = atlasSize(bounds, from.view.zoom);
     const after = atlasSize(bounds, zoom);
     setView(

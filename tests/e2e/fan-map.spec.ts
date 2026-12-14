@@ -61,7 +61,7 @@ async function submit(page: Page, control: Locator, signature = story) {
   const groups = new Set(pins.map(({ lat, lng, color }) => [lat, lng, color].join(',')));
   expect(groups.size).toBe(pins.length);
   if (own) expect(pins).toContainEqual(expect.objectContaining(own));
-  await expect(page.locator('[role="dialog"] button[data-atlas]')).toBeHidden();
+  await expect(page.getByRole('dialog')).toBeHidden();
   return { own, profile, total: pins.reduce((sum, pin) => sum + pin.count, 0) };
 }
 
@@ -88,6 +88,16 @@ async function expectWorld(map: Locator) {
   await expect
     .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
     .toBeGreaterThanOrEqual(1024);
+}
+
+async function openPlacementMap(dialog: Locator) {
+  const editor = dialog.locator('button[data-atlas]');
+  await expect(editor).toBeHidden();
+  const toggle = dialog.locator('button[data-choose-map]');
+  await expect(toggle).toHaveAccessibleName(/\S/u);
+  await toggle.click();
+  await expectWorld(dialog);
+  return editor;
 }
 
 // Pin positions depend on the current audience and zoom level.
@@ -153,8 +163,9 @@ for (const locale of locales) {
     else await edit.press('Enter');
     const dialog = page.getByRole('dialog');
     const login = dialog.locator('a[data-pin-login]');
+    await expect(dialog.locator('input[type="search"]')).toBeVisible();
+    await expect(dialog.locator('button[data-atlas]')).toBeHidden();
     await expect(login).toBeVisible();
-    if (isMobile) await login.tap({ trial: true });
     expect((await login.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await expect(dialog.locator('input[name="pin-color"]')).toHaveCount(6);
     const description = dialog.locator('textarea[data-pin-description]');
@@ -172,13 +183,17 @@ for (const locale of locales) {
     const href = new URL((await login.getAttribute('href')) ?? '', page.url());
     expect(href.pathname).toBe(`/${locale}/auth/login`);
     expect([...href.searchParams]).toEqual([['returnTo', `/${locale}/fans?pin=1`]]);
-    const editor = dialog.locator('button[data-atlas]');
+    const editor = await openPlacementMap(dialog);
     await editor.press('ArrowUp');
-    const coordinates = dialog.getByRole('status').filter({ hasText: /\d°.*\d°/u });
-    await expect(coordinates).toBeVisible();
-    const first = await coordinates.innerText();
+    const selection = dialog.locator('[data-selected-place]');
+    await expect(selection).toBeVisible();
+    await expect(selection).not.toContainText('°');
+    const image = dialog.locator('img[data-world]').first();
+    const top = await image.evaluate((element) => element.getBoundingClientRect().top);
     await editor.press('ArrowUp');
-    await expect(coordinates).not.toHaveText(first);
+    await expect
+      .poll(() => image.evaluate((element) => element.getBoundingClientRect().top))
+      .not.toBe(top);
     await colorOption(dialog, 'red').press('ArrowRight');
     await expect(colorOption(dialog, 'pink')).toBeChecked();
     await expect(dialog.locator('[data-own-pin]')).toHaveAttribute('data-color', 'pink');
@@ -186,7 +201,41 @@ for (const locale of locales) {
     await expect(edit).toBeFocused();
   });
 
-  test(`${locale} zoom, drag and group exploration keep the editor closed`, async ({
+  test(`${locale} expand, read a group, return and add from a full-screen map`, async ({
+    page,
+    isMobile,
+  }) => {
+    if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/' + locale + '/fans');
+    const trigger = page.locator('main [data-expand-map]');
+    const full = page.locator('[data-expanded-map]');
+    await expect(trigger).toHaveAccessibleName(labels.expand);
+    await trigger.click();
+    await expectWorld(full);
+    expect(await full.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await full.getByRole('button', { name: labels.zoomIn, exact: true }).click();
+    await expect(full.locator('[data-atlas]')).toHaveAttribute('data-zoomed', 'true');
+    await full.locator('button[data-pin-list]').click();
+    const notes = page.locator('[data-pin-notes]');
+    await expect(notes).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(notes).toBeHidden();
+    await expect(full).toBeVisible();
+    await full.getByRole('button', { name: labels.close, exact: true }).click();
+    await expect(full).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('main [data-atlas]')).toHaveAttribute('data-zoomed', 'true');
+    await trigger.click();
+    await full.locator('[data-full-edit]').click();
+    await expect(full).toBeHidden();
+    const editor = page.getByRole('dialog');
+    await expect(editor.locator('input[type="search"]')).toBeVisible();
+    await expect(editor.locator('button[data-atlas]')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(editor).toBeHidden();
+  });
+
+  test(`${locale} zoom and drag never start a pin and the optional map keeps the view`, async ({
     page,
     isMobile,
   }) => {
@@ -234,22 +283,20 @@ for (const locale of locales) {
     await expect(surface).toHaveAttribute('data-zoomed', 'true');
     await expect(dialog).toHaveCount(0);
     await map.locator('[data-pin-edit]').click();
-    await expect(dialog.locator('button[data-atlas]')).toHaveAttribute('data-zoomed', 'true');
+    const editor = await openPlacementMap(dialog);
+    await expect(editor).toHaveAttribute('data-zoomed', 'true');
     await expect(dialog.locator('[data-own-pin]')).toHaveCount(0);
     await dialog.getByRole('button', { name: labels.close, exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(surface).toHaveAttribute('data-zoomed', 'true');
     await reset.click();
     await expect(surface).toHaveAttribute('data-zoomed', 'false');
-    const group = surface.locator('button[data-cluster]').first();
-    if (await group.count()) {
-      await group.click();
-      await expect(surface).toHaveAttribute('data-zoomed', 'true');
-      await expect(dialog).toHaveCount(0);
-    }
   });
 
-  test(`${locale} guests can read the names and notes at a pin`, async ({ page, isMobile }) => {
+  test(`${locale} a group count opens notes in one tap and zoom is a separate choice`, async ({
+    page,
+    isMobile,
+  }) => {
     if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const description = locale === 'ru' ? 'Пою с сестрой.' : 'Співаємо із сестрою.';
@@ -262,15 +309,17 @@ for (const locale of locales) {
       if (request.searchParams.get('page') === '2')
         return route.fulfill({
           json: {
-            items: [{ nickname: 'fan_map_2', description: '', color: 'teal' }],
+            items: [
+              { nickname: 'fan_map_2', description: '', color: 'teal', lat: 50.5, lng: 30.5 },
+            ],
             hasMore: false,
           },
         });
       return route.fulfill({
         json: {
           items: [
-            { nickname: 'fan_map_story', description, color: 'blue' },
-            { nickname: null, description: anonymous, color: 'pink' },
+            { nickname: 'fan_map_story', description, color: 'blue', lat: 50.5, lng: 30.5 },
+            { nickname: null, description: anonymous, color: 'pink', lat: 48.5, lng: 2.5 },
           ],
           hasMore: true,
         },
@@ -279,33 +328,92 @@ for (const locale of locales) {
     await page.goto(`/${locale}/fans`);
     const map = page.locator('main [data-fan-map]');
     await expectWorld(map);
-    test.skip(!(await map.locator('[data-color]').count()), 'No viewer pins on this map');
-    const details = map.locator('[data-pin-details]').first();
-    const cluster = map.locator('button[data-cluster]').first();
-    for (let step = 0; step < 5 && !(await details.count()); step++) {
-      await cluster.click();
-      await expect(map.locator('[data-atlas]')).toHaveAttribute('data-zoomed', 'true');
-    }
+    const surface = map.locator('div[data-atlas]');
+    const cluster = surface.locator('[data-cluster]').first();
+    test.skip(!(await cluster.count()), 'No grouped pins on this map');
+    await expect(cluster).toHaveAccessibleName(/\d/u);
     expect(requests).toHaveLength(0);
-    if (isMobile) await details.tap();
-    else await details.click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
+    if (isMobile) await cluster.tap();
+    else await cluster.click();
     const notes = page.locator('[data-pin-notes]');
+    await expect(notes).toBeVisible();
+    await expect(surface).toHaveAttribute('data-zoomed', 'false');
+    await expect(notes.locator('input[type="search"]')).toHaveCount(0);
     await expect(notes).toContainText('fan_map_story');
     await expect(notes).toContainText(description);
     await expect(notes).toContainText(anonymous);
     expect(requests).toHaveLength(1);
-    expect(pinLookup.parse(Object.fromEntries(requests[0]?.searchParams ?? [])).page).toBe(1);
-    expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    const lookup = pinLookup.parse(Object.fromEntries(requests[0]?.searchParams ?? []));
+    expect(lookup.page).toBe(1);
+    expect('cells' in lookup && Array.isArray(lookup.cells) && lookup.cells.length > 1).toBe(true);
+    expect(await notes.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await notes.getByRole('button', { name: labels.next }).click();
     await expect(notes).toContainText('fan_map_2');
+    expect(requests[1]?.searchParams.get('cells')).toBe(requests[0]?.searchParams.get('cells'));
     await expect(notes.getByRole('button', { name: labels.next })).toBeDisabled();
     await notes.getByRole('button', { name: labels.previous }).click();
     await expect(notes).toContainText(description);
     await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    if (!isMobile) await expect(details).toBeFocused();
+    await expect(notes).toBeHidden();
+    if (!isMobile) await expect(cluster).toBeFocused();
+    await cluster.click();
+    await notes.getByRole('button', { name: labels.closer }).click();
+    await expect(notes).toBeHidden();
+    await expect(surface).toHaveAttribute('data-zoomed', 'true');
+  });
+
+  test(`${locale} single pins open directly and the participant list supports a retry`, async ({
+    page,
+    isMobile,
+  }) => {
+    const requests: URL[] = [];
+    let unavailable = true;
+    await page.route(/\/api\/fans\/pins\?/u, (route) => {
+      const request = new URL(route.request().url());
+      requests.push(request);
+      if (request.searchParams.get('cells') === 'all' && unavailable) {
+        unavailable = false;
+        return route.fulfill({ status: 503, json: { error: 'unavailable' } });
+      }
+      return route.fulfill({
+        json: {
+          items: [
+            { nickname: 'fan_map_guest', description: '', color: 'red', lat: 50.5, lng: 30.5 },
+          ],
+          hasMore: false,
+        },
+      });
+    });
+    await page.goto(`/${locale}/fans`);
+    const map = page.locator('main [data-fan-map]');
+    await expectWorld(map);
+    test.skip(!(await map.locator('[data-color]').count()), 'No viewer pins on this map');
+    const notes = page.locator('[data-pin-notes]');
+    const details = map.locator('[data-pin-details]').first();
+    if (await details.count()) {
+      if (isMobile) await details.tap();
+      else await details.click();
+      await expect(notes).toContainText('fan_map_guest');
+      const lookup = pinLookup.parse(Object.fromEntries(requests[0]?.searchParams ?? []));
+      expect('cells' in lookup && lookup.cells).toHaveLength(1);
+      await expect(map.locator('div[data-atlas]')).toHaveAttribute('data-zoomed', 'false');
+      await page.keyboard.press('Escape');
+      await expect(notes).toBeHidden();
+      if (!isMobile) await expect(details).toBeFocused();
+    }
+    const list = map.locator('button[data-pin-list]');
+    await expect(list).toHaveAccessibleName(/\S/u);
+    if (isMobile) await list.tap();
+    else await list.press('Enter');
+    await expect(notes.getByRole('alert')).toHaveText(labels.notesUnavailable);
+    await notes.getByRole('button', { name: labels.retry }).click();
+    await expect(notes).toContainText('fan_map_guest');
+    expect(requests.filter((request) => request.searchParams.get('cells') === 'all')).toHaveLength(
+      2,
+    );
+    await page.keyboard.press('Escape');
+    await expect(notes).toBeHidden();
+    if (!isMobile) await expect(list).toBeFocused();
   });
 
   test(`${locale} the local map supports placement, search and cancellation without tiles`, async ({
@@ -318,18 +426,18 @@ for (const locale of locales) {
     await expectWorld(map);
     await map.locator('button[data-pin-edit]').click();
     const dialog = page.getByRole('dialog');
-    const editor = dialog.locator('button[data-atlas]');
-    await expectWorld(dialog);
+    const editor = await openPlacementMap(dialog);
     await dialog.getByRole('button', { name: labels.zoomIn, exact: true }).click();
     await expect(editor).toHaveAttribute('data-zoomed', 'true');
     if (isMobile) await editor.tap();
     else await editor.click();
     await expect(dialog.locator('[data-own-pin]')).toHaveCount(1);
-    await expect(dialog.getByRole('status').filter({ hasText: /\d°.*\d°/u })).toBeVisible();
+    await expect(dialog.locator('[data-selected-place]')).toBeVisible();
     const city = locale === 'ru' ? 'Киев' : 'Київ';
     await dialog.locator('input[type="search"]').fill('Kyiv');
     await dialog.getByRole('button', { name: city, exact: true }).click();
-    await expect(dialog.getByRole('status').filter({ hasText: city })).toBeVisible();
+    await expect(dialog.locator('[data-selected-place]')).toContainText(city);
+    await expect(editor).toBeHidden();
     await dialog.getByRole('button', { name: labels.cancel, exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(map.locator('[data-own-pin]')).toHaveCount(0);
@@ -360,6 +468,7 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     const own = page.locator('main [data-own-pin]');
     const dialog = page.getByRole('dialog');
     const preview = dialog.locator('[data-own-pin]');
+    const selected = dialog.locator('[data-selected-place]');
     const description = dialog.locator('textarea[data-pin-description]');
     const author = dialog.locator('[data-pin-author]');
     const credited = dialog.locator('input[data-pin-credited]');
@@ -372,12 +481,14 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     const viewport = page.viewportSize();
     if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
     await edit.click();
+    await expect(dialog.locator('button[data-atlas]')).toBeHidden();
     await dialog.locator('input[type="search"]').fill('Paris');
     await dialog.getByRole('button', { name: 'Париж', exact: true }).click();
     if (isMobile) await blue.tap();
     else await blue.check();
     await expect(blue).toBeChecked();
-    await expect(preview).toHaveAttribute('data-color', 'blue');
+    await expect(selected).toContainText('Париж');
+    await expect(dialog.locator('button[data-atlas]')).toBeHidden();
     await description.fill(story.description);
     const login = dialog.locator('a[data-pin-login]');
     if (isMobile) await login.tap();
@@ -388,12 +499,13 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     await expect(dialog.locator('button[data-pin-save]')).toBeEnabled();
     await expectSignedNote(/demo_ru_\d{8}/u);
     await expect(blue).toBeChecked();
-    await expect(preview).toHaveAttribute('data-color', 'blue');
+    await expect(selected).toContainText('Париж');
+    await expect(dialog.locator('button[data-atlas]')).toBeHidden();
     await expect(own).toHaveCount(0);
     await expect(edit).toHaveText(ruBadges.atlas.add);
     await search.fill('Киев');
     await dialog.getByRole('button', { name: 'Киев', exact: true }).click();
-    await expect(preview).toHaveAttribute('data-color', 'blue');
+    await expect(selected).toContainText('Киев');
     await expect(description).toHaveValue(story.description);
     const save = dialog.locator('button[data-pin-save]');
     await page.route(
@@ -432,6 +544,8 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     if (isMobile) await own.tap();
     else await own.click();
     await expect(blue).toBeChecked();
+    await expect(selected).toContainText('Киев');
+    await expect(dialog.locator('button[data-atlas]')).toBeHidden();
     await expectSignedNote(nickname);
     await credited.uncheck();
     await expect(save).toBeEnabled();
@@ -462,7 +576,8 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
     await expectSignedNote(nickname);
     await expect(save).toBeDisabled();
     await colorOption(dialog, 'teal').check();
-    await expect(preview).toHaveAttribute('data-color', 'teal');
+    await expect(colorOption(dialog, 'teal')).toBeChecked();
+    await expect(dialog.locator('button[data-atlas]')).toBeHidden();
     await expect(own).toHaveAttribute('data-color', 'blue');
     await expect(save).toBeEnabled();
     const recolored = await submit(page, save);
@@ -475,8 +590,8 @@ test('a fan keeps a signed note through login, cancellation, recoloring and movi
 
     await edit.click();
     await expect(colorOption(dialog, 'teal')).toBeChecked();
-    const surface = dialog.locator('button[data-atlas]');
-    await expect(surface).toBeVisible();
+    const surface = await openPlacementMap(dialog);
+    await expect(preview).toHaveAttribute('data-color', 'teal');
     const box = await surface.boundingBox();
     if (!box) throw new Error('Missing editable map');
     const position = { x: box.width * 0.3, y: box.height * 0.55 };
