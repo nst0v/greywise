@@ -67,7 +67,7 @@ export function AwardToast({
     if (event.key === 'Escape') onDismiss(awardId);
   }
   return (
-    <aside
+    <div
       role="status"
       aria-live="polite"
       aria-atomic="true"
@@ -109,6 +109,6 @@ export function AwardToast({
       >
         <X aria-hidden size={19} />
       </button>
-    </aside>
+    </div>
   );
 }

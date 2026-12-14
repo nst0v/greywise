@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { z } from 'zod';
 
@@ -76,6 +77,9 @@ ownerTest(
     await expect(toast).toContainText(owner.title);
     await expect(toast).toHaveCSS('animation-name', 'none');
     await expect(toast.locator('[data-confetti]')).toHaveCSS('display', 'none');
+    await toast.getByRole('button', { name: copy.close, exact: true }).focus();
+    const audit = await new AxeBuilder({ page }).include('[data-testid="badge-unlock"]').analyze();
+    expect(audit.violations).toEqual([]);
     const art = toast.locator('img[alt=""]');
     await expect(art).toBeVisible();
     await expect
