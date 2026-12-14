@@ -1,54 +1,100 @@
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, rm } from 'node:fs/promises';
+import path from 'node:path';
+
 import { expect, test } from '@playwright/test';
+import { z } from 'zod';
+
+import { env } from '@/lib/env';
 
 import copy from '../../messages/ru/badges.json' with { type: 'json' };
 
-import type { BadgeState, BadgeView } from '@/modules/badges/types';
+const ownerSchema = z.object({
+  fanToken: z.string().min(1),
+  awardId: z.number().positive(),
+  title: z.string().min(1),
+});
 
-const badge: BadgeView = {
-  id: 987650,
-  awardId: 987651,
-  code: 'newcomer',
-  title: 'Первые дни',
-  description: '',
-  rarity: 'common',
-  locked: false,
-  secret: false,
-  progress: null,
-};
-const state: BadgeState = {
-  badges: [badge],
-  pendingUnlocks: [badge],
-  pinned: [],
-  checklist: [],
-  xp: 2,
-  leaderboardOptOut: false,
-  firstWeek: true,
-};
+function fixture(action: 'create-owner' | 'delete', file: string) {
+  execFileSync(
+    process.execPath,
+    [
+      '--loader=./tests/helpers/server-only-loader.mjs',
+      '--import=tsx',
+      'tests/helpers/badge-fixtures.ts',
+      action,
+      file,
+    ],
+    { timeout: 60000, stdio: 'pipe' },
+  );
+}
 
-test('claims an unlock once, keeps animation still with reduced motion and can pin', async ({
+test('a fan gets one reduced-motion unlock and can unpin and repin their Hermès bag', async ({
   page,
+  context,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  let claimed = false;
-  let pins: unknown;
-  await page.route('**/api/badges/**', async (route) => {
-    const action = new URL(route.request().url()).pathname.split('/').at(-1);
-    if (action === 'state') return route.fulfill({ json: state });
-    if (action === 'ack') {
-      const first = !claimed;
-      claimed = true;
-      return route.fulfill({ json: { claimed: first } });
+  test.skip(
+    !/^\/greywiese_(?:[a-z0-9_]+_test|demo_verify)$/u.test(new URL(env.DATABASE_URI).pathname),
+    'Requires an isolated verification database',
+  );
+  test.setTimeout(120000);
+  await mkdir('.local', { recursive: true });
+  const file = path.resolve('.local', 'badge-owner-' + randomUUID() + '.json');
+  fixture('create-owner', file);
+  try {
+    const owner = ownerSchema.parse(JSON.parse(await readFile(file, 'utf8')));
+    await context.addCookies([
+      {
+        name: 'payload-token',
+        value: owner.fanToken,
+        url: env.NEXT_PUBLIC_SITE_URL,
+        httpOnly: true,
+      },
+    ]);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'closed'));
+    await page.goto('/ru/fans/badges');
+    const toast = page.getByTestId('badge-unlock');
+    await expect(toast).toContainText(owner.title);
+    await expect(toast).toHaveCSS('animation-name', 'none');
+    const art = toast.locator('img[alt=""]');
+    await expect(art).toBeVisible();
+    await expect
+      .poll(() => art.evaluate((node: HTMLImageElement) => node.naturalWidth))
+      .toBeGreaterThan(0);
+
+    const main = page.getByRole('main');
+    const parcel = main.getByRole('article').filter({
+      has: page.getByRole('heading', { name: owner.title, level: 3 }),
+    });
+    async function reloadAndCheck(pinned: boolean) {
+      const state = page.waitForResponse('**/api/badges/state?locale=ru');
+      await page.reload();
+      expect(await (await state).json()).toMatchObject({
+        pinned: pinned ? [owner.awardId] : [],
+        pendingUnlocks: [],
+      });
+      await expect(toast).toHaveCount(0);
+      await expect(
+        parcel.getByRole('button', { name: pinned ? copy.unpin : copy.pin }),
+      ).toBeVisible();
     }
-    if (action === 'pins') pins = route.request().postDataJSON();
-    return route.fulfill({ json: { ok: true } });
-  });
-  await page.goto('/ru/auth/login');
-  const toast = page.getByTestId('badge-unlock');
-  await expect(toast).toBeVisible();
-  await expect(toast).toHaveCSS('animation-name', 'none');
-  await toast.getByRole('button', { name: copy.showOnProfile }).click();
-  await expect(toast).toHaveCount(0);
-  expect(pins).toEqual({ ids: [badge.awardId] });
-  await page.reload();
-  await expect(toast).toHaveCount(0);
+    await toast.getByRole('button', { name: copy.showOnProfile }).click();
+    await expect(toast).toHaveCount(0);
+    await reloadAndCheck(true);
+
+    for (const pinned of [false, true]) {
+      await parcel.getByRole('button', { name: pinned ? copy.pin : copy.unpin }).click();
+      await main.getByRole('button', { name: copy.save, exact: true }).click();
+      await expect(main.getByText(copy.saved, { exact: true })).toBeVisible();
+      await reloadAndCheck(pinned);
+    }
+  } finally {
+    try {
+      fixture('delete', file);
+    } finally {
+      await rm(file, { force: true });
+    }
+  }
 });

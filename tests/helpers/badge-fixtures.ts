@@ -11,16 +11,24 @@ import { userFactory } from '@/testing/factories/identity';
 
 import { issueFixtureSession as issueSession } from './auth-session';
 
-const fixtureSchema = z.object({
+const adminSchema = z.object({
   artistId: z.number(),
   fanId: z.number(),
   fanNickname: z.string(),
   artistCookie: z.string(),
   badgeCode: z.string(),
 });
+const ownerSchema = z.object({
+  fanId: z.number(),
+  fanNickname: z.string(),
+  fanToken: z.string(),
+  awardId: z.number(),
+  title: z.string(),
+});
+const fixtureSchema = z.union([adminSchema, ownerSchema]);
 const action = process.argv[2];
 const filename = process.argv[3];
-if (!filename || !['create', 'delete'].includes(action ?? ''))
+if (!filename || !['create', 'create-owner', 'delete'].includes(action ?? ''))
   throw new Error('Expected fixture action and file.');
 if (
   env.NODE_ENV === 'production' ||
@@ -29,7 +37,46 @@ if (
   throw new Error('Badge fixtures require a local test database.');
 const payload = await getPayloadClient();
 try {
-  if (action === 'create') {
+  if (action === 'create-owner') {
+    const catalog = await payload.find({
+      collection: 'badges',
+      overrideAccess: true,
+      locale: 'ru',
+      depth: 0,
+      limit: 1,
+      where: { code: { equals: 'hermes-parcel' }, isActive: { equals: true } },
+      select: { title: true },
+    });
+    const badge = catalog.docs[0];
+    if (!badge) throw new Error('Apply the fashion awards migration before running this test.');
+    const now = new Date().toISOString();
+    const fan = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      disableVerificationEmail: true,
+      context: { skipPasswordBreachCheck: true, badgesInternal: true },
+      data: {
+        ...userFactory('ru', randomInt(100_000_000, 900_000_000)),
+        onboardingCompletedAt: now,
+        lastSeenAt: now,
+      },
+    });
+    const award = await payload.create({
+      collection: 'userBadges',
+      overrideAccess: true,
+      depth: 0,
+      data: { user: fan.id, badge: badge.id, awardedAt: now, sourceKey: 'manual' },
+    });
+    const { token } = await issueSession(payload, fan, false, new Headers());
+    const owner = ownerSchema.parse({
+      fanId: fan.id,
+      fanNickname: fan.nickname,
+      fanToken: token,
+      awardId: award.id,
+      title: badge.title,
+    });
+    await writeFile(filename, JSON.stringify(owner), { mode: 0o600 });
+  } else if (action === 'create') {
     const artist = await payload.create({
       collection: 'users',
       overrideAccess: true,
@@ -65,7 +112,15 @@ try {
     );
   } else {
     const fixture = fixtureSchema.parse(JSON.parse(await readFile(filename, 'utf8')));
-    const userIds = [fixture.artistId, fixture.fanId];
+    const userIds = 'artistId' in fixture ? [fixture.artistId, fixture.fanId] : [fixture.fanId];
+    const fan = await payload.findByID({
+      collection: 'users',
+      id: fixture.fanId,
+      overrideAccess: true,
+      depth: 0,
+    });
+    if (fan.nickname !== fixture.fanNickname || !fan.email.endsWith('.invalid') || fan.demo)
+      throw new Error('Unexpected non-fixture fan account.');
     for (const collection of [
       'badgeEvents',
       'xpEvents',
@@ -74,15 +129,16 @@ try {
       'notifications',
     ] as const)
       await payload.delete({ collection, overrideAccess: true, where: { user: { in: userIds } } });
-    await payload.delete({
-      collection: 'badges',
-      overrideAccess: true,
-      where: { code: { equals: fixture.badgeCode } },
-    });
+    if ('badgeCode' in fixture)
+      await payload.delete({
+        collection: 'badges',
+        overrideAccess: true,
+        where: { code: { equals: fixture.badgeCode } },
+      });
     await payload.delete({
       collection: 'users',
       overrideAccess: true,
-      where: { id: { in: [fixture.artistId, fixture.fanId] } },
+      where: { id: { in: userIds } },
     });
     for (const id of userIds)
       await payload.db.drizzle
