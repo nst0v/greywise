@@ -7,11 +7,12 @@ import { useState } from 'react';
 import { PageLink } from '@/components/ui/page-link';
 import { project, samePin, world, zoomAt } from '@/modules/fan-map/atlas';
 import { mapLabels } from '@/modules/fan-map/places';
-import { roundPin, type FanMapState, type Pin } from '@/modules/fan-map/schema';
+import { roundPin, type FanMapState } from '@/modules/fan-map/schema';
 
-import { leaveDraft, savePin } from './api';
+import { leaveDraft, savePin, type PinDraft } from './api';
 import { Atlas } from './Atlas';
 import { CitySearch } from './CitySearch';
+import { HeartPicker } from './HeartPicker';
 import styles from './map.module.css';
 
 import type { Locale } from '@/i18n/config';
@@ -24,13 +25,15 @@ export function PinEditor({
   setBusy,
 }: {
   state: FanMapState;
-  initial: Pin | null;
+  initial: PinDraft;
   locale: Locale;
   onSave: (next: FanMapState) => void;
   setBusy: (busy: boolean) => void;
 }) {
   const t = useTranslations('badges.atlas');
-  const [pin, setPin] = useState(initial);
+  const [pin, setPin] = useState(initial.pin);
+  const [color, setColor] = useState(initial.color);
+  const selected = pin && { ...pin, color };
   const [place, setPlace] = useState('');
   const [searchVersion, setSearchVersion] = useState(0);
   const [removing, setRemoving] = useState(false);
@@ -72,13 +75,14 @@ export function PinEditor({
               </span>
             ))
           }
-          pin={pin}
+          pin={selected}
           initial={pin ? zoomAt(project(pin), 48) : world}
           choose={(selection) => {
             setPin(selection);
             setPlace('');
           }}
         />
+        <HeartPicker value={color} onChange={setColor} />
       </div>
       <div className={styles.footer}>
         <Dialog.Description>{t('privacy')}</Dialog.Description>
@@ -126,7 +130,7 @@ export function PinEditor({
                 data-pin-login=""
                 className="pill-button pill-button--ink"
                 href={loginHref}
-                onClick={() => leaveDraft(pin)}
+                onClick={() => leaveDraft({ pin, color })}
               >
                 {t('login')}
                 <ArrowRight size={17} aria-hidden />
@@ -136,8 +140,10 @@ export function PinEditor({
                 type="button"
                 data-pin-save=""
                 className="pill-button pill-button--ink"
-                disabled={pending || !pin || samePin(pin, state.own)}
-                onClick={() => save.mutate(pin)}
+                disabled={
+                  pending || !pin || (samePin(pin, state.own) && color === state.own?.color)
+                }
+                onClick={() => save.mutate(selected)}
               >
                 {pending ? t('saving') : t('save')}
               </button>

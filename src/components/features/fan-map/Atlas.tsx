@@ -12,7 +12,7 @@ import { WorldLabels } from './WorldLabels';
 
 import type { Locale } from '@/i18n/config';
 import type { Size, View } from '@/modules/fan-map/atlas';
-import type { FanMapState, Pin } from '@/modules/fan-map/schema';
+import type { ColoredPin, FanMapState, Pin } from '@/modules/fan-map/schema';
 
 const VectorLayer = lazy(() =>
   import('./VectorLayer')
@@ -30,7 +30,7 @@ export function Atlas({
   paused = false,
 }: {
   state?: FanMapState;
-  pin: Pin | null;
+  pin: ColoredPin | null;
   choose: (pin: Pin) => void;
   initial?: View;
   labels?: (view: View, size: Size, bounds: Size) => React.ReactNode;

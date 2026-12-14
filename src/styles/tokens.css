@@ -51,8 +51,12 @@
   --color-map-line: #848d92;
   --color-map-type: #424d54;
   --color-map-ocean-type: #305e76;
-  --color-pin-enamel: #df383e;
-  --color-pin-edge: #972131;
+  --color-pin-red: #df3038;
+  --color-pin-pink: #ea4f92;
+  --color-pin-gold: var(--color-reaction-gold);
+  --color-pin-teal: #008a78;
+  --color-pin-blue: #2874df;
+  --color-pin-violet: #8941c4;
   --color-field-focus: var(--color-olive-2);
   --color-navigation-active: var(--color-olive);
   --color-action-ink: var(--color-reference-accent);

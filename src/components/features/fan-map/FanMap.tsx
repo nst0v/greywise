@@ -1,17 +1,17 @@
 'use client';
 
-import { Pin as PinIcon, X } from 'lucide-react';
+import { MapPin, Pin as PinIcon, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
-import { takeDraft } from './api';
+import { takeDraft, type PinDraft } from './api';
 import { Atlas } from './Atlas';
 import styles from './map.module.css';
 
 import type { Locale } from '@/i18n/config';
-import type { FanMapState, Pin } from '@/modules/fan-map/schema';
+import type { FanMapState } from '@/modules/fan-map/schema';
 
 const PinEditor = lazy(() =>
   import('./PinEditor').then(({ PinEditor }) => ({ default: PinEditor })),
@@ -23,13 +23,17 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
   const router = useRouter();
   const [updated, setUpdated] = useState<FanMapState>();
   const state = updated ?? initial;
-  const [preview, setPreview] = useState<Pin | null | undefined>();
+  const [preview, setPreview] = useState<PinDraft>();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!initial?.signedIn || new URLSearchParams(location.search).get('pin') !== '1') return;
-    setPreview(takeDraft() ?? initial.own);
+    const draft = takeDraft();
+    setPreview({
+      pin: draft?.pin ?? initial.own,
+      color: draft?.color ?? initial.own?.color ?? 'red',
+    });
     const url = new URL(location.href);
     url.searchParams.delete('pin');
     window.history.replaceState(window.history.state, '', url);
@@ -45,13 +49,14 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
     setNotice(next.own ? t('atlas.done') : t('atlas.deleted'));
     router.refresh();
   }
+  const selection = { pin: state?.own ?? null, color: state?.own?.color ?? 'red' } as const;
   const count = state?.pins.reduce((sum, pin) => sum + pin.count, 0) ?? 0;
   return (
     <section className={styles.hero} data-fan-map="">
       <Dialog.Root
         open={preview !== undefined}
         onOpenChange={(open) => {
-          if (!busy) setPreview(open ? state?.own : undefined);
+          if (!busy) setPreview(open ? selection : undefined);
         }}
       >
         <header className={styles.header}>
@@ -79,11 +84,22 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
               key={state.own?.lat + ',' + state.own?.lng}
               state={state}
               pin={state.own}
-              choose={setPreview}
+              choose={(pin) => setPreview({ ...selection, pin })}
             />
             <div className={styles.legend}>
-              <span>{t('atlas.count', { count })}</span>
-              <span role="status">{notice || (state.own ? t('atlas.mine') : '')}</span>
+              <span>
+                <MapPin size={15} aria-hidden />
+                {t('atlas.count', { count })}
+              </span>
+              <span role="status">
+                {state.own && (
+                  <i
+                    aria-hidden
+                    style={{ backgroundColor: `var(--color-pin-${state.own.color})` }}
+                  />
+                )}
+                {notice || (state.own ? t('atlas.mine') : '')}
+              </span>
             </div>
             <Dialog.Trigger
               data-pin-edit=""
@@ -119,7 +135,7 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
                   <PinEditor
                     state={state}
                     locale={locale}
-                    initial={preview ?? null}
+                    initial={preview ?? selection}
                     setBusy={setBusy}
                     onSave={saved}
                   />
