@@ -2,7 +2,7 @@
   position: relative;
   isolation: isolate;
   width: 100%;
-  height: clamp(18rem, 46vw, 65rem);
+  height: clamp(32rem, 55vw, 71rem);
   background: var(--color-map-water);
   color: var(--color-text);
   container-type: inline-size;
@@ -69,6 +69,7 @@
 }
 .land {
   max-width: none;
+  filter: saturate(0.72) sepia(0.06);
 }
 :global([data-theme='dark']) :is(.land, .vector) {
   filter: invert(0.91) hue-rotate(180deg) saturate(0.86) brightness(1.24);
@@ -131,7 +132,7 @@
   bottom: 42%;
   background: var(--color-surface);
   color: var(--color-text);
-  border-radius: var(--radius-input);
+  border-radius: var(--radius-pill);
   box-shadow:
     0 2px 10px var(--color-paper-ghost),
     0 1px 3px var(--color-paper-ghost);
@@ -188,7 +189,7 @@
 }
 @media (max-width: 48rem) {
   .frame {
-    height: clamp(15.5rem, 69vw, 25rem);
+    height: clamp(17rem, 91vw, 32rem);
   }
   .frame[data-editing='true'] {
     height: clamp(12.5rem, 68vw, 42dvh);
@@ -219,7 +220,7 @@
 
 @media (max-height: 40rem) and (max-width: 48rem) {
   .frame {
-    height: clamp(14.5rem, 61vw, 36dvh);
+    height: clamp(16.5rem, 85vw, 48svh);
   }
   .frame[data-editing='true'] {
     height: clamp(10.5rem, 31dvh, 12rem);

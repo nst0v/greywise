@@ -33,7 +33,7 @@ export function useAtlas(
   editing: boolean,
 ) {
   const [requested, setView] = useState(initial);
-  const [bounds, setBounds] = useState({ width: 390, height: 269, measured: false });
+  const [bounds, setBounds] = useState({ width: 390, height: 355, measured: false });
   const ref = useRef<HTMLButtonElement>(null);
   const pointers = useRef(new Map<number, Point>());
   const start = useRef<(Point & { distance: number; view: View }) | undefined>(undefined);
