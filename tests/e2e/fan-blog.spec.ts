@@ -11,6 +11,10 @@ const copy = { ru, uk };
 for (const locale of locales) {
   test(locale + ' blog video icons stay on the first line when titles wrap', async ({ page }) => {
     await page.goto('/' + locale);
+    // Both sections arrive in the same streamed response, after the opening post.
+    await expect(
+      page.getByRole('heading', { name: copy[locale].project, exact: true }),
+    ).toBeVisible();
     const section = page.locator('main section').filter({
       has: page.getByRole('heading', { name: copy[locale].watch, exact: true }),
     });
