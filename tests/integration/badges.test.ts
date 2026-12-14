@@ -2,8 +2,11 @@ import { sql } from '@payloadcms/db-postgres';
 import { createLocalReq } from 'payload';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
 import { up as migrateFashion } from '@/migrations/20261214_111522_fashion_awards';
+import { up as migrateSocial } from '@/migrations/20261214_160850_profile_social_awards';
+import { updateProfile } from '@/modules/account/service';
 import { fashionBadges } from '@/modules/badges/catalog';
 import { processBadgeEvent, reevaluateBadges, revokeBadgeSubject } from '@/modules/badges/engine';
 import { badgeFactsForSource } from '@/modules/badges/source';
@@ -11,6 +14,8 @@ import { awardWeeklyCommenter, previousUtcWeek } from '@/modules/badges/weekly';
 import { forumLexicalBody } from '@/modules/forum/markdown';
 import { seedForumCategories } from '@/modules/forum/seed';
 import { userFactory } from '@/testing/factories/identity';
+
+import { issueFixtureSession } from '../helpers/auth-session';
 
 import type { BadgeInput } from '@/modules/badges/schemas';
 import type { Payload } from 'payload';
@@ -156,6 +161,119 @@ afterAll(async () => {
 }, 60000);
 
 describe('transactional badge engine', () => {
+  it('awards each social handle immediately on signup or profile save without storing it in the ledger', async () => {
+    const member = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      disableVerificationEmail: true,
+      context: { skipPasswordBreachCheck: true },
+      data: { ...userFactory('uk', run % 1_000_000_000), instagram: 'private.ig' },
+    });
+    userIds.push(member.id);
+    const headers = new Headers({ origin: new URL(env.NEXT_PUBLIC_SITE_URL).origin });
+    const result = await issueFixtureSession(payload, member, false, headers);
+    headers.set('cookie', result.cookie.split(';')[0] ?? '');
+    const awards = async () =>
+      (
+        await payload.db.drizzle.execute(sql`
+      SELECT a.id, b.code, e.data, e.key, u.xp::int AS xp
+      FROM user_badges a JOIN users u ON u.id = a.user_id
+      JOIN badges b ON b.id = a.badge_id
+      JOIN badge_events e ON e.user_id = u.id AND e.type = b.criteria->>'event'
+      WHERE a.user_id = ${member.id} AND a.revoked_at IS NULL AND e.revoked_at IS NULL
+        AND b.code IN ('linked-telegram', 'linked-instagram')
+      ORDER BY b.code
+    `)
+      ).rows;
+    const instagram = await awards();
+    expect(instagram).toEqual([
+      {
+        id: expect.any(Number),
+        code: 'linked-instagram',
+        xp: 0,
+        key: `${member.id}:InstagramHandleAdded:users:${member.id}`,
+        data: {},
+      },
+    ]);
+    await expect(
+      updateProfile(new Headers(), { telegramHandle: 'private_tg' }),
+    ).rejects.toMatchObject({ status: 401 });
+    await expect(
+      updateProfile(headers, { telegramHandle: 'https://t.me/invalid' }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(await awards()).toEqual(instagram);
+    await updateProfile(headers, { telegramHandle: '@private_tg' });
+    const both = await awards();
+    expect(both).toEqual([
+      ...instagram,
+      {
+        id: expect.any(Number),
+        code: 'linked-telegram',
+        xp: 0,
+        key: `${member.id}:TelegramHandleAdded:users:${member.id}`,
+        data: {},
+      },
+    ]);
+    await updateProfile(headers, { telegramHandle: '', instagram: '' });
+    expect(await awards()).toEqual(both);
+    await updateProfile(headers, { telegramHandle: 'new_private_tg', instagram: 'private.ig' });
+    expect(await awards()).toEqual(both);
+  });
+
+  it('backfills social badges without changing earlier grants, revocations or translations', async () => {
+    const req = await createLocalReq({}, payload);
+    await payload.db.drizzle.transaction(async (db) => {
+      await db.execute(sql`
+        SET LOCAL search_path = pg_temp;
+        CREATE DOMAIN pg_temp._locales AS public._locales;
+        CREATE TEMP TABLE badges (
+          id serial PRIMARY KEY, code text UNIQUE, rarity text, criteria jsonb,
+          is_secret boolean, is_active boolean
+        ) ON COMMIT DROP;
+        CREATE TEMP TABLE badges_locales (
+          _parent_id integer REFERENCES badges, _locale _locales, title text, description text,
+          PRIMARY KEY (_parent_id, _locale)
+        ) ON COMMIT DROP;
+        CREATE TEMP TABLE users (
+          id integer, instagram text, telegram_handle text, deleted_at timestamp, banned_at timestamp,
+          anonymized_at timestamp, demo boolean DEFAULT false
+        ) ON COMMIT DROP;
+        CREATE TEMP TABLE badge_events (
+          user_id integer, key text UNIQUE, type text, subject_collection text, subject_id text,
+          occurred_at timestamp, revoked_at timestamp, data jsonb, demo boolean
+        ) ON COMMIT DROP;
+        CREATE TEMP TABLE user_badges (
+          badge_id integer, user_id integer, awarded_at timestamp, source_key text, demo boolean,
+          revoked_at timestamp, UNIQUE (badge_id, user_id)
+        ) ON COMMIT DROP;
+        INSERT INTO users (id, instagram, telegram_handle, banned_at) VALUES
+          (1, 'private.ig', 'private_tg', NULL), (2, NULL, '   ', NULL), (3, 'hidden', NULL, now());
+      `);
+      await migrateSocial({ db, payload, req });
+      await db.execute(sql`
+        UPDATE badges_locales SET title = 'Зміна' WHERE _locale::text = 'uk';
+        UPDATE user_badges SET revoked_at = now() WHERE badge_id IN
+          (SELECT id FROM badges WHERE code = 'linked-telegram');
+        UPDATE badges SET is_active = false WHERE code = 'linked-instagram';
+        INSERT INTO users (id, instagram) VALUES (4, 'private.ig2');
+      `);
+      await migrateSocial({ db, payload, req });
+      expect(
+        (
+          await db.execute(sql`
+        SELECT a.user_id, b.code, a.revoked_at IS NOT NULL AS revoked, l.title
+        FROM user_badges a JOIN badges b ON a.badge_id = b.id
+        JOIN badges_locales l ON b.id = l._parent_id WHERE l._locale::text = 'uk'
+        ORDER BY b.code
+      `)
+        ).rows,
+      ).toEqual([
+        { user_id: 1, code: 'linked-instagram', revoked: false, title: 'Зміна' },
+        { user_id: 1, code: 'linked-telegram', revoked: true, title: 'Зміна' },
+      ]);
+      await db.execute(sql`DROP TABLE pg_temp.badges_locales; DROP DOMAIN pg_temp._locales;`);
+    });
+  });
   it('installs both fashion translations once and preserves the artist’s edits', async () => {
     const req = await createLocalReq({}, payload);
     await payload.db.drizzle.transaction(async (db) => {
