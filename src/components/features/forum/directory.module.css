@@ -113,7 +113,7 @@
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
-.sectionList a:not([aria-current]) .total {
+.sectionList a:not([aria-current], :active) .total {
   color: var(--color-muted);
 }
 .filters {
@@ -196,7 +196,7 @@
   box-shadow: none;
 }
 .topic:has(.open:active) {
-  background-color: color-mix(in srgb, var(--color-field-focus) 24%, transparent);
+  background-color: color-mix(in srgb, var(--color-field-focus) 18%, transparent);
   transition-duration: var(--duration-press);
 }
 .open:focus-visible {
@@ -207,7 +207,7 @@
   outline-offset: 2px;
 }
 .topic[data-pinned] {
-  background: color-mix(in srgb, var(--color-field-focus) 12%, transparent);
+  background: color-mix(in srgb, var(--color-field-focus) 10%, transparent);
 }
 .item:has(.topic[data-pinned]) + .item::before {
   display: none;
@@ -410,7 +410,7 @@
     color: var(--color-poll-on-choice);
   }
   .topic:hover {
-    background-color: color-mix(in srgb, var(--color-field-focus) 18%, transparent);
+    background-color: color-mix(in srgb, var(--color-field-focus) 14%, transparent);
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
