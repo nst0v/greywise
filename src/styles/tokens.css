@@ -42,6 +42,17 @@
   --color-reaction-blush: #fc8f5c;
   --color-reaction-ink: #532b22;
   --color-reaction-shine: #fff3d4;
+  --color-map-water: #9ed8f2;
+  --color-map-land: #f9f8f2;
+  --color-map-forest: #b7dfbc;
+  --color-map-sand: #f8ebcf;
+  --color-map-road: #e4c283;
+  --color-map-urban: #e5e5e2;
+  --color-map-line: #848d92;
+  --color-map-type: #424d54;
+  --color-map-ocean-type: #305e76;
+  --color-pin-enamel: #df383e;
+  --color-pin-edge: #972131;
   --color-field-focus: var(--color-olive-2);
   --color-navigation-active: var(--color-olive);
   --color-action-ink: var(--color-reference-accent);

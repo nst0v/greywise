@@ -117,6 +117,8 @@
     "pacific": "Тихий океан",
     "atlantic": "Атлантический океан",
     "indian": "Индийский океан",
-    "coordinates": "Широта {lat}°, долгота {lng}°"
+    "coordinates": "Широта {lat}°, долгота {lng}°",
+    "group": "{count, plural, one {Приблизить # булавку} few {Приблизить # булавки} many {Приблизить # булавок} other {Приблизить # булавок}}",
+    "sources": "<tiles>OpenFreeMap</tiles> <schema>© OpenMapTiles</schema> <data>© OpenStreetMap</data>"
   }
 }

@@ -1,16 +1,24 @@
 import { Globe2, Minus, Plus } from 'lucide-react';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 
 import { groupPins, project, world, zoomAt } from '@/modules/fan-map/atlas';
 
 import styles from './atlas.module.css';
+import { MapPins } from './MapPins';
 import { useAtlas } from './use-atlas';
+import { WorldLabels } from './WorldLabels';
 
-import type { Point, Size, View } from '@/modules/fan-map/atlas';
+import type { Locale } from '@/i18n/config';
+import type { Size, View } from '@/modules/fan-map/atlas';
 import type { FanMapState, Pin } from '@/modules/fan-map/schema';
 
-const position = ({ x, y }: Point) => ({ left: x * 100 + '%', top: y * 100 + '%' });
+const VectorLayer = lazy(() =>
+  import('./VectorLayer')
+    .then(({ VectorLayer }) => ({ default: VectorLayer }))
+    .catch(() => ({ default: () => <></> })),
+);
 
 export function Atlas({
   state,
@@ -18,118 +26,138 @@ export function Atlas({
   choose,
   initial = world,
   labels,
+  locale,
+  paused = false,
 }: {
   state?: FanMapState;
   pin: Pin | null;
   choose: (pin: Pin) => void;
   initial?: View;
   labels?: (view: View, size: Size, bounds: Size) => React.ReactNode;
+  locale: Locale;
+  paused?: boolean;
 }) {
   const t = useTranslations('badges.atlas');
   const editing = !state;
-  const { ref, view, size, bounds, setView, handlers } = useAtlas(pin, initial, choose);
-  const gap = size.width / view.zoom < 620 ? 21 : 23;
+  const { ref, view, size, bounds, flyTo, handlers, maxZoom } = useAtlas(
+    pin,
+    initial,
+    choose,
+    editing,
+  );
+  const gap = bounds.width < 620 ? 33 : 39;
   const groups = useMemo(
     () => (state ? groupPins(state, { width: size.width, height: size.height }, gap) : []),
     [state, size.width, size.height, gap],
   );
+  const detailed = view.zoom > 1;
+  const credits =
+    detailed &&
+    t.rich('sources', {
+      tiles: (text) => (
+        <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
+          {text}
+        </a>
+      ),
+      schema: (text) => (
+        <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">
+          {text}
+        </a>
+      ),
+      data: (text) => (
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          {text}
+        </a>
+      ),
+    });
+  const plane = {
+    width: detailed ? size.width : undefined,
+    height: detailed ? size.height : undefined,
+    transform: `translate(${-view.x * 100}%,${-view.y * 100}%)`,
+  };
   const zoom = (factor: number) =>
-    setView(zoomAt(view.zoom === 1 && pin ? project(pin) : view, view.zoom * factor));
+    flyTo(zoomAt(!detailed && pin ? project(pin) : view, view.zoom * factor));
   return (
     <div className={styles.frame} data-editing={editing}>
-      <div className={styles.surface} data-zoomed={view.zoom > 1}>
-        <span
-          aria-hidden
-          className={styles.plane}
-          style={
-            view.zoom === 1
-              ? undefined
-              : {
-                  width: size.width,
-                  height: size.height,
-                  transform: `translate(${-view.x * 100}%,${-view.y * 100}%)`,
-                }
-          }
-        >
-          <svg className={styles.land} viewBox="0 0 7200 3600" preserveAspectRatio="none">
-            <use href="/icons/world.svg#grid" className={styles.grid} />
-            <use href="/icons/world.svg#land" />
-          </svg>
-          {view.zoom === 1 && !editing && (
-            <span className={styles.oceans}>
-              <span>{t('pacific')}</span>
-              <span>{t('atlantic')}</span>
-              <span>{t('indian')}</span>
-            </span>
+      <div className={styles.surface} data-zoomed={detailed}>
+        <div className={styles.plane} style={plane} aria-hidden>
+          <Image
+            unoptimized
+            data-world=""
+            className={styles.land}
+            src="/icons/fan-world.webp"
+            alt=""
+            fill
+            priority
+          />
+        </div>
+        {detailed && bounds.measured && !paused && (
+          <Suspense fallback={null}>
+            <VectorLayer view={view} width={size.width} locale={locale} />
+          </Suspense>
+        )}
+        <div aria-hidden className={styles.plane + ' ' + styles.fallback} style={plane}>
+          {view.zoom < 3 ? (
+            <WorldLabels locale={locale} groups={groups} size={size} />
+          ) : (
+            labels?.(view, size, bounds)
           )}
-          {view.zoom >= 3 && labels?.(view, size, bounds)}
-          {groups
-            .filter(
-              ({ x, y }) =>
-                Math.abs(x - view.x) * size.width <= bounds.width / 2 + 40 &&
-                Math.abs(y - view.y) * size.height <= bounds.height / 2 + 55,
-            )
-            .map(({ x, y, count }) => (
-              <span
-                className={styles.needle}
-                style={position({ x, y })}
-                data-cluster={count > 1}
-                key={x + ',' + y}
-              >
-                <span>{count > 1 ? count : null}</span>
-              </span>
-            ))}
-          {pin && (
-            <span
-              data-own-pin=""
-              data-south={view.zoom === 1 && project(pin).y * size.height < 44}
-              className={styles.needle}
-              style={position(project(pin))}
-            >
-              <span />
-            </span>
-          )}
-        </span>
+        </div>
         <button
           ref={ref}
           type="button"
           className={styles.target}
           data-atlas=""
-          data-zoomed={view.zoom > 1}
+          data-measured={bounds.measured}
+          data-zoomed={detailed}
           aria-label={editing ? t('select') : t('map')}
           {...handlers}
         />
+        <div className={styles.plane} style={plane}>
+          <MapPins
+            groups={groups}
+            view={view}
+            pin={pin}
+            bounds={bounds}
+            size={size}
+            explore={(point) => {
+              ref.current?.focus({ preventScroll: true });
+              flyTo(zoomAt(point, view.zoom * 4));
+            }}
+          />
+        </div>
       </div>
       <div className={styles.controls}>
         <button
           type="button"
-          disabled={view.zoom >= 24}
+          disabled={view.zoom >= maxZoom}
           aria-label={t('zoomIn')}
           title={t('zoomIn')}
           onClick={() => zoom(2)}
         >
-          <Plus aria-hidden size={19} />
+          <Plus aria-hidden size={20} />
         </button>
         <button
           type="button"
-          disabled={view.zoom === 1}
+          disabled={!detailed}
           aria-label={t('zoomOut')}
           title={t('zoomOut')}
           onClick={() => zoom(0.5)}
         >
-          <Minus aria-hidden size={19} />
+          <Minus aria-hidden size={20} />
         </button>
-        {view.zoom > 1 && (
+        {detailed && (
           <button
             type="button"
             aria-label={t('reset')}
             title={t('reset')}
-            onClick={() => setView(world)}
+            onClick={() => flyTo(world)}
           >
-            <Globe2 aria-hidden size={18} />
+            <Globe2 aria-hidden size={19} />
           </button>
         )}
       </div>
+      {detailed && <div className={styles.credit}>{credits}</div>}
     </div>
   );
 }

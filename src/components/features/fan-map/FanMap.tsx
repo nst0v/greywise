@@ -74,6 +74,8 @@ export function FanMap({ initial, locale }: { initial: FanMapState | null; local
         {state ? (
           <>
             <Atlas
+              locale={locale}
+              paused={preview !== undefined}
               key={state.own?.lat + ',' + state.own?.lng}
               state={state}
               pin={state.own}

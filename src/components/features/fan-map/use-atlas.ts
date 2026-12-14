@@ -1,6 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
-import { atlasSize, locate, project, stepPin, zoomAt } from '@/modules/fan-map/atlas';
+import {
+  atlasSize,
+  camera,
+  locate,
+  project,
+  stepPin,
+  zoomAround,
+  zoomAt,
+} from '@/modules/fan-map/atlas';
 
 import type { Point, View } from '@/modules/fan-map/atlas';
 import type { Pin } from '@/modules/fan-map/schema';
@@ -13,31 +21,78 @@ function gesture(points: Map<number, Point>) {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.hypot(a.x - b.x, a.y - b.y) };
 }
 
-export function useAtlas(pin: Pin | null, initial: View, choose: (pin: Pin) => void) {
-  const [view, setView] = useState(initial);
-  const [bounds, setBounds] = useState({ width: 1000, height: 400 });
+function point(node: HTMLElement, e: { clientX: number; clientY: number }) {
+  const rect = node.getBoundingClientRect();
+  return { x: e.clientX - rect.left - rect.width / 2, y: e.clientY - rect.top - rect.height / 2 };
+}
+
+export function useAtlas(
+  pin: Pin | null,
+  initial: View,
+  choose: (pin: Pin) => void,
+  editing: boolean,
+) {
+  const [requested, setView] = useState(initial);
+  const [bounds, setBounds] = useState({ width: 390, height: 269, measured: false });
   const ref = useRef<HTMLButtonElement>(null);
   const pointers = useRef(new Map<number, Point>());
   const start = useRef<(Point & { distance: number; view: View }) | undefined>(undefined);
   const moved = useRef(false);
-  useEffect(() => {
+  const animation = useRef(0);
+  const { size, view, maxZoom } = camera(requested, bounds);
+  useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return;
-    const measure = () => setBounds({ width: node.clientWidth, height: node.clientHeight });
+    const measure = () =>
+      setBounds({ width: node.clientWidth, height: node.clientHeight, measured: true });
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  const size = atlasSize(bounds, view.zoom);
-  function point(e: MouseEvent<HTMLButtonElement>) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    return { x: e.clientX - rect.left - rect.width / 2, y: e.clientY - rect.top - rect.height / 2 };
+    // Keep ordinary scrolling available on the club page.
+    function wheel(event: WheelEvent) {
+      if (!node || (!editing && !event.ctrlKey && !event.metaKey)) return;
+      event.preventDefault();
+      cancelAnimationFrame(animation.current);
+      const offset = point(node, event);
+      const viewport = { width: node.clientWidth, height: node.clientHeight };
+      const delta = event.deltaY * (event.deltaMode ? 16 : 1);
+      setView((from) => zoomAround(from, viewport, offset, from.zoom * 2 ** (-delta / 280)));
+    }
+    node.addEventListener('wheel', wheel, { passive: false });
+    return () => {
+      observer.disconnect();
+      node.removeEventListener('wheel', wheel);
+      cancelAnimationFrame(animation.current);
+    };
+  }, [editing]);
+
+  function flyTo(destination: View) {
+    cancelAnimationFrame(animation.current);
+    const target = camera(destination, bounds).view;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setView(target);
+    const began = performance.now();
+    function frame(time: number) {
+      const t = Math.min(1, Math.max(0, (time - began) / 260));
+      const progress = 1 - (1 - t) ** 3;
+      setView(
+        t === 1
+          ? target
+          : {
+              x: view.x + (target.x - view.x) * progress,
+              y: view.y + (target.y - view.y) * progress,
+              zoom: view.zoom * (target.zoom / view.zoom) ** progress,
+            },
+      );
+      if (t < 1) animation.current = requestAnimationFrame(frame);
+    }
+    animation.current = requestAnimationFrame(frame);
   }
+
   function onPointerDown(e: PointerEvent<HTMLButtonElement>) {
     if (e.button !== 0) return;
+    cancelAnimationFrame(animation.current);
     e.currentTarget.setPointerCapture(e.pointerId);
-    pointers.current.set(e.pointerId, point(e));
+    pointers.current.set(e.pointerId, point(e.currentTarget, e));
     const origin = gesture(pointers.current);
     moved.current = pointers.current.size > 1;
     if (origin) start.current = { ...origin, view };
@@ -50,14 +105,14 @@ export function useAtlas(pin: Pin | null, initial: View, choose: (pin: Pin) => v
   function onPointerMove(e: PointerEvent<HTMLButtonElement>) {
     const from = start.current;
     if (!from || !pointers.current.has(e.pointerId)) return;
-    pointers.current.set(e.pointerId, point(e));
+    pointers.current.set(e.pointerId, point(e.currentTarget, e));
     const to = gesture(pointers.current);
     if (!to || (!moved.current && Math.hypot(to.x - from.x, to.y - from.y) < 5)) return;
     moved.current = true;
-    const zoom = zoomAt(
-      from.view,
+    const zoom = Math.min(
+      maxZoom,
       from.view.zoom * (from.distance ? to.distance / from.distance : 1),
-    ).zoom;
+    );
     const before = atlasSize(bounds, from.view.zoom);
     const after = atlasSize(bounds, zoom);
     setView(
@@ -73,14 +128,15 @@ export function useAtlas(pin: Pin | null, initial: View, choose: (pin: Pin) => v
   function onClick(e: MouseEvent<HTMLButtonElement>) {
     if (e.detail === 0) return choose(pin ?? locate(view));
     if (moved.current) return;
-    const offset = point(e);
+    const offset = point(e.currentTarget, e);
     const at = { x: view.x + offset.x / size.width, y: view.y + offset.y / size.height };
-    if (at.x < 0 || at.x > 1 || at.y < 0 || at.y > 1) return;
     choose(locate(at));
+    if (editing && view.zoom < 3) flyTo(zoomAt(at, 6));
   }
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
     if (e.key.startsWith('Arrow')) {
       e.preventDefault();
+      cancelAnimationFrame(animation.current);
       const next = stepPin(pin ?? locate(view), e.key, e.shiftKey);
       choose(next);
       setView(zoomAt(project(next), Math.max(3, view.zoom)));
@@ -91,7 +147,8 @@ export function useAtlas(pin: Pin | null, initial: View, choose: (pin: Pin) => v
     bounds,
     view,
     size,
-    setView,
+    maxZoom,
+    flyTo,
     handlers: {
       onPointerDown,
       onPointerMove,

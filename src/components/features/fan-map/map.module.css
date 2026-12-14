@@ -1,23 +1,14 @@
 .hero,
 .dialog {
-  --sea: color-mix(in srgb, var(--color-paper) 46%, var(--color-film));
   --inset: clamp(1rem, 4vw, 2rem);
-}
-:global([data-theme='dark']) :is(.hero, .dialog) {
-  --sea: var(--color-paper-2);
-}
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme])) :is(.hero, .dialog) {
-    --sea: var(--color-paper-2);
-  }
 }
 .hero {
   display: grid;
   grid-template-columns: 1fr auto;
-  row-gap: var(--space-3);
+  row-gap: var(--space-5);
   align-items: center;
-  background: var(--sea);
-  padding: var(--space-5) 0 var(--space-4);
+  background: var(--color-background);
+  padding: var(--space-5) 0 0;
   position: relative;
 }
 .header {
@@ -54,8 +45,8 @@
 }
 .hero .legend {
   position: absolute;
-  bottom: var(--space-6);
-  inset-inline-start: var(--page-gutter);
+  bottom: var(--space-8);
+  inset-inline-start: var(--space-5);
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -66,16 +57,17 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  background: var(--sea);
-  padding: var(--space-1);
-  border-radius: var(--radius-film);
+  background: var(--color-background);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 1px 4px var(--color-line);
 }
 .legend span:not(:empty)::before {
   content: '';
   width: 0.68rem;
   height: 0.68rem;
   border-radius: var(--radius-circle);
-  background: var(--color-accent);
+  background: var(--color-pin-enamel);
   border: 1px solid var(--color-reaction-ink);
 }
 .legend span:nth-child(2)::before {
@@ -223,7 +215,7 @@
 @media (max-width: 48rem) {
   .hero {
     padding-block: var(--space-4) var(--space-5);
-    row-gap: var(--space-2);
+    row-gap: var(--space-4);
   }
   .header {
     grid-column: 1/-1;
@@ -241,18 +233,19 @@
   }
   .hero .add {
     grid-area: 3/1 / auto/-1;
-    margin: var(--space-2) var(--page-gutter) 0;
+    margin: 0 var(--page-gutter);
   }
   .legend span {
-    padding: 0 var(--space-1);
+    padding: var(--space-1) var(--space-2);
     line-height: 1.55;
   }
   .hero .legend {
-    bottom: calc(3rem + var(--space-12));
+    bottom: calc(3rem + var(--space-12) + var(--space-8));
+    inset-inline-start: var(--space-3);
     min-height: var(--touch-target);
     flex-wrap: wrap;
-    max-width: calc(100% - 12rem);
-    gap: 0;
+    max-width: calc(100% - 10.75rem);
+    gap: var(--space-1);
   }
   .dialog {
     inset: auto 0 0;
