@@ -2,7 +2,20 @@
 
 Public routes are `/ru/fans`, `/uk/fans`, `/ru/fans/badges` and `/ru/fans/leaderboard` (both locales are supported). A public fan profile shows its permanent member number, level, city when shared and three pinned badges. Its fan-card download uses `/ru/fans/card/<nickname>`.
 
-Run migrations before starting the application. The catalog migration seeds 17 badges in both languages and keeps artist edits on subsequent seeds. The worker processes source events after their transaction commits; the normal Payload worker runs every minute. Badge refresh runs hourly and settles the previous completed UTC week's Top Commenter award. `courseEnrollments.completedAt` is the artist-controlled course-completion signal.
+Run migrations before starting the application. The bilingual catalog contains 23 built-in awards. Migration `20261214_111522_fashion_awards` adds six missing codes and their translations. Repeated seeds and rollback preserve artist edits and earned awards. The Payload worker processes source events after commit and runs every minute. Hourly badge refresh evaluates existing activity and settles the previous completed UTC week's Top Commenter award. `courseEnrollments.completedAt` is the artist-controlled course-completion signal.
+
+The four existing level medals represent registration, 100 XP, 500 XP and 2,000 XP. The fashion collection consists of virtual profile awards. All six can be earned without a purchase.
+
+| Award               | Default rule                                                                  |
+| ------------------- | ----------------------------------------------------------------------------- |
+| Hermès shopping bag | React to five different forum topics, replies or gallery works.               |
+| Chanel keyring      | Write three visible replies.                                                  |
+| Gucci silk scarf    | Have one fan work approved.                                                   |
+| Dior perfume        | Visit on five distinct UTC days. Gaps are fine.                               |
+| Hermès Birkin       | Receive ten reactions from other members. Each person counts once per target. |
+| За взятие Эрмесовки | Meet both Hermès reaction thresholds in either order.                         |
+
+The medal counts activity directly. Manual grants of the two bags do not grant the medal. After editing a bag's criteria in Payload, edit the corresponding condition on the medal if they should stay in sync.
 
 ```sh
 pnpm db:migrate

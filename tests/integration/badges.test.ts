@@ -1,7 +1,10 @@
 import { sql } from '@payloadcms/db-postgres';
+import { createLocalReq } from 'payload';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { getPayloadClient } from '@/lib/payload';
+import { up as migrateFashion } from '@/migrations/20261214_111522_fashion_awards';
+import { fashionBadges } from '@/modules/badges/catalog';
 import { processBadgeEvent, reevaluateBadges, revokeBadgeSubject } from '@/modules/badges/engine';
 import { badgeFactsForSource } from '@/modules/badges/source';
 import { awardWeeklyCommenter, previousUtcWeek } from '@/modules/badges/weekly';
@@ -153,6 +156,60 @@ afterAll(async () => {
 }, 60000);
 
 describe('transactional badge engine', () => {
+  it('installs both fashion translations once and preserves the artist’s edits', async () => {
+    const req = await createLocalReq({}, payload);
+    await payload.db.drizzle.transaction(async (db) => {
+      // Isolate both migration runs from the working catalog and its sequences.
+      await db.execute(sql`
+        SET LOCAL search_path = pg_temp;
+        CREATE DOMAIN pg_temp._locales AS public._locales;
+        CREATE DOMAIN pg_temp.enum_badges_rarity AS public.enum_badges_rarity;
+        CREATE TEMP TABLE badges (
+          id serial PRIMARY KEY, code text UNIQUE, rarity enum_badges_rarity, criteria jsonb,
+          is_secret boolean, is_active boolean
+        ) ON COMMIT DROP;
+        CREATE TEMP TABLE badges_locales (
+          _parent_id integer REFERENCES badges, _locale _locales, title text, description text,
+          PRIMARY KEY (_parent_id, _locale)
+        ) ON COMMIT DROP;
+      `);
+      await migrateFashion({ db, payload, req });
+      const read = async () => {
+        const result = await db.execute(sql`
+          SELECT b.id, b.code, b.criteria, b.is_active, l._locale, l.title, l.description
+          FROM badges b JOIN badges_locales l ON b.id=l._parent_id ORDER BY b.id, l._locale
+        `);
+        return result.rows;
+      };
+      const translations = await read();
+      expect(translations).toHaveLength(fashionBadges.length * 2);
+      for (const badge of fashionBadges) {
+        for (const [index, locale] of (['ru', 'uk'] as const).entries()) {
+          expect(translations).toContainEqual(
+            expect.objectContaining({
+              code: badge.code,
+              _locale: locale,
+              title: badge.title[index],
+              description: badge.description[index],
+              criteria: badge.criteria,
+              is_active: true,
+            }),
+          );
+        }
+      }
+      await db.execute(sql`
+        UPDATE badges SET is_active=false WHERE code='hermesovka';
+        UPDATE badges_locales SET title='Власна назва' WHERE _locale::text='uk';
+      `);
+      const edited = await read();
+      await migrateFashion({ db, payload, req });
+      expect(await read()).toEqual(edited);
+      await db.execute(sql`
+        DROP TABLE pg_temp.badges_locales, pg_temp.badges;
+        DROP DOMAIN pg_temp._locales, pg_temp.enum_badges_rarity;
+      `);
+    });
+  });
   it('ignores a delayed reward job after its member was permanently removed', async () => {
     const missing = 2_000_000_000;
     await expect(
