@@ -106,7 +106,7 @@ export function ForumList({
             thread={thread}
             locale={locale}
             showCategory={!categorySlug}
-            query={threadQuery}
+            directoryQuery={threadQuery}
           />
         ))}
       </ul>

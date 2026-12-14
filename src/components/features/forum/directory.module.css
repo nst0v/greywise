@@ -383,7 +383,7 @@
   }
   .sections {
     position: sticky;
-    top: var(--space-20);
+    top: calc(var(--space-24) - var(--space-1));
     max-height: calc(100dvh - var(--space-24) - var(--fixed-footer-height));
     overflow-y: auto;
     scrollbar-width: thin;

@@ -35,12 +35,12 @@ export function ThreadRow({
   thread,
   locale,
   showCategory = true,
-  query = '',
+  directoryQuery,
 }: {
   thread: ForumThreadSummary;
   locale: Locale;
   showCategory?: boolean;
-  query?: string;
+  directoryQuery?: string;
 }) {
   const t = useTranslations('forum');
   const id = useId();
@@ -60,7 +60,8 @@ export function ThreadRow({
           <h2>
             <NextLink
               className={styles.open}
-              href={threadHref(thread.id, locale) + query}
+              href={threadHref(thread.id, locale) + (directoryQuery ?? '')}
+              scroll={directoryQuery === undefined}
               prefetch={false}
               aria-describedby={
                 (thread.isPinned ? id + '-pin ' : '') + id + '-meta ' + id + '-count'

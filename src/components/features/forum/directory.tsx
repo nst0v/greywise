@@ -5,7 +5,15 @@ import { LogIn, Plus, Search } from 'lucide-react';
 import Form from 'next/form';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { PageLink as NextLink } from '@/components/ui/page-link';
 import { directoryQuery, directorySelection } from '@/modules/forum/directory';
@@ -52,6 +60,18 @@ export function ForumDirectory({
   const composeRequested = !inThread && search.get('compose') === '1';
   const [composing, setComposing] = useState(false);
   useEffect(() => setComposing(false), [pathname]);
+  const results = useRef<HTMLDivElement>(null);
+  const wasThread = useRef(inThread);
+  useLayoutEffect(() => {
+    const opening = inThread && !wasThread.current;
+    wasThread.current = inThread;
+    const column = results.current;
+    if (!opening || !column || window.location.hash) return;
+    // Reveal the beginning of a long list's replacement without moving the pinned menu.
+    const offset = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    if (column.getBoundingClientRect().top < offset)
+      column.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [inThread]);
   const directory = useQuery({
     queryKey: ['forum', 'categories', locale],
     initialData: initial,
@@ -125,7 +145,7 @@ export function ForumDirectory({
             <FirstPostHint viewer={viewer} login={login} compose={() => setComposing(true)} />
           )}
         </ForumSections>
-        <div className={ui.results}>
+        <div className={ui.results} ref={results}>
           {directory.isError && <ForumError retry={directory.refetch} />}
           <DirectoryContext.Provider value={{ ...selection, category, route, query }}>
             {children}

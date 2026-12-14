@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export function useDebounced(value: string, delay = 300) {
   const [debounced, setDebounced] = useState(value);
@@ -38,12 +38,16 @@ export function useScrollRestoration(key: string, ready: boolean) {
     restored.current = true;
     try {
       const stored = sessionStorage.getItem(key);
-      if (stored) requestAnimationFrame(() => window.scrollTo(0, Number(stored)));
+      if (stored) {
+        const frame = requestAnimationFrame(() => window.scrollTo(0, Number(stored)));
+        return () => cancelAnimationFrame(frame);
+      }
     } catch {
       /* Browser storage is optional. */
     }
   }, [key, ready]);
-  useEffect(() => {
+  // Capture the list position before the router scrolls to the incoming thread.
+  useLayoutEffect(() => {
     const save = () => {
       try {
         sessionStorage.setItem(key, String(window.scrollY));
