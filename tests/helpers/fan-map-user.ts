@@ -8,6 +8,8 @@ import { getPayloadClient } from '@/lib/payload';
 import { getRedis } from '@/lib/redis';
 import { userFactory } from '@/testing/factories/identity';
 
+import { clearMapRewards } from './clear-map-rewards';
+
 const database = new URL(env.DATABASE_URI);
 if (
   env.NODE_ENV !== 'test' ||
@@ -29,7 +31,7 @@ try {
       collection: 'users',
       overrideAccess: true,
       disableVerificationEmail: true,
-      context: { skipPasswordBreachCheck: true },
+      context: { skipPasswordBreachCheck: true, badgesInternal: true },
       depth: 0,
       data: {
         ...userFactory('ru', randomInt(10000000, 90000000)),
@@ -50,12 +52,18 @@ try {
       limit: 1,
     });
     if (!user || user.demo || user.email !== email) throw new Error('Unexpected map fixture user.');
+    await clearMapRewards(payload, [user.id]);
     await payload.delete({
       collection: 'authAuditLogs',
       overrideAccess: true,
       where: { user: { equals: user.id } },
     });
-    await payload.delete({ collection: 'users', id: user.id, overrideAccess: true });
+    await payload.delete({
+      collection: 'users',
+      id: user.id,
+      overrideAccess: true,
+      context: { badgesInternal: true },
+    });
   }
 } finally {
   getRedis().disconnect();

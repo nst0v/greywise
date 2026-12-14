@@ -1,14 +1,19 @@
 import { sql } from '@payloadcms/db-postgres';
+import { createLocalReq } from 'payload';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { env } from '@/lib/env';
 import { getPayloadClient } from '@/lib/payload';
+import { up as migrateMapMedal } from '@/migrations/20261214_134700_fan_map_medal';
 import { anonymizeAccount } from '@/modules/account/lifecycle';
 import { setSafetyPreference } from '@/modules/account/safety';
+import { backfillMapMedals } from '@/modules/badges/map-backfill';
+import { getBadgeState } from '@/modules/badges/read';
 import { getFanMap, getPinPage, saveFanMapPin } from '@/modules/fan-map/server';
 import { userFactory } from '@/testing/factories/identity';
 
 import { issueFixtureSession } from '../helpers/auth-session';
+import { clearMapRewards } from '../helpers/clear-map-rewards';
 
 import type { ColoredPin, FanMapState } from '@/modules/fan-map/schema';
 import type { Payload } from 'payload';
@@ -22,7 +27,7 @@ async function member() {
     collection: 'users',
     overrideAccess: true,
     disableVerificationEmail: true,
-    context: { skipPasswordBreachCheck: true },
+    context: { skipPasswordBreachCheck: true, badgesInternal: true },
     depth: 0,
     data: userFactory('ru', marker + ids.length),
   });
@@ -41,8 +46,15 @@ beforeAll(async () => {
 afterAll(async () => {
   if (!payload) return;
   try {
+    await clearMapRewards(payload, ids);
     for (const id of ids)
-      await payload.delete({ collection: 'users', id, overrideAccess: true, depth: 0 });
+      await payload.delete({
+        collection: 'users',
+        id,
+        overrideAccess: true,
+        depth: 0,
+        context: { badgesInternal: true },
+      });
   } finally {
     await payload.destroy();
   }
@@ -57,6 +69,155 @@ function countAt(state: FanMapState, point: ColoredPin) {
 }
 
 describe('fan map on PostgreSQL', () => {
+  it('backfills existing pins once and keeps demo ownership, artist edits and revocations', async () => {
+    const req = await createLocalReq({}, payload);
+    await payload.db.drizzle.transaction(async (db) => {
+      // No live tables, public sequences or actual member data are used by this migration test.
+      await db.execute(sql`
+        SET LOCAL search_path = pg_temp;
+        CREATE DOMAIN pg_temp._locales AS public._locales;
+        CREATE TEMP TABLE users (
+          id integer PRIMARY KEY, demo boolean DEFAULT false,
+          deleted_at date, anonymized_at date, banned_at date
+        ) ON COMMIT DROP;
+        CREATE TEMP TABLE fan_map_pins (user_id integer PRIMARY KEY) ON COMMIT DROP;
+        CREATE TEMP TABLE badges (
+          id serial PRIMARY KEY, code text UNIQUE, rarity text, criteria jsonb,
+          is_secret boolean, is_active boolean
+        ) ON COMMIT DROP;
+        CREATE TEMP TABLE badges_locales (
+          _parent_id integer REFERENCES badges, _locale _locales, title text, description text,
+          PRIMARY KEY (_parent_id, _locale)
+        ) ON COMMIT DROP;
+        CREATE TEMP TABLE badge_events (
+          user_id integer, key text UNIQUE, type text, subject_collection text, subject_id text,
+          occurred_at timestamptz, revoked_at timestamptz, data jsonb, demo boolean
+        ) ON COMMIT DROP;
+        CREATE TEMP TABLE user_badges (
+          badge_id integer, user_id integer, awarded_at timestamptz, source_key text,
+          revoked_at timestamptz, demo boolean, PRIMARY KEY (badge_id, user_id)
+        ) ON COMMIT DROP;
+        INSERT INTO users (id) SELECT generate_series(1,6);
+        INSERT INTO fan_map_pins SELECT generate_series(1,5);
+        UPDATE users SET demo = true WHERE id=2;
+        UPDATE users SET deleted_at = current_date WHERE id=3;
+        UPDATE users SET anonymized_at = current_date WHERE id=4;
+        UPDATE users SET banned_at = current_date WHERE id=5;
+      `);
+      await migrateMapMedal({ db, req, payload });
+      const translations = async () =>
+        (
+          await db.execute(sql`
+          SELECT l.title FROM badges_locales l JOIN badges b ON b.id=l._parent_id
+          WHERE b.code='map-heart' ORDER BY l._locale::text
+        `)
+        ).rows;
+      expect(await translations()).toEqual([
+        { title: 'Сердце на карте' },
+        { title: 'Серце на мапі' },
+      ]);
+      await db.execute(sql`
+        INSERT INTO fan_map_pins VALUES (6);
+      `);
+      await backfillMapMedals(db, 'demo');
+      expect(
+        (await db.execute(sql`SELECT user_id FROM badge_events WHERE user_id=6`)).rows,
+      ).toEqual([]);
+      await db.execute(sql`
+        DELETE FROM fan_map_pins WHERE user_id=6;
+        UPDATE user_badges SET revoked_at=now() WHERE user_id=1;
+        UPDATE badges_locales SET title='Власна назва' WHERE _locale::text='uk';
+      `);
+      await migrateMapMedal({ db, req, payload });
+      expect(await translations()).toEqual([
+        { title: 'Сердце на карте' },
+        { title: 'Власна назва' },
+      ]);
+      expect(
+        (
+          await db.execute(sql`
+        SELECT e.user_id, e.data, e.demo, a.demo AS award_demo, a.revoked_at IS NOT NULL AS revoked
+        FROM badge_events e FULL JOIN user_badges a USING (user_id)
+        ORDER BY e.user_id
+      `)
+        ).rows,
+      ).toEqual([
+        { user_id: 1, data: {}, demo: false, award_demo: false, revoked: true },
+        { user_id: 2, data: {}, demo: true, award_demo: true, revoked: false },
+      ]);
+      await db.execute(sql`
+        UPDATE badges SET is_active=false;
+        INSERT INTO fan_map_pins VALUES (6);
+      `);
+      await migrateMapMedal({ db, req, payload });
+      expect((await db.execute(sql`SELECT user_id FROM user_badges WHERE user_id=6`)).rows).toEqual(
+        [],
+      );
+      await db.execute(sql`DROP TABLE pg_temp.badges_locales; DROP DOMAIN pg_temp._locales;`);
+    });
+  });
+
+  it('earns a private map medal once and keeps it through edits, removal and replacement', async () => {
+    const { headers, id } = await member();
+    const pin: ColoredPin = { lat: 31, lng: 4, color: 'teal' };
+    const story = { pin, showAuthor: false, description: 'Мы смотрим вместе.' };
+    const reward = async () => {
+      const { xp, badges } = await getBadgeState(headers, 'ru');
+      const medal = badges.find((badge) => badge.code === 'map-heart');
+      const facts = await payload.db.drizzle.execute(sql`
+        SELECT key, subject_collection, subject_id, data, revoked_at
+        FROM badge_events WHERE user_id=${id} AND type='FanMapPinPlaced'
+      `);
+      return { xp, medal, facts: facts.rows };
+    };
+    const before = await reward();
+    expect(before).toMatchObject({ medal: { locked: true, awardId: null }, facts: [] });
+    await expect(saveFanMapPin(guest, story)).rejects.toMatchObject({ status: 401 });
+    await expect(saveFanMapPin(headers, { ...story, rewardEarned: true })).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      saveFanMapPin(headers, { ...story, description: 'person@example.invalid' }),
+    ).rejects.toMatchObject({ status: 422 });
+    await payload.db.drizzle.execute(
+      sql`UPDATE users SET muted_until=now()+interval '1 day' WHERE id=${id}`,
+    );
+    await expect(saveFanMapPin(headers, story)).rejects.toMatchObject({ status: 403 });
+    await payload.db.drizzle.execute(sql`UPDATE users SET muted_until=NULL WHERE id=${id}`);
+    await saveFanMapPin(headers, { pin: null });
+    expect(await reward()).toEqual(before);
+    expect(await saveFanMapPin(headers, story)).toMatchObject({ rewardEarned: true });
+    const earned = await reward();
+    expect(earned).toMatchObject({
+      xp: before.xp,
+      medal: { locked: false, awardId: expect.any(Number), progress: { current: 1, target: 1 } },
+    });
+    expect(earned.facts).toEqual([
+      {
+        key: `${id}:FanMapPinPlaced:users:${id}`,
+        subject_collection: 'users',
+        subject_id: String(id),
+        data: {},
+        revoked_at: null,
+      },
+    ]);
+    expect(await getFanMap(guest)).not.toHaveProperty('rewardEarned');
+    await saveFanMapPin(headers, { ...story, pin: { ...pin, color: 'blue', lat: 32 } });
+    await saveFanMapPin(headers, { pin: null });
+    expect(await getFanMap(headers)).toMatchObject({ own: null, rewardEarned: true });
+    expect(await reward()).toEqual(earned);
+    await saveFanMapPin(headers, story);
+    expect(await reward()).toEqual(earned);
+    await saveFanMapPin(headers, { pin: null });
+    await payload.db.drizzle.execute(sql`
+      UPDATE user_badges SET revoked_at=now() WHERE id=${earned.medal?.awardId} AND user_id=${id}
+    `);
+    expect(await getFanMap(headers)).toMatchObject({ rewardUnavailable: true });
+    await saveFanMapPin(headers, story);
+    expect((await reward()).medal).toMatchObject({ locked: true, awardId: null });
+    await saveFanMapPin(headers, { pin: null });
+  }, 30_000);
+
   it('only accepts changes by the current account and returns anonymous groups', async () => {
     const first = await member();
     const second = await member();
@@ -234,6 +395,14 @@ describe('fan map on PostgreSQL', () => {
     );
     expect(result.rows).toHaveLength(1);
     expect(points).toContainEqual(result.rows[0]);
+    const earned = await payload.db.drizzle.execute(sql`
+      SELECT n.payload FROM user_badges a JOIN badges b ON b.id=a.badge_id
+      JOIN notifications n ON n.user_id=a.user_id AND n.dedupe_key='badge:' || a.id::text
+      WHERE a.user_id=${id} AND b.code='map-heart' AND a.revoked_at IS NULL
+    `);
+    expect(earned.rows).toEqual([
+      { payload: { awardId: expect.any(Number), href: '/fans/badges' } },
+    ]);
     await expect(
       payload.db.drizzle.execute(
         sql`INSERT INTO fan_map_pins (user_id, lat, lng) VALUES (${id}, 0, 0)`,
