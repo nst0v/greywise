@@ -20,6 +20,38 @@ test('quick search submits the entered text and closes without reloading the doc
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(started);
 });
 
+test('catalog filters accept the first selection after slow script loading', async ({ page }) => {
+  const sort = page.getByRole('combobox', { name: shop.sort, exact: true });
+  const open = page.getByRole('button', { name: shop.filters, exact: true });
+  let releaseScripts: (() => void) | undefined;
+  const scripts = new Promise<void>((resolve) => {
+    releaseScripts = resolve;
+  });
+  await page.route('**/_next/static/chunks/**', async (route) => {
+    if (route.request().resourceType() === 'script') await scripts;
+    await route.continue();
+  });
+  try {
+    await page.goto('/uk/shop?size=M', { waitUntil: 'commit' });
+    await expect(sort).toBeDisabled();
+    await expect(open).toBeDisabled();
+  } finally {
+    releaseScripts?.();
+  }
+  await expect(open).toBeEnabled();
+  await sort.selectOption('priceAsc');
+  await expect(page).toHaveURL(
+    ({ searchParams }) =>
+      searchParams.get('sort') === 'priceAsc' && searchParams.get('size') === 'M',
+  );
+  await expect(sort).toHaveValue('priceAsc');
+  const controls = await sort.evaluate((node) => {
+    const filter = node.closest('header')?.querySelector('button');
+    return [filter?.offsetHeight, node.parentElement?.offsetHeight];
+  });
+  expect(controls[0]).toBe(controls[1]);
+});
+
 test('catalog filters keep validation and restore the selection through browser history', async ({
   page,
 }) => {

@@ -65,11 +65,13 @@ const money = (amount: number) =>
   new Intl.NumberFormat('ru', { style: 'currency', currency: 'EUR' }).format(amount / 100);
 
 test.beforeAll(async ({ request }) => {
+  test.setTimeout(90000);
   fixtureCommand('create');
   fixture = fixtureSchema.parse(JSON.parse(await readFile(fixtureFile, 'utf8')));
   checkoutEnabled = (await request.get('/api/shop/cart?locale=ru&currency=EUR')).status() !== 404;
 });
 test.afterAll(async () => {
+  test.setTimeout(90000);
   try {
     if (fixture) fixtureCommand('delete');
   } finally {
