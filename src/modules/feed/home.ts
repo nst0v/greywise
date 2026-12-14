@@ -6,48 +6,34 @@ import { contentViewer, getContentList } from '@/modules/public-content/service'
 import { getSitePolicy } from '@/modules/settings/runtime';
 
 import type { Locale } from '@/i18n/config';
+import type { ContentImage } from '@/modules/public-content/types';
+
+function photoShape(cover?: ContentImage) {
+  if (!cover) return undefined;
+  if (!cover.width || !cover.height || cover.width > cover.height) return 'landscape';
+  return cover.width === cover.height ? 'square' : 'portrait';
+}
 
 export async function blogOpening(locale: Locale) {
   const { features } = await getSitePolicy();
   if (!features.blog) return { features, posts: [] };
-  const [{ docs }, exclusive] = await Promise.all([
-    getContentList('posts', locale, { access: 'open' }),
-    features.vip ? getContentList('posts', locale, { access: 'vip' }) : null,
+  // Even a full archive page of older pins must leave the latest photos within reach.
+  const [pinned, recent, exclusive] = await Promise.all([
+    getContentList('posts', locale, { homePosts: 'pinned' }),
+    getContentList('posts', locale, { homePosts: 'recent' }),
+    features.vip ? getContentList('posts', locale, { homePosts: 'vip' }) : null,
   ]);
-  const open = docs.filter((post) => !post.minLevel);
-  const lead = open[0];
+  const open = recent.docs.filter((post) => !post.minLevel);
+  const lead = pinned.docs.find((post) => post.pinned && !post.minLevel) ?? open[0];
   const vip = exclusive?.docs.find((post) => post.minLevel > 0);
-  const posts = open
-    .slice(1)
-    .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
-    .slice(0, 3);
+  const posts = open.filter((post) => post.id !== lead?.id).slice(0, 3);
   if (!lead) return { features, posts, vip };
-  const { payload, req } = await contentViewer();
-  const [linked, preview] = await Promise.all([
-    features.forum
-      ? payload.find({
-          collection: 'threads',
-          req,
-          overrideAccess: false,
-          depth: 0,
-          limit: 1,
-          where: {
-            linkedCollection: { equals: 'posts' },
-            linkedId: { equals: lead.id },
-            status: { equals: 'visible' },
-            deletedAt: { exists: false },
-          },
-          select: { linkedId: true },
-        })
-      : null,
-    lead.description ? null : postPreviews(locale, [lead.id]),
-  ]);
+  const summary = lead.description.trim() || (await postPreviews(locale, [lead.id])).get(lead.id);
   return {
     features,
-    lead: { ...lead, description: lead.description || excerpt(preview?.get(lead.id)) },
+    lead: { ...lead, description: excerpt(summary), photoShape: photoShape(lead.cover) },
     vip,
     posts,
-    thread: linked?.docs[0]?.id,
   };
 }
 

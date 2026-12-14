@@ -23,38 +23,60 @@ beforeEach(() => {
   reads.policy.mockResolvedValue({ features: { blog: true, forum: true, vip: true } });
 });
 describe('blog home', () => {
-  it('keeps the first public pin, shows the freshest other posts, and separates VIP teasers', async () => {
-    const docs = [5, 1, 7, 9, 8].map((id) => ({
-      id,
-      description: 'Excerpt',
-      minLevel: 0,
-      publishedAt: '2026-11-0' + id,
-    }));
-    const vip = { id: 4, minLevel: 1 };
+  it('keeps the public pin apart from the latest posts and the VIP teaser', async () => {
+    const lead = { id: 5, description: 'Excerpt', minLevel: 0, pinned: true };
+    const vip = { id: 4, minLevel: 1, pinned: true };
+    const recent = [9, 8, 7].map((id) => ({ id, minLevel: 0 }));
     reads.list
-      .mockResolvedValueOnce({ docs: [vip, ...docs] })
+      .mockResolvedValueOnce({ docs: [vip, lead] })
+      .mockResolvedValueOnce({ docs: [recent[0], lead, ...recent.slice(1)] })
       .mockResolvedValueOnce({ docs: [vip] });
-    reads.find.mockResolvedValue({ docs: [{ id: 12 }] });
     const result = await blogOpening('uk');
-    expect(result.lead?.id).toBe(5);
-    expect(result.posts.map((p) => p.id)).toEqual([9, 8, 7]);
+    expect(result.lead).toEqual(lead);
+    expect(result.posts).toEqual(recent);
     expect(result.vip).toEqual(vip);
-    expect(result.thread).toBe(12);
-    expect(reads.find).toHaveBeenCalledWith(
+    expect(reads.find).not.toHaveBeenCalled();
+  });
+  it('uses the latest public photo and a localized preview when no pin is visible', async () => {
+    reads.policy.mockResolvedValue({ features: { blog: true, forum: false, vip: false } });
+    const cover = { src: '/api/media/file/note.webp', alt: 'Вікно' };
+    const lead = { id: 8, minLevel: 0, description: '  ', cover, format: 'personal' };
+    reads.list.mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({
+      docs: [{ id: 20, minLevel: 1 }, lead, { id: 3, minLevel: 0 }],
+    });
+    reads.find.mockResolvedValue({ docs: [{ id: 8, body: lexicalText('За вікном') }] });
+    const result = await blogOpening('uk');
+    expect(result.lead).toMatchObject({ id: 8, cover, description: 'За вікном' });
+    expect(result.posts.map((post) => post.id)).toEqual([3]);
+    expect(reads.find).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
+        locale: 'uk',
         overrideAccess: false,
-        where: expect.objectContaining({ linkedId: { equals: 5 }, status: { equals: 'visible' } }),
+        where: expect.objectContaining({ id: { in: [8] } }),
       }),
     );
+    expect(reads.list).toHaveBeenCalledTimes(2);
+  });
+  it.each([
+    [720, 1280, 'portrait'],
+    [960, 960, 'square'],
+    [1320, 990, 'landscape'],
+    [undefined, undefined, 'landscape'],
+  ])('frames the cover by its dimensions (%s × %s)', async (width, height, shape) => {
+    const post = { id: 8, minLevel: 0, description: 'Вид с балкона', cover: { width, height } };
+    reads.list.mockResolvedValueOnce({ docs: [] }).mockResolvedValueOnce({ docs: [post] });
+    const result = await blogOpening('ru');
+    expect(result.lead?.photoShape).toBe(shape);
+    expect(result.posts).toHaveLength(0);
   });
   it('does not request disabled services, even with no editorial content', async () => {
     reads.policy.mockResolvedValueOnce({ features: { blog: false } });
     expect((await blogOpening('ru')).posts).toEqual([]);
     expect(reads.list).not.toHaveBeenCalled();
     reads.policy.mockResolvedValueOnce({ features: { blog: true, forum: false, vip: false } });
-    reads.list.mockResolvedValueOnce({ docs: [] });
+    reads.list.mockResolvedValue({ docs: [] });
     expect((await blogOpening('ru')).lead).toBeUndefined();
-    expect(reads.list).toHaveBeenCalledTimes(1);
+    expect(reads.list).toHaveBeenCalledTimes(2);
     expect(reads.find).not.toHaveBeenCalled();
   });
   it('reads only published non-VIP body previews, in a single request with current permissions', async () => {

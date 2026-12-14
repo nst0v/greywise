@@ -151,7 +151,7 @@ export function toPublicContent(
     subtitle: text(doc.subtitle) || text(doc.promise) || undefined,
     cover:
       collection === 'posts'
-        ? publicPostCover(doc.cover)
+        ? publicPostCover(doc.cover, text(doc.title))
         : publicImage(doc.cover) || publicImage(doc.poster),
     publishedAt: text(doc.publishedAt) || undefined,
     minLevel,
@@ -285,8 +285,15 @@ export async function getContentList(
           parentPublished(),
         );
       if (collection === 'albums') filters.push({ isPublished: { equals: true } });
-      if (collection === 'posts' && query.access)
-        filters.push({ minLevel: query.access === 'open' ? { equals: 0 } : { greater_than: 0 } });
+      const homePosts = collection === 'posts' ? query.homePosts : undefined;
+      if (homePosts) {
+        filters.push(
+          { minLevel: homePosts === 'vip' ? { greater_than: 0 } : { equals: 0 } },
+          { title: { exists: true } },
+          { slug: { exists: true } },
+        );
+        if (homePosts === 'pinned') filters.push({ pinned: { equals: true } });
+      }
       if (query.q)
         filters.push({
           or: [
@@ -314,7 +321,7 @@ export async function getContentList(
         fallbackLocale: false,
         overrideAccess: true,
         depth: 1,
-        limit: 18,
+        limit: homePosts ? (homePosts === 'recent' ? 4 : 1) : 18,
         page,
         where: { and: filters },
         sort:
@@ -325,7 +332,9 @@ export async function getContentList(
             : collection === 'tracks'
               ? 'position'
               : collection === 'posts'
-                ? ['-pinned', '-publishedAt']
+                ? homePosts === 'recent' || homePosts === 'pinned'
+                  ? ['-publishedAt', '-id']
+                  : ['-pinned', '-publishedAt']
                 : '-publishedAt',
         select: summaries,
       });

@@ -119,7 +119,7 @@ export type ContentQuery = {
   city?: string;
   past?: boolean;
   album?: number;
-  access?: 'open' | 'vip';
+  homePosts?: 'pinned' | 'recent' | 'vip';
 };
 export type ContentRoute = {
   collection: ContentCollection;

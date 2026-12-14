@@ -58,7 +58,7 @@ export function publicImage(value: unknown): ContentImage | undefined {
     ...(x !== undefined && y !== undefined ? { focalPoint: { x, y } } : {}),
   };
 }
-export function publicPostCover(value: unknown): ContentImage | undefined {
+export function publicPostCover(value: unknown, title: string): ContentImage | undefined {
   const image = record(value);
   // The media library also holds video files and older member uploads.
   if (
@@ -70,10 +70,14 @@ export function publicPostCover(value: unknown): ContentImage | undefined {
     return undefined;
   const cover = publicImage(image);
   if (!cover) return undefined;
-  const { width, height } = image;
+  if (!cover.alt.trim()) cover.alt = title;
+  // The uncropped hero rendition has already applied the camera's EXIF rotation.
   const pixels = (n: unknown): n is number =>
     typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
-  return pixels(width) && pixels(height) ? { ...cover, width, height } : cover;
+  for (const { width, height } of [record(record(image.sizes).hero), image]) {
+    if (pixels(width) && pixels(height)) return { ...cover, width, height };
+  }
+  return cover;
 }
 export function lexicalText(value: unknown): string {
   const node = record(value);

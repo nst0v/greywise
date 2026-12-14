@@ -125,6 +125,22 @@ describe('public content projections', () => {
     expect((await getContentDetail('posts', 'letter', 'uk'))?.cover).toEqual(expected);
     expect(toPublicContent({ cover }, 'albums', 'uk').cover).not.toHaveProperty('width');
   });
+  it('uses the displayed orientation of a phone photo after EXIF rotation', () => {
+    const cover = {
+      ...photo,
+      width: 4032,
+      height: 3024,
+      sizes: { hero: { width: 1440, height: 1920 } },
+    };
+    expect(toPublicContent({ ...summary, cover }, 'posts', 'uk').cover).toMatchObject({
+      width: 1440,
+      height: 1920,
+    });
+  });
+  it('falls back to the local title when an image description is missing in this language', () => {
+    const post = { ...summary, title: 'Підвіконня', cover: { ...photo, alt: null } };
+    expect(toPublicContent(post, 'posts', 'uk').cover?.alt).toBe(post.title);
+  });
   it.each([
     privatePhoto,
     { ...photo, filename: undefined },
@@ -318,6 +334,32 @@ describe('public list caches and publication boundaries', () => {
     await getContentList('posts', 'uk');
     expect(io.find).toHaveBeenCalledTimes(2);
   });
+  it.each(['pinned', 'recent', 'vip'] as const)(
+    'limits the %s home selection before projection',
+    async (homePosts) => {
+      await getContentList('posts', 'uk', { homePosts });
+      const query = io.find.mock.calls[0]?.[0];
+      expect(query).toMatchObject({
+        locale: 'uk',
+        fallbackLocale: false,
+        limit: homePosts === 'recent' ? 4 : 1,
+        sort: homePosts === 'vip' ? ['-pinned', '-publishedAt'] : ['-publishedAt', '-id'],
+        where: {
+          and: expect.arrayContaining([
+            { minLevel: homePosts === 'vip' ? { greater_than: 0 } : { equals: 0 } },
+            { title: { exists: true } },
+            { slug: { exists: true } },
+          ]),
+        },
+      });
+      const filters = JSON.stringify(query?.where);
+      expect(filters.includes('pinned')).toBe(homePosts === 'pinned');
+      expect(filters).toContain('publishedAt');
+      expect(filters).toContain('published');
+      expect(query?.select).not.toHaveProperty('body');
+    },
+  );
+
   it('bounds pagination and search and applies category, tag, city and album filters', async () => {
     await getContentList('posts', 'ru', {
       page: 20000,
