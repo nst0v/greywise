@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
 import { PillButton } from '@/components/ui/primitives';
-import { portal } from '@/config/portal';
 
 import { accountRequest, AccountRequestError } from './api';
 import styles from './auth.module.css';
@@ -109,7 +108,7 @@ export function RegistrationForm({ locale, terms }: { locale: Locale; terms?: Re
           onSubmit={submit}
           aria-busy={mutation.isPending}
         >
-          {!delivery && <p>{t('registerIntro', { age: portal.minAge })}</p>}
+          {!delivery && <p>{t('registerIntro')}</p>}
           {/* Keep the original controls mounted for edits without persisting passwords. */}
           <fieldset
             className={styles.details}

@@ -8,6 +8,7 @@ for (const [locale, copy] of Object.entries({ ru, uk })) {
     page,
   }) => {
     await page.goto(`/${locale}/auth/login`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.loginTitle);
     const email = page.getByLabel(copy.email, { exact: true });
     const password = page.getByLabel(copy.password, { exact: true });
     await expect(email).toHaveAttribute('autocomplete', 'email');
@@ -36,7 +37,14 @@ for (const [locale, copy] of Object.entries({ ru, uk })) {
     page,
   }) => {
     await page.goto(`/${locale}/auth/register`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.registerTitle);
     const form = page.locator('main form');
+    const intro = form.locator(':scope > p').first();
+    await expect(intro).toHaveText(copy.registerIntro);
+    await expect(intro).not.toContainText('16');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
     for (const [label, value, purpose] of [
       [copy.email, 'reader@example.invalid', 'email'],
       [copy.registerNickname, 'reader_abc', 'nickname'],
