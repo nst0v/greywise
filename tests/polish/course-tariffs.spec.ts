@@ -5,12 +5,33 @@ import ru from '../../messages/ru/courses.json' with { type: 'json' };
 import uk from '../../messages/uk/courses.json' with { type: 'json' };
 import { presentationStorageKey } from '../../src/modules/presentation/visits';
 
+import type { Locator } from '@playwright/test';
+
+async function expectAlignedTariffs(cards: Locator, mobile: boolean) {
+  await cards.page().evaluate(() => document.fonts.ready);
+  const selectors = [
+    '.blog-tariff__price',
+    '.blog-tariff__price + p',
+    '.blog-tariff__tax',
+    '.blog-tariff__monthly span',
+    '.blog-tariff__actions > button:last-child',
+  ];
+  if (!mobile) selectors.push('ul');
+  for (const selector of selectors) {
+    const tops = await cards
+      .locator(selector)
+      .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().top));
+    expect(tops, selector).toHaveLength(3);
+    expect(Math.max(...tops) - Math.min(...tops), selector).toBeLessThan(1);
+  }
+}
+
 for (const locale of ['ru', 'uk'] as const) {
   test(`${locale} readers compare the blog tariffs and choose the correct test quote`, async ({
     page,
   }) => {
     const t = locale === 'ru' ? ru : uk;
-    const mobile = page.viewportSize()?.width === 390;
+    const mobile = (page.viewportSize()?.width ?? 1280) < 960;
     await page.addInitScript((key) => {
       localStorage.setItem(key, JSON.stringify({ welcomed: true, firstPostDismissed: true }));
     }, presentationStorageKey);
@@ -32,6 +53,7 @@ for (const locale of ['ru', 'uk'] as const) {
     await expect(cards.last().locator('s')).toHaveCount(0);
     await expect(cards.last().locator('.blog-tariff__actions button')).toBeDisabled();
     await expect(cards.last().locator('.blog-tariff__actions')).toHaveText(t.soldOut);
+    await expectAlignedTariffs(cards, mobile);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -50,13 +72,6 @@ for (const locale of ['ru', 'uk'] as const) {
       await expect(group).not.toHaveAttribute('inert');
     } else {
       await expect(tabs).toBeHidden();
-      await page.evaluate(() => document.fonts.ready);
-      // Square portraits inherit the fractional pixels of three equal grid columns.
-      const tops = await cards
-        .locator('ul')
-        .evaluateAll((lists) => lists.map((list) => list.getBoundingClientRect().top));
-      expect(tops).toHaveLength(3);
-      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
       await group.locator('.tariff-feature__help').first().hover();
       await expect(section.getByRole('tooltip')).toBeVisible();
       await page.keyboard.press('Escape');
@@ -100,5 +115,6 @@ for (const locale of ['ru', 'uk'] as const) {
       locale === 'ru' ? '3 месяца' : '3 місяці',
     );
     await expect(page.locator('.content-sticky-cta')).toHaveCount(0);
+    await expectAlignedTariffs(cards, mobile);
   });
 }
