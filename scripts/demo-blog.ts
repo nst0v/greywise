@@ -9,6 +9,7 @@ import { seedFanMap } from '../src/modules/demo/fan-map';
 import { assertDemoDatabase } from '../src/modules/demo/guard';
 import { seedPollHistory } from '../src/modules/demo/poll-history';
 import { seedPostConversations } from '../src/modules/demo/post-comments';
+import { refreshChannel } from '../src/modules/demo/refresh-channel';
 import { refreshCommunity } from '../src/modules/demo/refresh-community';
 import { refreshTripSample } from '../src/modules/demo/refresh-trip';
 import config from '../src/payload.config';
@@ -17,7 +18,15 @@ const [action] = z
   .union([
     z.tuple([]),
     z.tuple([
-      z.enum(['trip', 'poll-history', 'poll-activity', 'community', 'post-comments', 'fan-map']),
+      z.enum([
+        'trip',
+        'poll-history',
+        'poll-activity',
+        'community',
+        'post-comments',
+        'fan-map',
+        'channel',
+      ]),
     ]),
   ])
   .parse(process.argv.slice(2));
@@ -36,6 +45,7 @@ try {
     if (action === 'trip') console.info(await refreshTripSample(payload));
     else if (action === 'poll-history') console.info(await seedPollHistory(payload));
     else if (action === 'poll-activity') console.info(await seedPollHistory(payload, 'groom'));
+    else if (action === 'channel') console.info(await refreshChannel(payload));
     else if (action === 'community') console.info(await refreshCommunity(payload));
     else if (action === 'post-comments') console.info(await seedPostConversations(payload));
     else if (action === 'fan-map') {
