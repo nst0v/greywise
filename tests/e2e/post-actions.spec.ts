@@ -11,6 +11,8 @@ import { env } from '@/lib/env';
 import ru from '../../messages/ru/content.json' with { type: 'json' };
 import uk from '../../messages/uk/content.json' with { type: 'json' };
 
+import type { Page } from '@playwright/test';
+
 const copy = { ru, uk };
 
 function members(action: 'create' | 'delete', file: string) {
@@ -30,51 +32,106 @@ function members(action: 'create' | 'delete', file: string) {
   );
 }
 
-test('a first comment appears immediately for the author and a guest', async ({
-  page,
-  browser,
-}, testInfo) => {
-  test.skip(new URL(env.DATABASE_URI).pathname !== '/greywiese_demo_verify', 'Demo database only');
-  test.setTimeout(120000);
-  const file = testInfo.outputPath('members.json');
-  const path = '/journal/demo-blog-week';
-  const body = 'А как появилась первая строчка этой песни?';
-  members('create', file);
-  const guest = await browser.newPage({ baseURL: env.NEXT_PUBLIC_SITE_URL });
-  try {
-    const [fan] = z
-      .array(z.object({ cookie: z.string() }))
-      .parse(JSON.parse(await readFile(file, 'utf8')));
-    const token = fan?.cookie.split(';')[0]?.split('=')[1];
-    if (!token) throw new Error('Missing member session');
-    await page
-      .context()
-      .addCookies([{ name: 'payload-token', value: token, url: env.NEXT_PUBLIC_SITE_URL }]);
-    await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'closed'));
-    await page.goto('/ru' + path + '#post-comments');
-    const panel = page.getByRole('region', { name: ru.postActions });
-    const count = panel.getByRole('button', { name: new RegExp(ru.collapseComments) });
-    const before = Number(await count.textContent());
-    await panel.getByRole('textbox', { name: ru.writeComment }).fill(body);
-    await panel.getByRole('button', { name: ru.send, exact: true }).click();
-    await expect(panel.getByText(ru.commentSent, { exact: true })).toBeVisible();
-    await expect(count).toHaveText(String(before + 1));
-    await expect(panel.getByRole('listitem').first()).toContainText(body);
-    await guest.goto('/uk' + path);
-    const preview = guest.getByRole('region', { name: uk.postActions });
-    await expect(preview.getByRole('listitem').first()).toContainText(body);
-    await expect(preview.getByRole('button', { name: new RegExp(uk.showComments) })).toHaveText(
-      String(before + 1),
+const memberTest = test.extend<{ fanPage: Page }>({
+  fanPage: async ({ page }, runTest, testInfo) => {
+    test.skip(
+      new URL(env.DATABASE_URI).pathname !== '/greywiese_demo_verify',
+      'Demo database only',
     );
-  } finally {
-    await guest.close();
+    test.setTimeout(120000);
+    const file = testInfo.outputPath('members.json');
+    members('create', file);
     try {
-      members('delete', file);
+      const [fan] = z
+        .array(z.object({ cookie: z.string() }))
+        .parse(JSON.parse(await readFile(file, 'utf8')));
+      const token = fan?.cookie.split(';')[0]?.split('=')[1];
+      if (!token) throw new Error('Missing member session');
+      await page
+        .context()
+        .addCookies([{ name: 'payload-token', value: token, url: env.NEXT_PUBLIC_SITE_URL }]);
+      await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'closed'));
+      await runTest(page);
     } finally {
-      await rm(file, { force: true });
+      try {
+        members('delete', file);
+      } finally {
+        await rm(file, { force: true });
+      }
     }
-  }
+  },
 });
+
+memberTest(
+  'a post heart follows the saved like across languages and recovers after a failed undo',
+  async ({ fanPage: page }) => {
+    const post = '/journal/demo-blog-stories#discussion';
+    await page.goto('/ru' + post);
+    const like = page.locator('#discussion button[aria-pressed]').first();
+    const heart = like.locator('[data-reaction="heart"]');
+    const hatch = heart.locator('path[pathLength]');
+    await expect(like).toHaveAccessibleName(new RegExp(ru.likePost));
+    await expect(hatch).toHaveCSS('stroke-dashoffset', '1.05px');
+    await expect(heart).toHaveCSS('fill', 'none');
+    await expect(heart).toHaveCSS('stroke', 'rgb(58, 86, 23)');
+    const total = Number(await like.textContent());
+    await like.click();
+    await expect(like).toBeEnabled();
+    await expect(like).toHaveText(String(total + 1));
+    await expect(hatch).toHaveCSS('stroke-dashoffset', '0px');
+    await expect(hatch).toHaveCSS('transition-duration', '0.5s');
+
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.goto('/uk' + post);
+    await expect(like).toHaveAccessibleName(new RegExp(uk.unlikePost));
+    await expect(heart).toHaveCSS('stroke', 'rgb(184, 189, 134)');
+    await expect(heart).toHaveCSS('transform', 'none');
+    await expect(hatch).toHaveCSS('stroke-dashoffset', '0px');
+    await page.route(
+      '**/api/content/reaction',
+      (route) => route.fulfill({ status: 429, json: { error: 'rateLimit' } }),
+      { times: 1 },
+    );
+    await like.press('Enter');
+    await expect(page.locator('#discussion').getByRole('alert')).toHaveText(uk.error);
+    await expect(like).toHaveAttribute('aria-pressed', 'true');
+    await expect(like).toHaveText(String(total + 1));
+    await expect(hatch).toHaveCSS('stroke-dashoffset', '0px');
+    await like.click();
+    await expect(like).toBeEnabled();
+    await expect(like).toHaveAttribute('aria-pressed', 'false');
+    await expect(like).toHaveText(String(total));
+    await expect(hatch).toHaveCSS('stroke-dashoffset', '1.05px');
+  },
+);
+
+memberTest(
+  'a first comment appears immediately for the author and a guest',
+  async ({ fanPage: page, browser }) => {
+    const path = '/journal/demo-blog-week';
+    const body = 'А как появилась первая строчка этой песни?';
+    const guest = await browser.newPage({ baseURL: env.NEXT_PUBLIC_SITE_URL });
+    try {
+      await page.goto('/ru' + path + '#post-comments');
+      const panel = page.getByRole('region', { name: ru.postActions });
+      const count = panel.getByRole('button', { name: new RegExp(ru.collapseComments) });
+      const before = Number(await count.textContent());
+      await panel.getByRole('textbox', { name: ru.writeComment }).fill(body);
+      await panel.getByRole('button', { name: ru.send, exact: true }).click();
+      await expect(panel.getByText(ru.commentSent, { exact: true })).toBeVisible();
+      await expect(count).toHaveText(String(before + 1));
+      await expect(panel.getByRole('listitem').first()).toContainText(body);
+      await guest.goto('/uk' + path);
+      const preview = guest.getByRole('region', { name: uk.postActions });
+      await expect(preview.getByRole('listitem').first()).toContainText(body);
+      await expect(preview.getByRole('button', { name: new RegExp(uk.showComments) })).toHaveText(
+        String(before + 1),
+      );
+    } finally {
+      await guest.close();
+    }
+  },
+);
 
 for (const locale of locales) {
   test(

@@ -57,6 +57,23 @@ function render(children: ReactNode, client = new QueryClient()) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('fan page presentation boundaries', () => {
+  it('hatches only the viewer’s own likes even when two works have the same count', async () => {
+    const client = new QueryClient();
+    const items = [
+      { ...work, likesCount: 4, liked: false },
+      { ...work, id: 2, likesCount: 4, liked: true },
+    ];
+    client.setQueryData(['fans', 'gallery', 'new', '', '', '', false], {
+      pages: [{ items, nextCursor: null }],
+      pageParams: [''],
+    });
+    const markup = render(await FansPage({ locale: 'ru', parts: ['gallery'] }), client);
+    expect(markup.match(/data-liked="(true|false)"/gu)).toEqual([
+      'data-liked="false"',
+      'data-liked="true"',
+    ]);
+  });
+
   it.each(['ru', 'uk'] as const)(
     'provides %s moderation copy inside the fan wall and avoids duplicate image announcements',
     async (locale) => {

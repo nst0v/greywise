@@ -113,7 +113,11 @@ test('forum reactions have accessible labels, distinct vector art and touch targ
     expect(item.label).toBeTruthy();
     expect(item.width).toBeGreaterThanOrEqual(44);
     expect(item.height).toBeGreaterThanOrEqual(44);
-    expect(item.fills).toBeGreaterThan(1);
+    if (item.type === 'heart') expect(item.fills).toBe(0);
+    else expect(item.fills).toBeGreaterThan(1);
   }
+  const heart = post.locator('[data-reaction="heart"]');
+  await expect(heart).toHaveAttribute('data-liked', 'false');
+  await expect(heart.locator('path[pathLength]')).toHaveCSS('stroke-dashoffset', '1.05px');
   await expect(post).not.toContainText('safety.');
 });
