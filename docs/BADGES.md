@@ -19,6 +19,8 @@ The medal counts activity directly. Manual grants of the two bags do not grant t
 
 See the [club on mobile](reports/awards-63/club-390.png), [full collection](reports/awards-63/catalog-1440.png) and the detail view in [Russian](reports/awards-63/medal-390.png) and [Ukrainian](reports/awards-63/medal-320-uk.png).
 
+In the first seven days after registration, signed-in members see three task lists in the fan hub. Each list has a separate progress bar. At 960 px and above the cards share a row. On phones members can swipe or use the carousel buttons. See [Russian desktop](reports/club-tasks-66/desktop.png), [Russian mobile](reports/club-tasks-66/phone.png), [Ukrainian desktop](reports/club-tasks-66/desktop-uk.png) and [Ukrainian mobile](reports/club-tasks-66/phone-uk.png).
+
 Run the following checks on an isolated local test database with the seeded catalog. The signed-in browser test requires a database named `greywiese_<name>_test` or `greywiese_demo_verify`.
 
 ```sh
