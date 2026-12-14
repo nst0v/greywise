@@ -17,6 +17,7 @@ export function NotificationEmail({
   locale,
   subject,
   body,
+  code,
   action,
   href,
   unsubscribe,
@@ -24,10 +25,10 @@ export function NotificationEmail({
   locale: Locale;
   subject: string;
   body: string;
-  action: string;
-  href: string;
   unsubscribe?: { href: string; label: string };
-}) {
+} & (
+  { code: string; action?: never; href?: never } | { code?: never; action: string; href: string }
+)) {
   return (
     <Html lang={locale}>
       <Head>
@@ -52,19 +53,23 @@ export function NotificationEmail({
         >
           <Heading style={{ fontSize: 24, lineHeight: '32px' }}>{subject}</Heading>
           <Text style={{ fontSize: 16, lineHeight: '26px', whiteSpace: 'pre-line' }}>{body}</Text>
-          <Button
-            className="mail-action"
-            href={href}
-            style={{
-              padding: '14px 20px',
-              fontSize: 16,
-              minHeight: 44,
-              backgroundColor: '#4d4d24',
-              color: '#ffffff',
-            }}
-          >
-            {action}
-          </Button>
+          {code ? (
+            <Text style={{ fontSize: 32, lineHeight: '40px', fontWeight: 700 }}>{code}</Text>
+          ) : (
+            <Button
+              className="mail-action"
+              href={href}
+              style={{
+                padding: '14px 20px',
+                fontSize: 16,
+                minHeight: 44,
+                backgroundColor: '#4d4d24',
+                color: '#ffffff',
+              }}
+            >
+              {action}
+            </Button>
+          )}
           {unsubscribe && (
             <Text style={{ marginTop: 32, fontSize: 14, lineHeight: '22px' }}>
               <Link

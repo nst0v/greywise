@@ -20,6 +20,12 @@ export function RequestFeedback({ error, success }: { error?: Error | null; succ
       case 'credentials':
         text = t('errors.credentials');
         break;
+      case 'invalidCode':
+        text = t('errors.invalidCode');
+        break;
+      case 'alreadyRegistered':
+        text = t('errors.alreadyRegistered');
+        break;
       case 'unverified':
         text = t('errors.unverified');
         break;

@@ -44,8 +44,12 @@ async function waitForCredentialWindow() {
   }
 }
 
-async function emailLink(request: APIRequestContext, email: string, pathname: string) {
-  let link: string | undefined;
+async function emailValue(
+  request: APIRequestContext,
+  email: string,
+  extract: (html: string) => string | undefined,
+) {
+  let value: string | undefined;
   await expect
     .poll(
       async () => {
@@ -66,19 +70,29 @@ async function emailLink(request: APIRequestContext, email: string, pathname: st
             headers: { Origin: 'http://127.0.0.1:8025' },
           });
           const body = z.object({ HTML: z.string() }).parse(await response.json());
-          const hrefs = [...body.HTML.matchAll(/href="([^"]+)"/gu)].map((match) =>
-            match[1]?.replaceAll('&amp;', '&'),
-          );
-          link = hrefs.find((href) => href && new URL(href).pathname.endsWith(pathname));
-          if (link) return true;
+          value = extract(body.HTML);
+          if (value) return true;
         }
         return false;
       },
       { timeout: 90_000, intervals: [500, 1000, 2000] },
     )
     .toBe(true);
-  if (!link) throw new Error('Expected account email link');
-  return link;
+  if (!value) throw new Error('Missing account email content');
+  return value;
+}
+
+function registrationCode(request: APIRequestContext, email: string) {
+  return emailValue(request, email, (html) => />([0-9]{6})</u.exec(html)?.[1]);
+}
+
+function emailLink(request: APIRequestContext, email: string, pathname: string) {
+  return emailValue(request, email, (html) => {
+    const hrefs = [...html.matchAll(/href="([^"]+)"/gu)].map((match) =>
+      match[1]?.replaceAll('&amp;', '&'),
+    );
+    return hrefs.find((href) => href && new URL(href).pathname.endsWith(pathname));
+  });
 }
 
 for (const [locale, copy] of [
@@ -150,6 +164,33 @@ for (const [locale, copy] of [
   });
 }
 
+test('Ukrainian email code registration rejects a wrong code and accepts the code from Mailpit', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(150_000);
+  await waitForCredentialWindow();
+  const email = `auth-${randomUUID()}@journeys.invalid`;
+  await page.goto('/uk/auth/register');
+  await page.getByLabel(uk.email, { exact: true }).fill(email);
+  await page.getByLabel(uk.password, { exact: true }).fill(randomBytes(24).toString('base64url'));
+  await page.getByRole('button', { name: uk.sendCode }).click();
+  const field = page.getByLabel(uk.registrationCode, { exact: true });
+  await expect(field).toBeFocused({ timeout: 15_000 });
+  await expect(field).toHaveAttribute('autocomplete', 'one-time-code');
+  await expect(field).toHaveAttribute('inputmode', 'numeric');
+  await expect(page.getByRole('button', { name: uk.resendDelay })).toBeDisabled();
+  await expectAccessible(page);
+  const code = await registrationCode(request, email);
+  await field.fill(code === '000000' ? '000001' : '000000');
+  const confirm = page.getByRole('button', { name: uk.verifyEmail, exact: true });
+  await confirm.click();
+  await expect(page.getByRole('alert').filter({ hasText: uk.errors.invalidCode })).toBeVisible();
+  await field.fill(code);
+  await confirm.click();
+  await expect(page).toHaveURL('/uk/auth/login?verified=1');
+});
+
 test('email verification, onboarding under a minute, avatar, export, deletion and reactivation', async ({
   page,
   request,
@@ -166,10 +207,10 @@ test('email verification, onboarding under a minute, avatar, export, deletion an
   const started = Date.now();
   await page.getByLabel(ru.email, { exact: true }).fill(email);
   await page.getByLabel(ru.password, { exact: true }).fill(password);
-  await page.getByRole('button', { name: ru.register, exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: ru.checkInbox })).toBeVisible();
-  const verify = await emailLink(request, email, '/auth/verify');
-  await page.goto(verify);
+  await page.getByRole('button', { name: ru.sendCode, exact: true }).click();
+  const field = page.getByLabel(ru.registrationCode, { exact: true });
+  await expect(field).toBeVisible({ timeout: 15_000 });
+  await field.fill(await registrationCode(request, email));
   await page.getByRole('button', { name: ru.verifyEmail, exact: true }).click();
   await expect(page).toHaveURL('/ru/auth/login?verified=1');
   await page.getByLabel(ru.email, { exact: true }).fill(email);

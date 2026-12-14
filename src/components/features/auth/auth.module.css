@@ -17,6 +17,9 @@
 .page p {
   max-width: 46ch;
 }
+.delivery {
+  overflow-wrap: anywhere;
+}
 .page > p + .form {
   margin-block-start: var(--space-5);
 }

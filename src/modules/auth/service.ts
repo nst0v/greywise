@@ -1,7 +1,5 @@
 import 'server-only';
 
-import { randomUUID } from 'node:crypto';
-
 import { sql } from '@payloadcms/db-postgres';
 
 import { env } from '@/lib/env';
@@ -17,6 +15,7 @@ import { authenticatePassword } from './local-login';
 import { assertSafePassword } from './password';
 import { issueTelegramTicket, providerNext } from './providers';
 import { checkAuthRateLimit } from './rate-limit';
+import { confirmRegistration, requestRegistrationCode } from './registration';
 import { authSchemas } from './schema';
 import { issueSession, lockAuthUser, logoutSession } from './sessions';
 import { verifyTelegramLogin } from './telegram';
@@ -33,37 +32,10 @@ export async function runAuthAction(action: AuthAction, input: unknown, headers:
       : undefined;
   await checkAuthRateLimit(headers, email, action === 'telegram-poll' ? 60 : 5);
   const payload = await getPayloadClient();
-  if (action === 'register') {
-    const data = authSchemas.register.parse(input);
-    await assertSafePassword(data.password);
-    const existing = await payload.find({
-      collection: 'users',
-      where: { email: { equals: data.email } },
-      overrideAccess: true,
-      limit: 1,
-      depth: 0,
-    });
-    if (!existing.docs.length) {
-      await payload.create({
-        collection: 'users',
-        overrideAccess: true,
-        req: { headers },
-        context: { skipPasswordBreachCheck: true },
-        data: {
-          nickname: `fan_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
-          email: data.email,
-          password: data.password,
-          emailLoginEnabled: true,
-          locale: data.locale,
-          currency: 'EUR',
-          roles: ['fan'],
-          timezone: 'UTC',
-        },
-        depth: 0,
-      });
-    }
-    return { body: { ok: true, sent: true } };
-  }
+  if (action === 'register')
+    return requestRegistrationCode(payload, authSchemas.register.parse(input));
+  if (action === 'confirm-registration')
+    return confirmRegistration(payload, authSchemas['confirm-registration'].parse(input), headers);
   if (action === 'connect-email')
     return connectEmail(authSchemas['connect-email'].parse(input), headers);
   if (action === 'login') {

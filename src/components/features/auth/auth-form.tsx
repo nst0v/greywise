@@ -11,6 +11,7 @@ import { postLoginDestination } from '@/modules/auth/post-return';
 import { accountRequest, AccountRequestError } from './api';
 import styles from './auth.module.css';
 import { RequestFeedback } from './feedback';
+import { RegistrationCode } from './registration-code';
 import { TelegramLogin } from './telegram';
 
 import type { Locale } from '@/i18n/config';
@@ -49,7 +50,8 @@ export function AuthForm({
 }) {
   const t = useTranslations('auth');
   const mutation = useMutation({
-    mutationFn: (data: Record<string, unknown>) =>
+    gcTime: 0,
+    mutationFn: (data: { email?: string; password?: string; token?: string; remember?: boolean }) =>
       accountRequest(`/api/auth/${mode}`, { ...data, locale }),
     onSuccess: (result) => {
       if (result.next)
@@ -67,7 +69,7 @@ export function AuthForm({
     mode === 'login'
       ? t('signIn')
       : mode === 'register'
-        ? t('register')
+        ? t('sendCode')
         : mode === 'forgot'
           ? t('sendReset')
           : mode === 'reset'
@@ -76,74 +78,87 @@ export function AuthForm({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    if (mutation.isPending) return;
     mutation.mutate({
-      ...(hasEmail ? { email: form.get('email') } : {}),
-      ...(hasPassword ? { password: form.get('password') } : {}),
+      ...(hasEmail ? { email: String(form.get('email') ?? '') } : {}),
+      ...(hasPassword ? { password: String(form.get('password') ?? '') } : {}),
       ...(mode === 'login' ? { remember: form.get('remember') === 'on' } : {}),
       ...(token ? { token } : {}),
     });
   }
+  const registration = mode === 'register' && mutation.isSuccess ? mutation.variables : undefined;
   return (
     <>
-      <h1>{authHeading(t, mode)}</h1>
+      <h1>{registration ? t('verifyTitle') : authHeading(t, mode)}</h1>
       {mutation.isIdle && error && <RequestFeedback error={new AccountRequestError(error)} />}
-      <p>
-        {mode === 'register'
-          ? t('registerIntro')
-          : mode === 'forgot'
-            ? t('forgotIntro')
-            : mode === 'verify'
-              ? t('verifyIntro')
-              : mode === 'reset'
-                ? t('resetIntro')
-                : t('loginIntro')}
-      </p>
-      {mutation.isSuccess && !mutation.data.next ? (
-        <p className={styles.feedback} role="status">
-          {t('checkInbox')}
-        </p>
+      {registration?.email && registration.password ? (
+        <RegistrationCode
+          locale={locale}
+          email={registration.email}
+          password={registration.password}
+          onEdit={mutation.reset}
+        />
       ) : (
-        <form className={styles.form} onSubmit={submit} aria-busy={mutation.isPending}>
-          {hasEmail && (
-            <Input
-              label={t('email')}
-              labelAsPlaceholder={credentials}
-              name="email"
-              autoComplete="email"
-              inputMode="email"
-              type="email"
-              required
-              maxLength={254}
-              autoCapitalize="none"
-            />
-          )}
-          {hasPassword && (
-            <Input
-              label={t('password')}
-              labelAsPlaceholder={credentials}
-              name="password"
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              type="password"
-              required
-              minLength={mode === 'login' ? 1 : 10}
-              maxLength={256}
-              hint={mode === 'login' ? undefined : t('passwordHint')}
-            />
-          )}
-          {mode === 'login' && <Checkbox name="remember" label={t('remember')} />}
-          {mode === 'verify' && !token && (
+        <>
+          <p>
+            {mode === 'register'
+              ? t('registerIntro')
+              : mode === 'forgot'
+                ? t('forgotIntro')
+                : mode === 'verify'
+                  ? t('verifyIntro')
+                  : mode === 'reset'
+                    ? t('resetIntro')
+                    : t('loginIntro')}
+          </p>
+          {mutation.isSuccess && !mutation.data.next ? (
             <p className={styles.feedback} role="status">
               {t('checkInbox')}
             </p>
+          ) : (
+            <form className={styles.form} onSubmit={submit} aria-busy={mutation.isPending}>
+              {hasEmail && (
+                <Input
+                  label={t('email')}
+                  labelAsPlaceholder={credentials}
+                  name="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  type="email"
+                  required
+                  maxLength={254}
+                  autoCapitalize="none"
+                />
+              )}
+              {hasPassword && (
+                <Input
+                  label={t('password')}
+                  labelAsPlaceholder={credentials}
+                  name="password"
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  type="password"
+                  required
+                  minLength={mode === 'login' ? 1 : 10}
+                  maxLength={128}
+                  hint={mode === 'login' ? undefined : t('passwordHint')}
+                />
+              )}
+              {mode === 'login' && <Checkbox name="remember" label={t('remember')} />}
+              {mode === 'verify' && !token && (
+                <p className={styles.feedback} role="status">
+                  {t('checkInbox')}
+                </p>
+              )}
+              <RequestFeedback error={mutation.error} />
+              <PillButton
+                type="submit"
+                disabled={mutation.isPending || ((mode === 'verify' || mode === 'reset') && !token)}
+              >
+                {mutation.isPending ? t('pending') : submitLabel}
+              </PillButton>
+            </form>
           )}
-          <RequestFeedback error={mutation.error} />
-          <PillButton
-            type="submit"
-            disabled={mutation.isPending || ((mode === 'verify' || mode === 'reset') && !token)}
-          >
-            {mutation.isPending ? t('pending') : submitLabel}
-          </PillButton>
-        </form>
+        </>
       )}
       {mode === 'login' && <TelegramLogin locale={locale} initialChallenge={challenge} />}
       <nav className={styles.actions} aria-label={t('authNavigation')}>

@@ -47,6 +47,21 @@ export async function renderAuthEmail(locale: Locale, kind: AuthEmailKind, url: 
     html: await render(createElement(NotificationEmail, { locale, ...text, href: url })),
   };
 }
+export async function renderRegistrationEmail(locale: Locale, code: string) {
+  const t = createTranslator({
+    locale,
+    messages: { emails: locale === 'uk' ? uk : ru },
+    namespace: 'emails',
+  });
+  const subject = t('auth.registration.subject');
+  const body = t('auth.registration.body');
+  return {
+    subject,
+    text: [subject, code, body].join('\n\n'),
+    html: await render(createElement(NotificationEmail, { locale, subject, body, code })),
+  };
+}
+
 const userLocale = (user: unknown): Locale => {
   const locale: unknown =
     user && typeof user === 'object' ? Reflect.get(user, 'locale') : undefined;

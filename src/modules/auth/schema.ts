@@ -10,8 +10,10 @@ const email = z
   .email()
   .max(254)
   .transform((value) => value.trim().toLowerCase());
+const registration = z.object({ locale, email, password: passwordSchema }).strict();
 export const authSchemas = {
-  register: z.object({ locale, email, password: passwordSchema }).strict(),
+  register: registration,
+  'confirm-registration': registration.extend({ code: z.string().regex(/^[0-9]{6}$/u) }),
   'connect-email': z.object({ locale, email, password: passwordSchema }).strict(),
   login: z
     .object({

@@ -3,6 +3,8 @@ export type AuthErrorCode =
   | 'validation'
   | 'rulesRequired'
   | 'credentials'
+  | 'invalidCode'
+  | 'alreadyRegistered'
   | 'unverified'
   | 'breachedPassword'
   | 'unavailable'
