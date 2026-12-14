@@ -37,7 +37,18 @@ function fixtureCommand(action: 'create' | 'delete') {
       action,
       fixtureFile,
     ],
-    { timeout: 60000, stdio: 'pipe', env: { NODE_ENV: 'test' } },
+    {
+      timeout: 60000,
+      stdio: 'pipe',
+      env: {
+        NODE_ENV: 'test',
+        DATABASE_URI: env.DATABASE_URI,
+        NEXT_PUBLIC_SITE_URL: env.NEXT_PUBLIC_SITE_URL,
+        REDIS_URL: env.REDIS_URL,
+        PAYLOAD_SECRET: env.PAYLOAD_SECRET,
+        PAYLOAD_JOBS_AUTORUN: 'false',
+      },
+    },
   );
 }
 function product(drop: boolean) {
