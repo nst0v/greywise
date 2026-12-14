@@ -6,43 +6,17 @@ import { createLocalReq } from 'payload';
 import { env } from '@/lib/env';
 import { plainBody } from '@/modules/forum/content-threads';
 
+import { conversations } from './channel-comments';
 import { assertDemoDatabase } from './guard';
 import { demoContext, demoWriter } from './writer';
 
 import type { PostgresAdapter } from '@payloadcms/db-postgres';
 import type { Payload, PayloadRequest } from 'payload';
 
-const examples = [
-  {
-    slug: 'demo-blog-stories',
-    title: 'Две чашки на подоконнике',
-    opening: 'Какие вещи у вас дома случайно нашли вторую жизнь?',
-    hearts: 32,
-    messages: [
-      'А я уже придумала целую историю про вторую чашку. Мята, значит.',
-      'У меня в старом заварнике живёт кактус. Поливаю через носик.',
-      'Теперь хочу увидеть этот кактус в чайнике!',
-      'Моя бабушка в фарфоровой сахарнице хранит пуговицы. Маленькой я постоянно туда заглядывала в надежде найти сахар.',
-      'Подожди, так можно прямо из лимонада веточку посадить?',
-    ],
-  },
-  {
-    slug: 'demo-blog-week',
-    title: 'Один кадр на каждый день',
-    opening: 'Что меняется за неделю в вашем окне?',
-    hearts: 47,
-    messages: [
-      'Сколько их в итоге получилось? Я на восьмом сбилась.',
-      'Девять, если считать синего в самом углу.',
-      'Мы с сестрой в детстве таких на ниточки вешали. Откроешь окно, и они кружатся.',
-      'А покажешь все семь фото подряд? Хочется полистать с понедельника.',
-      'Я бы в ответ приклеила со своей стороны одного журавлика. Вдруг заметят?',
-      'Всё, достала цветную бумагу. К вечеру у нас тоже будет стая.',
-    ],
-  },
-];
-
-async function addExamples(req: PayloadRequest, db: Pick<PostgresAdapter['drizzle'], 'execute'>) {
+export async function addPostConversations(
+  req: PayloadRequest,
+  db: Pick<PostgresAdapter['drizzle'], 'execute'>,
+) {
   const { payload } = req;
   const read = {
     req,
@@ -93,34 +67,54 @@ async function addExamples(req: PayloadRequest, db: Pick<PostgresAdapter['drizzl
     })
   ).docs;
   const writer = demoWriter(payload, undefined, req);
-  for (const sample of examples) {
-    const [post] = (
-      await payload.find({
-        ...read,
-        collection: 'posts',
-        limit: 1,
-        where: {
-          slug: { equals: sample.slug },
-          author: { equals: artist.id },
-          demo: { equals: true },
-          _status: { equals: 'published' },
-          minLevel: { equals: 0 },
-        },
-      })
-    ).docs;
-    if (!post?.publishedAt || post.title !== sample.title || fans.length < sample.hearts) continue;
+  const posts = await payload.find({
+    ...read,
+    collection: 'posts',
+    limit: conversations.length,
+    where: {
+      slug: { in: conversations.map((c) => c.slug) },
+      author: { equals: artist.id },
+      demo: { equals: true },
+      _status: { equals: 'published' },
+      minLevel: { equals: 0 },
+    },
+    select: { slug: true, title: true, publishedAt: true },
+  });
+  if (!posts.docs.length || posts.hasNextPage) return result;
+  const ids = sql.join(
+    posts.docs.map((post) => sql`${post.id}`),
+    sql`, `,
+  );
+  await db.execute(sql`SELECT id FROM posts WHERE id IN (${ids}) ORDER BY id FOR UPDATE`);
+  await db.execute(
+    sql`SELECT id FROM threads WHERE linked_collection='posts' AND linked_id IN (${ids}) ORDER BY id FOR UPDATE`,
+  );
+  const active = await db.execute(sql`
+    SELECT target_id::int AS id FROM reactions WHERE target_collection='posts' AND target_id IN (${ids})
+    UNION SELECT t.linked_id::int FROM threads t WHERE t.linked_collection='posts' AND t.linked_id IN (${ids})
+      AND EXISTS (SELECT 1 FROM posts_forum r WHERE r.thread_id=t.id)`);
+  const occupied = new Set(active.rows.map((row) => Number(row.id)));
+  const links = await payload.find({
+    ...read,
+    collection: 'threads',
+    limit: posts.docs.length,
+    trash: true,
+    where: { linkedCollection: { equals: 'posts' }, linkedId: { in: posts.docs.map((p) => p.id) } },
+  });
+  if (links.hasNextPage) return result;
+  for (const [position, sample] of conversations.entries()) {
+    const post = posts.docs.find((p) => p.slug === sample.slug);
+    if (
+      !post?.publishedAt ||
+      occupied.has(post.id) ||
+      post.title !== sample.title ||
+      fans.length < sample.hearts
+    )
+      continue;
     const start = Date.parse(post.publishedAt);
     const now = Date.now();
     if (start >= now) continue;
-    const [linked] = (
-      await payload.find({
-        ...read,
-        collection: 'threads',
-        limit: 1,
-        trash: true,
-        where: { linkedCollection: { equals: 'posts' }, linkedId: { equals: post.id } },
-      })
-    ).docs;
+    const linked = links.docs.find((t) => t.linkedId === post.id);
     if (
       linked &&
       (!linked.demo ||
@@ -129,6 +123,8 @@ async function addExamples(req: PayloadRequest, db: Pick<PostgresAdapter['drizzl
         !linked.linkedPublished ||
         linked.status !== 'visible' ||
         linked.title !== post.title ||
+        linked.markdown !== sample.opening ||
+        linked.editedAt ||
         linked.category !== category.id)
     )
       continue;
@@ -149,21 +145,11 @@ async function addExamples(req: PayloadRequest, db: Pick<PostgresAdapter['drizzl
         createdAt: post.publishedAt,
         lastPostAt: post.publishedAt,
       }));
-    await db.execute(sql`SELECT id FROM threads WHERE id=${thread.id} FOR UPDATE`);
-    const replies = await payload.count({
-      ...read,
-      collection: 'posts_forum',
-      trash: true,
-      where: { thread: { equals: thread.id } },
-    });
-    const likes = await payload.count({
-      ...read,
-      collection: 'reactions',
-      where: { targetCollection: { equals: 'posts' }, targetId: { equals: post.id } },
-    });
-    if (replies.totalDocs || likes.totalDocs) continue;
+    const participants = fans
+      .slice((position * 7) % fans.length)
+      .concat(fans.slice(0, (position * 7) % fans.length));
     for (const [index, text] of sample.messages.entries()) {
-      const author = fans[index + (sample.slug === 'demo-blog-week' ? 7 : 0)];
+      const author = participants[index];
       if (!author) throw new Error('Missing demo comment author');
       const comment = await writer.create('posts_forum', {
         thread: thread.id,
@@ -179,7 +165,7 @@ async function addExamples(req: PayloadRequest, db: Pick<PostgresAdapter['drizzl
       if (comment.status !== 'visible') throw new Error('Expected a visible demo reply.');
       result.comments++;
     }
-    for (const fan of fans.slice(0, sample.hearts)) {
+    for (const fan of participants.slice(0, sample.hearts)) {
       await writer.create('reactions', {
         user: fan.id,
         targetCollection: 'posts',
@@ -212,7 +198,7 @@ export async function seedPostConversations(payload: Payload) {
     );
     const session = payload.db.sessions?.[String(transactionID)];
     if (!session) throw new Error('Missing transaction');
-    const result = await addExamples(
+    const result = await addPostConversations(
       req,
       session.db as Pick<PostgresAdapter['drizzle'], 'execute'>,
     );

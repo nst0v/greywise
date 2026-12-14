@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 
-import { richText } from './seed-content';
+import { richText } from './channel-posts';
 import { day } from './writer';
 
 import type { Locale } from '@/i18n/config';

@@ -7,9 +7,9 @@ import { createLocalReq } from 'payload';
 
 import { env } from '@/lib/env';
 
+import { channelPost } from './channel-posts';
 import { assertDemoDatabase } from './guard';
 import { originalSample, tripSlug } from './previous-trip-sample';
-import { richText } from './seed-content';
 import { tripNote, tripPoll } from './trip';
 import { day, demoContext } from './writer';
 
@@ -154,14 +154,14 @@ export async function refreshTripInTransaction(req: PayloadRequest) {
     data: { _status: 'published' },
   });
   for (const locale of ['ru', 'uk'] as const) {
-    const [title, excerpt, body] = tripNote[locale];
+    const { title, excerpt, body } = channelPost({ ...tripNote, slug: tripSlug }, locale, now);
     await payload.update({
       ...shared,
       collection: 'posts',
       id: post.id,
       locale,
       draft: true,
-      data: { title, excerpt, body: richText(body), _status: 'draft' },
+      data: { title, excerpt, body, _status: 'draft' },
     });
   }
   await payload.update({

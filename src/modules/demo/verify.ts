@@ -9,6 +9,8 @@ import { env } from '@/lib/env';
 import { getStorage } from '@/lib/s3';
 import { listFanCities } from '@/modules/fan-creations/map';
 
+import { conversations } from './channel-comments';
+
 import type { CollectionSlug, Payload } from 'payload';
 
 export const demoCounts: Partial<Record<CollectionSlug, number>> = {
@@ -20,7 +22,7 @@ export const demoCounts: Partial<Record<CollectionSlug, number>> = {
   galleryItems: 24,
   events: 6,
   products: 13,
-  posts: 15,
+  posts: 30,
   polls: 3,
   pollVotes: 400,
   chatMessages: 4,
@@ -30,8 +32,8 @@ export const demoCounts: Partial<Record<CollectionSlug, number>> = {
   news: 5,
   courses: 3,
   reels: 12,
-  threads: 42,
-  posts_forum: 411,
+  threads: 57,
+  posts_forum: 400 + conversations.reduce((sum, c) => sum + c.messages.length, 0),
   fanUploads: 100,
   contests: 2,
   contestVotes: 130,

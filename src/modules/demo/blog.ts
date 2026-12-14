@@ -1,113 +1,14 @@
 import 'server-only';
 
+import { channelPost, journalNotes, richText } from './channel-posts';
 import { seedChat } from './chat';
 import { seedParticipation } from './participation';
-import { blogPhotos, notePhoto, clipPhoto } from './photo-catalog';
+import { blogPhotos, clipPhoto } from './photo-catalog';
 import { seedPostConversations } from './post-comments';
 import { seedQuestions } from './questions';
-import { richText } from './seed-content';
-import { tripNote } from './trip';
 import { demoDate, demoWriter } from './writer';
 
-import type { PostFormat, PostSeries } from '@/modules/feed/series';
-import type { Payload } from 'payload';
-
-type Example = {
-  series: PostSeries;
-  format: PostFormat;
-  ru: [string, string, string];
-  uk: [string, string, string];
-  vip?: boolean;
-};
-
-export const notes: Example[] = [
-  {
-    series: 'stories',
-    format: 'personal',
-    ru: [
-      'Две чашки на подоконнике',
-      'Вчера в сторис на секунду попал кухонный подоконник. Весь вечер вы спрашивали, для кого вторая чашка.',
-      'Во второй чашке растёт мята. Сначала там стояла веточка из лимонада, потом у неё появились корни. Пересадить её всё время забываю. А теперь даже жалко.\n\nУ вас дома тоже есть вещи, которые давно живут своей жизнью?',
-    ],
-    uk: [
-      'Два горнятка на підвіконні',
-      'З усієї вчорашньої сториз вас найбільше зацікавило друге горнятко на кухні. То хто ж приходив на чай?',
-      'У тому горнятку росте м’ята. Якось після лимонаду лишилася гілочка, а поки я шукала вазон, вона пустила коріння. Тепер шкода її звідти забирати.\n\nА у вас удома є речі, яким ви випадково знайшли нове призначення?',
-    ],
-  },
-  {
-    series: 'backstage',
-    format: 'backstage',
-    ru: [
-      'Семь секунд и целый двор',
-      'Пока мы снимали короткий ролик, сосед успел дважды выгулять собаку. На третий круг он пришёл с предложением.',
-      '«Давайте я хоть подержу вам дверь». Так у нас появился ещё один человек за кадром.',
-    ],
-    uk: [
-      'Сім секунд на весь двір',
-      'За час знімання сусід двічі встиг вигуляти собаку. Втретє прийшов сам і запропонував допомогу.',
-      '«Може, хоч двері вам потримати?» Так до знімальної групи долучилася ще одна людина.',
-    ],
-  },
-  {
-    series: 'week',
-    format: 'photo',
-    ru: [
-      'Один кадр на каждый день',
-      'Всю неделю я фотографировала одно окно напротив. В пятницу в нём появился бумажный журавлик.',
-      'В субботу их было уже три. Воскресный кадр пришлось снимать с улицы, иначе вся стая не помещалась.',
-    ],
-    uk: [
-      'Тиждень в одному вікні',
-      'Щодня в той самий час я фотографувала вікно навпроти. У п’ятницю на склі з’явився паперовий журавлик.',
-      'У суботу до нього приєдналися ще два. А в неділю довелося вийти надвір, щоб у кадр потрапила вся зграя.',
-    ],
-  },
-  {
-    series: 'answers',
-    format: 'answers',
-    ru: [
-      'Куда деваются неудачные дубли?',
-      'В телефоне у меня есть альбом с названием «Потом удалить». Самому старому видео в нём три года.',
-      'Там мы с подругой минуту пытаемся открыть зонт в помещении. Каждый раз, когда хочется освободить память, мы пересматриваем его и оставляем.',
-    ],
-    uk: [
-      'Де живуть невдалі дублі?',
-      'У телефоні є тека «Потім видалити». Найдавнішому відео в ній уже три роки.',
-      'На ньому ми з подругою намагаємося розкрити парасолю в кімнаті. Щоразу, коли бракує пам’яті, вмикаємо цей запис і лишаємо ще на рік.',
-    ],
-  },
-  {
-    series: 'fans',
-    format: 'photo',
-    ru: [
-      'Почерк на конверте',
-      'Мне прислали рисунок. А на обратной стороне конверта оказалась крошечная карта дороги до почты.',
-      'Слева отмечена булочная, у поворота — собака, которая всегда спит у ступенек. Теперь рисунок и конверт стоят рядом.',
-    ],
-    uk: [
-      'На звороті конверта',
-      'Разом із малюнком я отримала маленьку мапу. Її намалювали просто на конверті дорогою до пошти.',
-      'Зліва пекарня, за рогом пес, що спить на сходах. Тепер конверт стоїть на полиці поруч із малюнком.',
-    ],
-  },
-  tripNote,
-  {
-    series: 'archive',
-    format: 'video',
-    vip: true,
-    ru: [
-      'Первая запись с той камеры',
-      'Нашлась старая карта памяти. На ней сохранилась минута до начала съёмки, когда мы ещё не знали, что камера включена.',
-      'Слышно, как мы договариваемся, кто первым поздоровается. Обе молчим, а потом начинаем говорить одновременно.',
-    ],
-    uk: [
-      'Перший запис на стару камеру',
-      'На давній картці пам’яті збереглася хвилина перед зніманням. Тоді ніхто й гадки не мав, що камера вже працює.',
-      'Ми намагаємося домовитися, хто привітається першим. Спершу мовчимо, а потім заговорюємо разом.',
-    ],
-  },
-];
+import type { Payload, PayloadRequest } from 'payload';
 
 export const clips = [
   {
@@ -148,55 +49,64 @@ export const clips = [
   },
 ] as const;
 
-export async function seedFanBlog(payload: Payload) {
+export async function demoAuthor(payload: Payload, req?: PayloadRequest) {
   const {
     docs: [artist],
   } = await payload.find({
     collection: 'users',
+    req,
     overrideAccess: true,
     depth: 0,
     limit: 1,
     where: { demo: { equals: true }, roles: { contains: 'artist' }, deletedAt: { exists: false } },
   });
   if (!artist) throw new Error('A fictional artist account is required.');
-  const active = await payload.count({
-    collection: 'posts',
-    trash: true,
-    overrideAccess: true,
-    where: { demo: { not_equals: true } },
+  return artist;
+}
+
+export async function addJournalNotes(
+  payload: Payload,
+  now: number,
+  req?: PayloadRequest,
+  entries = journalNotes,
+) {
+  const artist = await demoAuthor(payload, req);
+  const read = { req, collection: 'posts', trash: true, overrideAccess: true } as const;
+  const active = await payload.count({ ...read, where: { demo: { not_equals: true } } });
+  if (active.totalDocs) return 0;
+  const writer = demoWriter(payload, artist, req);
+  const slugs = entries.map((note) => note.slug);
+  const existing = await payload.find({
+    ...read,
+    locale: 'ru',
+    depth: 0,
+    limit: slugs.length,
+    select: { slug: true },
+    where: { slug: { in: slugs } },
   });
-  const writer = demoWriter(payload, artist);
-  const photos = await blogPhotos(payload);
-  const now = Date.now();
-  if (!active.totalDocs) {
-    for (const [index, note] of notes.entries()) {
-      const slug = 'demo-blog-' + note.series;
-      const existing = await payload.count({
-        collection: 'posts',
-        overrideAccess: true,
-        locale: 'ru',
-        trash: true,
-        where: { slug: { equals: slug } },
-      });
-      if (existing.totalDocs) continue;
-      await writer.bilingual('posts', (locale) => {
-        const [title, excerpt, body] = note[locale];
-        return {
-          slug,
-          title,
-          excerpt,
-          body: richText(body),
-          cover: notePhoto(photos, note.series),
-          format: note.format,
-          series: note.series,
-          pinned: index === 0,
-          minLevel: note.vip ? 1 : 0,
-          author: artist.id,
-          publishedAt: demoDate(now, (index + 1) / 5),
-        };
-      });
-    }
+  if (existing.hasNextPage) throw new Error('Conflicting demo journal slugs');
+  const used = new Set(existing.docs.map((doc) => doc.slug));
+  let created = 0;
+  for (const note of entries) {
+    if (used.has(note.slug)) continue;
+    await writer.bilingual('posts', (locale) => ({
+      ...channelPost(note, locale, now),
+      format: note.format,
+      series: note.series,
+      pinned: note.slug === 'demo-blog-stories',
+      minLevel: note.vip ? 1 : 0,
+      author: artist.id,
+    }));
+    created++;
   }
+  return created;
+}
+
+export async function seedFanBlog(payload: Payload) {
+  const now = Date.now();
+  await addJournalNotes(payload, now);
+  const writer = demoWriter(payload, await demoAuthor(payload));
+  const photos = await blogPhotos(payload);
   const realVideos = await payload.count({
     collection: 'videos',
     trash: true,

@@ -1,16 +1,16 @@
 import 'server-only';
 
-import { clips, notes } from './blog';
+import { clips } from './blog';
 import { ru } from './content.ru';
 import { uk } from './content.uk';
-import { blogPhotos, clipPhoto, notePhoto } from './photo-catalog';
+import { blogPhotos, clipPhoto } from './photo-catalog';
 import { demoPhoto, photoAlt } from './photos';
 import { demoContext } from './writer';
 
 import type { Locale } from '@/i18n/config';
 import type { Payload } from 'payload';
 
-type Collection = 'posts' | 'videos' | 'galleryItems';
+type Collection = 'videos' | 'galleryItems';
 
 function matches(field: unknown, russian: string | undefined, ukrainian: string | undefined) {
   return Boolean(
@@ -47,7 +47,7 @@ export async function refreshPhotoReferences(payload: Payload) {
   const photos = await blogPhotos(payload);
   let updated = 0;
   const shared = { overrideAccess: true, depth: 0, context: { ...demoContext } } as const;
-  for (const collection of ['posts', 'videos', 'galleryItems'] as const) {
+  for (const collection of ['videos', 'galleryItems'] as const) {
     const result = await payload.find({
       collection,
       overrideAccess: true,
@@ -68,20 +68,7 @@ export async function refreshPhotoReferences(payload: Payload) {
       if (!doc.demo || doc._status !== 'published' || doc.deletedAt) continue;
       const count = initial.get(doc.id);
       if (count !== 3 && !(count === 4 && 'externalId' in doc && doc.thread)) continue;
-      if ('series' in doc) {
-        const note = notes.find((n) => n.series === doc.series);
-        if (
-          !note ||
-          doc.cover ||
-          doc.format !== note.format ||
-          !matches(doc.title, note.ru[0], note.uk[0]) ||
-          !matches(doc.excerpt, note.ru[1], note.uk[1])
-        )
-          continue;
-        const cover = notePhoto(photos, note.series);
-        if (!cover) continue;
-        await payload.update({ ...shared, collection: 'posts', id: doc.id, data: { cover } });
-      } else if ('externalId' in doc) {
+      if ('externalId' in doc) {
         const clipIndex = clips.findIndex(
           (_, index) => doc.externalId === 'demo-placeholder-vlog-' + index,
         );

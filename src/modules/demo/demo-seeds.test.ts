@@ -32,9 +32,10 @@ vi.mock('./assets', () => ({
 import { fanCities } from '@/modules/fan-creations/cities';
 import { forumCategories } from '@/modules/forum/seed';
 
+import { richText } from './channel-posts';
 import { seedAccounts } from './seed-accounts';
 import { demoThreads, seedCommunity } from './seed-community';
-import { richText, seedContent } from './seed-content';
+import { seedContent } from './seed-content';
 import { demoContext, demoWriter } from './writer';
 
 import type { Locale } from '@/i18n/config';
@@ -347,8 +348,9 @@ describe('bilingual editorial and commerce demo graph', () => {
     for (const post of graph.collection('posts')) {
       expect(post.data.author).toBe(accounts.artist.id);
       const text = JSON.stringify(post.data.body);
-      expect(text).toContain('courseCTA');
-      expect(text).toContain(String(content.courses[0]));
+      expect(text).toContain('https://www.youtube.com/watch?v=');
+      expect(text).toContain('pullQuote');
+      expect(text).not.toContain('courseCTA');
       expect(post.locales.ru?.body).not.toEqual(post.locales.uk?.body);
     }
     for (const reel of graph.collection('reels'))

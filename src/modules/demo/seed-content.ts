@@ -3,6 +3,7 @@ import 'server-only';
 import { plainBody } from '@/modules/forum/content-threads';
 
 import { readDemoPhoto, silentAudio, uploadFile } from './assets';
+import { channelPost, notebook } from './channel-posts';
 import { seedMerchandise } from './merchandise';
 import { demoPhoto, photoAlt } from './photos';
 import { demoTexts } from './seed-accounts';
@@ -13,15 +14,6 @@ import type { DemoWriter } from './writer';
 import type { Payload } from 'payload';
 
 export const demoCourseSlug = 'demo-voice-room';
-export const demoPostSlug = (index: number) => `demo-notebook-${index + 1}`;
-export const richText = (text: string) => ({
-  ...plainBody(text),
-  root: {
-    ...plainBody(text).root,
-    children: text.split('\n\n').flatMap((paragraph) => plainBody(paragraph).root.children),
-  },
-});
-
 export async function seedContent(
   payload: Payload,
   writer: DemoWriter,
@@ -252,37 +244,12 @@ export async function seedContent(
     publishedAt: demoDate(now, 50),
   }));
   const posts: number[] = [];
-  for (let index = 0; index < 8; index++) {
-    const post = await writer.bilingual('posts', (locale) => {
-      const copy = demoTexts[locale];
-      const [title, subtitle, text, quote] = at<readonly [string, string, string, string]>(
-        copy.posts,
-        index,
-      );
-      const body = richText(text);
-      body.root.children.push(
-        ...[
-          { blockType: 'pullQuote', text: quote, attribution: accounts.artist.nickname },
-          {
-            blockType: 'gallery',
-            images: [at(art, index + 16), at(art, index + 17), at(art, index + 18)],
-          },
-          { blockType: 'courseCTA', course: at(courses, 0), buttonLabel: copy.courseButton },
-        ].map((fields) => ({ type: 'block', version: 2, format: '', fields })),
-      );
-      return {
-        title,
-        subtitle,
-        excerpt: subtitle,
-        slug: demoPostSlug(index),
-        body,
-        cover: at(art, index + 5),
-        author: accounts.artist.id,
-        category: category.id,
-        pinned: index === 0,
-        publishedAt: demoDate(now, 2 + index * 5),
-      };
-    });
+  for (const note of notebook) {
+    const post = await writer.bilingual('posts', (locale) => ({
+      ...channelPost(note, locale, now),
+      author: accounts.artist.id,
+      category: category.id,
+    }));
     posts.push(post.id);
   }
   for (let index = 0; index < 5; index++)

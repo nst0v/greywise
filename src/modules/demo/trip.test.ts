@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { channelPost, richText } from './channel-posts';
 import { originalNote, originalPoll, tripSlug } from './previous-trip-sample';
 import { refreshTripInTransaction } from './refresh-trip';
-import { richText } from './seed-content';
 import { tripNote, tripPoll } from './trip';
 
 import type { Locale } from '@/i18n/config';
@@ -105,7 +105,10 @@ describe('local trip example', () => {
         collection: 'posts',
         id: 35,
         locale: 'uk',
-        data: expect.objectContaining({ title: tripNote.uk[0], body: richText(tripNote.uk[2]) }),
+        data: expect.objectContaining({
+          title: tripNote.uk[0],
+          body: channelPost({ ...tripNote, slug: tripSlug }, 'uk', Date.now()).body,
+        }),
       }),
     );
   });

@@ -1,24 +1,9 @@
 import { demoPhoto, photoAlt } from './photos';
 
 import type { DemoPhoto } from './photos';
-import type { PostSeries } from '@/modules/feed/series';
 import type { Payload } from 'payload';
 
 type Photos = Map<DemoPhoto, number>;
-
-// Keep the lead illustration and the independently maintained travel poll intact.
-const notePhotos: Partial<Record<PostSeries, DemoPhoto>> = {
-  backstage: 'studio',
-  week: 'window',
-  answers: 'backstage',
-  fans: 'notebook',
-  archive: 'sky',
-};
-
-export function notePhoto(photos: Photos, series: PostSeries) {
-  const name = notePhotos[series];
-  return name && photos.get(name);
-}
 
 export function clipPhoto(photos: Photos, index: number) {
   const name = (['street', 'coffee', 'notebook'] as const)[index];

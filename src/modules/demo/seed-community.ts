@@ -257,7 +257,7 @@ export async function seedCommunity(
           ? at(content.posts, linkedPosts++)
           : undefined;
     const age = (now - Date.parse(author.createdAt)) / 86_400_000;
-    const threadAge = Math.min(age - 0.05, 1 + (index % 20) / 2);
+    const threadAge = Math.min(age - 0.05, thread[4]);
     const createdAt = demoDate(now, threadAge);
     const doc = await writer.create('threads', {
       category: category.id,

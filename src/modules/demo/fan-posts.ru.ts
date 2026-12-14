@@ -5,7 +5,7 @@ export const questions = [
   { text: 'Какой день из старых влогов хочется прожить ещё раз?', likes: 2, actor: 4 },
 ] as const;
 
-export const chatReply = 'Ту, где на подоконнике две чашки. У меня дома точно такие же.';
+export const chatReply = 'Ту, где Серёжа на сцене и идёт снег. Хочу такой постер над пианино.';
 
 // The order follows the second group of authors on the demo wall.
 export const wallPosts = [
