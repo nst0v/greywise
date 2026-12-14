@@ -34,6 +34,7 @@ import ui from './account.module.css';
 import { accountRequest, AccountRequestError } from './api';
 import { AvatarEditor } from './avatar-editor';
 import { RequestFeedback } from './feedback';
+import { SocialShortcuts, type SocialName } from './social-badges';
 
 import type { Locale } from '@/i18n/config';
 import type { getAccountSettings } from '@/modules/account/profile';
@@ -44,7 +45,11 @@ export type AccountProps = {
   challenge?: string;
 };
 
-function AccountHeader({ locale, settings }: AccountProps) {
+function AccountHeader({
+  locale,
+  settings,
+  onEdit,
+}: AccountProps & { onEdit: (name: SocialName) => void }) {
   const { user } = settings;
   const t = useTranslations('auth');
   const router = useRouter();
@@ -108,6 +113,7 @@ function AccountHeader({ locale, settings }: AccountProps) {
               </p>
             )
           )}
+          <SocialShortcuts user={user} onEdit={onEdit} />
         </div>
         <button
           className={ui.logout}
@@ -152,6 +158,7 @@ export function AccountSettings({ children, ...props }: AccountProps & { childre
   const base = '/' + locale + '/account';
   const layout = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const socialFocus = useRef<SocialName | null>(null);
   const panels = [
     ['profile', UserRound, t('profileTitle')],
     ['preferences', Languages, t('preferences')],
@@ -179,11 +186,21 @@ export function AccountSettings({ children, ...props }: AccountProps & { childre
   const [active, label] = route ?? [tab, caption];
   const open = Boolean(route || selected);
   const previous = useRef(open ? active : null);
+  function focusSocial(name: SocialName) {
+    const field = layout.current?.querySelector<HTMLInputElement>('input[name="' + name + '"]');
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
   useLayoutEffect(() => {
     const current = open ? active : null;
     const last = previous.current;
     if (current === last) return;
     previous.current = current;
+    if (current === 'profile' && socialFocus.current) {
+      focusSocial(socialFocus.current);
+      socialFocus.current = null;
+      return;
+    }
     const compact = window.matchMedia('(max-width: 53.99rem)').matches;
     if (compact) window.scrollTo({ top: 0, behavior: 'instant' });
     if (open || !compact) {
@@ -203,11 +220,16 @@ export function AccountSettings({ children, ...props }: AccountProps & { childre
     } else if (key) window.history.pushState(null, '', target);
     else window.history.replaceState(null, '', target);
   }
+  function editSocial(name: SocialName) {
+    if (open && active === 'profile') return focusSocial(name);
+    socialFocus.current = name;
+    show('profile');
+  }
   return (
     <div className={ui.layout} ref={layout} data-open={open}>
       <div className={ui.overview}>
         <h1 className={`sr-only ${ui.mobileTitle}`}>{t('accountTitle')}</h1>
-        <AccountHeader {...props} />
+        <AccountHeader {...props} onEdit={editSocial} />
       </div>
       <nav className={ui.menu} aria-label={t('settings')}>
         <h2>{t('settings')}</h2>

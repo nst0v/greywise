@@ -1,0 +1,107 @@
+import Image from 'next/image';
+import { useTranslations } from 'next-intl';
+
+import { Input } from '@/components/ui/overlays';
+import { instagramSchema, telegramHandleSchema } from '@/modules/account/personal-data';
+
+import ui from './account.module.css';
+import styles from './social-badges.module.css';
+
+const networks = [
+  { name: 'instagram', image: 'instagram', label: 'instagram', schema: instagramSchema, limit: 31 },
+  {
+    name: 'telegramHandle',
+    image: 'telegram',
+    label: 'providerTelegram',
+    schema: telegramHandleSchema,
+    limit: 33,
+  },
+] as const;
+
+type Network = (typeof networks)[number];
+export type SocialName = Network['name'];
+type Handles = Record<SocialName, string>;
+
+function SocialIcon({ network, filled }: { network: Network; filled: boolean }) {
+  return (
+    <Image
+      alt=""
+      unoptimized
+      src={'/icons/social/' + network.image + '.webp'}
+      width={192}
+      height={192}
+      className={styles.icon}
+      data-social={network.name}
+      data-filled={filled}
+    />
+  );
+}
+
+export function SocialShortcuts({
+  user,
+  onEdit,
+}: {
+  user: Handles;
+  onEdit: (name: SocialName) => void;
+}) {
+  const t = useTranslations('auth');
+  return (
+    <div className={styles.shortcuts}>
+      {networks.map((network) => {
+        const filled = Boolean(user[network.name]);
+        const provider = { network: t(network.label) };
+        const label = filled ? t('editSocial', provider) : t('addSocial', provider);
+        return (
+          <button
+            key={network.name}
+            type="button"
+            data-social-edit={network.name}
+            title={label}
+            aria-label={label}
+            onClick={() => onEdit(network.name)}
+          >
+            <SocialIcon network={network} filled={filled} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function SocialFields({
+  values,
+  onChange,
+}: {
+  values: Handles;
+  onChange: (name: SocialName, value: string) => void;
+}) {
+  const t = useTranslations('auth');
+  return (
+    <section className={ui.group} aria-labelledby="profile-socials">
+      <h2 id="profile-socials">{t('mySocials')}</h2>
+      <div className={styles.fields}>
+        {networks.map((network) => {
+          const value = values[network.name];
+          const parsed = network.schema.safeParse(value);
+          return (
+            <div className={styles.field} key={network.name}>
+              <SocialIcon network={network} filled={parsed.success && Boolean(parsed.data)} />
+              <Input
+                name={network.name}
+                label={t(network.label)}
+                value={value}
+                autoCapitalize="none"
+                spellCheck={false}
+                autoComplete="off"
+                maxLength={network.limit}
+                placeholder={t('instagramHint')}
+                onChange={(event) => onChange(network.name, event.target.value)}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <p className={ui.hint}>{t('socialPrivacy')}</p>
+    </section>
+  );
+}

@@ -58,6 +58,9 @@ export function RequestFeedback({ error, success }: { error?: Error | null; succ
       case 'invalidNickname':
         text = t('errors.invalidNickname');
         break;
+      case 'invalidTelegramHandle':
+        text = t('errors.invalidTelegramHandle');
+        break;
       case 'invalidInstagram':
         text = t('errors.invalidInstagram');
         break;

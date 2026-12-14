@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -18,6 +18,7 @@ import { RequestFeedback } from './feedback';
 import { Interests } from './interests';
 import { NicknameField } from './nickname-field';
 import { LocalePreferences } from './preferences';
+import { SocialFields } from './social-badges';
 
 import type { AccountProps } from './account-settings';
 import type { Currency, Locale } from '@/i18n/config';
@@ -37,9 +38,12 @@ function SaveForm({
 }) {
   const t = useTranslations('auth');
   const router = useRouter();
+  const client = useQueryClient();
   const save = useMutation({
     mutationFn: (input: Record<string, unknown>) => accountRequest('/api/account/profile', input),
-    onSuccess: () => {
+    onSuccess: (_, input) => {
+      if ('instagram' in input || 'telegramHandle' in input)
+        void client.invalidateQueries({ queryKey: ['badges', 'state'] });
       if (redirectTo) window.location.assign(redirectTo);
       else router.refresh();
     },
@@ -77,7 +81,10 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
   const { user } = settings;
   const [nickname, setNickname] = useState(user.nickname);
   const [birthDate, setBirthDate] = useState(user.birthDate);
-  const [instagram, setInstagram] = useState(user.instagram);
+  const [handles, setHandles] = useState({
+    instagram: user.instagram,
+    telegramHandle: user.telegramHandle,
+  });
   const [gender, setGender] = useState<string>(user.gender);
   const fans = isEnabled('fans');
   const [bio, setBio] = useState(user.bio);
@@ -111,8 +118,11 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
           nickname,
           bio,
           city,
-          instagram,
-          gender,
+          ...(handles.instagram !== user.instagram ? { instagram: handles.instagram } : {}),
+          ...(handles.telegramHandle !== user.telegramHandle
+            ? { telegramHandle: handles.telegramHandle }
+            : {}),
+          ...(gender !== user.gender ? { gender } : {}),
           ...(!user.birthDate && birthDate ? { birthDate } : {}),
         })}
       >
@@ -138,6 +148,10 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
           />
           <p className={ui.counter}>{t('bioCount', { count: bio.length })}</p>
         </div>
+        <SocialFields
+          values={handles}
+          onChange={(name, value) => setHandles((current) => ({ ...current, [name]: value }))}
+        />
         <div className={ui.group}>
           <p className={ui.hint}>{t('profileDetailsPrivate')}</p>
           <Input
@@ -149,17 +163,6 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
             readOnly={Boolean(user.birthDate)}
             hint={user.birthDate ? t('profileBirthFixed') : undefined}
             onChange={(event) => setBirthDate(event.target.value)}
-          />
-          <Input
-            name="instagram"
-            label={t('instagram')}
-            value={instagram}
-            autoCapitalize="none"
-            spellCheck={false}
-            autoComplete="off"
-            maxLength={31}
-            placeholder={t('instagramHint')}
-            onChange={(event) => setInstagram(event.target.value)}
           />
           <Select
             name="gender"
