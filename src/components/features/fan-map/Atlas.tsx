@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { lazy, Suspense, useMemo } from 'react';
 
-import { groupPins, project, world, zoomAt } from '@/modules/fan-map/atlas';
+import { groupPins, ownMarker, project, world, zoomAt } from '@/modules/fan-map/atlas';
 
 import styles from './atlas.module.css';
 import { MapPins } from './MapPins';
@@ -45,11 +45,10 @@ export function Atlas({
     choose,
     editing,
   );
-  const gap = bounds.width < 620 ? 33 : 39;
-  const groups = useMemo(
-    () => (state ? groupPins(state, { width: size.width, height: size.height }, gap) : []),
-    [state, size.width, size.height, gap],
-  );
+  const groups = useMemo(() => {
+    if (!state) return pin ? [ownMarker(pin)] : [];
+    return groupPins(state, { width: size.width, height: size.height }, 44);
+  }, [state, pin, size.width, size.height]);
   const detailed = view.zoom > 1;
   const credits =
     detailed &&
@@ -116,8 +115,8 @@ export function Atlas({
         <div className={styles.plane} style={plane}>
           <MapPins
             groups={groups}
+            atLimit={view.zoom >= maxZoom}
             view={view}
-            pin={pin}
             bounds={bounds}
             size={size}
             explore={(point) => {

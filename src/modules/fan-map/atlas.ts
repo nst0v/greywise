@@ -1,6 +1,6 @@
 import { roundPin } from './schema';
 
-import type { Pin, PinColor, FanMapState } from './schema';
+import type { ColoredPin, Pin, PinColor, FanMapState } from './schema';
 
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
@@ -72,18 +72,30 @@ export function stepPin(pin: Pin, key: string, fast: boolean) {
   return { lat: clamp(lat, -90, 90), lng: clamp(lng, -180, 180) };
 }
 
-export type Group = Point & { count: number; colors: PinColor[] };
-// Keep the viewer's marker separate. Merge nearby pin heads in screen space, splitting on zoom.
+export type Group = Point & { count: number; colors: PinColor[]; own?: boolean };
+
+export function ownMarker(pin: ColoredPin): Group {
+  return { ...project(pin), count: 1, colors: [pin.color], own: true };
+}
+
+// Start with the viewer's pin so nearby hearts share its anchor instead of hiding the count.
 export function groupPins({ pins, own }: FanMapState, size: Size, gap: number): Group[] {
   const buckets = new Map<number, Group[]>();
   const cols = Math.ceil(size.width / gap) + 3;
   const groups: Group[] = [];
+  const keyOf = ({ x, y }: Point) =>
+    Math.floor((y * size.height) / gap) * cols + Math.floor((x * size.width) / gap);
+  if (own) {
+    const marker = ownMarker(own);
+    groups.push(marker);
+    buckets.set(keyOf(marker), [marker]);
+  }
   // The anchor is an occupied cell, so a group of coastal towns never drifts out to sea.
   for (const pin of pins) {
     const count = pin.count - (own?.color === pin.color && samePin(pin, own) ? 1 : 0);
     if (!count) continue;
     const { x, y } = project(pin);
-    const key = Math.floor((y * size.height) / gap) * cols + Math.floor((x * size.width) / gap);
+    const key = keyOf({ x, y });
     let closest: Group | undefined;
     let distance = gap;
     for (let i = -1; i <= 1; i++)

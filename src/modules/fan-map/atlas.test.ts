@@ -56,7 +56,7 @@ describe('fan atlas', () => {
       groupPins({ signedIn: false, pins, own: null }, { width: 360, height: 180 }, 20),
     ).toEqual([{ ...project({ lat: 0, lng: -1 }), count: 11, colors: ['red', 'pink'] }]);
   });
-  it('removes just the signed-in heart from a shared place, preserving the other colors', () => {
+  it('anchors a shared place at the signed-in heart and keeps each color once', () => {
     const place = { lat: 43.5, lng: 4 };
     const state: FanMapState = {
       signedIn: true,
@@ -68,7 +68,7 @@ describe('fan atlas', () => {
       ],
     };
     expect(groupPins(state, { width: 360, height: 360 }, 20)).toEqual([
-      { ...project(place), count: 4, colors: ['pink', 'violet'] },
+      { ...project(place), own: true, count: 5, colors: ['gold', 'pink', 'violet'] },
     ]);
   });
   it('splits nearby pins on zoom without counting the owner twice', () => {
@@ -80,10 +80,12 @@ describe('fan atlas', () => {
         { lat: 0, lng: 1, color: 'red', count: 1 },
       ],
     };
-    expect(groupPins(state, { width: 360, height: 180 }, 18)).toMatchObject([{ count: 3 }]);
+    expect(groupPins(state, { width: 360, height: 180 }, 18)).toMatchObject([
+      { own: true, count: 4, colors: ['blue', 'red'] },
+    ]);
     expect(groupPins(state, { width: 7200, height: 3600 }, 18)).toMatchObject([
-      { count: 2 },
-      { count: 1 },
+      { own: true, count: 3, colors: ['blue'] },
+      { count: 1, colors: ['red'] },
     ]);
     expect(groupPins({ ...state, own: null }, { width: 360, height: 180 }, 18)).toMatchObject([
       { count: 4 },
