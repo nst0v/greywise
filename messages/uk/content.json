@@ -121,5 +121,8 @@
     "other": "Інша платформа"
   },
   "photoUnavailable": "Світлина не завантажилася",
-  "noPreview": "У демоверсії можна прочитати текст. Відео поки немає."
+  "watchVideo": "Дивитися",
+  "channelArchive": "Усі відео на YouTube",
+  "openYouTube": "Перейти на YouTube",
+  "videoUnavailable": "Відео не завантажилися. Спробуй ще раз згодом."
 }

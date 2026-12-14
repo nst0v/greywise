@@ -1,4 +1,5 @@
 import { CourseCard, EventCard, PostCard } from '@/components/brand/cards';
+import { LocalDate } from '@/components/ui/local-date';
 import { ArtistImage } from '@/components/ui/media';
 import { PageLink as NextLink } from '@/components/ui/page-link';
 
@@ -50,19 +51,30 @@ export function ContentCards({
             date={doc.startsAt ? formatContentDate(doc.startsAt, locale, doc.timezone) : undefined}
           />
         ) : (
-          <article key={doc.id} className="content-grid__item">
-            {doc.cover ? (
+          <article key={doc.pathname} className="content-grid__item">
+            {doc.collection === 'videos' && doc.cover ? (
+              <NextLink href={common.href} tabIndex={-1} aria-hidden="true">
+                <ArtistImage
+                  {...doc.cover}
+                  placeholderLabel={doc.title}
+                  aspect="16:9"
+                  priority={index === 0}
+                />
+              </NextLink>
+            ) : doc.cover ? (
               <ArtistImage
                 {...doc.cover}
                 placeholderLabel={doc.title}
-                aspect={doc.collection === 'videos' ? '16:9' : '1:1'}
+                aspect="1:1"
                 priority={index === 0}
               />
             ) : null}
             <Heading>
               <NextLink href={`/${locale}${doc.pathname}`}>{doc.title}</NextLink>
             </Heading>
-            {doc.releaseDate ? (
+            {doc.collection === 'videos' && doc.publishedAt ? (
+              <LocalDate value={doc.publishedAt} locale={locale} short />
+            ) : doc.releaseDate ? (
               <time dateTime={doc.releaseDate}>{formatContentDate(doc.releaseDate, locale)}</time>
             ) : null}
             {doc.description ? <p>{doc.description}</p> : null}
@@ -70,7 +82,7 @@ export function ContentCards({
               className="pill-button pill-button--outline"
               href={`/${locale}${doc.pathname}`}
             >
-              {copy.read}
+              {doc.collection === 'videos' ? copy.watchVideo : copy.read}
             </NextLink>
           </article>
         );

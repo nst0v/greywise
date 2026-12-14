@@ -45,6 +45,7 @@ import {
   getGalleryItems,
   savedPosts,
 } from '@/modules/public-content/service';
+import { channelUrl } from '@/modules/public-content/youtube';
 import { contentJsonLd } from '@/modules/seo/content';
 import { pageJsonLd } from '@/modules/seo/metadata';
 import { getSitePolicy } from '@/modules/settings/runtime';
@@ -253,7 +254,17 @@ export async function ContentRoutePage({
           ) : saved ? (
             <SavedEmpty locale={locale} />
           ) : (
-            <p className="content-empty">{copy.empty}</p>
+            <p className="content-empty">{list.unavailable ? copy.videoUnavailable : copy.empty}</p>
+          )}
+          {route.collection === 'videos' && (
+            <a
+              className="pill-button pill-button--outline"
+              href={channelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {copy.channelArchive}
+            </a>
           )}
           <Pagination list={list} locale={locale} pathname={listPath} params={query} copy={copy} />
           {route.collection === 'posts' ? (
@@ -365,8 +376,8 @@ export async function ContentRoutePage({
     content = unlocked ? (
       <>
         <VideoPlayer
+          key={doc.externalId}
           video={{
-            id: doc.id,
             title: doc.title,
             provider: doc.provider,
             externalId: doc.externalId,
@@ -376,7 +387,7 @@ export async function ContentRoutePage({
           copy={copy}
         />
         {doc.transcript ? <RichText value={doc.transcript} locale={locale} copy={copy} /> : null}
-        {(await getSitePolicy()).features.forum && (
+        {doc.id > 0 && (await getSitePolicy()).features.forum && (
           <MutationButton
             kind="discuss"
             collection={doc.collection}
@@ -447,7 +458,7 @@ export async function ContentRoutePage({
             {doc.readingTime ? <span>{`${doc.readingTime} ${copy.minutes}`}</span> : null}
             {doc.publishedAt ? <LocalDate locale={locale} value={doc.publishedAt} short /> : null}
           </div>
-          {doc.cover ? (
+          {doc.cover && (doc.collection !== 'videos' || !unlocked) ? (
             <ArtistImage
               {...doc.cover}
               placeholderLabel={doc.title}
@@ -460,12 +471,16 @@ export async function ContentRoutePage({
           <VipLock state={lockedState(doc.gate)} locale={locale} minLevel={doc.minLevel} />
         ) : null}
         {unlocked &&
+        doc.id > 0 &&
         (doc.collection === 'posts' || doc.collection === 'videos') &&
         (await getSitePolicy()).features.questions ? (
           <QuestionLinks collection={doc.collection} id={doc.id} locale={locale} />
         ) : null}
         {content}
-        {unlocked && doc.collection !== 'posts' && (await getSitePolicy()).features.forum ? (
+        {unlocked &&
+        doc.id > 0 &&
+        doc.collection !== 'posts' &&
+        (await getSitePolicy()).features.forum ? (
           <ContentDiscussion collection={doc.collection} id={doc.id} locale={locale} />
         ) : null}
       </article>

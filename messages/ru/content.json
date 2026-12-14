@@ -121,5 +121,8 @@
     "other": "Другая площадка"
   },
   "photoUnavailable": "Фотография не загрузилась",
-  "noPreview": "В демоверсии доступен текст. Видео пока нет."
+  "watchVideo": "Смотреть",
+  "channelArchive": "Все видео на YouTube",
+  "openYouTube": "Открыть на YouTube",
+  "videoUnavailable": "Не получилось загрузить видео. Попробуй чуть позже."
 }

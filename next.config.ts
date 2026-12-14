@@ -25,6 +25,15 @@ const nextConfig: NextConfig = {
   },
   images: {
     localPatterns: [{ pathname: '/api/media/file/**' }],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'i.ytimg.com',
+        port: '',
+        pathname: '/vi/*/hqdefault.jpg',
+        search: '',
+      },
+    ],
     formats: ['image/avif', 'image/webp'],
   },
   outputFileTracingIncludes: {

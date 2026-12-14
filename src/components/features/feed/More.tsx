@@ -36,7 +36,7 @@ export async function BehindScenes({ locale }: { locale: Locale }) {
       </div>
       <div className={styles.clips}>
         {docs.slice(0, 3).map((video) => (
-          <Link key={video.id} href={'/' + locale + video.pathname}>
+          <Link key={video.pathname} href={'/' + locale + video.pathname}>
             {video.cover && (
               <ArtistImage {...video.cover} aspect="16:9" placeholderLabel={video.title} />
             )}
