@@ -1,8 +1,8 @@
 export const levels = [
-  { key: 'newcomer', xp: 0 },
-  { key: 'fan', xp: 100 },
-  { key: 'superfan', xp: 500 },
-  { key: 'legend', xp: 2000 },
+  { key: 'newcomer', metal: 'bronze', xp: 0 },
+  { key: 'fan', metal: 'silver', xp: 100 },
+  { key: 'superfan', metal: 'gold', xp: 500 },
+  { key: 'legend', metal: 'diamond', xp: 2000 },
 ] as const;
 export function getLevel(xp: number) {
   const safe = Math.max(0, Number.isFinite(xp) ? xp : 0);

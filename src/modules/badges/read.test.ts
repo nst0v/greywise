@@ -48,6 +48,24 @@ describe('badge public projection', () => {
     });
     expect(mocks.find).toHaveBeenCalledTimes(1);
   });
+  it('counts completed conditions without revealing a locked secret or guessing rank', async () => {
+    mocks.auth.mockResolvedValue({ user: { id: 4, xp: 100 } });
+    const first = { type: 'counter', event: 'XpEarned', threshold: 100 };
+    const criteria = { type: 'composite', allOf: [first, normal.criteria] };
+    const mixed = { type: 'composite', allOf: [first, { type: 'manual' }] };
+    mocks.find.mockImplementation(({ collection }: { collection: string }) => ({
+      docs:
+        collection === 'badges'
+          ? [
+              { ...normal, criteria },
+              { ...secret, criteria },
+              { ...normal, criteria: mixed },
+            ]
+          : [],
+    }));
+    const rows = await getBadgeCatalog('uk');
+    expect(rows.map((badge) => badge.progress)).toEqual([{ current: 1, target: 2 }, null, null]);
+  });
   it('reveals only the current owner award and derives progress from unrevoked facts', async () => {
     mocks.auth.mockResolvedValue({ user: { id: 4 } });
     mocks.find.mockImplementation(({ collection }: { collection: string }) => {

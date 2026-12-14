@@ -87,7 +87,11 @@ async function catalog(
     const concealed = badge.isSecret && !award;
     const criterion = criteriaSchema.safeParse(badge.criteria);
     const progress =
-      !concealed && criterion.success && criterion.data.type === 'counter'
+      !concealed &&
+      criterion.success &&
+      (criterion.data.type === 'counter' ||
+        (criterion.data.type === 'composite' &&
+          criterion.data.allOf.every((child) => child.type === 'counter')))
         ? criterionProgress(criterion.data, events, {
             now: new Date().toISOString(),
             xp: req.user?.xp ?? 0,
