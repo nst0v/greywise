@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+
+import { fanCities } from '@/modules/fan-creations/cities';
+
+import { otherPlaces } from './place-data';
+import { searchPlaces } from './places';
+
+describe('fan map place search', () => {
+  it('reuses the existing city centres without exposing identifiers to the editor', () => {
+    for (const { ru, uk, lat, lng } of fanCities) {
+      expect(searchPlaces(ru, 'uk')[0]).toEqual({ name: uk, lat, lng });
+      expect(searchPlaces(uk, 'ru')[0]).toEqual({ name: ru, lat, lng });
+    }
+  });
+
+  it.each([
+    ['  МОСКВА ', 'uk', 'Москва'],
+    ['київ', 'ru', 'Киев'],
+    ['Одеса', 'ru', 'Одесса'],
+    ['Берлин', 'uk', 'Берлін'],
+    ['Алматы', 'uk', 'Алмати'],
+    ['Астана', 'uk', 'Астана'],
+    ['Токіо', 'ru', 'Токио'],
+    ['Екатеринбург', 'uk', 'Єкатеринбург'],
+    ['New York', 'ru', 'Нью-Йорк'],
+    ['нью йорк', 'uk', 'Нью-Йорк'],
+    ['Петербург', 'ru', 'Санкт-Петербург'],
+    ["кам'янець", 'uk', 'Кам’янець-Подільський'],
+    ['Кишинев', 'ru', 'Кишинёв'],
+    ['chisinau', 'uk', 'Кишинів'],
+    ['лондон', 'uk', 'Лондон'],
+    ['ош', 'ru', 'Ош'],
+  ] as const)('finds %s and returns the %s label', (input, locale, expected) => {
+    expect(searchPlaces(input, locale)[0]?.name).toBe(expected);
+  });
+
+  it('distinguishes cities with the same name and limits broad searches', () => {
+    expect(searchPlaces('Валенсия', 'uk').map((p) => p.name)).toEqual(
+      expect.arrayContaining(['Валенсія, Іспанія', 'Валенсія, Венесуела']),
+    );
+    expect(searchPlaces('к', 'ru')).toHaveLength(6);
+    expect(searchPlaces(' @— ', 'ru')).toEqual([]);
+    expect(searchPlaces('місто поза довідником', 'uk')).toEqual([]);
+  });
+
+  it('keeps unique translated names and valid coordinates across the whole index', () => {
+    const ruNames = new Set<string>(fanCities.map((city) => city.ru));
+    const ukNames = new Set<string>(fanCities.map((city) => city.uk));
+    for (const [ru, uk, , lat, lng] of otherPlaces) {
+      expect(uk).not.toMatch(/[ыэъё]/iu);
+      expect(Math.abs(lat)).toBeLessThanOrEqual(90);
+      expect(Math.abs(lng)).toBeLessThanOrEqual(180);
+      ruNames.add(ru);
+      ukNames.add(uk);
+    }
+    const size = fanCities.length + otherPlaces.length;
+    expect(ruNames.size).toBe(size);
+    expect(ukNames.size).toBe(size);
+  });
+});
