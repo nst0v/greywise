@@ -203,11 +203,11 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
   test.setTimeout(120000);
   const marker = randomUUID();
   const password = randomBytes(24).toString('base64url');
-  async function signIn() {
+  async function signIn(destination: RegExp) {
     await page.getByLabel(ru.email, { exact: true }).fill(`fan-map-${marker}@journeys.invalid`);
     await page.getByLabel(ru.password, { exact: true }).fill(password);
     await page.getByRole('button', { name: ru.signIn, exact: true }).click();
-    await expect(page).toHaveURL(/\/ru\/fans(?:\?pin=1)?$/u, { timeout: 15000 });
+    await expect(page).toHaveURL(destination, { timeout: 15000 });
   }
   fixture('create', marker, password);
   try {
@@ -230,7 +230,7 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     if (isMobile) await login.tap();
     else await login.click();
     if (isMobile && viewport) await page.setViewportSize(viewport);
-    await signIn();
+    await signIn(/\/ru\/fans(?:\?pin=1)?$/u);
     const search = dialog.locator('input[type="search"]');
     await expect(dialog.locator('button[data-pin-save]')).toBeEnabled();
     await expect(blue).toBeChecked();
@@ -261,8 +261,9 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     await page.goto('/ru/fans');
     await expectWorld(page.locator('main [data-fan-map]'));
     await expect(own).toHaveCount(0);
-    await page.goto('/ru/auth/login?returnTo=%2Fru%2Ffans');
-    await signIn();
+    await page.goto('/ru/auth/login');
+    await signIn(/\/ru\/?$/u);
+    await page.goto('/ru/fans');
     await expect(own).toHaveAttribute('data-color', 'blue');
     await edit.click();
     await expect(blue).toBeChecked();
