@@ -1,4 +1,11 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight, MessageCircle, PenLine } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  MessageCircle,
+  PenLine,
+  Pin,
+} from 'lucide-react';
 import { createTranslator } from 'next-intl';
 import { Suspense } from 'react';
 
@@ -10,6 +17,7 @@ import { loadNamespace } from '@/i18n/messages';
 import { blogOpening } from '@/modules/feed/home';
 
 import { PostLabel, PostRows } from './Archive';
+import { BlogOpening } from './BlogOpening';
 import styles from './feed.module.css';
 import { Marginalia } from './Marginalia';
 import { Projects, ActiveTopics, BehindScenes } from './More';
@@ -17,7 +25,7 @@ import { Projects, ActiveTopics, BehindScenes } from './More';
 import type { Locale } from '@/i18n/config';
 
 export async function BlogHome({ locale }: { locale: Locale }) {
-  const [copy, { features, lead, vip, posts, thread }] = await Promise.all([
+  const [copy, { features, lead, vip, posts }] = await Promise.all([
     loadNamespace(locale, 'feed'),
     blogOpening(locale),
   ]);
@@ -25,11 +33,15 @@ export async function BlogHome({ locale }: { locale: Locale }) {
   const base = '/' + locale;
   return (
     <>
-      <div className={styles.page}>
+      <BlogOpening>
         <nav className={styles.topline} aria-label={t('eyebrow')}>
-          <span>
-            <PenLine size={16} aria-hidden="true" />
-            {t('eyebrow')}
+          <span className={lead?.pinned ? styles.pin : undefined}>
+            {lead?.pinned ? (
+              <Pin size={16} aria-hidden="true" />
+            ) : (
+              <PenLine size={16} aria-hidden="true" />
+            )}
+            {lead?.pinned ? t('pinned') : t('eyebrow')}
           </span>
           {features.questions && (
             <Link href={base + '/questions#ask'}>
@@ -39,41 +51,39 @@ export async function BlogHome({ locale }: { locale: Locale }) {
           )}
         </nav>
         {lead ? (
-          <article className={styles.lead}>
-            {!lead.cover && lead.slug === 'demo-blog-stories' && <Marginalia />}
-            <PostLabel post={lead} locale={locale} />
-            <h1>
-              <Link href={base + lead.pathname}>{lead.title}</Link>
-            </h1>
-            {lead.description && <p>{lead.description}</p>}
-            <div className={styles.actions}>
-              <Link className={styles.primary} href={base + lead.pathname}>
-                {t('lead')}
-                <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-              {features.forum && (
-                <Link
-                  href={
-                    thread
-                      ? base + '/community/t/' + thread + '-discussion'
-                      : base + lead.pathname + '#discussion'
-                  }
-                >
-                  <MessageCircle size={17} aria-hidden="true" />
-                  {t('discuss')}
-                </Link>
-              )}
-            </div>
-            {lead.cover && (
+          <article className={styles.lead} data-photo={lead.photoShape}>
+            {lead.cover ? (
               <ArtistImage
                 {...lead.cover}
                 aspect="16:9"
-                sizes="(min-width: 48rem) 44rem, 90vw"
+                sizes="(min-width: 66rem) 29rem, (min-width: 48rem) 44vw, (min-width: 32rem) 30rem, 92vw"
                 className={styles.cover}
                 placeholderLabel={lead.title}
+                fallbackLabel={t('photoUnavailable')}
                 priority
               />
-            )}
+            ) : lead.slug === 'demo-blog-stories' ? (
+              <Marginalia />
+            ) : null}
+            <div className={styles.intro}>
+              <PostLabel post={lead} locale={locale} />
+              <h1>
+                <Link href={base + lead.pathname}>{lead.title}</Link>
+              </h1>
+              {lead.description && <p>{lead.description}</p>}
+              <div className={styles.actions}>
+                <Link className={styles.primary} href={base + lead.pathname}>
+                  {t('lead')}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+                {features.forum && (
+                  <Link href={base + lead.pathname + '#post-comments'}>
+                    <MessageCircle size={18} aria-hidden="true" />
+                    {t('discuss')}
+                  </Link>
+                )}
+              </div>
+            </div>
           </article>
         ) : (
           <header className={styles.lead}>
@@ -82,22 +92,22 @@ export async function BlogHome({ locale }: { locale: Locale }) {
           </header>
         )}
         {features.blog && (
-          <section className={styles.list}>
+          <section className={styles.list} aria-label={t('archive')}>
             <div className={styles.bar}>
-              <h2>{t('latest')}</h2>
+              {posts.length > 0 && <h2>{t('latest')}</h2>}
               <Link href={base + '/journal'}>
                 {t('archive')}
                 <ArrowUpRight size={19} aria-hidden="true" />
               </Link>
             </div>
-            <PostRows posts={posts} locale={locale} />
+            {posts.length > 0 && <PostRows posts={posts} locale={locale} />}
             <Link className={styles.indexLink} href={base + '/journal?rubrics=1#series'}>
               {t('series')}
               <ArrowDownRight size={18} aria-hidden="true" />
             </Link>
           </section>
         )}
-      </div>
+      </BlogOpening>
       <Suspense fallback={null}>
         {features.questions && <QuestionsTeaser locale={locale} />}
         {features.watch && <BehindScenes locale={locale} />}

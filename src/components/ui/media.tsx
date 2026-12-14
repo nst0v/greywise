@@ -22,6 +22,7 @@ export type ArtistImageProps = {
   fallbackSrc?: string;
   alt: string;
   placeholderLabel: string;
+  fallbackLabel?: string;
   aspect?: '9:16' | '4:5' | '1:1' | '16:9';
   focalPoint?: { x: number; y: number };
   blurDataURL?: string;
@@ -36,6 +37,7 @@ export function ArtistImage({
   fallbackSrc,
   alt,
   placeholderLabel,
+  fallbackLabel,
   aspect = '4:5',
   focalPoint,
   blurDataURL,
@@ -51,7 +53,11 @@ export function ArtistImage({
   const style = { '--image-aspect': `${width} / ${height}` } as CSSProperties;
   const x = focalPoint ? Math.min(100, Math.max(0, focalPoint.x)) : 50;
   const y = focalPoint ? Math.min(100, Math.max(0, focalPoint.y)) : 50;
-  const fallback = (
+  const fallback = fallbackLabel ? (
+    <div className="artist-image__placeholder" role="img" aria-label={alt || placeholderLabel}>
+      {fallbackLabel}
+    </div>
+  ) : (
     <div className="artist-image__placeholder" role="img" aria-label={alt || placeholderLabel}>
       <span className="example-image-ru" lang="ru">
         {exampleCard.ru}

@@ -608,11 +608,19 @@
   }
 }
 
-/* Keep the room within reach when reading the FAQ or watching a video. */
+/* Keep the room within reach when reading a post, browsing the FAQ or watching a video. */
 .compactLauncher {
   display: none;
 }
-:global(body:has(.chat-faq[data-visible], .watch-layout, .watch-catalog))
+:global(
+    body:has(
+      [data-reading-blog],
+      .content-detail--posts,
+      .chat-faq[data-visible],
+      .watch-layout,
+      .watch-catalog
+    )
+  )
   .dock:is([data-chat='window'], [data-chat='closed']):not(
     :has(.pane > :not(.heading):focus-within)
   ) {

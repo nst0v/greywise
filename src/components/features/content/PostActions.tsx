@@ -168,8 +168,8 @@ export function PostActions({ id, locale, title, href, copy, hearts, preview, si
   const likeLogin = login + encodeURIComponent('#discussion');
   const commentLogin = login + encodeURIComponent('#post-comments');
   useEffect(() => {
-    if (signedIn && window.location.hash === '#post-comments') setExpanded(true);
-  }, [signedIn]);
+    if (window.location.hash === '#post-comments') setExpanded(true);
+  }, []);
   const router = useRouter();
   const [saved, setSaved] = useState(hearts);
   const like = useMutation({

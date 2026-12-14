@@ -10,6 +10,38 @@ import { expectAccessible } from '../helpers/axe';
 const copy = { ru, uk };
 for (const locale of locales) {
   test(
+    locale + ' fans can read the lead once or jump directly to its comments',
+    async ({ page }) => {
+      const t = copy[locale];
+      await page.goto('/' + locale);
+      const opening = page.locator('main article').filter({ has: page.locator('h1') });
+      test.skip(!(await opening.count()), 'No open story');
+      const read = opening.getByRole('link', { name: t.lead, exact: true });
+      const href = await read.getAttribute('href');
+      if (!href) throw new Error('Missing story link');
+      await expect(opening.locator('h1 a')).toHaveAttribute('href', href);
+      await expect(
+        page.getByRole('region', { name: t.archive, exact: true }).locator(`a[href="${href}"]`),
+      ).toHaveCount(0);
+      for (const link of await opening.getByRole('link').all()) {
+        const box = await link.boundingBox();
+        expect(box?.height).toBeGreaterThanOrEqual(44);
+        expect(box?.width).toBeGreaterThanOrEqual(44);
+      }
+      const discuss = opening.getByRole('link', { name: t.discuss, exact: true });
+      if (await discuss.count()) {
+        await expect(discuss).toHaveAttribute('href', href + '#post-comments');
+        await discuss.press('Enter');
+        await expect(page).toHaveURL(href + '#post-comments');
+        await expect(page.locator('[aria-controls="post-comments"]')).toHaveAttribute(
+          'aria-expanded',
+          'true',
+        );
+        await expect(page.locator('#post-comments')).toBeInViewport();
+      }
+    },
+  );
+  test(
     locale + ' fan blog opens on a story, keeps chat visible, and reaches the series archive',
     async ({ page }) => {
       const t = copy[locale];

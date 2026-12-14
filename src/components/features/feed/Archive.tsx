@@ -162,12 +162,13 @@ export async function PostRows({
   const accessible = posts
     .filter((p) => p.gate === 'open' || p.gate === 'granted')
     .map((p) => p.id);
-  const [previews, bookmarks] = await Promise.all([
+  const [previews, bookmarks, feed] = await Promise.all([
     postPreviews(
       locale,
       posts.filter((p) => !p.minLevel).map((p) => p.id),
     ),
     getFavoriteIds(viewer, accessible, 'posts'),
+    loadNamespace(locale, 'feed'),
   ]);
   return (
     <div className={styles.rows}>
@@ -187,20 +188,25 @@ export async function PostRows({
                   {...post.cover}
                   aspect="1:1"
                   placeholderLabel={post.title}
-                  sizes="120px"
+                  fallbackLabel={feed.photoUnavailable}
+                  sizes={
+                    headingLevel === 3
+                      ? '(min-width: 66rem) 19rem, (min-width: 48rem) 30vw, 110px'
+                      : '150px'
+                  }
                 />
               )}
-              <div>
+              <div className={styles.note}>
                 <PostLabel post={post} locale={locale} />
                 <Heading>{post.title}</Heading>
                 {summary && <p>{summary}</p>}
                 {inline && <p>{body}</p>}
               </div>
               {post.minLevel ? (
-                <LockKeyhole aria-label="VIP" size={20} />
-              ) : (
+                <LockKeyhole aria-label={feed.private} className={styles.lock} size={20} />
+              ) : !post.cover && headingLevel === 2 ? (
                 <ArrowUpRight aria-hidden="true" size={24} />
-              )}
+              ) : null}
             </Link>
             {viewer.user && accessible.includes(post.id) && (
               <div className={styles.save}>

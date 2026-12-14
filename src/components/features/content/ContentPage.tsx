@@ -452,6 +452,10 @@ export async function ContentRoutePage({
       </main>
     );
   }
+  const photoFallback =
+    doc.collection === 'posts' && doc.cover
+      ? (await loadNamespace(locale, 'feed')).photoUnavailable
+      : undefined;
   const coverStyle =
     doc.collection === 'posts' && doc.cover?.width && doc.cover.height
       ? ({ '--post-cover-ratio': doc.cover.width / doc.cover.height } as CSSProperties)
@@ -483,6 +487,7 @@ export async function ContentRoutePage({
             <ArtistImage
               {...doc.cover}
               placeholderLabel={doc.title}
+              fallbackLabel={photoFallback}
               aspect={doc.collection === 'albums' ? '1:1' : '16:9'}
               sizes={
                 doc.collection === 'posts'
