@@ -70,7 +70,7 @@ import type {
   ContentRoute,
   PublicContent,
 } from '@/modules/public-content/types';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import '@/styles/content.css';
 
 export type ContentSearchParams = Record<string, string | string[] | undefined>;
@@ -452,11 +452,15 @@ export async function ContentRoutePage({
       </main>
     );
   }
+  const coverStyle =
+    doc.collection === 'posts' && doc.cover?.width && doc.cover.height
+      ? ({ '--post-cover-ratio': doc.cover.width / doc.cover.height } as CSSProperties)
+      : undefined;
   return (
     <main id="main-content" className="public-content">
       <JsonLd doc={doc} />
       <article className={`content-detail content-detail--${doc.collection}`}>
-        <header className="content-detail__header">
+        <header className="content-detail__header" style={coverStyle}>
           <p className="brand-overline">
             {doc.collection === 'posts' && doc.series ? (
               <NextLink href={'/' + locale + '/journal?series=' + doc.series}>
@@ -480,6 +484,11 @@ export async function ContentRoutePage({
               {...doc.cover}
               placeholderLabel={doc.title}
               aspect={doc.collection === 'albums' ? '1:1' : '16:9'}
+              sizes={
+                doc.collection === 'posts'
+                  ? '(min-width: 45rem) 42.5rem, calc(100vw - 2rem)'
+                  : undefined
+              }
               priority
             />
           ) : null}

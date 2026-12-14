@@ -1,4 +1,5 @@
 import { currencies } from '@/i18n/config';
+import { supportedImageTypes } from '@/modules/uploads/validation';
 
 import type { ContentImage, ContentInterest, ContentTariff } from './types';
 
@@ -56,6 +57,23 @@ export function publicImage(value: unknown): ContentImage | undefined {
     ...(text(image.blurhash) ? { blurhash: text(image.blurhash) } : {}),
     ...(x !== undefined && y !== undefined ? { focalPoint: { x, y } } : {}),
   };
+}
+export function publicPostCover(value: unknown): ContentImage | undefined {
+  const image = record(value);
+  // The media library also holds video files and older member uploads.
+  if (
+    (image.collection != null && image.collection !== 'media') ||
+    image.uploadedBy != null ||
+    !/^[^/\\]+\.(?:jpe?g|png|webp)$/iu.test(text(image.filename)) ||
+    (image.mimeType != null && !supportedImageTypes.some((type) => type === image.mimeType))
+  )
+    return undefined;
+  const cover = publicImage(image);
+  if (!cover) return undefined;
+  const { width, height } = image;
+  const pixels = (n: unknown): n is number =>
+    typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
+  return pixels(width) && pixels(height) ? { ...cover, width, height } : cover;
 }
 export function lexicalText(value: unknown): string {
   const node = record(value);

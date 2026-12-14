@@ -22,6 +22,16 @@
   max-width: 32rem;
   margin-inline: auto;
 }
+.content-detail--posts .content-detail__header .artist-image {
+  --cover-ratio: var(--post-cover-ratio, 4 / 3);
+  aspect-ratio: var(--cover-ratio);
+  max-width: calc(72svh * var(--cover-ratio));
+  margin-inline: auto;
+  background: var(--color-background);
+}
+.content-detail--posts .content-detail__header .artist-image img {
+  object-fit: contain;
+}
 .content-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

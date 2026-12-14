@@ -103,6 +103,57 @@ beforeEach(() => {
 });
 
 describe('public content projections', () => {
+  it('reserves the same public photo in post lists and the reader without copying upload metadata', async () => {
+    const cover = {
+      ...photo,
+      width: 900,
+      height: 1600,
+      mimeType: 'image/webp',
+      uploadedBy: null,
+      url: 'https://storage.invalid/original.webp',
+    };
+    const expected = {
+      src: '/api/media/file/public.webp',
+      alt: photo.alt,
+      focalPoint: { x: 20, y: 40 },
+      width: 900,
+      height: 1600,
+    };
+    io.find.mockResolvedValue(page([{ ...summary, cover }]));
+    io.findByID.mockResolvedValueOnce({ ...summary, body, cover });
+    expect((await getContentList('posts', 'uk')).docs[0]?.cover).toEqual(expected);
+    expect((await getContentDetail('posts', 'letter', 'uk'))?.cover).toEqual(expected);
+    expect(toPublicContent({ cover }, 'albums', 'uk').cover).not.toHaveProperty('width');
+  });
+  it.each([
+    privatePhoto,
+    { ...photo, filename: undefined },
+    { ...photo, filename: '   ' },
+    { ...photo, filename: 'clip.mp4' },
+    { ...photo, mimeType: 'video/webm' },
+    { ...photo, mimeType: 'image/svg+xml' },
+    { ...photo, collection: 'fanUploads' },
+    { ...photo, uploadedBy: 23 },
+    { ...photo, uploadedBy: { id: 23 } },
+  ])('skips non-editorial and unavailable covers on posts (%j)', (cover) => {
+    expect(
+      toPublicContent({ ...summary, cover, poster: photo }, 'posts', 'ru').cover,
+    ).toBeUndefined();
+  });
+  it.each([
+    [1200, undefined],
+    [null, 100],
+    [0, 100],
+    [1200, -900],
+    [1.5, 800],
+    [800, Infinity],
+  ])('keeps legacy photos without unpaired or invalid dimensions (%s, %s)', (width, height) => {
+    const cover = { ...photo, width, height };
+    const result = toPublicContent({ ...summary, cover }, 'posts', 'uk').cover;
+    expect(result?.src).toBe('/api/media/file/public.webp');
+    expect(result).not.toHaveProperty('width');
+    expect(result).not.toHaveProperty('height');
+  });
   it('uses explicit fields and never returns original files, credentials or unsafe rich-text links', () => {
     const projected = toPublicContent(
       {

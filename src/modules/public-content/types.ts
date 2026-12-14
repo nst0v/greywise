@@ -18,6 +18,8 @@ export type ContentImage = {
   src: string;
   fallbackSrc?: string;
   alt: string;
+  width?: number;
+  height?: number;
   blurhash?: string;
   focalPoint?: { x: number; y: number };
 };

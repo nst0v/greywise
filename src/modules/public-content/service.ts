@@ -22,6 +22,7 @@ import {
   number,
   publicHref,
   publicImage,
+  publicPostCover,
   record,
   relationId,
   rows,
@@ -148,7 +149,10 @@ export function toPublicContent(
     alternates: { [locale]: pathname },
     description: text(doc.excerpt) || text(doc.description) || lexicalText(doc.description),
     subtitle: text(doc.subtitle) || text(doc.promise) || undefined,
-    cover: publicImage(doc.cover) || publicImage(doc.poster),
+    cover:
+      collection === 'posts'
+        ? publicPostCover(doc.cover)
+        : publicImage(doc.cover) || publicImage(doc.poster),
     publishedAt: text(doc.publishedAt) || undefined,
     minLevel,
     blurhash: text(doc.blurhash) || undefined,
