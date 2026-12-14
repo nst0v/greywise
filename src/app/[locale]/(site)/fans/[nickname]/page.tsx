@@ -1,7 +1,7 @@
 import { headers } from 'next/headers';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { createTranslator } from 'next-intl';
+import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 
 import styles from '@/components/features/auth/auth.module.css';
@@ -69,7 +69,7 @@ export default async function FanProfilePage({
   const profile = await getPublicProfile(nickname, locale, page, new Headers(await headers()));
   if (!profile) notFound();
   const [messages, { features }] = await Promise.all([
-    getCatalog(locale, ['auth', 'badges', 'fans', 'polls']),
+    getCatalog(locale, ['auth', 'badges', 'fans', 'polls', 'forum']),
     getSitePolicy(),
   ]);
   const t = createTranslator({
@@ -108,7 +108,11 @@ export default async function FanProfilePage({
       />
       <h1>{profile.nickname}</h1>
       <div className={styles.actions}>
-        <ReportButton collection={profileTarget} id={profile.id} locale={locale} />
+        <NextIntlClientProvider
+          messages={{ safety: messages.safety, forum: { close: messages.forum.close } }}
+        >
+          <ReportButton collection={profileTarget} id={profile.id} locale={locale} />
+        </NextIntlClientProvider>
         <SafetyPreferenceButton kind="block" id={profile.id} locale={locale} />
       </div>
       <p>{memberSince}</p>

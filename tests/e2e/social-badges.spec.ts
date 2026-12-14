@@ -10,7 +10,11 @@ import { awardImage } from '@/modules/badges/presentation';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
 import awardsRu from '../../messages/ru/badges.json' with { type: 'json' };
+import forumRu from '../../messages/ru/forum.json' with { type: 'json' };
+import safetyRu from '../../messages/ru/safety.json' with { type: 'json' };
 import uk from '../../messages/uk/auth.json' with { type: 'json' };
+import forumUk from '../../messages/uk/forum.json' with { type: 'json' };
+import safetyUk from '../../messages/uk/safety.json' with { type: 'json' };
 
 import type { Locator } from '@playwright/test';
 
@@ -69,6 +73,7 @@ for (const [locale, index] of [
 }
 
 test('social badges follow each private handle across edits, reloads and locales', async ({
+  browser,
   page,
   request,
   isMobile,
@@ -168,12 +173,26 @@ test('social badges follow each private handle across edits, reloads and locales
 
     if (isEnabled('fans')) {
       const nickname = await main.locator('input[name="nickname"]').inputValue();
-      const profile = await request.get('/ru/fans/' + encodeURIComponent(nickname));
-      expect(profile.status()).toBe(200);
-      const html = await profile.text();
-      expect(html).toContain(nickname);
-      expect(html).not.toContain(instagram);
-      expect(html).not.toContain(telegram);
+      const guest = await browser.newPage({ baseURL: site.origin, viewport: page.viewportSize() });
+      try {
+        for (const [locale, safety, forum] of [
+          ['ru', safetyRu, forumRu],
+          ['uk', safetyUk, forumUk],
+        ] as const) {
+          const response = await guest.goto(`/${locale}/fans/${encodeURIComponent(nickname)}`);
+          expect(response?.status()).toBe(200);
+          const html = await response?.text();
+          expect(html).toContain(nickname);
+          expect(html).not.toContain(instagram);
+          expect(html).not.toContain(telegram);
+          await guest.getByRole('main').getByRole('button', { name: safety.report }).click();
+          const report = guest.getByRole('dialog', { name: safety.report });
+          await report.getByRole('button', { name: forum.close, exact: true }).click();
+          await expect(report).toBeHidden();
+        }
+      } finally {
+        await guest.close();
+      }
     }
 
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
