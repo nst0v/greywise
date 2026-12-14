@@ -126,7 +126,7 @@ test('social badges follow each private handle across edits, reloads and locales
         else expect(remaining.delete(title), `Unexpected or repeated award: ${title}`).toBe(true);
         await expect(toast.locator('img')).toHaveAttribute('src', awardImage(award.code));
         await toast.getByRole('button', { name: awardsRu.close, exact: true }).click();
-        await expect(toast).not.toContainText(title);
+        await expect(toast.filter({ hasText: title })).toBeHidden();
       }
     }
     await page.reload();
