@@ -51,13 +51,12 @@ for (const locale of ['ru', 'uk'] as const) {
     } else {
       await expect(tabs).toBeHidden();
       await page.evaluate(() => document.fonts.ready);
-      expect(
-        await cards.evaluateAll(
-          (items) =>
-            new Set(items.map((item) => item.querySelector('ul')?.getBoundingClientRect().top))
-              .size,
-        ),
-      ).toBe(1);
+      // Square portraits inherit the fractional pixels of three equal grid columns.
+      const tops = await cards
+        .locator('ul')
+        .evaluateAll((lists) => lists.map((list) => list.getBoundingClientRect().top));
+      expect(tops).toHaveLength(3);
+      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
       await group.locator('.tariff-feature__help').first().hover();
       await expect(section.getByRole('tooltip')).toBeVisible();
       await page.keyboard.press('Escape');
