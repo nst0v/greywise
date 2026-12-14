@@ -27,10 +27,12 @@ for (const locale of ['ru', 'uk']) {
     }
 
     // Exercise optional CMS fields in the rendered page only.
-    await cards
-      .nth(1)
-      .locator('p')
-      .evaluate((node) => node.remove());
+    await cards.first().evaluate((node) => {
+      const description = document.createElement('p');
+      description.textContent = node.querySelector('h2')?.textContent?.repeat(6) ?? '';
+      node.append(description);
+    });
+    await cards.nth(1).evaluate((node) => node.querySelector('p')?.remove());
     await cards
       .nth(2)
       .locator('.artist-image')

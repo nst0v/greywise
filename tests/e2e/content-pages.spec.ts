@@ -173,19 +173,11 @@ for (const [locale, copy] of [
         .first(),
     ).toBeVisible();
   });
-  test(`${locale} third-party player remains disconnected until the viewer clicks`, async ({
-    page,
-  }) => {
-    const thirdParty: string[] = [];
-    page.on('request', (request) => {
-      if (/youtube(?:-nocookie)?\.com|googlevideo\.com/u.test(request.url()))
-        thirdParty.push(request.url());
-    });
-    await page.goto(`/${locale}/watch/${fixture[locale].video}`);
-    await expect(page.locator('iframe')).toHaveCount(0);
-    expect(thirdParty).toEqual([]);
-    await page.getByRole('button', { name: copy.loadVideo, exact: true }).click();
-    await expect(page.locator('iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed/u);
+  test(`${locale} a published video from a different channel is inaccessible`, async ({ page }) => {
+    const response = await page.goto(`/${locale}/watch/${fixture[locale].video}`);
+    expect(response?.status()).toBe(404);
+    await expect(page.locator('iframe, .content-video')).toHaveCount(0);
+    expect(await response?.text()).not.toContain('dQw4w9WgXcQ');
   });
 }
 
