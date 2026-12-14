@@ -135,10 +135,14 @@
   line-height: 1.4;
 }
 
-.blog-tariff__price {
+.blog-tariff__price,
+.blog-tariff__monthly span,
+.blog-order__monthly {
   font: 300 2.5rem / 1 var(--font-display);
-  letter-spacing: -0.04em;
-  font-variant-numeric: lining-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: normal;
+  /* Match the taller figures on the course site without widening the monthly quote. */
+  transform: scaleY(1.15);
 }
 .blog-tariff__prices > p:not(.blog-tariff__price, .blog-tariff__monthly) {
   color: var(--color-muted);
@@ -155,10 +159,10 @@
 }
 .blog-tariff__monthly span,
 .blog-order__monthly {
-  font: 300 1.625rem / 1.1 var(--font-display);
-  font-variant-numeric: lining-nums;
+  display: inline-block;
+  font-size: 1.625rem;
+  line-height: 1.1;
   margin-right: var(--space-1);
-  letter-spacing: -0.035em;
 }
 
 .blog-tariff__actions {

@@ -27,6 +27,10 @@ fetch the three `.ttf` source files from the pinned commit in `provenance.json`,
 use `fontTools.varLib.instancer.instantiateVariableFont(font, {'wght': weight})`
 for the variable fonts, then `fontTools.subset.Subsetter` with the inventory:
 `U+0020-017F,U+0400-052F,U+2000-206F,U+20AC,U+20B4,U+20BD,U+2116,U+2190,U+2192,U+2212,U+2713`.
+For Cormorant Light, retain lining and tabular figures for course prices by
+adding `['lnum', 'tnum']` to `options.layout_features` before subsetting.
+The 2026-12-14 rebuild uses the same pinned source and character inventory,
+with `recalcTimestamp=False` on the source TTFont.
 Set `font.flavor = 'woff2'` before saving. Subsetting changes checksums; use the
 committed files for byte-stable builds. This tooling is not a runtime dependency.
 
