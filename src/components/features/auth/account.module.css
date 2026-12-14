@@ -256,19 +256,16 @@
   display: grid;
   gap: var(--space-4);
 }
-.interests :global(.brand-toggle),
-.group :global(.brand-toggle) {
+.interests :global(.brand-toggle) {
   gap: var(--space-2);
 }
-.interests :global(.brand-checkbox),
-.group :global(.brand-checkbox) {
+.interests :global(.brand-checkbox) {
   position: relative;
   min-width: 1.5rem;
   min-height: 1.5rem;
   border-radius: var(--radius-film);
 }
-.interests :global(.brand-checkbox)::before,
-.group :global(.brand-checkbox)::before {
+.interests :global(.brand-checkbox)::before {
   content: '';
   position: absolute;
   width: var(--touch-target);

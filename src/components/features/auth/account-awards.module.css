@@ -1,0 +1,187 @@
+.collection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  container-type: inline-size;
+}
+.collection h2 {
+  font: 500 1.125rem/1.35 var(--font-ui);
+  letter-spacing: -0.02em;
+}
+.collection section + section {
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-6);
+}
+.collection a {
+  justify-self: start;
+}
+.note,
+.value {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.note {
+  margin-top: var(--space-1);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-2);
+  margin-top: var(--space-4);
+  list-style: none;
+  padding: 0;
+  --award-size: min(100%, 5.75rem);
+}
+.collection form .grid {
+  margin-bottom: var(--space-4);
+}
+@container (min-width: 20rem) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width: 32rem) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--space-3);
+    --award-size: min(100%, 6.25rem);
+  }
+}
+.earned,
+.inspect,
+.locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-input);
+  text-align: center;
+}
+.earned,
+.locked {
+  position: relative;
+  height: 100%;
+  padding: var(--space-2);
+  transition: background-color var(--duration-fast) var(--ease-response);
+}
+.earned,
+.inspect {
+  width: 100%;
+  cursor: pointer;
+  font: 500 clamp(var(--text-small), 3.8cqi, 0.9375rem)/1.35 var(--font-ui);
+}
+.earned {
+  border: 1px solid var(--hairline);
+  background: var(--color-surface);
+}
+.toggle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+  z-index: 1;
+}
+.earned:has(:checked) {
+  background: color-mix(in srgb, var(--color-poll-choice) 9%, transparent);
+  border-color: var(--color-poll-choice);
+  box-shadow: inset 0 0 0 1px var(--color-poll-choice);
+}
+.earned:has(:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.check {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 1.375rem;
+  height: 1.375rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-circle);
+  background: var(--color-paper);
+}
+.earned :checked ~ .check {
+  background: var(--color-poll-choice);
+  border-color: var(--color-poll-choice);
+  color: var(--color-poll-on-choice);
+}
+.earned:has(:disabled) {
+  cursor: default;
+}
+.earned :disabled:not(:checked) ~ .check {
+  opacity: 0.4;
+}
+.inspect {
+  flex: 1;
+  color: var(--color-text);
+}
+.inspect::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.inspect img {
+  filter: grayscale(0.78);
+  opacity: 0.72;
+}
+.locked:focus-within,
+.locked:has(.inspect[aria-describedby]) {
+  background: var(--color-ghost);
+}
+.locked progress {
+  appearance: none;
+  border: 0;
+  width: 86%;
+  height: 0.3125rem;
+  background: var(--hairline);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  color: var(--color-poll-choice);
+}
+.locked progress::-webkit-progress-bar {
+  background: transparent;
+}
+.locked progress::-webkit-progress-value {
+  background: currentColor;
+  border-radius: inherit;
+}
+.locked progress::-moz-progress-bar {
+  background: currentColor;
+}
+.value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: calc(-1 * var(--space-1));
+}
+.hint {
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow-floating);
+}
+.hint strong {
+  font-size: 0.9375rem;
+}
+@media (hover: hover) {
+  .earned:has(:enabled):hover {
+    border-color: var(--color-poll-choice);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hint {
+    transform-origin: var(--radix-tooltip-content-transform-origin);
+    animation: reveal var(--duration-fast) var(--ease-response);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1)) scale(0.98);
+  }
+}

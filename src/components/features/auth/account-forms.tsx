@@ -1,17 +1,16 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { ArrowUpRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { Checkbox, Input, Switch, Textarea } from '@/components/ui/overlays';
-import { PageLink as NextLink } from '@/components/ui/page-link';
+import { Input, Switch, Textarea } from '@/components/ui/overlays';
 import { PillButton } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
 import { portal } from '@/config/portal';
 
+import { AccountAwards } from './account-awards';
 import ui from './account.module.css';
 import { accountRequest } from './api';
 import { RequestFeedback } from './feedback';
@@ -73,14 +72,13 @@ function SaveForm({
 export function ProfileForms({ locale, settings, active }: AccountProps & { active: string }) {
   const t = useTranslations('auth');
   const safety = useTranslations('safety');
-  const { user, badges } = settings;
+  const { user } = settings;
   const [nickname, setNickname] = useState(user.nickname);
   const fans = isEnabled('fans');
   const [bio, setBio] = useState(user.bio);
   const [language, setLanguage] = useState<Locale>(user.locale);
   const [currency, setCurrency] = useState<Currency>(user.currency);
   const [interests, setInterests] = useState<string[]>(user.interests);
-  const [pinned, setPinned] = useState(user.pinnedBadges);
   const [privacy, setPrivacy] = useState(user.privacy);
   const [adult, setAdult] = useState(Boolean(user.adultConfirmedAt));
   const destination =
@@ -157,38 +155,7 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
           <Interests value={interests} onChange={setInterests} />
         </div>
       </SaveForm>
-      <div hidden={active !== 'badges'}>
-        <SaveForm hidden={!badges.length} values={() => ({ pinnedBadges: pinned })}>
-          <div className={ui.group}>
-            <p>{t('pinnedBadgesHint')}</p>
-            <p className={ui.hint} role="status">
-              {t('pinCount', { count: pinned.length })}
-            </p>
-            {badges.map((badge) => (
-              <Checkbox
-                key={badge.id}
-                label={badge.title}
-                checked={pinned.includes(badge.id)}
-                disabled={pinned.length >= 3 && !pinned.includes(badge.id)}
-                onCheckedChange={(checked) =>
-                  setPinned(
-                    checked === true
-                      ? [...pinned, badge.id]
-                      : pinned.filter((id) => id !== badge.id),
-                  )
-                }
-              />
-            ))}
-          </div>
-        </SaveForm>
-        {!badges.length && <p>{t('noBadges')}</p>}
-        {fans && (
-          <NextLink className={ui.link} href={`/${locale}/fans/badges`}>
-            <span className="hover-underline">{t('badgeLink')}</span>
-            <ArrowUpRight aria-hidden size={18} />
-          </NextLink>
-        )}
-      </div>
+      {fans && <AccountAwards locale={locale} userId={user.id} active={active === 'badges'} />}
     </>
   );
 }

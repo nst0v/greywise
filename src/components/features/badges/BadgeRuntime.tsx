@@ -5,37 +5,22 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
-import { badgeRequest, readBadgeState } from './api';
+import { badgeRequest } from './api';
 import { BadgeArt } from './BadgeArt';
 import styles from './badges.module.css';
+import { badgeStateQuery } from './state-query';
 
 import type { Locale } from '@/i18n/config';
 import type { BadgeView } from '@/modules/badges/types';
 
-const displayed = new Set<number>();
-export function BadgeRuntime({ locale }: { locale: Locale }) {
+export function BadgeRuntime({ locale, userId }: { locale: Locale; userId: number }) {
   const t = useTranslations('badges');
   const pathname = usePathname();
   const router = useRouter();
   const client = useQueryClient();
   const [unlocked, setUnlocked] = useState<BadgeView | null>(null);
   const state = useQuery({
-    queryKey: ['badges', 'state', locale, pathname],
-    queryFn: async () => {
-      const data = await readBadgeState(locale);
-      await badgeRequest('visit', {}).catch(() => undefined);
-      const badge = data.pendingUnlocks.find(
-        (candidate) => candidate.awardId !== null && !displayed.has(candidate.awardId),
-      );
-      if (badge?.awardId !== null && badge?.awardId !== undefined) {
-        const claim = await badgeRequest<{ claimed: boolean }>('ack', { awardId: badge.awardId });
-        displayed.add(badge.awardId);
-        if (claim.claimed) return { ...data, justUnlocked: badge };
-      }
-      return { ...data, justUnlocked: null };
-    },
-    retry: false,
-    staleTime: 30000,
+    ...badgeStateQuery(userId, locale, pathname),
     refetchInterval: (query) => (query.state.error ? false : 20000),
   });
   useEffect(() => {

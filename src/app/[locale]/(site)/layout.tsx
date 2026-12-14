@@ -47,7 +47,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const rewards =
     isLocale(locale) && viewer?.user && isEnabled('fans') ? (
       <NextIntlClientProvider messages={{ badges }}>
-        <BadgeRuntime locale={locale} />
+        <BadgeRuntime locale={locale} userId={viewer.user.id} />
       </NextIntlClientProvider>
     ) : null;
   return (
