@@ -1,14 +1,19 @@
 import { z } from 'zod';
 
+export const pinColors = ['red', 'pink', 'gold', 'teal', 'blue', 'violet'] as const;
+export type PinColor = (typeof pinColors)[number];
+
 const point = z.strictObject({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
 });
+const coloredPoint = point.extend({ color: z.enum(pinColors) });
 
 export type Pin = z.infer<typeof point>;
+export type ColoredPin = Pin & { color: PinColor };
 export type FanMapState = {
-  pins: (Pin & { count: number })[];
-  own: Pin | null;
+  pins: (ColoredPin & { count: number })[];
+  own: ColoredPin | null;
   signedIn: boolean;
 };
 
@@ -18,7 +23,8 @@ export function roundPin({ lat, lng }: Pin): Pin {
 }
 
 export const roundedPin = point.transform(roundPin);
-export const pinChange = z.strictObject({ pin: roundedPin.nullable() });
+export const coloredPin = coloredPoint.transform((pin) => ({ ...roundPin(pin), color: pin.color }));
+export const pinChange = z.strictObject({ pin: z.union([coloredPin, roundedPin]).nullable() });
 export const pinGroups = z.array(
-  point.extend({ count: z.number().int().positive(), mine: z.boolean() }),
+  coloredPoint.extend({ count: z.number().int().positive(), mine: z.boolean() }),
 );

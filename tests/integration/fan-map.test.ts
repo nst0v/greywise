@@ -9,7 +9,7 @@ import { userFactory } from '@/testing/factories/identity';
 
 import { issueFixtureSession } from '../helpers/auth-session';
 
-import type { FanMapState, Pin } from '@/modules/fan-map/schema';
+import type { ColoredPin, FanMapState } from '@/modules/fan-map/schema';
 import type { Payload } from 'payload';
 
 let payload: Payload;
@@ -47,15 +47,19 @@ afterAll(async () => {
   }
 }, 30_000);
 
-function countAt(state: FanMapState, point: Pin) {
-  return state.pins.find(({ lat, lng }) => lat === point.lat && lng === point.lng)?.count ?? 0;
+function countAt(state: FanMapState, point: ColoredPin) {
+  return (
+    state.pins.find(
+      ({ lat, lng, color }) => lat === point.lat && lng === point.lng && color === point.color,
+    )?.count ?? 0
+  );
 }
 
 describe('fan map on PostgreSQL', () => {
   it('only accepts changes by the current account and returns anonymous groups', async () => {
     const first = await member();
     const second = await member();
-    const point = { lat: 50.5, lng: 30.5 };
+    const point: ColoredPin = { lat: 50.5, lng: 30.5, color: 'red' };
     const before = await getFanMap(guest);
     expect(before).toMatchObject({ signedIn: false, own: null });
     await expect(saveFanMapPin(guest, { pin: point })).rejects.toMatchObject({ status: 401 });
@@ -72,7 +76,7 @@ describe('fan map on PostgreSQL', () => {
     expect(shared.own).toBeNull();
     const moved = await saveFanMapPin(first.headers, { pin: { lat: -11, lng: 82 } });
     expect(countAt(moved, point)).toBe(countAt(before, point) + 1);
-    expect((await getFanMap(first.headers)).own).toEqual({ lat: -11, lng: 82 });
+    expect((await getFanMap(first.headers)).own).toEqual({ lat: -11, lng: 82, color: 'red' });
     await saveFanMapPin(first.headers, { pin: null });
     expect((await saveFanMapPin(first.headers, { pin: null })).own).toBeNull();
     expect((await getFanMap(second.headers)).own).toEqual(point);
@@ -80,16 +84,42 @@ describe('fan map on PostgreSQL', () => {
     expect(await getFanMap(guest)).toEqual(before);
   }, 30_000);
 
+  it('groups coincident colors separately and preserves a selection on legacy moves', async () => {
+    const first = await member();
+    const second = await member();
+    const pink: ColoredPin = { lat: 22.5, lng: 13, color: 'pink' };
+    const teal: ColoredPin = { ...pink, color: 'teal' };
+    const before = await getFanMap(guest);
+    await saveFanMapPin(first.headers, { pin: pink });
+    await saveFanMapPin(second.headers, { pin: pink });
+    const updated = await saveFanMapPin(first.headers, { pin: teal });
+    expect(updated.own).toEqual(teal);
+    expect((await getFanMap(second.headers)).own).toEqual(pink);
+    const shared = await getFanMap(guest);
+    expect(shared.pins).toContainEqual({ ...teal, count: countAt(before, teal) + 1 });
+    expect(shared.pins).toContainEqual({ ...pink, count: countAt(before, pink) + 1 });
+    expect(shared.own).toBeNull();
+    await expect(
+      saveFanMapPin(first.headers, { pin: { ...teal, color: 'invalid' } }),
+    ).rejects.toMatchObject({ status: 400 });
+    const moved = await saveFanMapPin(first.headers, { pin: { lat: 9, lng: 85 } });
+    expect(moved.own).toEqual({ lat: 9, lng: 85, color: 'teal' });
+    expect(countAt(moved, teal)).toBe(countAt(before, teal));
+    await saveFanMapPin(first.headers, { pin: null });
+    await saveFanMapPin(second.headers, { pin: null });
+    expect(await getFanMap(guest)).toEqual(before);
+  }, 30_000);
+
   it('serializes competing writes and enforces the grid and unique owner in SQL', async () => {
     const { headers, id } = await member();
     const points = [
-      { lat: 32, lng: -8 },
-      { lat: 16.5, lng: 30 },
+      { lat: 32, lng: -8, color: 'gold' },
+      { lat: 16.5, lng: 30, color: 'blue' },
     ];
     const updates = await Promise.all(points.map((pin) => saveFanMapPin(headers, { pin })));
     expect(updates.map((item) => item.own)).toEqual(points);
     const result = await payload.db.drizzle.execute(
-      sql`SELECT lat, lng FROM fan_map_pins WHERE user_id = ${id}`,
+      sql`SELECT lat, lng, color FROM fan_map_pins WHERE user_id = ${id}`,
     );
     expect(result.rows).toHaveLength(1);
     expect(points).toContainEqual(result.rows[0]);
@@ -97,6 +127,9 @@ describe('fan map on PostgreSQL', () => {
       payload.db.drizzle.execute(
         sql`INSERT INTO fan_map_pins (user_id, lat, lng) VALUES (${id}, 0, 0)`,
       ),
+    ).rejects.toThrow();
+    await expect(
+      payload.db.drizzle.execute(sql`UPDATE fan_map_pins SET color='green' WHERE user_id = ${id}`),
     ).rejects.toThrow();
     await expect(
       payload.db.drizzle.execute(sql`UPDATE fan_map_pins SET lat=1.23 WHERE user_id = ${id}`),
@@ -109,7 +142,7 @@ describe('fan map on PostgreSQL', () => {
   it('hides restricted accounts and permits a muted member to remove their pin', async () => {
     const { id, headers } = await member();
     const before = await getFanMap(guest);
-    const pin = { lat: 52.5, lng: 14 };
+    const pin: ColoredPin = { lat: 52.5, lng: 14, color: 'violet' };
     await saveFanMapPin(headers, { pin });
     await payload.db.drizzle.execute(
       sql`UPDATE users SET shadow_banned_at = now() WHERE id = ${id}`,

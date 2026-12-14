@@ -20,18 +20,18 @@ async function requireFanMap() {
 async function mapState(db: ForumDb, viewerId?: number): Promise<FanMapState> {
   // The result is a histogram of occupied cells on a fixed grid. Never send account IDs.
   const result = await db.execute(sql`
-    SELECT p.lat, p.lng, count(*)::int AS count, bool_or(p.user_id = ${viewerId ?? 0}) AS mine
+    SELECT p.lat, p.lng, p.color, count(*)::int AS count, bool_or(p.user_id = ${viewerId ?? 0}) AS mine
     FROM fan_map_pins p JOIN users u ON u.id = p.user_id
     WHERE u.deleted_at IS NULL AND u.anonymized_at IS NULL AND u.banned_at IS NULL
       AND (u.shadow_banned_at IS NULL OR p.user_id = ${viewerId ?? 0})
-    GROUP BY p.lat, p.lng ORDER BY p.lat, p.lng
+    GROUP BY p.lat, p.lng, p.color ORDER BY p.lat, p.lng, p.color
   `);
   const groups = pinGroups.parse(result.rows);
   const own = groups.find((item) => item.mine);
   return {
     signedIn: viewerId !== undefined,
-    own: own ? { lat: own.lat, lng: own.lng } : null,
-    pins: groups.map(({ lat, lng, count }) => ({ lat, lng, count })),
+    own: own ? { lat: own.lat, lng: own.lng, color: own.color } : null,
+    pins: groups.map(({ lat, lng, color, count }) => ({ lat, lng, color, count })),
   };
 }
 
@@ -52,9 +52,13 @@ export async function saveFanMapPin(headers: Headers, input: unknown): Promise<F
   return forumTransaction(headers, async ({ user, db }) => {
     if (pin) {
       if (!canWriteForum(user)) throw new AuthError('forbidden', 403);
+      // A client from before the palette may still move an existing pin.
+      const color = 'color' in pin ? pin.color : null;
       await db.execute(sql`
-        INSERT INTO fan_map_pins (user_id, lat, lng) VALUES (${user.id}, ${pin.lat}, ${pin.lng})
-        ON CONFLICT (user_id) DO UPDATE SET lat = excluded.lat, lng = excluded.lng
+        INSERT INTO fan_map_pins (user_id, lat, lng, color)
+        VALUES (${user.id}, ${pin.lat}, ${pin.lng}, ${color ?? sql`DEFAULT`})
+        ON CONFLICT (user_id) DO UPDATE
+        SET lat = excluded.lat, lng = excluded.lng, color = coalesce(${color}, fan_map_pins.color)
       `);
     } else {
       await db.execute(sql`DELETE FROM fan_map_pins WHERE user_id = ${user.id}`);

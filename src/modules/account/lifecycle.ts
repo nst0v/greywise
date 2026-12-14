@@ -294,7 +294,7 @@ async function snapshotAccount(payload: Payload, user: User) {
   const records: Record<string, unknown[]> = {
     fanMapPins: (
       await payload.db.drizzle.execute(
-        sql`SELECT lat, lng FROM fan_map_pins WHERE user_id=${user.id}`,
+        sql`SELECT lat, lng, color FROM fan_map_pins WHERE user_id=${user.id}`,
       )
     ).rows,
   };

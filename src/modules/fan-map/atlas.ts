@@ -1,6 +1,6 @@
 import { roundPin } from './schema';
 
-import type { Pin, FanMapState } from './schema';
+import type { Pin, PinColor, FanMapState } from './schema';
 
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
@@ -72,7 +72,7 @@ export function stepPin(pin: Pin, key: string, fast: boolean) {
   return { lat: clamp(lat, -90, 90), lng: clamp(lng, -180, 180) };
 }
 
-type Group = Point & { count: number };
+export type Group = Point & { count: number; colors: PinColor[] };
 // Keep the viewer's marker separate. Merge nearby pin heads in screen space, splitting on zoom.
 export function groupPins({ pins, own }: FanMapState, size: Size, gap: number): Group[] {
   const buckets = new Map<number, Group[]>();
@@ -80,7 +80,7 @@ export function groupPins({ pins, own }: FanMapState, size: Size, gap: number): 
   const groups: Group[] = [];
   // The anchor is an occupied cell, so a group of coastal towns never drifts out to sea.
   for (const pin of pins) {
-    const count = pin.count - (samePin(pin, own) ? 1 : 0);
+    const count = pin.count - (own?.color === pin.color && samePin(pin, own) ? 1 : 0);
     if (!count) continue;
     const { x, y } = project(pin);
     const key = Math.floor((y * size.height) / gap) * cols + Math.floor((x * size.width) / gap);
@@ -98,9 +98,11 @@ export function groupPins({ pins, own }: FanMapState, size: Size, gap: number): 
           }
         }
       }
-    if (closest) closest.count += count;
-    else {
-      const group = { x, y, count };
+    if (closest) {
+      closest.count += count;
+      if (!closest.colors.includes(pin.color)) closest.colors.push(pin.color);
+    } else {
+      const group = { x, y, count, colors: [pin.color] };
       groups.push(group);
       const bucket = buckets.get(key);
       if (bucket) bucket.push(group);

@@ -35,6 +35,7 @@ import * as migration_20261204_123913_presentation_demo from './20261204_123913_
 import * as migration_20261204_170000_legal_text_publication from './20261204_170000_legal_text_publication';
 import * as migration_20261212_105827_fan_blog_community from './20261212_105827_fan_blog_community';
 import * as migration_20261214_085956_fan_map_pins from './20261214_085956_fan_map_pins';
+import * as migration_20261214_095342_fan_map_pin_color from './20261214_095342_fan_map_pin_color';
 
 export const migrations = [
   {
@@ -221,5 +222,10 @@ export const migrations = [
     up: migration_20261214_085956_fan_map_pins.up,
     down: migration_20261214_085956_fan_map_pins.down,
     name: '20261214_085956_fan_map_pins',
+  },
+  {
+    up: migration_20261214_095342_fan_map_pin_color.up,
+    down: migration_20261214_095342_fan_map_pin_color.down,
+    name: '20261214_095342_fan_map_pin_color',
   },
 ];

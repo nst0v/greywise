@@ -14,6 +14,8 @@ import {
   zoomAt,
 } from './atlas';
 
+import type { FanMapState } from './schema';
+
 describe('fan atlas', () => {
   it('aligns the local image and vector tiles with Web Mercator coordinates', () => {
     expect(project({ lat: 90, lng: 180 })).toEqual({ x: 1, y: 0 });
@@ -46,21 +48,36 @@ describe('fan atlas', () => {
     expect(atlasSize({ width: 320, height: 380 }, 2)).toEqual({ width: 760, height: 760 });
   });
   it('groups marks across neighbouring cells and keeps the anchor on a chosen position', () => {
-    const pins = [
-      { lat: 0, lng: -1, count: 2 },
-      { lat: 0, lng: 1, count: 9 },
+    const pins: FanMapState['pins'] = [
+      { lat: 0, lng: -1, color: 'red', count: 2 },
+      { lat: 0, lng: 1, color: 'pink', count: 9 },
     ];
     expect(
       groupPins({ signedIn: false, pins, own: null }, { width: 360, height: 180 }, 20),
-    ).toEqual([{ ...project({ lat: 0, lng: -1 }), count: 11 }]);
+    ).toEqual([{ ...project({ lat: 0, lng: -1 }), count: 11, colors: ['red', 'pink'] }]);
+  });
+  it('removes just the signed-in heart from a shared place, preserving the other colors', () => {
+    const place = { lat: 43.5, lng: 4 };
+    const state: FanMapState = {
+      signedIn: true,
+      own: { ...place, color: 'gold' },
+      pins: [
+        { ...place, color: 'gold', count: 1 },
+        { ...place, color: 'pink', count: 3 },
+        { ...place, color: 'violet', count: 1 },
+      ],
+    };
+    expect(groupPins(state, { width: 360, height: 360 }, 20)).toEqual([
+      { ...project(place), count: 4, colors: ['pink', 'violet'] },
+    ]);
   });
   it('splits nearby pins on zoom without counting the owner twice', () => {
-    const state = {
+    const state: FanMapState = {
       signedIn: true,
-      own: { lat: 0, lng: 0 },
+      own: { lat: 0, lng: 0, color: 'blue' },
       pins: [
-        { lat: 0, lng: 0, count: 3 },
-        { lat: 0, lng: 1, count: 1 },
+        { lat: 0, lng: 0, color: 'blue', count: 3 },
+        { lat: 0, lng: 1, color: 'red', count: 1 },
       ],
     };
     expect(groupPins(state, { width: 360, height: 180 }, 18)).toMatchObject([{ count: 3 }]);
