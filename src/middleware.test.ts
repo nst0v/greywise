@@ -33,6 +33,21 @@ describe('request routing', () => {
     await middleware(new NextRequest('http://169.254.169.254/ru/music'));
     expect(fetchSitePolicy).toHaveBeenLastCalledWith();
   });
+  it('keeps map pins independent of uploads and hides them with the club', async () => {
+    const request = () =>
+      new NextRequest('http://localhost:3000/api/fans/pins', { method: 'POST' });
+    vi.mocked(fetchSitePolicy)
+      .mockResolvedValueOnce({
+        features: { ...features, fanUploads: false },
+        maintenanceMode: false,
+      })
+      .mockResolvedValueOnce({ features: { ...features, fans: false }, maintenanceMode: false })
+      .mockResolvedValueOnce({ features, maintenanceMode: true });
+    expect((await middleware(request())).status).toBe(200);
+    expect((await middleware(request())).status).toBe(404);
+    expect((await middleware(request())).status).toBe(404);
+  });
+
   it('applies CMS upload/media policy to custom APIs and keeps authorization routes available', async () => {
     for (const pathname of ['/api/fans/submit', '/api/media/gallery/12']) {
       vi.mocked(fetchSitePolicy).mockResolvedValueOnce({

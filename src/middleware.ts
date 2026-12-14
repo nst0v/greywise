@@ -63,7 +63,7 @@ async function routeRequest(request: NextRequest) {
     polls: 'polls',
     questions: 'questions',
     forum: 'forum',
-    fans: 'fanUploads',
+    fans: shopPage === 'pins' ? 'fans' : 'fanUploads',
     badges: 'fans',
     music: 'music',
     shop: 'shop',
