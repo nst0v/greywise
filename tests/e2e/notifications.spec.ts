@@ -124,8 +124,9 @@ test('artist previews both languages and schedules a future city announcement', 
   await page.goto('/uk/account/notifications');
   const copy = notificationUiCopy('uk');
   const marker = randomUUID();
-  const titleRu = `Проверка встречи ${marker}`;
-  const titleUk = `Перевірка зустрічі ${marker}`;
+  // Keep the unique test marker in the audience, outside the localized copy.
+  const titleRu = 'Проверка встречи';
+  const titleUk = 'Перевірка зустрічі';
   await page.getByRole('textbox', { name: copy.titleRu, exact: true }).fill(titleRu);
   await page
     .getByRole('textbox', { name: copy.bodyRu, exact: true })
