@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
+import { chatSendSchema } from '@/modules/chat/model';
+
+import { chatScene } from './chat-scene.ru';
 import { demoCopyMetrics, measureDemoTexts, validateDemoCopy } from './copy-validation';
 import { fanIdentity, personas, replyPersona } from './personas';
 
 describe('demo editorial rhythm', () => {
+  it('spaces out distinct demo chat messages that meet the room text rules', () => {
+    expect(chatScene).toHaveLength(24);
+    expect(new Set(chatScene.map(({ text }) => text)).size).toBe(chatScene.length);
+    let previous = 0;
+    for (const { delay, text } of chatScene) {
+      expect(delay - previous).toBeGreaterThanOrEqual(5000);
+      expect(chatSendSchema.shape.text.parse(text)).toBe(text);
+      previous = delay;
+    }
+  });
   it('catches four-word repetition across posts and within one post', () => {
     const repeated = 'тихий свет лежит на столе';
     expect(measureDemoTexts([repeated, repeated, repeated]).repeatedNgrams).toEqual([]);

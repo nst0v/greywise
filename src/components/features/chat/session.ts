@@ -3,15 +3,16 @@ import { z } from 'zod';
 import { chatTextLength } from '@/modules/chat/model';
 
 const key = 'greywiese:chat';
+const lineId = z.union([z.number().int().positive(), z.string().regex(/^line[1-9]\d*$/u)]);
 const draft = z.object({
   text: z.string().max(chatTextLength),
-  replyTo: z.union([z.number().int().positive(), z.string().regex(/^line[1-9]\d*$/u)]).optional(),
+  replyTo: lineId.optional(),
   clientKey: z.uuid().optional(),
 });
 const position = z.object({
-  id: z.number().int().positive(),
+  id: lineId,
   offset: z.number().finite(),
-  newest: z.number().int().positive(),
+  newest: z.number().int().nonnegative(),
 });
 const saved = z.object({
   viewer: z.number().nullable(),
@@ -35,7 +36,9 @@ export function readSession(viewer: number | null): ChatSession {
 }
 export function saveSession(value: ChatSession) {
   try {
-    sessionStorage.setItem(key, JSON.stringify(value));
+    // The local dialogue starts over after a reload. Its scroll anchors only exist in memory.
+    const position = typeof value.position?.id === 'string' ? null : value.position;
+    sessionStorage.setItem(key, JSON.stringify({ ...value, position }));
   } catch {
     // React state still survives in-app navigation.
   }

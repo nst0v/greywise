@@ -67,7 +67,7 @@ export function Message({ entry, viewer, clock, selected, onReply, onOptions }: 
     <article
       className={styles.entry}
       data-message={demo ? undefined : entry.id}
-      data-chat-demo={demo ? '' : undefined}
+      data-chat-demo={demo ? entry.id : undefined}
       data-mine={mine}
       data-official={official}
     >

@@ -40,7 +40,10 @@ export function History({ chat, locale, savedPosition, remember, actions, quote,
         node.scrollTop = node.scrollHeight;
         return;
       }
-      const item = node.querySelector<HTMLElement>(`[data-message="${savedPosition.id}"]`);
+      const { id } = savedPosition;
+      const item = node.querySelector<HTMLElement>(
+        typeof id === 'number' ? `[data-message="${id}"]` : `[data-chat-demo="${id}"]`,
+      );
       if (item) {
         const shift =
           item.getBoundingClientRect().top -
@@ -63,14 +66,13 @@ export function History({ chat, locale, savedPosition, remember, actions, quote,
       return;
     }
     const top = node.getBoundingClientRect().top;
-    const anchor = [...node.querySelectorAll<HTMLElement>('[data-message]')].find(
+    const anchor = [...node.querySelectorAll<HTMLElement>('[data-message], [data-chat-demo]')].find(
       (item) => item.getBoundingClientRect().bottom > top,
     );
-    const newest = savedPosition?.newest ?? entries.at(-1)?.id;
-    if (anchor && newest)
+    if (anchor)
       remember({
-        id: Number(anchor.dataset.message),
-        newest,
+        id: anchor.dataset.chatDemo ?? Number(anchor.dataset.message),
+        newest: savedPosition?.newest ?? entries.at(-1)?.id ?? 0,
         offset: anchor.getBoundingClientRect().top - top,
       });
   }

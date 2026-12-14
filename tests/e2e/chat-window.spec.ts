@@ -239,28 +239,58 @@ test('a closed chat requests a count without content and clears the badge on ope
   expect(histories).toBeGreaterThan(old);
 });
 
-test('the demo dialogue adds six local replies and keeps them separate from real chat controls', async ({
-  page,
-}) => {
-  await page.clock.install();
-  await page.goto('/ru/journal');
-  test.skip(
-    !(await page.getByTestId('demo-notice').count()),
-    'Requires the presentation database.',
-  );
-  const dock = page.locator('[data-chat]');
-  await expect(dock.getByRole('button', { name: ru.close })).toBeVisible();
-  await dock.getByRole('button', { name: ru.close }).click();
-  await expect(dock.getByRole('button', { name: ru.open })).toBeVisible();
-  await page.clock.fastForward(47000);
-  await expect(dock.locator('#chat-unread')).toBeVisible();
-  await dock.getByRole('button', { name: ru.open }).click();
-  await dock.getByRole('button', { name: ru.expand }).click();
-  const lines = page.locator('[data-chat-demo]');
-  await expect(lines).toHaveCount(6);
-  await expect(lines.first()).toContainText('Кто за поездку в Грецию?');
-  await expect(lines.last()).toContainText('Вот с него и начнём влог.');
-  await expect(lines.getByRole('button')).toHaveCount(0);
-  await page.clock.fastForward(50000);
-  await expect(lines).toHaveCount(6);
-});
+for (const [locale, copy] of Object.entries({ ru, uk })) {
+  test(`the demo dialogue arrives gradually and stays local in ${locale}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install();
+    const writes: string[] = [];
+    await page.route('**/api/chat', (route) => {
+      if (route.request().method() !== 'GET') writes.push(route.request().method());
+      return route.fulfill({
+        json: {
+          entries: [],
+          slow: false,
+          viewer: { id: null, canPost: false, canModerate: false },
+        } satisfies ChatHistory,
+      });
+    });
+    await page.goto(`/${locale}/journal`);
+    const dock = page.locator('[data-chat]');
+    const lines = page.locator('[data-chat-demo]');
+    await expect(dock.getByText(copy.empty)).toBeVisible();
+    if (!(await page.getByTestId('demo-notice').count())) {
+      await dock.getByRole('button', { name: copy.expand }).click();
+      await page.clock.fastForward(200000);
+      await expect(page.getByText(copy.empty)).toBeVisible();
+      await expect(lines).toHaveCount(0);
+      expect(writes).toEqual([]);
+      return;
+    }
+
+    await dock.getByRole('button', { name: copy.close }).click();
+    await expect(dock.getByRole('button', { name: copy.open })).toBeVisible();
+    await page.clock.fastForward(44000);
+    await expect(dock.locator('#chat-unread')).toBeVisible();
+    await dock.getByRole('button', { name: copy.open }).click();
+    await dock.getByRole('button', { name: copy.expand }).click();
+    await expect(lines).toHaveCount(6);
+    await expect(lines.first()).toContainText('Кто за поездку в Грецию?');
+    await page.clock.fastForward(80000);
+    await expect(lines.nth(15)).toBeAttached();
+    const history = page.getByRole('region', { name: copy.history });
+    await history.evaluate((node) => node.scrollTo(0, 0));
+    const latest = page.getByRole('button', { name: copy.latest });
+    await expect(latest).toBeVisible();
+    await page.clock.fastForward(70000);
+    await expect(lines).toHaveCount(24);
+    await expect(lines.first()).toBeInViewport();
+    await latest.click();
+    await expect(lines.last()).toBeInViewport();
+    await expect(lines.last()).toContainText('Поняла, беру тот же карандаш');
+    await expect(lines.getByText(copy.demo, { exact: true })).toHaveCount(24);
+    await expect(lines.getByRole('button')).toHaveCount(0);
+    await page.clock.fastForward(200000);
+    await expect(lines).toHaveCount(24);
+    expect(writes).toEqual([]);
+  });
+}

@@ -38,6 +38,12 @@ describe('chat session privacy', () => {
     }
   });
 
+  it('keeps the draft without restoring a scroll anchor from a previous demo', () => {
+    const draft = { text: 'Помню этот выпуск' };
+    saveSession({ viewer: 42, draft, position: { id: 'line12', newest: 0, offset: -3 } });
+    expect(readSession(42)).toEqual({ viewer: 42, draft, position: null });
+  });
+
   it('keeps chat usable if embedded storage is unreadable or full', () => {
     vi.stubGlobal('sessionStorage', {
       getItem: () => 'broken',
