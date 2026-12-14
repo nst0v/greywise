@@ -11,7 +11,7 @@ import ukChat from '../../messages/uk/chat.json' with { type: 'json' };
 import { expectAlignedCards } from '../helpers/card-layout';
 
 for (const locale of ['ru', 'uk']) {
-  test(`channel stories link the blog and forum in ${locale}`, async ({ page }) => {
+  test(`channel stories link the blog and forum in ${locale}`, async ({ page, isMobile }) => {
     const base = '/' + locale;
     await page.goto(base);
     const lead = page.locator('main article').filter({ has: page.locator('h1') });
@@ -20,6 +20,16 @@ for (const locale of ['ru', 'uk']) {
     await expect
       .poll(() => lead.locator('img').evaluate((node: HTMLImageElement) => node.naturalWidth))
       .toBeGreaterThan(0);
+    if (isMobile) {
+      const archive = page.locator(`[data-reading-blog] a[href="${base}/journal"]`);
+      const chat = page.locator('[data-chat]');
+      await expect(archive).toBeVisible();
+      await expect(chat).toBeVisible();
+      const button = await chat.boundingBox();
+      const link = await archive.boundingBox();
+      if (!button || !link) throw new Error('Missing chat or archive link');
+      expect(link.x + link.width).toBeLessThanOrEqual(button.x);
+    }
     await lead.locator('h1 a').click();
     await expect(
       page.locator('main a[href="https://www.youtube.com/watch?v=vQrJolfitRY"]'),

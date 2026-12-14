@@ -512,6 +512,9 @@
   }
 }
 @media (max-width: 23rem) {
+  .list .bar a svg {
+    display: none;
+  }
   .filters details a {
     padding-inline: var(--space-2);
   }
@@ -549,6 +552,10 @@
 }
 
 @media (max-width: 47.99rem) {
+  :global(body:has([data-chat])) .list .bar {
+    padding-inline-end: var(--touch-target);
+    flex-wrap: wrap;
+  }
   .lead h1 {
     font-size: clamp(2rem, 11vw, 3.5rem);
   }
