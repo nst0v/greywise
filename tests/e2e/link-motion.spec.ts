@@ -1,6 +1,22 @@
 import { expect, test } from '@playwright/test';
 
+import ru from '../../messages/ru/common.json' with { type: 'json' };
+
 import type { Locator } from '@playwright/test';
+
+async function hoverWithoutLine(link: Locator) {
+  await link.hover();
+  const underlined = await link.evaluate((node) =>
+    [node, ...node.querySelectorAll('*')].some((element) => {
+      const style = getComputedStyle(element);
+      return (
+        style.textDecorationLine.includes('underline') ||
+        (style.backgroundImage.includes('linear-gradient') && style.backgroundSize.endsWith(' 1px'))
+      );
+    }),
+  );
+  expect(underlined).toBe(false);
+}
 
 async function hoverLine(link: Locator) {
   const line = link.locator('.hover-underline').first();
@@ -29,7 +45,7 @@ async function hoverLine(link: Locator) {
   expect(await line.boundingBox()).toEqual(before);
 }
 
-test('link underlines grow from the left while the whole menu row responds', async ({
+test('menu rows highlight as a whole and footer text links keep their underline', async ({
   page,
 }, info) => {
   test.skip(info.project.name.startsWith('mobile'), 'Mouse hover');
@@ -48,7 +64,7 @@ test('link underlines grow from the left while the whole menu row responds', asy
   const fans = more.locator('a[href="/ru/fans"]');
   await expect(fans).toBeInViewport();
   const idle = await fans.evaluate((node) => getComputedStyle(node).backgroundColor);
-  await hoverLine(fans);
+  await hoverWithoutLine(fans);
   await expect(fans).not.toHaveCSS('background-color', idle);
   await expect(fans.locator('svg')).toHaveCSS('opacity', '1');
   await page.keyboard.press('Escape');
@@ -66,6 +82,70 @@ test('link underlines grow from the left while the whole menu row responds', asy
   expect(
     await footer.locator('.hover-underline').evaluate((node) => node.getAnimations().length),
   ).toBe(0);
+});
+
+test('forum hover, selection and keyboard focus stay distinct', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: isMobile ? 'dark' : 'light' });
+  await page.goto('/ru/community/news');
+  const sections = page.locator('main nav');
+  if (isMobile) {
+    await expect(page.getByRole('button', { name: ru.site.switchToLight })).toBeVisible();
+    await sections.locator('button[aria-expanded]').tap();
+  }
+  const all = sections.locator('a[href="/ru/community"]');
+  const current = sections.locator('a[aria-current="page"]');
+  await expect(current).toHaveAttribute('href', '/ru/community/news');
+  await page.evaluate(() => document.fonts.ready);
+  const bounds = await all.boundingBox();
+  const selected = await current.evaluate((node) => getComputedStyle(node).backgroundColor);
+  const idle = await all.evaluate((node) => getComputedStyle(node).backgroundColor);
+  await hoverWithoutLine(all);
+  expect(await all.boundingBox()).toEqual(bounds);
+  await expect(all).not.toHaveCSS('background-color', selected);
+  if (isMobile) {
+    await expect(all).toHaveCSS('background-color', idle);
+    await all.tap();
+    await expect(page).toHaveURL('/ru/community');
+    return;
+  }
+  await expect(all).not.toHaveCSS('background-color', idle);
+  await expect(current).toHaveCSS('background-color', selected);
+  await hoverWithoutLine(sections.locator('a[href="/ru/community/music"]'));
+  await expect(all).toHaveCSS('background-color', idle);
+  await current.press('Shift+Tab');
+  await expect(all).toBeFocused();
+  await expect(all).toHaveCSS('outline-style', 'solid');
+  const topic = page.locator('main a[href*="/community/t/"]').first();
+  if (await topic.isVisible()) {
+    await hoverWithoutLine(topic);
+    const row = page.locator('main li > div:has(h2 a[href*="/community/t/"])').first();
+    const hovered = await row.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await page.mouse.down();
+    await expect(row).not.toHaveCSS('background-color', hovered);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+  }
+});
+
+test('home navigation and the lead story respond without drawing lines', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Mouse hover');
+  await page.goto('/ru');
+  await hoverWithoutLine(page.locator('.desktop-navigation > a[href="/ru/community"]'));
+  await hoverWithoutLine(page.locator('main nav a[href="/ru/questions#ask"]'));
+  const title = page.locator('main h1 a');
+  if (await title.isVisible()) {
+    await page.evaluate(() => document.fonts.ready);
+    const bounds = await title.boundingBox();
+    const idle = await title.evaluate((node) => getComputedStyle(node).color);
+    await hoverWithoutLine(title);
+    await expect(title).not.toHaveCSS('color', idle);
+    expect(await title.boundingBox()).toEqual(bounds);
+  }
+  const topic = page.locator('main section a[href*="/community/t/"]').first();
+  if (await topic.isVisible()) await hoverWithoutLine(topic);
 });
 
 test('more menu links select the requested page and dismiss the menu', async ({ page }, info) => {
