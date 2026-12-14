@@ -22,13 +22,13 @@ type XmlNode = ReturnType<typeof parseDocument>['children'][number];
 
 function field(node: XmlNode, name: string) {
   if (!('children' in node)) return;
-  const fields = node.children.filter((child) => 'name' in child && child.name === name);
+  const fields = node.children.filter((child) => DomUtils.isTag(child) && child.name === name);
   if (fields.length === 1 && fields[0]) return DomUtils.textContent(fields[0]).trim();
 }
 
 export function parseChannelFeed(xml: string): Entry[] | null {
   const root = parseDocument(xml, { xmlMode: true }).children.find(
-    (node) => 'name' in node && node.name === 'feed',
+    (node) => DomUtils.isTag(node) && node.name === 'feed',
   );
   if (!root || !('children' in root) || !xml.trimEnd().endsWith('</feed>')) return null;
   // YouTube sometimes omits the UC prefix on the feed, never on individual entries.
@@ -36,11 +36,11 @@ export function parseChannelFeed(xml: string): Entry[] | null {
   if (owner !== channelId && owner !== channelId.slice(2)) return null;
   const videos = new Map<string, Entry>();
   for (const node of root.children) {
-    if (!('name' in node) || node.name !== 'entry') continue;
+    if (!DomUtils.isTag(node) || node.name !== 'entry') continue;
     const externalId = field(node, 'yt:videoId');
     const isShort = node.children.some(
       (child) =>
-        'name' in child &&
+        DomUtils.isTag(child) &&
         child.name === 'link' &&
         child.attribs.rel === 'alternate' &&
         child.attribs.href === `https://www.youtube.com/shorts/${externalId}`,
