@@ -1,0 +1,272 @@
+.watch-catalog,
+.watch-layout {
+  width: min(var(--content-width), 100% - 2 * var(--page-gutter));
+  margin-inline: auto;
+  padding-block: clamp(var(--space-4), 2.4vw, var(--space-8));
+}
+.watch-toolbar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.watch-toolbar h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+}
+.watch-toolbar nav {
+  grid-area: 2 / 1 / auto / -1;
+}
+.watch-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  color: var(--color-navigation-active);
+  font-size: var(--text-small);
+  font-weight: 500;
+  text-decoration: none;
+}
+.watch-link svg {
+  flex: none;
+}
+.watch-link:hover {
+  text-decoration: underline;
+}
+.watch-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6) var(--space-4);
+}
+.watch-card {
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.watch-thumbnail {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  align-self: start;
+  border-radius: var(--radius-input);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.watch-play {
+  display: grid;
+  place-items: center;
+  width: var(--space-10);
+  aspect-ratio: 1;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  border-radius: var(--radius-circle);
+}
+.watch-thumbnail .watch-play {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+}
+.watch-card h2,
+.watch-next h2,
+.watch-heading h1 {
+  font: 500 var(--text-h3) / 1.12 var(--font-display);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.watch-card h2,
+.watch-next h2 {
+  font-size: clamp(1.5rem, 2vw, 1.75rem);
+}
+.watch-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+.watch-info span {
+  font-weight: 500;
+  color: var(--color-navigation-active);
+}
+.watch-info span + time {
+  border-inline-start: 1px solid var(--color-line-strong);
+  padding-inline-start: var(--space-2);
+  line-height: 1;
+}
+.watch-card .watch-info {
+  margin-top: var(--space-1);
+}
+.watch-card p,
+.watch-heading p {
+  margin-block: var(--space-2);
+  max-width: var(--reading-measure);
+  color: var(--color-muted);
+}
+.watch-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+  padding-top: 0;
+}
+.content-video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--color-ink);
+  margin-inline: calc(-1 * var(--page-gutter));
+  overflow: hidden;
+}
+.content-video[data-short] {
+  margin: 0 auto;
+  aspect-ratio: 9 / 16;
+  width: min(100%, clamp(12.5rem, 33svh, 24rem));
+  border-radius: var(--radius-frame);
+}
+.content-video__poster,
+.content-video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.content-video__poster:focus-visible,
+.content-video iframe:focus-visible {
+  outline: var(--space-1) solid var(--color-cream);
+  outline-offset: calc(-1 * var(--space-2));
+}
+.content-video__poster img {
+  object-fit: cover;
+}
+.content-video__poster .watch-play {
+  position: relative;
+  width: clamp(3.5rem, 5vw, 4.5rem);
+}
+.watch-play-icon {
+  fill: currentColor;
+  margin-left: var(--space-1);
+}
+.watch-heading {
+  margin-top: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.watch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 var(--space-3);
+}
+.watch-next {
+  display: grid;
+  gap: var(--space-4);
+  border-top: 1px solid var(--color-line);
+  padding-top: var(--space-2);
+}
+.watch-next .watch-card {
+  grid-template-columns: min(37%, 9rem) minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: center;
+}
+.watch-next .watch-play {
+  width: var(--space-6);
+  left: var(--space-2);
+  top: var(--space-2);
+}
+.watch-next .watch-play svg {
+  width: var(--space-3);
+}
+.watch-next h3 {
+  font: 500 var(--text-body) / 1.3 var(--font-ui);
+}
+.watch-layout[data-short] {
+  padding-top: var(--space-4);
+}
+.watch-layout[data-short] .watch-heading {
+  max-width: 24rem;
+  margin-inline: auto;
+}
+@media (max-width: 22rem) {
+  .watch-toolbar h1 {
+    font-size: 1.875rem;
+  }
+}
+@media (min-width: 40rem) {
+  .watch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .watch-layout {
+    padding-top: var(--space-5);
+  }
+  .content-video {
+    margin: 0;
+    border-radius: var(--radius-frame);
+  }
+}
+@media (min-width: 48rem) {
+  .watch-toolbar {
+    grid-template-columns: auto auto 1fr;
+    column-gap: var(--space-8);
+    margin-bottom: var(--space-6);
+  }
+  .watch-toolbar nav {
+    grid-area: auto;
+  }
+  .watch-toolbar .watch-link {
+    font-size: var(--text-body);
+  }
+  .watch-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-8) var(--space-6);
+  }
+  .watch-layout[data-short] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 54rem;
+    gap: var(--space-10);
+  }
+  .watch-layout[data-short] .watch-next {
+    border: 0;
+    padding: 0;
+  }
+}
+@media (min-width: 64rem) {
+  .watch-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 28vw, 24rem);
+    gap: var(--space-8);
+    padding-top: var(--space-6);
+  }
+  .watch-next {
+    padding-top: 0;
+    border: 0;
+  }
+  .watch-next .watch-actions {
+    margin-top: calc(-1 * var(--space-2));
+  }
+}
+@media (hover: hover) {
+  .watch-card:hover,
+  .watch-card:focus-visible {
+    color: var(--color-navigation-active);
+  }
+  :is(.watch-card, .content-video__poster):is(:hover, :focus-visible) .watch-play {
+    color: var(--color-on-olive);
+    background-color: var(--color-olive);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .watch-play {
+    transition:
+      background-color var(--duration-fast) var(--ease-response),
+      color var(--duration-fast) var(--ease-response);
+  }
+}

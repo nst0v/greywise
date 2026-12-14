@@ -280,7 +280,7 @@ export function RoomChat(props: RoomProps) {
       {!expanded && (
         <button
           type="button"
-          className={styles.faqLauncher}
+          className={styles.compactLauncher}
           data-chat-primary=""
           aria-label={t('expand')}
           title={t('title')}

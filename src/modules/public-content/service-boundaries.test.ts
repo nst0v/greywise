@@ -42,6 +42,7 @@ import {
   getHomeStats,
   getPageLayout,
   listContentPaths,
+  moreVideos,
   savedPosts,
   toPublicContent,
 } from './service';
@@ -456,6 +457,20 @@ describe('videos from the artist channel', () => {
     expect(detail?.cover?.src).toContain('public.webp');
     expect(detail?.cover?.fallbackSrc).toBeUndefined();
     expect(detail?.isShort).toBe(true);
+  });
+
+  it('continues in channel order without the current video or locked entries', async () => {
+    io.find.mockResolvedValue(page([{ ...localClip, minLevel: 1 }]));
+    io.feed.mockResolvedValue([
+      { externalId: 'vlog1234567', title: 'First' },
+      { externalId: 'vlog1234568', title: 'Current' },
+      { externalId: localClip.externalId, title: 'VIP' },
+      { externalId: 'vlog1234569', title: 'Last' },
+    ]);
+    const next = await moreVideos('uk', 'yt_vlog1234568');
+    expect(next.map((video) => video.title)).toEqual(['Last', 'First']);
+    expect(JSON.stringify(next)).not.toContain(localClip.externalId);
+    expect(io.find).toHaveBeenCalledTimes(1);
   });
 
   it('never falls back to arbitrary CMS records when YouTube is unavailable', async () => {

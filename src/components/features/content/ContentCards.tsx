@@ -1,5 +1,4 @@
 import { CourseCard, EventCard, PostCard } from '@/components/brand/cards';
-import { LocalDate } from '@/components/ui/local-date';
 import { ArtistImage } from '@/components/ui/media';
 import { PageLink as NextLink } from '@/components/ui/page-link';
 
@@ -52,16 +51,7 @@ export function ContentCards({
           />
         ) : (
           <article key={doc.pathname} className="content-grid__item">
-            {doc.collection === 'videos' && doc.cover ? (
-              <NextLink href={common.href} tabIndex={-1} aria-hidden="true">
-                <ArtistImage
-                  {...doc.cover}
-                  placeholderLabel={doc.title}
-                  aspect="16:9"
-                  priority={index === 0}
-                />
-              </NextLink>
-            ) : doc.cover ? (
+            {doc.cover ? (
               <ArtistImage
                 {...doc.cover}
                 placeholderLabel={doc.title}
@@ -72,9 +62,7 @@ export function ContentCards({
             <Heading>
               <NextLink href={`/${locale}${doc.pathname}`}>{doc.title}</NextLink>
             </Heading>
-            {doc.collection === 'videos' && doc.publishedAt ? (
-              <LocalDate value={doc.publishedAt} locale={locale} short />
-            ) : doc.releaseDate ? (
+            {doc.releaseDate ? (
               <time dateTime={doc.releaseDate}>{formatContentDate(doc.releaseDate, locale)}</time>
             ) : null}
             {doc.description ? <p>{doc.description}</p> : null}
@@ -82,7 +70,7 @@ export function ContentCards({
               className="pill-button pill-button--outline"
               href={`/${locale}${doc.pathname}`}
             >
-              {doc.collection === 'videos' ? copy.watchVideo : copy.read}
+              {copy.read}
             </NextLink>
           </article>
         );

@@ -102,7 +102,21 @@
   aspect-ratio: 1;
   border-radius: var(--radius-input);
 }
+.page[data-skeleton='player'] {
+  padding-top: var(--space-4);
+}
+.player {
+  display: grid;
+  gap: var(--space-8);
+}
+@media (min-width: 64rem) {
+  .player {
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 28vw, 24rem);
+  }
+}
+.player .media,
 .page[data-skeleton='video'] .media {
+  height: auto;
   aspect-ratio: 16 / 9;
 }
 .page:is([data-skeleton='shop'], [data-skeleton='product']) .media {

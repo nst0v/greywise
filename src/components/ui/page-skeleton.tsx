@@ -25,14 +25,20 @@ function Rows({ portraits = false }: { portraits?: boolean }) {
   );
 }
 
-function Gallery({ catalog = false }: { catalog?: boolean }) {
+function Gallery({
+  catalog = false,
+  actions = !catalog,
+}: {
+  catalog?: boolean;
+  actions?: boolean;
+}) {
   return (
     <div className={styles.gallery}>
       {(catalog ? [0, 1, 2, 3] : [0, 1, 2]).map((index) => (
         <div key={index}>
           <span className={styles.media} />
           <Lines />
-          {!catalog && <span className={styles.action} />}
+          {actions && <span className={styles.action} />}
         </div>
       ))}
     </div>
@@ -51,6 +57,26 @@ function Fields() {
 
 function Composition({ variant }: { variant: PageShape }) {
   switch (variant) {
+    case 'player':
+      return (
+        <div className={styles.player}>
+          <div>
+            <span className={styles.media} />
+            <Lines />
+          </div>
+          <Rows />
+        </div>
+      );
+    case 'video':
+      return (
+        <>
+          <div className={styles.toolbar}>
+            <span className={styles.title} />
+            <span className={styles.action} />
+          </div>
+          <Gallery actions={false} />
+        </>
+      );
     case 'shop':
       return (
         <>

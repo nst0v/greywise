@@ -15,6 +15,7 @@ describe('public page loading', () => {
     ['/ru/questions', 'questions'],
     ['/uk/polls/12', 'poll'],
     ['/ru/watch', 'video'],
+    ['/uk/watch/example', 'player'],
     ['/uk/music', 'gallery'],
     ['/ru/fans/gallery', 'gallery'],
     ['/uk/fans/videos/3', 'article'],

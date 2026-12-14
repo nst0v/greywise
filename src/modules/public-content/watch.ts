@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { cache } from 'react';
+import { z } from 'zod';
 
 import { isEnabled } from '@/config/features';
 import { getPayloadClient } from '@/lib/payload';
@@ -9,6 +10,8 @@ import { isPublishedMediaOwner } from '@/modules/media/policy';
 import { channelFeed } from './youtube';
 
 import type { Locale } from '@/i18n/config';
+
+export const videoKindSchema = z.enum(['episodes', 'shorts']);
 
 export const watchCatalog = cache(async (locale: Locale, preview = false) => {
   if (!isEnabled('watch')) return [];

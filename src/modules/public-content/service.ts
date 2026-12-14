@@ -237,6 +237,13 @@ function watchVideo(value: unknown, locale: Locale, level: number, userId?: numb
   return doc;
 }
 
+export async function moreVideos(locale: Locale, slug: string) {
+  const { docs } = await getContentList('videos', locale);
+  const position = docs.findIndex((video) => video.slug === slug);
+  const rest = position < 0 ? docs : [...docs.slice(position + 1), ...docs.slice(0, position)];
+  return rest.filter((video) => video.gate === 'open' || video.gate === 'granted').slice(0, 4);
+}
+
 export async function getContentList(
   collection: ContentCollection,
   locale: Locale,

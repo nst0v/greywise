@@ -44,7 +44,7 @@ import {
   getGalleryItems,
   savedPosts,
 } from '@/modules/public-content/service';
-import { channelUrl } from '@/modules/public-content/youtube';
+import { videoKindSchema } from '@/modules/public-content/watch';
 import { contentJsonLd } from '@/modules/seo/content';
 import { pageJsonLd } from '@/modules/seo/metadata';
 import { getSitePolicy } from '@/modules/settings/runtime';
@@ -59,8 +59,8 @@ import { MutationButton } from './MutationButton';
 import { PageBlocks } from './PageBlocks';
 import { PostActions } from './PostActions';
 import { RichText } from './RichText';
-import { VideoPlayer } from './VideoPlayer';
 import { VipLock } from './VipLock';
+import { VideoDetail, VideoList } from './WatchPage';
 
 import type { Locale } from '@/i18n/config';
 import type { ContentCopy } from '@/modules/public-content/copy';
@@ -81,6 +81,7 @@ export function contentQuery(params: ContentSearchParams): ContentQuery {
   const raw = scalar(params.page);
   return {
     page: raw && /^\d+$/u.test(raw) ? Math.max(1, Math.min(10000, Number(raw))) : 1,
+    videoKind: videoKindSchema.safeParse(params.type).data,
     q: scalar(params.q)?.slice(0, 100),
     category: scalar(params.category),
     tag: scalar(params.tag),
@@ -182,6 +183,14 @@ export async function ContentRoutePage({
       description: collectionTitle,
       schema: 'CollectionPage',
     });
+    if (route.collection === 'videos') {
+      return (
+        <main id="main-content" className="public-content">
+          <StructuredData json={json} />
+          <VideoList locale={locale} list={list} selected={filters.videoKind} copy={copy} />
+        </main>
+      );
+    }
     return (
       <main id="main-content" className="public-content">
         <StructuredData json={json} />
@@ -253,17 +262,7 @@ export async function ContentRoutePage({
           ) : saved ? (
             <SavedEmpty locale={locale} />
           ) : (
-            <p className="content-empty">{list.unavailable ? copy.videoUnavailable : copy.empty}</p>
-          )}
-          {route.collection === 'videos' && (
-            <a
-              className="pill-button pill-button--outline"
-              href={channelUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {copy.channelArchive}
-            </a>
+            <p className="content-empty">{copy.empty}</p>
           )}
           <Pagination list={list} locale={locale} pathname={listPath} params={query} copy={copy} />
           {route.collection === 'posts' ? (
@@ -374,17 +373,6 @@ export async function ContentRoutePage({
   else if (doc.collection === 'videos')
     content = unlocked ? (
       <>
-        <VideoPlayer
-          key={doc.externalId}
-          video={{
-            title: doc.title,
-            provider: doc.provider,
-            externalId: doc.externalId,
-            cover: doc.cover,
-            chapters: doc.chapters,
-          }}
-          copy={copy}
-        />
         {doc.transcript ? <RichText value={doc.transcript} locale={locale} copy={copy} /> : null}
         {doc.id > 0 && (await getSitePolicy()).features.forum && (
           <MutationButton
@@ -434,6 +422,36 @@ export async function ContentRoutePage({
   } else if (doc.collection === 'events')
     content = unlocked ? <EventPage doc={doc} locale={locale} copy={copy} /> : null;
   else content = unlocked ? <EditorialPage doc={doc} locale={locale} copy={copy} /> : null;
+  const details = (
+    <>
+      {!unlocked && doc.collection !== 'galleryAlbums' ? (
+        <VipLock state={lockedState(doc.gate)} locale={locale} minLevel={doc.minLevel} />
+      ) : null}
+      {unlocked &&
+      doc.id > 0 &&
+      (doc.collection === 'posts' || doc.collection === 'videos') &&
+      (await getSitePolicy()).features.questions ? (
+        <QuestionLinks collection={doc.collection} id={doc.id} locale={locale} />
+      ) : null}
+      {content}
+      {unlocked &&
+      doc.id > 0 &&
+      doc.collection !== 'posts' &&
+      (await getSitePolicy()).features.forum ? (
+        <ContentDiscussion collection={doc.collection} id={doc.id} locale={locale} />
+      ) : null}
+    </>
+  );
+  if (doc.collection === 'videos') {
+    return (
+      <main id="main-content" className="public-content">
+        <JsonLd doc={doc} />
+        <VideoDetail doc={doc} unlocked={unlocked} copy={copy}>
+          {details}
+        </VideoDetail>
+      </main>
+    );
+  }
   return (
     <main id="main-content" className="public-content">
       <JsonLd doc={doc} />
@@ -457,7 +475,7 @@ export async function ContentRoutePage({
             {doc.readingTime ? <span>{`${doc.readingTime} ${copy.minutes}`}</span> : null}
             {doc.publishedAt ? <LocalDate locale={locale} value={doc.publishedAt} short /> : null}
           </div>
-          {doc.cover && (doc.collection !== 'videos' || !unlocked) ? (
+          {doc.cover ? (
             <ArtistImage
               {...doc.cover}
               placeholderLabel={doc.title}
@@ -466,22 +484,7 @@ export async function ContentRoutePage({
             />
           ) : null}
         </header>
-        {!unlocked && doc.collection !== 'galleryAlbums' ? (
-          <VipLock state={lockedState(doc.gate)} locale={locale} minLevel={doc.minLevel} />
-        ) : null}
-        {unlocked &&
-        doc.id > 0 &&
-        (doc.collection === 'posts' || doc.collection === 'videos') &&
-        (await getSitePolicy()).features.questions ? (
-          <QuestionLinks collection={doc.collection} id={doc.id} locale={locale} />
-        ) : null}
-        {content}
-        {unlocked &&
-        doc.id > 0 &&
-        doc.collection !== 'posts' &&
-        (await getSitePolicy()).features.forum ? (
-          <ContentDiscussion collection={doc.collection} id={doc.id} locale={locale} />
-        ) : null}
+        {details}
       </article>
     </main>
   );

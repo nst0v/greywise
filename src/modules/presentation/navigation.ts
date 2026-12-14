@@ -27,7 +27,7 @@ export function pageShape(pathname: string) {
       if (detail) return 'article';
       return item === 'gallery' || item === 'videos' || !item ? 'gallery' : 'rows';
     case 'watch':
-      return item ? 'article' : 'video';
+      return item ? 'player' : 'video';
     case 'courses':
     case 'music':
     case 'news':

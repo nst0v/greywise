@@ -51,7 +51,6 @@
   "error": "Не получилось. Попробуйте ещё раз.",
   "pending": "Секунду…",
   "loadVideo": "Включить видео",
-  "embedPrivacy": "Видео загрузится после нажатия. Площадка получит данные о просмотре.",
   "chapters": "Главы",
   "close": "Закрыть",
   "zoomIn": "Приблизить",
@@ -127,7 +126,10 @@
     "other": "Другая площадка"
   },
   "photoUnavailable": "Фотография не загрузилась",
-  "watchVideo": "Смотреть",
+  "episodes": "Выпуски",
+  "shorts": "Shorts",
+  "moreVideos": "Смотреть дальше",
+  "allVideos": "Все видео",
   "channelArchive": "Все видео на YouTube",
   "openYouTube": "Открыть на YouTube",
   "videoUnavailable": "Не получилось загрузить видео. Попробуй чуть позже."

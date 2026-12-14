@@ -51,7 +51,6 @@
   "error": "Не вдалося. Спробуйте ще раз.",
   "pending": "Мить…",
   "loadVideo": "Увімкнути відео",
-  "embedPrivacy": "Відео завантажиться після натискання. Платформа отримає дані про перегляд.",
   "chapters": "Розділи",
   "close": "Закрити",
   "zoomIn": "Наблизити",
@@ -127,7 +126,10 @@
     "other": "Інша платформа"
   },
   "photoUnavailable": "Світлина не завантажилася",
-  "watchVideo": "Дивитися",
+  "episodes": "Випуски",
+  "shorts": "Shorts",
+  "moreVideos": "Дивись далі",
+  "allVideos": "Усі відео",
   "channelArchive": "Усі відео на YouTube",
   "openYouTube": "Перейти на YouTube",
   "videoUnavailable": "Відео не завантажилися. Спробуй ще раз згодом."
