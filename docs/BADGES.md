@@ -17,6 +17,10 @@ The four existing level medals represent registration, 100 XP, 500 XP and 2,000 
 
 The medal counts activity directly. Manual grants of the two bags do not grant the medal. After editing a bag's criteria in Payload, edit the corresponding condition on the medal if they should stay in sync.
 
+See the [club on mobile](reports/awards-63/club-390.png), [full collection](reports/awards-63/catalog-1440.png) and the detail view in [Russian](reports/awards-63/medal-390.png) and [Ukrainian](reports/awards-63/medal-320-uk.png).
+
+Run the following checks on an isolated local test database with the seeded catalog. The signed-in browser test requires a database named `greywiese_<name>_test` or `greywiese_demo_verify`.
+
 ```sh
 pnpm db:migrate
 pnpm generate:types
@@ -25,7 +29,9 @@ pnpm badges:replay fixtures
 pnpm test:badges
 pnpm typecheck
 pnpm lint
-pnpm exec playwright test tests/e2e/award-collections.spec.ts tests/e2e/badge-unlock.spec.ts tests/e2e/badge-admin.spec.ts --project=mobile-chromium --workers=1
+pnpm build
+pnpm exec playwright test tests/e2e/award-collections.spec.ts tests/e2e/badge-unlock.spec.ts --workers=1
+pnpm exec playwright test tests/e2e/badge-admin.spec.ts --project=mobile-chromium --workers=1
 ```
 
 The prepared replay compares the full result with `fixtures/badges/events.json` and checks a second delivery of the stream. The database suite checks transactional awards, concurrent receipt claims, XP caps, moderation, repeated events, ticket verification and artist-only actions. Browser journeys check one-time/reduced-motion toasts and badge creation/manual award at 390 px.
