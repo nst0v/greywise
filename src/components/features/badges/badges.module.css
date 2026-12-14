@@ -63,7 +63,7 @@
 }
 .toast {
   position: fixed;
-  bottom: calc(var(--space-24) + env(safe-area-inset-bottom));
+  bottom: calc(var(--fixed-footer-height) + var(--space-3));
   inset-inline: var(--space-4);
   max-width: 26rem;
   margin-inline: auto;
@@ -74,6 +74,19 @@
   border-radius: var(--radius-card);
   z-index: 80;
   animation: unlock var(--duration-unlock) var(--ease-out) both;
+}
+.toast .row:first-child {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-bottom: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.toast .row:last-of-type {
+  gap: var(--space-2);
+}
+.toast .button {
+  font-size: 0.875rem;
+  padding-inline: var(--space-3);
 }
 @keyframes unlock {
   from {

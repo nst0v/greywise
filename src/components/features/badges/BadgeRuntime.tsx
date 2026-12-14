@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
@@ -16,6 +16,7 @@ const displayed = new Set<number>();
 export function BadgeRuntime({ locale }: { locale: Locale }) {
   const t = useTranslations('badges');
   const pathname = usePathname();
+  const router = useRouter();
   const client = useQueryClient();
   const [unlocked, setUnlocked] = useState<BadgeView | null>(null);
   const state = useQuery({
@@ -51,6 +52,7 @@ export function BadgeRuntime({ locale }: { locale: Locale }) {
     },
     onSuccess: async () => {
       setUnlocked(null);
+      if (pathname === `/${locale}/fans/badges`) router.refresh();
       await client.invalidateQueries({ queryKey: ['badges'] });
     },
   });

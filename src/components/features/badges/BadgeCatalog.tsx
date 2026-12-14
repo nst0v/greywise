@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Pin, PinOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { awardCollections } from '@/modules/badges/presentation';
 import { xpExamples } from '@/modules/badges/xp';
@@ -25,13 +25,22 @@ export function BadgeCatalog({ badges, state }: { badges: BadgeView[]; state: Ba
     { key: 'secrets', items: secrets },
   ] as const;
   const [pinned, setPinned] = useState(state?.pinned ?? []);
+  const [saved, setSaved] = useState(pinned);
   const client = useQueryClient();
   const save = useMutation({
     mutationFn: (ids: number[]) => badgeRequest('pins', { ids }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['badges'] }),
+    onSuccess: (_, ids) => {
+      setSaved(ids);
+      return client.invalidateQueries({ queryKey: ['badges'] });
+    },
   });
-  const saved = save.isSuccess ? save.variables : state?.pinned;
-  const dirty = saved?.join() !== pinned.join();
+  const dirty = saved.join() !== pinned.join();
+  const { isSuccess, reset } = save;
+  useEffect(() => {
+    if (!isSuccess) return;
+    const timer = setTimeout(reset, 3000);
+    return () => clearTimeout(timer);
+  }, [isSuccess, reset]);
   function reorder(from: number, to: number) {
     setPinned((ids) => {
       const next = [...ids];
@@ -120,9 +129,9 @@ export function BadgeCatalog({ badges, state }: { badges: BadgeView[]; state: Ba
           <LeaderboardPrivacy optOut={state.leaderboardOptOut} />
         </section>
       )}
-      {state && (dirty || save.isSuccess || save.isError) && (
+      {state && (dirty || save.isPending || save.isSuccess) && (
         <div className={styles.save}>
-          {dirty || save.isError ? (
+          {dirty || save.isPending ? (
             <>
               <a href="#showcase">{t('selected', { count: pinned.length })}</a>
               <button

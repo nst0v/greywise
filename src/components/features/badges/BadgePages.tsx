@@ -44,7 +44,7 @@ export async function BadgesPage({ locale }: { locale: Locale }) {
             </a>
           )}
         </header>
-        <BadgeCatalog badges={badges} state={state} />
+        <BadgeCatalog key={state?.pinned.join()} badges={badges} state={state} />
         {state && <TicketForm />}
       </main>
     </NextIntlClientProvider>

@@ -310,14 +310,10 @@
   align-items: center;
   min-height: var(--touch-target);
 }
-.save:has([role='status']) {
-  position: static;
-  border: none;
-}
 .save {
   display: flex;
   position: sticky;
-  bottom: calc(var(--space-20) + env(safe-area-inset-bottom));
+  bottom: calc(var(--fixed-footer-height) + var(--space-3));
   z-index: 5;
   margin-inline: auto;
   width: fit-content;

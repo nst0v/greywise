@@ -52,12 +52,11 @@ export function BadgeViewer({
   const name = hidden ? t('secret') : badge.title || t('unnamed');
   const labels = badgeLabels(t);
   const title = medal ? labels[medal.metal] : name;
-  const label = medal ? t('medal', { metal: title, name }) : title;
   const Status = badge.locked ? LockKeyhole : Check;
   const xp = medal ? t('xp', { count: medal.xp }) : '';
   const caption = [
-    t('inspect', { name: label }),
-    xp,
+    medal && `${title} ${xp}`,
+    t('inspect', { name }),
     signedIn && (badge.locked ? t('locked') : t('collected')),
   ]
     .filter(Boolean)
@@ -80,8 +79,7 @@ export function BadgeViewer({
         </span>
         {medal && (
           <span className={styles.caption}>
-            <strong>{title}</strong>
-            <span>{xp}</span>
+            <strong>{title}</strong> <span>{xp}</span>
           </span>
         )}
       </Dialog.Trigger>

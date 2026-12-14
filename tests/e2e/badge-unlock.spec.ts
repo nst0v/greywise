@@ -69,9 +69,10 @@ test('a fan gets one reduced-motion unlock and can unpin and repin their Hermès
       has: page.getByRole('heading', { name: owner.title, level: 3 }),
     });
     async function reloadAndCheck(pinned: boolean) {
-      const state = page.waitForResponse('**/api/badges/state?locale=ru');
       await page.reload();
-      expect(await (await state).json()).toMatchObject({
+      const state = await page.request.get('/api/badges/state?locale=ru');
+      expect(state.ok()).toBe(true);
+      expect(await state.json()).toMatchObject({
         pinned: pinned ? [owner.awardId] : [],
         pendingUnlocks: [],
       });
@@ -82,12 +83,15 @@ test('a fan gets one reduced-motion unlock and can unpin and repin their Hermès
     }
     await toast.getByRole('button', { name: copy.showOnProfile }).click();
     await expect(toast).toHaveCount(0);
+    await expect(parcel.getByRole('button', { name: copy.unpin })).toBeVisible();
     await reloadAndCheck(true);
 
     for (const pinned of [false, true]) {
       await parcel.getByRole('button', { name: pinned ? copy.pin : copy.unpin }).click();
-      await main.getByRole('button', { name: copy.save, exact: true }).click();
-      await expect(main.getByText(copy.saved, { exact: true })).toBeVisible();
+      const save = main.getByRole('button', { name: copy.save, exact: true });
+      await expect(save).toBeInViewport();
+      await save.click();
+      await expect(main.getByText(copy.saved, { exact: true })).toBeInViewport();
       await reloadAndCheck(pinned);
     }
   } finally {
