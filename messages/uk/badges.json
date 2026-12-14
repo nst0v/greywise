@@ -82,7 +82,7 @@
   "previousTasks": "Попередні завдання",
   "nextTasks": "Наступні завдання",
   "stepDone": "Виконано",
-  "checklistProgress": "{current} із {target} {target, plural, one {кроку} other {кроків}}",
+  "checklistProgress": "{current} із {target} {target, plural, one {кроку} few {кроків} many {кроків} other {кроків}}",
   "avatar": "Додати своє фото",
   "interests": "Обрати зацікавлення",
   "reaction": "Залишити відгук",

@@ -82,7 +82,7 @@
   "previousTasks": "Предыдущие задания",
   "nextTasks": "Следующие задания",
   "stepDone": "Выполнено",
-  "checklistProgress": "{current} из {target} {target, plural, one {шага} other {шагов}}",
+  "checklistProgress": "{current} из {target} {target, plural, one {шага} few {шагов} many {шагов} other {шагов}}",
   "avatar": "Добавить своё фото",
   "interests": "Выбрать интересы",
   "reaction": "Оставить отклик",
