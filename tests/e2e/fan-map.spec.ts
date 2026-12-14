@@ -141,7 +141,7 @@ for (const locale of locales) {
     const map = page.locator('main [data-fan-map]');
     const surface = map.locator('button[data-atlas]');
     await expectWorld(map);
-    await map.getByRole('button', { name: labels.zoomIn }).click();
+    await map.getByRole('button', { name: labels.zoomIn, exact: true }).click();
     await expect(surface).toHaveAttribute('data-zoomed', 'true');
     await surface.scrollIntoViewIfNeeded();
     const box = await surface.boundingBox();
@@ -176,7 +176,7 @@ for (const locale of locales) {
     const dialog = page.getByRole('dialog');
     const editor = dialog.locator('button[data-atlas]');
     await expectWorld(dialog);
-    await dialog.getByRole('button', { name: labels.zoomIn }).click();
+    await dialog.getByRole('button', { name: labels.zoomIn, exact: true }).click();
     await expect(editor).toHaveAttribute('data-zoomed', 'true');
     if (isMobile) await editor.tap();
     else await editor.click();
@@ -203,6 +203,12 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
   test.setTimeout(120000);
   const marker = randomUUID();
   const password = randomBytes(24).toString('base64url');
+  async function signIn() {
+    await page.getByLabel(ru.email, { exact: true }).fill(`fan-map-${marker}@journeys.invalid`);
+    await page.getByLabel(ru.password, { exact: true }).fill(password);
+    await page.getByRole('button', { name: ru.signIn, exact: true }).click();
+    await expect(page).toHaveURL(/\/ru\/fans(?:\?pin=1)?$/u, { timeout: 15000 });
+  }
   fixture('create', marker, password);
   try {
     await page.goto('/ru/fans');
@@ -224,10 +230,7 @@ test('a fan keeps the chosen color through sign-in, recolors, moves and removes 
     if (isMobile) await login.tap();
     else await login.click();
     if (isMobile && viewport) await page.setViewportSize(viewport);
-    await page.getByLabel(ru.email, { exact: true }).fill(`fan-map-${marker}@journeys.invalid`);
-    await page.getByLabel(ru.password, { exact: true }).fill(password);
-    await page.getByRole('button', { name: ru.signIn, exact: true }).click();
-    await expect(page).toHaveURL(/\/ru\/fans(?:\?pin=1)?$/u, { timeout: 15000 });
+    await signIn();
     const search = dialog.locator('input[type="search"]');
     await expect(dialog.locator('button[data-pin-save]')).toBeEnabled();
     await expect(blue).toBeChecked();
