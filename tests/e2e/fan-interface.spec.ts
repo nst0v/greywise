@@ -14,7 +14,7 @@ test('a focused sign-in field has a soft ring and no change in dimensions', asyn
   expect(await field.boundingBox()).toEqual(bounds);
 });
 
-test('fan frames pass the seam, pause and respect reduced motion without duplicate tab stops', async ({
+test('fan frames keep moving on hover, pass the seam, pause and respect reduced motion', async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'closed'));
@@ -29,6 +29,8 @@ test('fan frames pass the seam, pause and respect reduced motion without duplica
   const n = await cards.count();
   expect(n).toBeGreaterThan(0);
   await expect(rail.getByRole('link')).toHaveCount(n);
+  await expect(original).toHaveCSS('column-gap', '16px');
+  await rail.hover();
   const start = await rail.evaluate((el) => el.scrollLeft);
   await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).not.toBe(start);
   const width = await original.evaluate((el) => el.getBoundingClientRect().width);
@@ -36,6 +38,10 @@ test('fan frames pass the seam, pause and respect reduced motion without duplica
     el.scrollLeft = w * 2 - 3;
   }, width);
   await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeLessThan(width * 1.5);
+  await cards.first().focus();
+  const focused = await rail.evaluate((el) => el.scrollLeft);
+  await page.waitForTimeout(250);
+  expect(await rail.evaluate((el) => el.scrollLeft)).toBe(focused);
   const pause = page.getByRole('button', { name: badges.pauseFrames });
   await pause.click();
   const play = page.getByRole('button', { name: badges.playFrames });

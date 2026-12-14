@@ -54,7 +54,7 @@ export function LatestFrames({ children, repeat }: { children: ReactNode; repeat
       last = time;
       if (!pointer && time >= resume && !el.matches(':focus-within') && !stopped.current && width) {
         // Accumulate fractional pixels so movement is independent of display refresh rate.
-        rest += elapsed * 0.035;
+        rest += elapsed * 0.042;
         if (rest >= 1) {
           const step = Math.floor(rest);
           rest -= step;
@@ -83,20 +83,12 @@ export function LatestFrames({ children, repeat }: { children: ReactNode; repeat
     const endTouch = (event: PointerEvent) => {
       if (event.pointerType === 'touch') release();
     };
-    const enter = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse') hold();
-    };
-    const leave = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse') release();
-    };
     const manual = () => {
       if (!width || el.matches(':focus-within')) return;
       if (el.scrollLeft < width * 0.5) el.scrollLeft += width;
       else if (el.scrollLeft > width * 2.25) el.scrollLeft -= width;
     };
     el.addEventListener('scroll', manual, { passive: true });
-    el.addEventListener('pointerenter', enter);
-    el.addEventListener('pointerleave', leave);
     el.addEventListener('pointerdown', touch);
     el.addEventListener('pointercancel', endTouch);
     el.addEventListener('pointerup', endTouch);
@@ -105,8 +97,6 @@ export function LatestFrames({ children, repeat }: { children: ReactNode; repeat
       resize.disconnect();
       observer.disconnect();
       el.removeEventListener('scroll', manual);
-      el.removeEventListener('pointerenter', enter);
-      el.removeEventListener('pointerleave', leave);
       el.removeEventListener('pointerdown', touch);
       el.removeEventListener('pointercancel', endTouch);
       el.removeEventListener('pointerup', endTouch);

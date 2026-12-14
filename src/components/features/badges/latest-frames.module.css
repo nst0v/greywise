@@ -44,19 +44,19 @@
   display: flex;
   justify-content: space-around;
   min-width: 100%;
-  gap: var(--space-6);
-  padding-inline: var(--space-3);
+  gap: var(--space-4);
+  padding-inline: var(--space-2);
 }
 .strip :global(.reel-card) {
-  flex: 0 0 clamp(12rem, 17vw, 16rem);
-  transform: rotate(-4deg) translateY(var(--space-3));
+  flex: 0 0 clamp(12rem, 20cqi - var(--space-4), 18rem);
+  transform: rotate(-2deg) translateY(var(--space-3));
   transition: transform var(--duration-normal) var(--ease-out);
 }
 .strip :global(.reel-card):nth-child(even) {
-  transform: rotate(4deg) translateY(calc(-1 * var(--space-3)));
+  transform: rotate(2deg) translateY(calc(-1 * var(--space-3)));
 }
 .strip :global(.reel-card):nth-child(5n) {
-  transform: rotate(2deg);
+  transform: rotate(1deg);
 }
 .strip :global(.reel-card__copy) {
   padding: var(--space-3);
