@@ -9,6 +9,12 @@ import type { Locator } from '@playwright/test';
 
 async function expectAlignedTariffs(cards: Locator, mobile: boolean) {
   await cards.page().evaluate(() => document.fonts.ready);
+  for (const selector of ['.blog-tariff__price', '.blog-tariff__monthly span']) {
+    await expect(cards.first().locator(selector)).toHaveCSS(
+      'font-variant-numeric',
+      'lining-nums tabular-nums',
+    );
+  }
   const selectors = [
     '.blog-tariff__price',
     '.blog-tariff__price + p',
