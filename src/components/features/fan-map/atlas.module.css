@@ -190,14 +190,14 @@
   text-decoration: underline;
 }
 .frame[data-editing='true'] {
-  height: clamp(14rem, 45dvh, 31rem);
+  height: clamp(14rem, 34dvh, 23rem);
 }
 @media (max-width: 48rem) {
   .frame {
     height: clamp(17rem, 91vw, 32rem);
   }
   .frame[data-editing='true'] {
-    height: clamp(12.5rem, 68vw, 42dvh);
+    height: clamp(11rem, 27dvh, 16rem);
   }
   .controls {
     flex-direction: row;
@@ -216,7 +216,7 @@
     width: 6em;
   }
 }
-@media (max-width: 39rem) {
+@container (max-width: 39rem) {
   .country,
   .oceans {
     display: none;

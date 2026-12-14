@@ -156,9 +156,6 @@
 .personal {
   min-width: 0;
 }
-.location > [data-editing] {
-  height: clamp(14rem, 34dvh, 23rem);
-}
 .personal {
   display: grid;
   align-content: start;
@@ -396,9 +393,6 @@
   .form {
     display: block;
   }
-  .location > [data-editing] {
-    height: clamp(11rem, 27dvh, 16rem);
-  }
   .personal {
     gap: var(--space-2);
     border: 0;
@@ -457,6 +451,7 @@
 
 @media (max-height: 40rem) and (max-width: 48rem) {
   .footer {
+    border-top: 1px solid var(--color-line);
     gap: var(--space-2);
     padding-block: var(--space-2) max(env(safe-area-inset-bottom), var(--space-2));
   }
