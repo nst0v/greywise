@@ -9,8 +9,10 @@ import { z } from 'zod';
 import { env } from '@/lib/env';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
+import paymentRu from '../../messages/ru/payments.json' with { type: 'json' };
 import safetyRu from '../../messages/ru/safety.json' with { type: 'json' };
 import uk from '../../messages/uk/auth.json' with { type: 'json' };
+import paymentUk from '../../messages/uk/payments.json' with { type: 'json' };
 import safetyUk from '../../messages/uk/safety.json' with { type: 'json' };
 import { expectAccessible } from '../helpers/axe';
 
@@ -34,9 +36,17 @@ function fixtures(action: 'create' | 'delete') {
 }
 
 test('private account sections send visitors to the sign-in page', async ({ page }) => {
-  await page.goto('/ru/account?tab=data');
-  await expect(page).toHaveURL(/\/ru\/auth\/login/u);
+  for (const section of ['?tab=data', '/notifications', '/safety']) {
+    await page.goto('/ru/account' + section);
+    await expect(page).toHaveURL(/\/ru\/auth\/login/u);
+  }
   await expect(page.getByRole('button', { name: ru.export, exact: true })).toHaveCount(0);
+});
+
+test('the token appeal page stays outside the private settings menu', async ({ page }) => {
+  await page.goto('/uk/account/safety/appeal');
+  await expect(page.getByRole('heading', { name: safetyUk.appeal, level: 1 })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: uk.settings, exact: true })).toHaveCount(0);
 });
 
 test.describe('member settings', () => {
@@ -94,15 +104,19 @@ test.describe('member settings', () => {
       const draft = locale === 'ru' ? 'Мой черновик' : 'Моя чернетка';
       await note.fill(draft);
       const safety = locale === 'ru' ? safetyRu : safetyUk;
+      const payment = locale === 'ru' ? paymentRu : paymentUk;
+      const quick = main.getByRole('navigation', { name: copy.quickLinks, exact: true });
       const compact = await back.isVisible();
       if (compact) await back.click();
       const bounds = await menu.boundingBox();
       const original = await menu.elementHandle();
-      for (const [path, name, heading] of [
-        ['notifications', copy.notificationLink, copy.notificationLink],
-        ['safety', safety.center, safety.title],
+      for (const [path, nav, name, heading] of [
+        ['notifications', menu, copy.notificationLink, copy.notificationLink],
+        ['safety', menu, safety.center, safety.title],
+        ['courses', quick, copy.shortCourses, payment.coursesTitle],
+        ['billing', quick, copy.shortBilling, payment.billingTitle],
       ] as const) {
-        const link = menu.getByRole('link', { name, exact: true });
+        const link = nav.getByRole('link', { name, exact: true });
         await link.click();
         await expect(page).toHaveURL('/' + locale + '/account/' + path);
         await expect(main.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
@@ -134,6 +148,7 @@ test.describe('member settings', () => {
       await choose(copy.profileTitle);
       await expect(note).toHaveValue(draft);
       await save(['bio', 'city', 'nickname']);
+      expect(await original.evaluate((node) => node.isConnected)).toBe(true);
       await page.reload();
       await expect(note).toHaveValue(draft);
       await choose(copy.privacyTitle);
