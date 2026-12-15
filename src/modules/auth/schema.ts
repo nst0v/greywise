@@ -1,38 +1,30 @@
 import { z } from 'zod';
 
 import { locales } from '@/i18n/config';
-import { birthDateSchema, genderSchema, instagramSchema } from '@/modules/account/personal-data';
-import { nicknameSchema } from '@/modules/account/policies';
+import { genderSchema } from '@/modules/account/personal-data';
 
-import { passwordSchema } from './password';
+import {
+  emailSchema as email,
+  passwordSchema,
+  registrationCodeSchema,
+  registrationFields,
+} from './registration-schema';
 import { telegramPayloadSchema } from './telegram';
 
 const locale = z.enum(locales).default('ru');
-const email = z
-  .email()
-  .max(254)
-  .transform((value) => value.trim().toLowerCase());
-const registration = z
-  .strictObject({
+const registration = registrationFields
+  .safeExtend({
     locale,
-    email,
-    nickname: nicknameSchema,
-    birthDate: birthDateSchema,
-    instagram: instagramSchema.default(''),
     gender: genderSchema.default('unspecified'),
-    password: passwordSchema,
-    passwordConfirm: z.string().max(128),
-    consentPd: z.literal(true),
-    consentRules: z.literal(true),
     consentPdVersion: z.string().min(1).max(80),
     consentRulesVersion: z.string().min(1).max(80),
   })
-  .refine((data) => data.password === data.passwordConfirm, { path: ['passwordConfirm'] });
+  .strict();
 export type Registration = z.infer<typeof registration>;
 
 export const authSchemas = {
   register: registration,
-  'confirm-registration': registration.safeExtend({ code: z.string().regex(/^[0-9]{6}$/u) }),
+  'confirm-registration': registration.safeExtend({ code: registrationCodeSchema }),
   'connect-email': z.object({ locale, email, password: passwordSchema }).strict(),
   login: z
     .object({

@@ -1,10 +1,11 @@
+import 'server-only';
+
 import { createHash } from 'node:crypto';
 
-import { z } from 'zod';
-
 import { AuthError } from './errors';
+import { passwordSchema } from './registration-schema';
 
-export const passwordSchema = z.string().min(10).max(128);
+export { passwordSchema };
 
 export async function assertSafePassword(password: string, fetcher: typeof fetch = fetch) {
   if (!passwordSchema.safeParse(password).success) throw new AuthError('validation');
