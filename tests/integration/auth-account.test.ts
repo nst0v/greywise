@@ -19,6 +19,7 @@ import {
   finishOnboarding,
   getConsentVersions,
   requestDeletion,
+  saveAvatar,
   updateProfile,
 } from '@/modules/account/service';
 import { runAuthAction } from '@/modules/auth/service';
@@ -80,6 +81,44 @@ afterAll(async () => {
 }, 60_000);
 
 describe('fan account PostgreSQL and S3 lifecycle', () => {
+  it('saves a bilingual avatar for a valid Latin club name without publishing the name in alt text', async () => {
+    const user = await createFan();
+    const session = await issueSession(payload, user, false, new Headers());
+    const headers = new Headers({
+      cookie: session.cookie.split(';')[0] ?? '',
+      origin: env.NEXT_PUBLIC_SITE_URL,
+    });
+    const data = await sharp({
+      create: { width: 128, height: 128, channels: 3, background: '#ccc' },
+    })
+      .png()
+      .toBuffer();
+    const file = new File([new Uint8Array(data)], 'avatar.png', { type: 'image/png' });
+    await expect(saveAvatar(new Headers(), file, {})).rejects.toMatchObject({ status: 401 });
+    await expect(saveAvatar(headers, file, {})).resolves.toMatchObject({ ok: true });
+    const stored = await payload.findByID({
+      collection: 'users',
+      id: user.id,
+      depth: 0,
+      select: { avatar: true },
+    });
+    if (typeof stored.avatar !== 'number') throw new Error('Missing avatar');
+    refs.push({ collection: 'media', id: stored.avatar });
+    for (const [locale, alt] of [
+      ['ru', 'Фото профиля'],
+      ['uk', 'Світлина профілю'],
+    ] as const) {
+      const media = await payload.findByID({
+        collection: 'media',
+        id: stored.avatar,
+        depth: 0,
+        locale,
+        fallbackLocale: false,
+      });
+      expect(media).toMatchObject({ alt, uploadedBy: user.id });
+    }
+  }, 30_000);
+
   it('lets an existing fan reach settings without silently supplying a birthday or accepting terms', async () => {
     const user = await createFan();
     const headers = new Headers({ origin: new URL(env.NEXT_PUBLIC_SITE_URL).origin });

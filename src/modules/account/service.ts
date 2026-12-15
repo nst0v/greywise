@@ -1,9 +1,11 @@
 import 'server-only';
 
 import { sql } from '@payloadcms/db-postgres';
+import { createTranslator } from 'next-intl';
 import { createLocalReq } from 'payload';
 
 import { portal } from '@/config/portal';
+import { loadNamespace } from '@/i18n/messages';
 import { auditAuth } from '@/modules/auth/audit';
 import { requireUser } from '@/modules/auth/guards';
 import { notificationTypes } from '@/modules/schema/community-constants';
@@ -293,6 +295,13 @@ export async function updateProfile(headers: Headers, input: unknown) {
   });
 }
 
+// A valid club name can contain Latin letters. It isn't localized editorial copy.
+async function avatarMetadata(locale: Locale, uploadedBy: number) {
+  const auth = await loadNamespace(locale, 'auth');
+  const t = createTranslator({ locale, messages: { auth }, namespace: 'auth' });
+  return { alt: t('avatarAlt'), uploadedBy };
+}
+
 export async function saveAvatar(headers: Headers, file: File, crop: unknown) {
   if (file.size > 2 * 1024 * 1024) throw new AccountError('invalid_avatar');
   const prepared = await prepareAvatar(
@@ -306,7 +315,7 @@ export async function saveAvatar(headers: Headers, file: File, crop: unknown) {
     overrideAccess: true,
     req,
     locale: user.locale,
-    data: { alt: user.nickname, uploadedBy: user.id },
+    data: await avatarMetadata(user.locale, user.id),
     file: {
       data: prepared.large,
       mimetype: 'image/webp',
@@ -316,13 +325,14 @@ export async function saveAvatar(headers: Headers, file: File, crop: unknown) {
     depth: 0,
   });
   try {
+    const otherLocale = user.locale === 'ru' ? 'uk' : 'ru';
     await payload.update({
       collection: 'media',
       id: media.id,
       overrideAccess: true,
       req,
-      locale: user.locale === 'ru' ? 'uk' : 'ru',
-      data: { alt: user.nickname, uploadedBy: user.id },
+      locale: otherLocale,
+      data: await avatarMetadata(otherLocale, user.id),
       depth: 0,
     });
     await payload.update({
