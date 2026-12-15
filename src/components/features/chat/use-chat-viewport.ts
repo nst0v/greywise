@@ -1,10 +1,8 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
 import { useLayoutEffect } from 'react';
 
-export function useChatViewport() {
-  const pathname = usePathname();
+export function useChatViewport(pathname: string) {
   useLayoutEffect(() => {
     // The chat survives navigation, but the site template owns a new sticky header.
     const header = document.querySelector('.site-header');

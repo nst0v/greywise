@@ -3,6 +3,7 @@
 import { ArrowUpRight, Maximize2, MessageCircle, Minimize2, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'radix-ui';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -47,26 +48,37 @@ type RoomProps = { demo: boolean; locale: Locale; questions: boolean; account: b
 
 export function RoomChat(props: RoomProps) {
   const t = useTranslations('chat');
+  const pathname = usePathname();
+  const home = pathname === `/${props.locale}` || pathname === `/${props.locale}/`;
+  const previousPath = useRef<string | null>(null);
   const [mode, setMode] = useState<ChatMode | null>(null);
   const dock = useRef<HTMLElement>(null);
   const layout = useSyncExternalStore(subscribe, viewport, () => 'mobile');
   const expanded = mode === 'expanded';
   const modal = expanded && layout !== 'wide';
-  useChatViewport();
+  useChatViewport(pathname);
   const { handles, compact } = useWindowResize(dock, mode, layout === 'mobile');
   const panel = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);
   const focusReply = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Only a direct visit to the homepage restores the window. Keep the
+    // launcher across page changes, even while the next page is streaming.
+    if (previousPath.current !== pathname) {
+      const firstVisit = previousPath.current === null;
+      previousPath.current = pathname;
+      restoreFocus.current = false;
+      focusReply.current = false;
+      setMode(firstVisit && home ? readMode() : 'closed');
+    }
     const followHash = () => {
       if (window.location.hash === '#chat') setMode('expanded');
     };
-    setMode(readMode());
     followHash();
     window.addEventListener('hashchange', followHash);
     return () => window.removeEventListener('hashchange', followHash);
-  }, []);
+  }, [home, pathname]);
 
   useEffect(() => {
     if (expanded) return;
@@ -125,7 +137,7 @@ export function RoomChat(props: RoomProps) {
       );
     }
     if (next !== 'expanded') focusReply.current = false;
-    saveMode(next);
+    if (focus && (home || next === 'closed')) saveMode(next);
     restoreFocus.current = focus;
     setMode(next);
   }
@@ -143,9 +155,9 @@ export function RoomChat(props: RoomProps) {
   }, [session, viewer]);
   if (chat.missing || unread.missing) return null;
   const toggleLabel = expanded ? t('restore') : t('expand');
-  const restore = () => change('window');
+  const dismiss = () => change(expanded && home ? 'window' : 'closed');
   const leave = () => {
-    if (modal) change('window', false);
+    if (modal) change('closed', false);
   };
   const last = chat.timeline.at(-1);
   const preview = chat.reconnecting
@@ -260,32 +272,20 @@ export function RoomChat(props: RoomProps) {
       ref={dock}
       hidden={mode === null}
       className={styles.dock}
-      data-chat={mode ?? 'window'}
+      data-chat={mode ?? (home ? 'window' : 'closed')}
       aria-label={t('title')}
     >
-      {!expanded && (
-        <button
-          type="button"
-          className={styles.compactLauncher}
-          data-chat-primary=""
-          aria-label={t('expand')}
-          title={t('title')}
-          onClick={() => change('expanded')}
-        >
-          <MessageCircle aria-hidden />
-        </button>
-      )}
-      {mode === 'closed' ? (
+      {closed || mode === null ? (
         <button
           type="button"
           className={styles.launch}
           data-chat-primary=""
-          aria-label={t('open')}
+          aria-label={home ? t('open') : t('expand')}
+          title={t('title')}
           aria-describedby={count ? 'chat-unread' : undefined}
-          onClick={restore}
+          onClick={() => change(home ? 'window' : 'expanded')}
         >
           <MessageCircle aria-hidden />
-          {t('short')}
           {count > 0 && (
             <span id="chat-unread" className={styles.unread} role="status">
               <span aria-hidden>{count > 99 ? '99+' : count}</span>
@@ -297,7 +297,7 @@ export function RoomChat(props: RoomProps) {
         <Dialog.Root
           open
           onOpenChange={(open) => {
-            if (!open) restore();
+            if (!open) dismiss();
           }}
         >
           <Dialog.Portal>
@@ -320,7 +320,7 @@ export function RoomChat(props: RoomProps) {
           onKeyDownCapture={(event) => {
             if (event.key === 'Escape' && !dismissInner(event.nativeEvent)) {
               event.preventDefault();
-              change(expanded ? 'window' : 'closed');
+              dismiss();
             }
           }}
         >

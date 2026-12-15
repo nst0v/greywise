@@ -48,7 +48,7 @@ test('the chat stays anchored when dragging edges and restores its own size afte
 }, testInfo) => {
   const mobile = testInfo.project.name.startsWith('mobile');
   await page.setViewportSize({ width: mobile ? 390 : 1440, height: 844 });
-  await page.goto('/ru/journal');
+  await page.goto('/ru');
   const dock = page.locator('[data-chat]');
   const grip = dock.getByRole('button', { name: ru.resize });
   await expect(grip).toBeVisible();
@@ -77,7 +77,7 @@ test('the chat stays anchored when dragging edges and restores its own size afte
   await dock.getByRole('button', { name: ru.close }).click();
   await dock.getByRole('button', { name: ru.open }).click();
   await expect.poll(() => bounds(dock)).toEqual(changed);
-  await page.goto('/uk/journal');
+  await page.goto('/uk');
   const reset = dock.getByRole('button', { name: uk.resize });
   await expect(reset).toBeVisible();
   expect(await bounds(dock)).toEqual(changed);
@@ -92,7 +92,7 @@ test('dragging, keyboard resizing and saved sizes stop below the live header', a
   const width = mobile ? 390 : 1440;
   await page.setViewportSize({ width, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/ru/journal');
+  await page.goto('/ru');
   const dock = page.locator('[data-chat]');
   const grip = dock.getByRole('button', { name: ru.resize });
   await expect(grip).toBeVisible();
@@ -129,7 +129,7 @@ test('dragging, keyboard resizing and saved sizes stop below the live header', a
 test('keyboard control and short screens keep the close button and window in view', async ({
   page,
 }) => {
-  await page.goto('/ru/journal');
+  await page.goto('/ru');
   const dock = page.locator('[data-chat]');
   const grip = dock.getByRole('button', { name: ru.resize });
   await expect(grip).toBeVisible();
@@ -177,7 +177,7 @@ test('resizing keeps the message being read in place and cancelling releases the
       },
     }),
   );
-  await page.goto('/ru/journal');
+  await page.goto('/ru');
   const dock = page.locator('[data-chat]');
   const history = dock.getByRole('region', { name: ru.history });
   const message = history.locator('[data-message="8"]');

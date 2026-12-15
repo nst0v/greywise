@@ -17,7 +17,6 @@ import { loadNamespace } from '@/i18n/messages';
 import { blogOpening } from '@/modules/feed/home';
 
 import { isWideCover, PostLabel, PostRows } from './Archive';
-import { BlogOpening } from './BlogOpening';
 import styles from './feed.module.css';
 import { Projects, ActiveTopics, BehindScenes } from './More';
 
@@ -32,7 +31,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
   const base = '/' + locale;
   return (
     <>
-      <BlogOpening>
+      <div className={styles.page}>
         <nav className={styles.topline} aria-label={t('eyebrow')}>
           <span className={lead?.pinned ? styles.pin : undefined}>
             {lead?.pinned ? (
@@ -106,7 +105,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
             </Link>
           </section>
         )}
-      </BlogOpening>
+      </div>
       <Suspense fallback={null}>
         {features.questions && <QuestionsTeaser locale={locale} />}
         {features.watch && <BehindScenes locale={locale} />}

@@ -111,7 +111,7 @@ export async function SiteHeader({
           {accountEnabled ? (
             <NavigationLink
               className={viewer?.user ? 'header-profile' : 'header-login'}
-              href={routePath('account', locale)}
+              href={viewer?.user ? routePath('account', locale) : '/auth/login'}
             >
               {viewer?.user ? (
                 <>

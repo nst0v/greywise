@@ -121,8 +121,3 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
-@media (max-width: 63.99rem) {
-  :root:has(.music-catalog):has([data-chat='window'], [data-chat='closed']) {
-    --chat-height: calc(var(--touch-target) + 2 * var(--chat-gap));
-  }
-}

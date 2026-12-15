@@ -198,9 +198,6 @@
   margin-inline: auto;
 }
 @media (max-width: 63.99rem) {
-  :root:has(.watch-layout, .watch-catalog):has([data-chat='window'], [data-chat='closed']) {
-    --chat-height: calc(var(--touch-target) + 2 * var(--chat-gap));
-  }
   :root:has([data-chat]) .watch-actions {
     padding-inline-end: var(--touch-target);
     column-gap: var(--space-2);

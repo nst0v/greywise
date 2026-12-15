@@ -41,14 +41,12 @@ for (const locale of ['ru', 'uk']) {
       .poll(() => lead.locator('img').evaluate((node: HTMLImageElement) => node.naturalWidth))
       .toBeGreaterThan(0);
     if (isMobile) {
-      const archive = page.locator(`[data-reading-blog] a[href="${base}/journal"]`);
-      const chat = page.locator('[data-chat]');
-      await expect(archive).toBeVisible();
-      await expect(chat).toBeVisible();
-      const button = await chat.boundingBox();
-      const link = await archive.boundingBox();
-      if (!button || !link) throw new Error('Missing chat or archive link');
-      expect(link.x + link.width).toBeLessThanOrEqual(button.x);
+      const archive = page.locator(`main section a[href="${base}/journal"]`);
+      await archive.evaluate((node) =>
+        node.scrollIntoView({ block: 'center', behavior: 'instant' }),
+      );
+      await expect(page.locator('[data-chat="window"]')).toBeVisible();
+      await archive.tap({ trial: true });
     }
     await lead.locator('h1 a').click();
     await expect(

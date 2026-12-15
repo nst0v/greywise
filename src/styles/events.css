@@ -454,11 +454,6 @@
     background: var(--color-ghost);
   }
 }
-@media (max-width: 63.99rem) {
-  :root:has([data-events]):has([data-chat='window'], [data-chat='closed']) {
-    --chat-height: calc(var(--touch-target) + 2 * var(--chat-gap));
-  }
-}
 
 .event-detail {
   max-width: 70rem;

@@ -118,15 +118,15 @@
   }
 }
 .launch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  background: var(--color-olive);
-  color: var(--color-on-olive);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-body);
-  font-weight: 500;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-circle);
+  color: var(--color-ink);
+  background-color: var(--color-cream);
+  border: 1px solid var(--color-olive);
+}
+.launch:hover {
+  background-color: var(--color-peach);
 }
 .author,
 .heading a,
@@ -228,8 +228,7 @@
   display: grid;
   place-items: center;
 }
-.heading button:hover,
-.launch:hover {
+.heading button:hover {
   background: var(--color-olive-2);
 }
 .heading button {
@@ -615,59 +614,14 @@
   }
 }
 
-/* Keep the room within reach when reading a post, browsing the FAQ or watching a video. */
-.compactLauncher {
-  display: none;
-}
-:global(
-    body:has(
-      [data-reading-blog],
-      .content-detail--posts,
-      .chat-faq[data-visible],
-      .blog-tariffs,
-      .watch-layout,
-      .music-catalog,
-      [data-fan-map],
-      [data-questions],
-      [data-events],
-      [data-auth],
-      .watch-catalog
-    )
-  )
-  .dock:is([data-chat='window'], [data-chat='closed']):not(
-    :has(.pane > :not(.heading):focus-within)
-  ) {
-  min-height: 0;
-  min-width: 0;
-  width: var(--touch-target);
-  height: var(--touch-target);
-
-  & .frame,
-  & .launch {
-    display: none;
-  }
-
-  & .compactLauncher {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 100%;
-    border-radius: var(--radius-circle);
-    color: var(--color-ink);
-    background-color: var(--color-cream);
-    border: 1px solid var(--color-olive);
-    box-shadow: var(--shadow-floating);
-  }
-}
-
 /* Leave the full form width available for the date, consents and links. */
 @media (max-width: 46rem) {
-  :global(body:has([data-auth])) .dock:is([data-chat='window'], [data-chat='closed']) {
+  :global(body:has([data-auth='register'])) .dock[data-chat='closed'] {
     position: static;
     margin: 0 var(--page-gutter) calc(var(--mobile-tabs-height) + var(--space-4)) auto;
   }
   @supports (anchor-name: --auth-page) {
-    :global(body:has([data-auth])) .dock:is([data-chat='window'], [data-chat='closed']) {
+    :global(body:has([data-auth='register'])) .dock[data-chat='closed'] {
       position: absolute;
       position-anchor: --auth-page;
       inset: calc(anchor(bottom) - var(--space-16)) var(--page-gutter) auto auto;

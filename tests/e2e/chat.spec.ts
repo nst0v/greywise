@@ -57,7 +57,7 @@ test.afterAll(async () => {
 });
 
 test('read-only chat opens for guests and fits the mobile tab bar', async ({ page }) => {
-  await page.goto('/ru/journal');
+  await page.goto('/ru');
   const preview = page.locator('[data-chat]');
   await expect(preview).toContainText('Спасибо за тёплые слова');
   for (const width of [360, 390, 768]) {
@@ -93,7 +93,7 @@ test('one bilingual chat delivers and retracts replies across windows, reloads d
     await signIn(page.context(), 0);
     await signIn(second, 1);
     const other = await second.newPage();
-    await other.goto('/uk/journal');
+    await other.goto('/uk');
     const side = other.locator('[data-chat]');
     await expect(side.getByRole('textbox', { name: uk.placeholder })).toBeVisible();
     await page.goto('/ru/journal#chat');

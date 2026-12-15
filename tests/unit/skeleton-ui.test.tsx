@@ -155,7 +155,7 @@ describe('current-page navigation semantics', () => {
         </NextIntlClientProvider>,
       ).split('</header>')[0] ?? '';
     expect(currentLinks(render())).toEqual(['/', '/']);
-    for (const pathname of ['/watch', '/questions', '/account']) {
+    for (const pathname of ['/watch', '/questions', '/auth/login']) {
       state.pathname = pathname;
       expect(currentLinks(render())).toEqual([pathname]);
     }
@@ -208,11 +208,15 @@ describe('header visibility', () => {
   });
 
   it('keeps account access separate from the public club and subscription', async () => {
+    state.pathname = '/auth/login';
     const guest = await renderHeader();
+    expect(currentLinks(guest)).toEqual(['/auth/login']);
     expect(guest).toContain(ru.navigation.login);
     expect(guest).not.toContain(ru.navigation.account);
     state.signedIn = true;
+    state.pathname = '/account';
     const member = await renderHeader();
+    expect(currentLinks(member)).toEqual(['/account']);
     expect(member).toContain(ru.navigation.account);
     expect(member).not.toContain(ru.navigation.login);
     for (const header of [guest, member]) {

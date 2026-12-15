@@ -43,7 +43,7 @@ async function sampleToggle(button: Locator) {
 test('restoring reverses the expansion in one smooth transition', async ({ page, isMobile }) => {
   await page.setViewportSize({ width: isMobile ? 390 : 1440, height: 844 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/ru/journal');
+  await page.goto('/ru');
   const dock = page.locator('[data-chat]');
   const expand = dock.getByRole('button', { name: ru.expand });
   await expect(expand).toBeVisible();
@@ -99,7 +99,7 @@ test('message taps and keyboard replies keep the draft and leave actions indepen
   await page.route('**/api/chat/events', (route) =>
     route.fulfill({ contentType: 'text/event-stream', body: 'retry: 60000\n\n' }),
   );
-  await page.goto(mobile ? '/ru/journal' : '/ru/journal#chat');
+  await page.goto(mobile ? '/ru' : '/ru/journal#chat');
   const panel = mobile ? page.getByRole('dialog', { name: ru.title }) : page.locator('[data-chat]');
   const field = panel.getByRole('textbox', { name: ru.placeholder });
   const quote = panel.locator('form blockquote');
@@ -198,7 +198,7 @@ test('chat window closes, stays off across languages and expands without losing 
   await page.route('**/api/chat/events', (route) =>
     route.fulfill({ contentType: 'text/event-stream', body: 'retry: 60000\n\n' }),
   );
-  await page.goto('/ru/journal');
+  await page.goto('/ru');
   const dock = page.locator('[data-chat]');
   await expect(dock).toHaveAttribute('data-chat', 'window');
   await expect(dock.getByText(ru.empty)).toBeVisible();
@@ -214,7 +214,7 @@ test('chat window closes, stays off across languages and expands without losing 
   await dock.getByRole('button', { name: ru.close }).click();
   await expect(dock.getByRole('button', { name: ru.open })).toBeFocused();
   requests = 0;
-  await page.goto('/uk/journal');
+  await page.goto('/uk');
   const reopen = dock.getByRole('button', { name: uk.open });
   await expect(reopen).toBeVisible();
   expect(requests).toBe(0);
@@ -277,7 +277,7 @@ test('a closed chat requests a count without content and clears the badge on ope
   await page.route('**/api/chat/events', (route) =>
     route.fulfill({ contentType: 'text/event-stream', body: 'retry: 60000\n\n' }),
   );
-  await page.goto('/ru/journal');
+  await page.goto('/ru');
   const dock = page.locator('[data-chat]');
   await expect(dock.getByText(ru.empty)).toBeVisible();
   await dock.getByRole('button', { name: ru.close }).click();
@@ -309,7 +309,7 @@ for (const [locale, copy] of Object.entries({ ru, uk })) {
         } satisfies ChatHistory,
       });
     });
-    await page.goto(`/${locale}/journal`);
+    await page.goto(`/${locale}`);
     const dock = page.locator('[data-chat]');
     const lines = page.locator('[data-chat-demo]');
     await expect(dock.getByText(copy.empty)).toBeVisible();
