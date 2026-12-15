@@ -4,7 +4,7 @@ import { env } from './src/lib/env';
 
 export default defineConfig({
   testDir: './tests/e2e',
-  testIgnore: '**/demo.spec.ts',
+  testIgnore: '**/*demo.spec.ts',
   fullyParallel: false,
   forbidOnly: true,
   retries: 0,

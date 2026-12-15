@@ -105,7 +105,9 @@ for (const locale of ['ru', 'uk']) {
 
   test(`card alignment across the portal in ${locale}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const path of ['news', 'events?tab=past', 'courses', 'journal/demo-notebook-1']) {
+    await page.goto('/' + locale + '/events?tab=past');
+    await expectAlignedCards(page.locator('.event-grid > article'), 2, '.event-poster');
+    for (const path of ['news', 'courses', 'journal/demo-notebook-1']) {
       await page.goto(`/${locale}/${path}`);
       await expectAlignedCards(page.locator('.content-grid > article'), 3);
     }

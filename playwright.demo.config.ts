@@ -5,7 +5,7 @@ import { env } from './src/lib/env';
 
 export default defineConfig({
   ...base,
-  testMatch: 'demo.spec.ts',
+  testMatch: '*demo.spec.ts',
   testIgnore: [],
   testDir: './tests/e2e',
   workers: 1,
