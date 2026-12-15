@@ -15,6 +15,57 @@ function messageGap(message: Locator) {
   });
 }
 
+async function sampleToggle(button: Locator) {
+  return button.evaluate(async (control) => {
+    if (!(control instanceof HTMLButtonElement)) throw new Error('Missing chat control');
+    control.click();
+    // Radix attaches the mobile dialog in a separate commit.
+    for (let frame = 0; frame < 30; frame++) {
+      await new Promise(requestAnimationFrame);
+      const panel =
+        document.querySelector('[role="dialog"]') ?? document.querySelector('[data-chat]');
+      const animation = panel?.getAnimations()[0];
+      if (!panel || !(animation?.effect instanceof KeyframeEffect)) continue;
+      const { duration, easing } = animation.effect.getComputedTiming();
+      const frames = animation.effect
+        .getKeyframes()
+        .map(({ clipPath, transform }) => ({ clipPath, transform }));
+      animation.pause();
+      animation.currentTime = Number(duration) / 2;
+      const top = panel.getBoundingClientRect().top;
+      animation.finish();
+      return { duration, easing, frames, top };
+    }
+    throw new Error('Missing chat transition');
+  });
+}
+
+test('restoring reverses the expansion in one smooth transition', async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1440, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/ru/journal');
+  const dock = page.locator('[data-chat]');
+  const expand = dock.getByRole('button', { name: ru.expand });
+  await expect(expand).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const start = await dock.evaluate((node) => node.getBoundingClientRect().top);
+  const opening = await sampleToggle(expand);
+  const panel = isMobile ? page.getByRole('dialog', { name: ru.title }) : dock;
+  const end = await panel.evaluate((node) => node.getBoundingClientRect().top);
+  const closing = await sampleToggle(panel.getByRole('button', { name: ru.restore }));
+  expect(opening.duration).toBe(300);
+  expect(closing.duration).toBe(opening.duration);
+  expect(closing.easing).toBe(opening.easing);
+  expect(closing.frames).toEqual(opening.frames.reverse());
+  for (const step of [opening, closing]) {
+    expect(step.top).toBeGreaterThan(end);
+    expect(step.top).toBeLessThan(start);
+  }
+  await expect(expand).toBeFocused();
+  expect(await dock.evaluate((node) => node.getAnimations().length)).toBe(0);
+  expect(await dock.evaluate((node) => node.getBoundingClientRect().top)).toBe(start);
+});
+
 test('message taps and keyboard replies keep the draft and leave actions independent', async ({
   page,
 }, testInfo) => {

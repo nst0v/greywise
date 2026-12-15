@@ -111,7 +111,7 @@ export function RoomChat(props: RoomProps) {
     return () => cancelAnimationFrame(frame);
   }, [modal, mode]);
 
-  const { animate: animateMode, attach } = useChatMotion(mode, dock, panel);
+  const { animate: animateMode, attach, overlay } = useChatMotion(mode, dock, panel);
   function change(next: ChatMode, focus = true) {
     if (!focus) commit(next, false);
     else animateMode(next, () => commit(next, true));
@@ -301,7 +301,7 @@ export function RoomChat(props: RoomProps) {
           }}
         >
           <Dialog.Portal>
-            <Dialog.Overlay className={styles.overlay} />
+            <Dialog.Overlay className={styles.overlay} ref={overlay} />
             <Dialog.Content
               className={styles.modal}
               ref={attach}
