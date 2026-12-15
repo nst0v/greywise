@@ -184,13 +184,28 @@ function Composition({ variant }: { variant: PageShape }) {
         </div>
       );
     case 'questions':
+      return (
+        <div className={styles.questions}>
+          <div>
+            <span className={styles.title} />
+            <Lines />
+            <span className={styles.action} />
+          </div>
+          <div className={styles.ballot}>
+            <span className={styles.kicker} />
+            <span className={styles.title} />
+            <Fields />
+            <span className={styles.action} />
+          </div>
+          <Rows />
+        </div>
+      );
     case 'form':
       return (
         <>
           <span className={styles.title} />
-          {variant === 'form' ? <Fields /> : <Lines />}
+          <Fields />
           <span className={styles.action} />
-          {variant === 'questions' && <Rows />}
         </>
       );
     default:

@@ -45,7 +45,8 @@ export async function listPolls(
     where: { and: where },
     limit: featured || id ? 1 : 8,
     page,
-    sort: ['-createdAt', '-id'],
+    // Keep active ballots ahead of past results across archive pages.
+    sort: featured ? ['-createdAt', '-id'] : ['-endsAt', '-id'],
   });
   const visible = result.docs.filter((poll) => isAvailable(poll, now));
   const links = visible.flatMap((poll) => {

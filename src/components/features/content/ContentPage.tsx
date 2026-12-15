@@ -47,6 +47,7 @@ import {
   savedPosts,
 } from '@/modules/public-content/service';
 import { videoKindSchema } from '@/modules/public-content/watch';
+import { pollsHref } from '@/modules/questions/paths';
 import { contentJsonLd } from '@/modules/seo/content';
 import { pageJsonLd } from '@/modules/seo/metadata';
 import { getSitePolicy } from '@/modules/settings/runtime';
@@ -600,7 +601,14 @@ async function EditorialPage({
       ) : null}
       <RichText value={doc.body} locale={locale} copy={copy} />
       {destination && (
-        <NextLink className="text-button" href={'/' + locale + '/' + destination}>
+        <NextLink
+          className="text-button"
+          href={
+            destination === 'polls'
+              ? pollsHref(locale, features.questions)
+              : '/' + locale + '/' + destination
+          }
+        >
           {(await getNavigationLabels(locale))[destination]}
         </NextLink>
       )}

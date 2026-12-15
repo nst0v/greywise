@@ -36,6 +36,7 @@ export function useScrollRestoration(key: string, ready: boolean) {
   useEffect(() => {
     if (!ready || restored.current) return;
     restored.current = true;
+    if (window.location.hash) return;
     try {
       const stored = sessionStorage.getItem(key);
       if (stored) {

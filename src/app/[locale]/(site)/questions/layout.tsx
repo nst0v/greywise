@@ -1,1 +1,1 @@
-export { DocumentBoundary as default } from '@/components/ui/document-boundary';
+export { PersistentDocumentBoundary as default } from '@/components/ui/document-boundary';

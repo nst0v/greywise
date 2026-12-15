@@ -1,11 +1,13 @@
 'use client';
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { ArrowDown } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { useScrollRestoration } from '@/components/features/forum/hooks';
 import { PillButton } from '@/components/ui/primitives';
+import { questionsHref } from '@/modules/questions/paths';
 
 import { fetchQuestions } from './api';
 import { Composer } from './Composer';
@@ -15,6 +17,7 @@ import styles from './questions.module.css';
 import type { Locale } from '@/i18n/config';
 import type { QuestionTab } from '@/modules/questions/policy';
 import type { QuestionPage } from '@/modules/questions/read';
+import type { ReactNode } from 'react';
 
 export function QuestionDetail({
   locale,
@@ -48,10 +51,14 @@ export function QuestionList({
   locale,
   initial,
   tab,
+  page,
+  children,
 }: {
   locale: Locale;
   initial: QuestionPage;
   tab: QuestionTab;
+  page: number;
+  children: ReactNode;
 }) {
   const t = useTranslations('questions');
   const tabs = {
@@ -85,40 +92,55 @@ export function QuestionList({
   useScrollRestoration(`questions:${locale}:${tab}:${viewer.id}`, !list.isPending);
   return (
     <>
-      <Composer locale={locale} viewer={viewer} />
-      <nav className={`segmented-control ${styles.tabs}`} aria-label={t('tabs')}>
-        {visible.map((name) => (
-          <Link
-            href={`/${locale}/questions?tab=${name}`}
-            key={name}
-            aria-current={tab === name ? 'page' : undefined}
-            prefetch={false}
-            scroll={false}
-          >
-            {tabs[name].title}
-          </Link>
+      <div className={styles.opening}>
+        <header className={styles.heading}>
+          <h1>{t('title')}</h1>
+          <p>{t('intro')}</p>
+        </header>
+        <Composer locale={locale} viewer={viewer}>
+          {children ? (
+            <a className={styles.jump} href="#questions">
+              {t('jump')} <ArrowDown size={16} aria-hidden />
+            </a>
+          ) : null}
+        </Composer>
+      </div>
+      {children}
+      <section id="questions" aria-label={t('all')} className={styles.feed}>
+        <nav className={`segmented-control ${styles.tabs}`} aria-label={t('tabs')}>
+          {visible.map((name) => (
+            <Link
+              href={questionsHref(locale, { tab: name, page })}
+              key={name}
+              aria-current={tab === name ? 'page' : undefined}
+              prefetch={false}
+              scroll={false}
+            >
+              {tabs[name].title}
+            </Link>
+          ))}
+        </nav>
+        {entries.map((item) => (
+          <QuestionCard key={item.id} locale={locale} item={item} viewer={viewer} />
         ))}
-      </nav>
-      {entries.map((item) => (
-        <QuestionCard key={item.id} locale={locale} item={item} viewer={viewer} />
-      ))}
-      {list.isError ? (
-        <div role="alert">
-          <p>{t('error')}</p>
-          <PillButton onClick={() => void list.refetch()}>{t('retry')}</PillButton>
-        </div>
-      ) : !entries.length ? (
-        <p className={styles.empty}>{tabs[tab].empty}</p>
-      ) : null}
-      {list.hasNextPage ? (
-        <PillButton
-          variant="outline"
-          disabled={list.isFetchingNextPage}
-          onClick={() => void list.fetchNextPage()}
-        >
-          {list.isFetchingNextPage ? t('loading') : t('more')}
-        </PillButton>
-      ) : null}
+        {list.isError ? (
+          <div role="alert">
+            <p>{t('error')}</p>
+            <PillButton onClick={() => void list.refetch()}>{t('retry')}</PillButton>
+          </div>
+        ) : !entries.length ? (
+          <p className={styles.empty}>{tabs[tab].empty}</p>
+        ) : null}
+        {list.hasNextPage ? (
+          <PillButton
+            variant="outline"
+            disabled={list.isFetchingNextPage}
+            onClick={() => void list.fetchNextPage()}
+          >
+            {list.isFetchingNextPage ? t('loading') : t('more')}
+          </PillButton>
+        ) : null}
+      </section>
     </>
   );
 }

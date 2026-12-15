@@ -8,6 +8,8 @@ import { loadNamespace } from '@/i18n/messages';
 import { listPicks } from '@/modules/polls/picks';
 import { listPolls } from '@/modules/polls/read';
 import { contentViewer } from '@/modules/public-content/service';
+import { pollsHref } from '@/modules/questions/paths';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { PollCard } from './PollCard';
 import styles from './polls.module.css';
@@ -15,7 +17,8 @@ import styles from './polls.module.css';
 import type { Locale } from '@/i18n/config';
 
 export async function HomePoll({ locale }: { locale: Locale }) {
-  if (!isEnabled('polls')) return null;
+  const { features } = await getSitePolicy();
+  if (!features.polls) return null;
   const [polls, data] = await Promise.all([
     loadNamespace(locale, 'polls'),
     contentViewer().then((viewer) => listPolls(viewer, locale, { featured: true })),
@@ -26,7 +29,11 @@ export async function HomePoll({ locale }: { locale: Locale }) {
     <section className={`section-shell surface-olive ${styles.spread}`}>
       <div className="section-shell__inner">
         <NextIntlClientProvider locale={locale} messages={{ polls }}>
-          <PollCard featured poll={poll} locale={locale} />
+          <PollCard
+            archiveHref={pollsHref(locale, features.questions)}
+            poll={poll}
+            locale={locale}
+          />
         </NextIntlClientProvider>
       </div>
     </section>

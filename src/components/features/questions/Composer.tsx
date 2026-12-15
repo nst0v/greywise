@@ -13,8 +13,17 @@ import styles from './questions.module.css';
 
 import type { Locale } from '@/i18n/config';
 import type { QuestionPage } from '@/modules/questions/read';
+import type { ReactNode } from 'react';
 
-export function Composer({ locale, viewer }: { locale: Locale; viewer: QuestionPage['viewer'] }) {
+export function Composer({
+  locale,
+  viewer,
+  children,
+}: {
+  locale: Locale;
+  viewer: QuestionPage['viewer'];
+  children: ReactNode;
+}) {
   const t = useTranslations('questions');
   const key = useRef<string | null>(null);
   const [body, setBody] = useState('');
@@ -25,14 +34,23 @@ export function Composer({ locale, viewer }: { locale: Locale; viewer: QuestionP
   const { quota } = viewer;
   if (!viewer.id || !quota)
     return (
-      <PillButton
-        id="ask"
-        href={`/${locale}/auth/login?returnTo=${encodeURIComponent(questionsHref(locale, { section: 'ask' }))}`}
-      >
-        {t('signIn')}
-      </PillButton>
+      <div className={styles.guest}>
+        <PillButton
+          id="ask"
+          href={`/${locale}/auth/login?returnTo=${encodeURIComponent(questionsHref(locale, { section: 'ask' }))}`}
+        >
+          {t('signIn')}
+        </PillButton>
+        {children}
+      </div>
     );
-  if (!viewer.canPost) return <p id="ask">{t('blocked')}</p>;
+  if (!viewer.canPost)
+    return (
+      <div className={styles.guest}>
+        <p id="ask">{t('blocked')}</p>
+        {children}
+      </div>
+    );
   return (
     <section className={styles.compose} id="ask" aria-label={t('ask')}>
       <form
@@ -55,7 +73,7 @@ export function Composer({ locale, viewer }: { locale: Locale; viewer: QuestionP
         </div>
         <textarea
           id="question-text"
-          rows={3}
+          rows={2}
           value={body}
           placeholder={t('placeholder')}
           maxLength={600}
@@ -68,6 +86,7 @@ export function Composer({ locale, viewer }: { locale: Locale; viewer: QuestionP
           }}
         />
         <div className={styles.submit}>
+          {children}
           <PillButton type="submit" disabled={!quota.remaining || !body.trim() || submit.isPending}>
             {submit.isPending ? t('sending') : t('publish')}
           </PillButton>

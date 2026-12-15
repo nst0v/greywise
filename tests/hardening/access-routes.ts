@@ -195,7 +195,7 @@ export const accessRoutes = [
     source: 'src/app/[locale]/(site)/polls/page.tsx',
     path: '/{locale}/polls',
     methods: ['GET'],
-    policy: 'public',
+    policy: 'redirect',
   },
   {
     source: 'src/app/[locale]/(site)/press/page.tsx',

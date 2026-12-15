@@ -143,8 +143,28 @@
 .page[data-skeleton='poll'] .fields span {
   height: 4.75rem;
 }
-.page[data-skeleton='questions'] .rows {
-  margin-top: var(--space-10);
+.questions {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+.ballot {
+  background: var(--color-ghost);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-frame);
+}
+@media (min-width: 56rem) {
+  .page[data-skeleton='questions'] {
+    max-width: var(--content-width);
+  }
+  .questions {
+    grid-template-columns: minmax(0, 1.45fr) minmax(21rem, 1fr);
+    gap: var(--space-8) clamp(2rem, 5vw, 5rem);
+    grid-template-rows: max-content 1fr;
+  }
+  .ballot {
+    grid-area: 1 / 2 / 3 / 3;
+  }
 }
 .lead {
   text-align: center;

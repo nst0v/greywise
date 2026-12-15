@@ -17,13 +17,15 @@ type Tally = Pick<PollDisplay, 'selected' | 'total' | 'options' | 'winnerId'>;
 export function PollCard({
   poll,
   locale,
-  featured = false,
+  archiveHref,
   detail = false,
+  compact = false,
 }: {
   poll: PollDisplay;
   locale: Locale;
-  featured?: boolean;
+  archiveHref?: string;
   detail?: boolean;
+  compact?: boolean;
 }) {
   const t = useTranslations('polls');
   const router = useRouter();
@@ -68,7 +70,7 @@ export function PollCard({
   });
   const result = poll.open ? (submitted ?? poll) : poll;
   const interactive = !closed && poll.canVote;
-  const Heading = detail ? 'h1' : 'h2';
+  const Heading = detail ? 'h1' : compact ? 'h3' : 'h2';
   const date = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
@@ -79,13 +81,18 @@ export function PollCard({
   return (
     <article className={styles.poll}>
       <header className={styles.question}>
-        <p className={styles.hand}>{featured ? t('title') : closed ? t('results') : t('voting')}</p>
+        {!compact && (
+          <p className={styles.hand}>
+            {archiveHref ? t('title') : closed ? t('results') : t('voting')}
+          </p>
+        )}
         <Heading id={id} className={styles.heading}>
           {detail ? (
             poll.title
           ) : (
             <NextLink prefetch={false} href={path}>
               {poll.title}
+              {compact && <ArrowUpRight aria-hidden size={19} />}
             </NextLink>
           )}
         </Heading>
@@ -146,7 +153,10 @@ export function PollCard({
                   name={id}
                   value={option.id}
                   checked={selected}
-                  onChange={() => setPicked(option.id)}
+                  onChange={() => {
+                    setPicked(option.id);
+                    vote.reset();
+                  }}
                 />
                 {content}
               </label>
@@ -181,8 +191,8 @@ export function PollCard({
               {t('login')}
             </NextLink>
           )}
-          {featured && (
-            <NextLink className={styles.more} prefetch={false} href={`/${locale}/polls`}>
+          {archiveHref && (
+            <NextLink className={styles.more} prefetch={false} href={archiveHref}>
               {t('archive')}
               <ArrowUpRight aria-hidden="true" size={18} />
             </NextLink>
