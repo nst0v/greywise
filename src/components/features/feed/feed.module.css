@@ -553,6 +553,7 @@
 
 @media (max-width: 47.99rem) {
   :global(body:has([data-chat])) .list .bar {
+    margin-block-start: var(--space-2);
     padding-inline-end: var(--touch-target);
     flex-wrap: wrap;
   }
@@ -571,7 +572,13 @@
     width: var(--space-2);
   }
 }
-@media (max-width: 47.99rem) and (max-height: 48rem) {
+@media (min-width: 64rem) {
+  :global(body:has([data-chat])) .list .bar {
+    justify-content: flex-start;
+    gap: var(--space-6);
+  }
+}
+@media (max-width: 47.99rem) and (max-height: 56rem) {
   .lead,
   .lead[data-photo] {
     gap: var(--space-3);
@@ -620,7 +627,7 @@
     margin-inline: 0 var(--space-2);
   }
 }
-@media (max-width: 47.99rem) and (max-height: 40rem) {
+@media (max-width: 47.99rem) and (max-height: 47rem) {
   .lead[data-photo] p {
     -webkit-line-clamp: 2;
   }

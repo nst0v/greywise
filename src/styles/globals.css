@@ -862,7 +862,7 @@ body:has(dialog[open]) {
   --chat-floating-height: var(--touch-target);
   --chat-height: calc(var(--touch-target) + 2 * var(--chat-gap));
 }
-@media (max-width: 63.99rem) and (max-height: 30rem) {
+@media (max-width: 63.99rem) and (max-height: 37.5rem) {
   :root:has([data-chat='window']) {
     --chat-floating-height: var(--space-12);
   }
@@ -874,7 +874,8 @@ body:has(dialog[open]) {
   }
   :root:has([data-chat='window']) {
     --chat-floating-width: clamp(18rem, 26vw, 20rem);
-    --chat-floating-height: min(26rem, 55dvh);
+    /* Leave the opening story's actions above the default, resizable window. */
+    --chat-floating-height: min(26rem, 55dvh, 100dvh - var(--chat-gap) - 29rem);
   }
   body:has([data-chat]) .mini-player {
     right: calc(20rem + 2 * var(--chat-gap));

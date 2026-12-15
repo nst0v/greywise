@@ -84,6 +84,8 @@ export function useWindowResize(
       'data-chat-resize': edge,
       onPointerDown(event: PointerEvent<HTMLElement>) {
         if (!event.isPrimary || event.button !== 0 || drag.current || !dock.current) return;
+        // A link under the moving edge can start a native drag and cancel the resize.
+        if (event.pointerType === 'mouse') event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
         moved.current = false;
         drag.current = {
