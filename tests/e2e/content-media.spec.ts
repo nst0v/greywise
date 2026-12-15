@@ -135,8 +135,18 @@ test('a published track switches to its localized sibling and back', async ({ pa
   const track = `${album}/${fixture.trackSlug}`;
   const translation = `/uk/music/${fixture.ukAlbumSlug}/${fixture.ukTrackSlug}`;
   const suffix = '?from=instagram#main-content';
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(album);
-  await expect(page.locator(`.content-tracklist a[href="${track}"]`)).toBeVisible();
+  await expect(page.getByRole('button', { name: common.site.switchToLight })).toBeVisible();
+  const started = await page.evaluate(() => performance.timeOrigin);
+  await page.locator(`.content-tracklist a[href="${track}"]`).click();
+  await expect(page).toHaveURL(track);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(started);
+  await expect(page.locator('.desktop-locale a[lang="uk"]')).toHaveAttribute('href', translation);
+  await expect(page.locator('footer .locale-switcher a[lang="uk"]')).toHaveAttribute(
+    'href',
+    translation,
+  );
   await page.goto(track + suffix);
   const heading = page.getByRole('main').getByRole('heading', { level: 1 });
   await expect(heading).toHaveText('Проверка песни');
