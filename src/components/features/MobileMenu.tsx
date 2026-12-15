@@ -1,6 +1,14 @@
 'use client';
 
-import { BookOpenText, ChartNoAxesColumn, Menu, MessagesSquare, UsersRound, X } from 'lucide-react';
+import {
+  BookOpenText,
+  ChartNoAxesColumn,
+  Menu,
+  MessageCircleQuestion,
+  MessagesSquare,
+  UsersRound,
+  X,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useLayoutEffect, useRef, useState } from 'react';
 
@@ -13,10 +21,12 @@ import type { navigationGroups } from '@/config/routes';
 const menuSheetId = 'mobile-menu-sheet';
 type Tab = Pick<MenuItem, 'href' | 'label' | 'hint'> & {
   id: (typeof navigationGroups.mobile)[number];
+  shortLabel?: string;
 };
 const tabIcons = {
   home: BookOpenText,
   community: MessagesSquare,
+  questions: MessageCircleQuestion,
   polls: ChartNoAxesColumn,
   fans: UsersRound,
 };
@@ -43,12 +53,17 @@ export function MobileMenu({ tabs, items }: { tabs: Tab[]; items: MenuItem[] }) 
   // A modal makes its siblings inert. Keep the same tabs inside it while it is open.
   const bar = (
     <nav aria-label={t('navigation.mobile')} className="mobile-tabs">
-      {tabs.map(({ id, href, label, hint }) => {
+      {tabs.map(({ id, href, label, shortLabel, hint }) => {
         const Icon = tabIcons[id];
         return (
           <NavigationLink href={href} hint={hint} key={id} section>
             <Icon size={21} strokeWidth={1.7} aria-hidden />
-            <span>{label}</span>
+            {shortLabel && (
+              <span aria-hidden className="sm:hidden">
+                {shortLabel}
+              </span>
+            )}
+            <span className={shortLabel ? 'max-sm:sr-only' : undefined}>{label}</span>
           </NavigationLink>
         );
       })}

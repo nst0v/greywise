@@ -163,7 +163,7 @@ describe('current-page navigation semantics', () => {
     expect(currentLinks(render())).toEqual([]);
   });
 
-  it.each(['/community', '/polls', '/shop', '/fans', '/vip'])(
+  it.each(['/community', '/questions', '/shop', '/fans', '/vip'])(
     'marks %s once per layout',
     async (path) => {
       state.pathname = path;
@@ -173,20 +173,40 @@ describe('current-page navigation semantics', () => {
     },
   );
 
-  it.each(['/community/t/12-example', '/polls/42', '/shop/p/example', '/fans/videos'])(
-    'marks the section of %s without claiming it is the current page',
-    async (path) => {
-      state.pathname = path;
-      const markup = await renderHeader();
-      expect(currentLinks(markup)).toEqual([]);
-      expect(markup.match(/aria-current="location"/gu)).toHaveLength(2);
-      state.pathname = path.replace('/', '/other-');
-      expect(await renderHeader()).not.toContain('aria-current=');
-    },
-  );
+  it.each([
+    '/community/t/12-example',
+    '/polls/42',
+    '/questions/42',
+    '/shop/p/example',
+    '/fans/videos',
+  ])('marks the section of %s without claiming it is the current page', async (path) => {
+    state.pathname = path;
+    const markup = await renderHeader();
+    expect(currentLinks(markup)).toEqual([]);
+    expect(markup.match(/aria-current="location"/gu)).toHaveLength(2);
+    state.pathname = path.replace('/', '/other-');
+    expect(await renderHeader()).not.toContain('aria-current=');
+  });
 });
 
 describe('header visibility', () => {
+  it.each([
+    [[], 'questions', ru.navigation.questions],
+    [['polls'], 'questions', ru.navigation.questionsOnly],
+    [['questions'], 'polls', ru.navigation.polls],
+    [['questions', 'polls'], null, null],
+  ] as const)('respects disabled participation sections %j', async (disabled, section, label) => {
+    for (const feature of disabled) state.disabled.add(feature);
+    const [desktop, mobile] = (await renderHeader()).split('</header>');
+    for (const layout of [desktop, mobile]) {
+      const links = layout?.match(/href="\/(?:questions|polls)"/gu) ?? [];
+      expect(links).toEqual(section ? [`href="/${section}"`] : []);
+      if (label) expect(layout).toContain(label);
+    }
+    if (!disabled.length) expect(mobile).toContain(ru.navigation.together);
+    else expect(mobile).not.toContain(ru.navigation.together);
+  });
+
   it('keeps account access separate from the public club and subscription', async () => {
     const guest = await renderHeader();
     expect(guest).toContain(ru.navigation.login);

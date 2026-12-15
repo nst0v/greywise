@@ -1,10 +1,19 @@
 import { unstable_noStore as noStore } from 'next/cache';
 
-import { isRouteIndexable, routeAlternates, routeIds, routePath } from '@/config/routes';
+import {
+  isRouteEnabled,
+  isRouteIndexable,
+  routeAlternates,
+  routeIds,
+  routePath,
+  type RouteId,
+} from '@/config/routes';
 import { isLocale, locales } from '@/i18n/config';
 import { listPublicPages } from '@/modules/content/service';
 import { listContentPaths } from '@/modules/public-content/service';
 import { languageAlternates, localizedUrl } from '@/modules/seo/metadata';
+import { policyRouteEnabled } from '@/modules/settings/policy';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 import type { MetadataRoute } from 'next';
 
@@ -17,11 +26,18 @@ export function generateSitemaps() {
 export default async function sitemap({ id }: { id: string }): Promise<MetadataRoute.Sitemap> {
   noStore();
   if (!isLocale(id)) return [];
-  const staticPages = routeIds.filter(isRouteIndexable).map((route) => ({
-    url: localizedUrl(id, routePath(route, id)),
-    alternates: { languages: languageAlternates(routePath(route, id), routeAlternates(route)) },
-  }));
-  const [pages, content] = await Promise.all([listPublicPages(id), listContentPaths(id)]);
+  const [pages, content, policy] = await Promise.all([
+    listPublicPages(id),
+    listContentPaths(id),
+    getSitePolicy(),
+  ]);
+  const enabled = (route: RouteId) => isRouteEnabled(route) && policyRouteEnabled(route, policy);
+  const staticPages = routeIds
+    .filter((route) => isRouteIndexable(route, enabled))
+    .map((route) => ({
+      url: localizedUrl(id, routePath(route, id)),
+      alternates: { languages: languageAlternates(routePath(route, id), routeAlternates(route)) },
+    }));
   return [
     ...staticPages,
     ...pages.map(({ page, alternates }) => ({

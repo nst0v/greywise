@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import ru from '../../messages/ru/common.json' with { type: 'json' };
+import uk from '../../messages/uk/common.json' with { type: 'json' };
 
 test('a disclosure opened before hydration closes with Escape after scripts load', async ({
   page,
@@ -54,7 +55,7 @@ for (const locale of ['ru', 'uk']) {
       };
       await check('');
       const lastPath = mobile ? '/fans' : '/shop';
-      const paths = ['/community', '/polls', lastPath];
+      const paths = ['/community', '/questions', lastPath];
       if (!mobile) {
         await expect(nav.locator(`a[href="${base}/fans"] + .more-navigation`)).toBeVisible();
         await expect(nav.locator(`.more-navigation a[href="${base}/fans"]`)).toHaveCount(0);
@@ -67,8 +68,8 @@ for (const locale of ['ru', 'uk']) {
         await check(path);
       }
       await page.goBack();
-      await expect(page).toHaveURL(base + '/polls');
-      await check('/polls');
+      await expect(page).toHaveURL(base + '/questions');
+      await check('/questions');
       await page.goForward();
       await expect(page).toHaveURL(base + lastPath);
       await check(lastPath);
@@ -84,7 +85,14 @@ for (const locale of ['ru', 'uk']) {
   }) => {
     test.skip(!isMobile, 'Mobile navigation only');
     await page.setViewportSize({ width: 390, height: 480 });
-    await page.goto(`/${locale}/polls`);
+    await page.goto(`/${locale}/questions`);
+    const copy = locale === 'ru' ? ru : uk;
+    const link = page.locator('.mobile-tabs').getByRole('link', {
+      name: copy.navigation.questions,
+      exact: true,
+    });
+    await expect(link.getByText(copy.navigation.together, { exact: true })).toBeVisible();
+    await expect(link).toHaveAttribute('href', `/${locale}/questions`);
     await page.evaluate(() => document.fonts.ready);
     const tabs = page.locator('.mobile-tabs');
     const toggle = tabs.getByRole('button');
@@ -92,6 +100,11 @@ for (const locale of ['ru', 'uk']) {
     const position = await toggle.boundingBox();
     await toggle.tap();
     await expect(sheet).toBeVisible();
+    await expect(
+      sheet.locator(
+        '.mobile-menu__links a[href$="/questions"], .mobile-menu__links a[href$="/polls"]',
+      ),
+    ).toHaveCount(0);
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(tabs.getByRole('link')).toHaveCount(4);
     const last = sheet.locator('.mobile-menu__links a').last();
@@ -105,7 +118,7 @@ for (const locale of ['ru', 'uk']) {
     await toggle.tap();
     await expect(sheet).toBeHidden();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page).toHaveURL(`/${locale}/polls`);
+    await expect(page).toHaveURL(`/${locale}/questions`);
 
     await toggle.tap();
     await expect(sheet).toBeVisible();
@@ -139,10 +152,10 @@ for (const locale of ['ru', 'uk']) {
         ? '.mobile-tabs > :is(a, button)'
         : '.desktop-navigation > a, .more-navigation summary',
     );
-    await page.goto(`/${locale}/polls`);
+    await page.goto(`/${locale}/questions`);
     for (const width of mobile ? [320, 390, 768] : [1024, 1200, 1440]) {
       await page.setViewportSize({ width, height: 844 });
-      await expect(controls).toHaveCount(mobile ? 5 : 7);
+      await expect(controls).toHaveCount(mobile ? 5 : 6);
       await page.evaluate(() => document.fonts.ready);
       const bounds = await controls.evaluateAll((elements) =>
         elements.map((element) => {

@@ -2,6 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/modules/content/service', () => ({ listPublicPages: vi.fn(async () => []) }));
 vi.mock('@/modules/public-content/service', () => ({ listContentPaths: vi.fn(async () => []) }));
+vi.mock('@/modules/settings/runtime', async () => {
+  const { resolveSitePolicy } = await import('@/modules/settings/policy');
+  return { getSitePolicy: vi.fn(async () => resolveSitePolicy({})) };
+});
 
 import sitemap from '@/app/sitemap';
 import * as featureFlags from '@/config/features';
@@ -9,6 +13,8 @@ import { publicRoutePaths, routePath } from '@/config/routes';
 import { locales } from '@/i18n/config';
 import { listPublicPages } from '@/modules/content/service';
 import { localizedUrl } from '@/modules/seo/metadata';
+import { resolveSitePolicy } from '@/modules/settings/policy';
+import { getSitePolicy } from '@/modules/settings/runtime';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -32,6 +38,15 @@ describe('skeleton sitemap integration', () => {
       expect(paths.some((path) => path.startsWith(`/${locale}/fans`))).toBe(false);
       expect(paths).toContain(`/${locale}/music`);
     }
+  });
+
+  it('indexes the independent poll archive when the CMS hides questions', async () => {
+    vi.mocked(getSitePolicy).mockResolvedValueOnce(
+      resolveSitePolicy({ featureOverrides: [{ feature: 'questions', enabled: false }] }),
+    );
+    const paths = (await sitemap({ id: 'uk' })).map((entry) => new URL(entry.url).pathname);
+    expect(paths).toContain('/uk/polls');
+    expect(paths).not.toContain('/uk/questions');
   });
 
   it('returns no entries and does not fetch CMS data for an unsupported locale', async () => {

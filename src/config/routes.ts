@@ -173,7 +173,6 @@ export type RouteId = keyof typeof routes;
 export const routeIds = Object.keys(routes) as RouteId[];
 const definitions: Record<RouteId, RouteDefinition> = routes;
 
-const communityLinks = ['home', 'community', 'polls'] as const;
 const moreLinks = [
   'journal',
   'watch',
@@ -187,13 +186,32 @@ const moreLinks = [
   'rules',
 ] as const;
 
-export const navigationGroups = {
-  desktop: [...communityLinks, 'questions', 'shop', 'fans'],
-  more: moreLinks,
-  mobile: [...communityLinks, 'fans'],
-  sheet: ['questions', 'shop', ...moreLinks],
-  footer: ['about', 'press', 'faq', 'rules', 'privacy', 'terms', 'cookies', 'copyright'],
-} as const satisfies Record<string, readonly RouteId[]>;
+type Participation = { questions: boolean; polls: boolean };
+
+export function participationLink({ questions, polls }: Participation) {
+  if (questions)
+    return { id: 'questions', label: polls ? 'questionsAndPolls' : 'questions' } as const;
+  return polls ? ({ id: 'polls', label: 'polls' } as const) : undefined;
+}
+
+export function navigationFor(features: Participation) {
+  const link = participationLink(features);
+  const participation = link ? [link.id] : [];
+  const communityLinks = ['home', 'community', ...participation] as const;
+  return {
+    desktop: [...communityLinks, 'shop', 'fans'],
+    more: moreLinks,
+    mobile: [...communityLinks, 'fans'],
+    sheet: ['shop', ...moreLinks],
+    club: ['journal', ...participation, 'community'],
+    footer: ['about', 'press', 'faq', 'rules', 'privacy', 'terms', 'cookies', 'copyright'],
+  } as const satisfies Record<string, readonly RouteId[]>;
+}
+
+export const navigationGroups = navigationFor({
+  questions: isEnabled('questions'),
+  polls: isEnabled('polls'),
+});
 
 export function routePath(id: RouteId, locale: Locale): string {
   const route = definitions[id];
@@ -239,12 +257,13 @@ export function routeSchema(id: RouteId) {
 }
 
 export function publicRoutePaths(locale: Locale): string[] {
-  return routeIds.filter(isRouteIndexable).map((id) => routePath(id, locale));
+  return routeIds.filter((id) => isRouteIndexable(id)).map((id) => routePath(id, locale));
 }
 
-export function isRouteIndexable(id: RouteId): boolean {
+export function isRouteIndexable(id: RouteId, enabled = isRouteEnabled): boolean {
   return (
-    isRouteEnabled(id) &&
+    enabled(id) &&
+    (id !== 'polls' || !enabled('questions')) &&
     definitions[id].indexable !== false &&
     !definitions[id].pattern.includes('[')
   );

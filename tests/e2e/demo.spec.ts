@@ -161,8 +161,12 @@ for (const locale of ['ru', 'uk'] as const) {
       expect(await panel.boundingBox()).toEqual(before);
       if (width !== 1440) await reopen.click();
     }
-    await panel.locator(`a[href="/${locale}/polls"]`).click();
-    await expect(page.getByRole('main').getByRole('heading', { name: sample.title })).toBeVisible();
+    await panel.locator(`a[href="/${locale}/questions#polls"]`).click();
+    await expect(page).toHaveURL(`/${locale}/questions#polls`);
+    const polls = page.locator('main #polls');
+    await expect(polls.getByRole('heading', { name: sample.title })).toBeVisible();
+    await expect(page.locator('main #ask')).toBeVisible();
+    await polls.locator('details > summary').click();
     const previous =
       locale === 'ru'
         ? { title: 'Что показать в следующем влоге?', winner: 'Прогулку по любимым местам' }
@@ -202,6 +206,10 @@ for (const locale of ['ru', 'uk'] as const) {
     await expect(episodes.locator('[data-winner]')).toContainText('43%');
     await episodes.getByRole('link', { name: groom.title }).click();
     await expect(page.getByRole('heading', { level: 1, name: groom.title })).toBeVisible();
+    await expect(page.locator('.desktop-navigation > a[aria-current="location"]')).toHaveAttribute(
+      'href',
+      `/${locale}/questions`,
+    );
     await expect(page.getByRole('main').locator('time')).toHaveText(groom.closed);
     await expect(page.getByRole('main').getByRole('radio')).toHaveCount(0);
     expect(analytics).toEqual([]);

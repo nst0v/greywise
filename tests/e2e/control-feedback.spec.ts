@@ -30,7 +30,7 @@ test('navigation responds during the press and marks the destination on arrival'
   const nav = page.locator(
     info.project.name.startsWith('mobile') ? '.mobile-tabs' : '.desktop-navigation',
   );
-  const link = nav.locator('a[href="/ru/polls"]');
+  const link = nav.locator('a[href="/ru/questions"]');
   await link.hover();
   const before = await link.boundingBox();
   await page.mouse.down();
@@ -38,7 +38,7 @@ test('navigation responds during the press and marks the destination on arrival'
   await expect(link).toHaveCSS('opacity', '0', { pseudo: 'after' });
   expect(await link.boundingBox()).toEqual(before);
   await page.mouse.up();
-  await expect(page).toHaveURL('/ru/polls');
+  await expect(page).toHaveURL('/ru/questions');
   await expect(link).toHaveAttribute('aria-current', 'page');
   await expect(link).toHaveCSS('opacity', '1', { pseudo: 'after' });
   await expect(link).toHaveCSS('box-shadow', 'none');

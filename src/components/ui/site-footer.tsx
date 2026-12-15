@@ -2,14 +2,12 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { CookieNotice } from '@/components/features/CookieNotice';
 import { LocaleSwitcher } from '@/components/features/LocaleSwitcher';
-import { getNavigationLabels } from '@/components/features/navigation-labels';
+import { getSiteNavigation } from '@/components/features/navigation-labels';
 import { SafetyLink } from '@/components/features/safety/SafetyLink';
-import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
+import { routePath } from '@/config/routes';
 import { Link } from '@/i18n/navigation';
 import { publishedLegalPaths } from '@/modules/content/legal';
 import { isDemoSite } from '@/modules/demo/status';
-import { policyRouteEnabled } from '@/modules/settings/policy';
-import { getSitePolicy } from '@/modules/settings/runtime';
 import { getSiteSettings } from '@/modules/settings/service';
 
 import type { Locale } from '@/i18n/config';
@@ -20,9 +18,8 @@ export async function SiteFooter({
 }: { locale?: Locale; preview?: boolean } = {}) {
   const locale = requestedLocale ?? (await getLocale());
   const t = await getTranslations({ locale });
-  const [labels, policy, published, demo, settings] = await Promise.all([
-    getNavigationLabels(locale),
-    preview ? null : getSitePolicy(),
+  const [{ labels, enabled, groups: navigation }, published, demo, settings] = await Promise.all([
+    getSiteNavigation(locale, preview),
     preview ? null : publishedLegalPaths(locale),
     preview ? false : isDemoSite(),
     preview
@@ -35,20 +32,16 @@ export async function SiteFooter({
       : getSiteSettings(locale),
   ]);
 
-  const enabled = (id: Parameters<typeof isRouteEnabled>[0]) =>
-    isRouteEnabled(id) && (!policy || policyRouteEnabled(id, policy));
-
   const account = enabled('account');
-  const directory = navigationGroups.footer.filter((id) => {
+  const directory = navigation.footer.filter((id) => {
     if (!enabled(id)) return false;
     const path = routePath(id, locale);
     return !published || (id !== 'rules' && !path.startsWith('/legal/')) || published.has(path);
   });
   const documents = directory.filter((id) => routePath(id, locale).startsWith('/legal/'));
-  const club = ['journal', 'questions', 'polls', 'community'] as const;
   const groups = [
     { title: t('footer.portal'), links: directory.filter((id) => !documents.includes(id)) },
-    { title: t('navigation.fans'), links: club.filter(enabled) },
+    { title: t('navigation.fans'), links: navigation.club.filter(enabled) },
   ];
   const privacy = documents.includes('privacy');
   const cookies = documents.includes('cookies');

@@ -62,8 +62,8 @@ test('a slow section change shows one matching skeleton, then gives way to the l
     ).toBeGreaterThanOrEqual(150);
     await expect(page.getByRole('main')).toBeHidden();
     await expect(nav).toBeVisible();
-    await nav.locator('a[href="/ru/polls"]').click();
-    await expect(page).toHaveURL('/ru/polls');
+    await nav.locator('a[href="/ru/questions"]').click();
+    await expect(page).toHaveURL('/ru/questions');
     await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
   } finally {
     release();

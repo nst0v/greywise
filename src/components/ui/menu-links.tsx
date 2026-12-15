@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 
 function currentSection(pathname: string, href: string) {
   if (pathname === href) return 'page';
+  if (href === '/questions' && pathname.startsWith('/polls/')) return 'location';
   return href !== '/' && pathname.startsWith(href + '/') ? 'location' : undefined;
 }
 
@@ -42,7 +43,7 @@ export function NavigationLink({
 export type MenuItem = {
   href: string;
   label: string;
-  group?: 'community' | 'projects' | 'subscription' | 'info';
+  group?: 'projects' | 'subscription' | 'info';
   hint?: string;
 };
 

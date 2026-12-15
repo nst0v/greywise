@@ -7,17 +7,15 @@ import { HeaderSearch } from '@/components/features/forum/HeaderSearch';
 import { LocaleSwitcher } from '@/components/features/LocaleSwitcher';
 import { MiniPlayerButton } from '@/components/features/MiniPlayer';
 import { MobileMenu } from '@/components/features/MobileMenu';
-import { getNavigationLabels } from '@/components/features/navigation-labels';
+import { getSiteNavigation } from '@/components/features/navigation-labels';
 import { NotificationBell } from '@/components/features/notifications/bell';
 import { HeaderDisclosure } from '@/components/ui/header-disclosure';
 import { MenuLinks, NavigationLink, type MenuItem } from '@/components/ui/menu-links';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
-import { isRouteEnabled, navigationGroups, routePath } from '@/config/routes';
+import { routePath } from '@/config/routes';
 import { isLocale } from '@/i18n/config';
 import { loadNamespace } from '@/i18n/messages';
 import { contentViewer } from '@/modules/public-content/service';
-import { policyRouteEnabled } from '@/modules/settings/policy';
-import { getSitePolicy } from '@/modules/settings/runtime';
 import { getSiteSettings } from '@/modules/settings/service';
 
 import type { Locale } from '@/i18n/config';
@@ -29,28 +27,25 @@ export async function SiteHeader({
   const locale = requestedLocale ?? (await getLocale());
   const requestHeaders = await headers();
   const t = await getTranslations({ locale });
-  const [labels, settings, policy] = await Promise.all([
-    getNavigationLabels(locale),
+  const [{ labels, groups, enabled: routeEnabled, combined }, settings] = await Promise.all([
+    getSiteNavigation(locale, preview),
     preview
       ? Promise.resolve({ announcement: undefined, siteTitle: undefined })
       : getSiteSettings(locale),
-    preview ? null : getSitePolicy(),
   ]);
-  const routeEnabled = (id: Parameters<typeof isRouteEnabled>[0]) =>
-    isRouteEnabled(id) && (!policy || policyRouteEnabled(id, policy));
   const fansHint =
     routeEnabled('gallery') && routeEnabled('contests')
       ? t('navigation.fansHint')
       : t('navigation.membersHint');
-  const tabs = navigationGroups.mobile.filter(routeEnabled).map((id) => ({
+  const tabs = groups.mobile.filter(routeEnabled).map((id) => ({
     id,
     href: routePath(id, locale),
     label: labels[id],
+    shortLabel: id === 'questions' && combined ? t('navigation.together') : undefined,
     hint: id === 'fans' ? fansHint : undefined,
   }));
-  const menuItem = (id: (typeof navigationGroups.sheet)[number]): MenuItem => {
+  const menuItem = (id: (typeof groups.sheet)[number]): MenuItem => {
     const link = { href: routePath(id, locale), label: labels[id] };
-    if (id === 'questions') return { ...link, group: 'community' };
     if (id === 'vip') return { ...link, group: 'subscription', hint: t('navigation.vipHint') };
     return {
       ...link,
@@ -59,13 +54,13 @@ export async function SiteHeader({
   };
   const help: MenuItem = { href: '/help', label: t('safety.help'), group: 'info' };
   const accountEnabled = routeEnabled('account');
-  const menuEnabled = (id: (typeof navigationGroups.sheet)[number]) =>
+  const menuEnabled = (id: (typeof groups.sheet)[number]) =>
     routeEnabled(id) && (id !== 'vip' || accountEnabled);
-  const items = navigationGroups.sheet.filter(menuEnabled).map(menuItem);
+  const items = groups.sheet.filter(menuEnabled).map(menuItem);
   items.push(help);
   if (accountEnabled)
     items.push({ href: '/account/safety', label: t('safety.center'), group: 'info' });
-  const more = navigationGroups.more.filter(menuEnabled).map(menuItem);
+  const more = groups.more.filter(menuEnabled).map(menuItem);
   const musicEnabled = routeEnabled('music');
   const [forum, viewer] = await Promise.all([
     routeEnabled('search') ? loadNamespace(locale, 'forum') : null,
@@ -89,7 +84,7 @@ export async function SiteHeader({
           ) : null}
         </div>
         <nav aria-label={t('site.navigation')} className="desktop-navigation">
-          {navigationGroups.desktop.filter(routeEnabled).map((id) => (
+          {groups.desktop.filter(routeEnabled).map((id) => (
             <NavigationLink href={routePath(id, locale)} key={id} section>
               {labels[id]}
             </NavigationLink>

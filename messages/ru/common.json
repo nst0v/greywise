@@ -60,7 +60,9 @@
     "more": "Ещё",
     "menu": "Ещё",
     "mobile": "Разделы портала",
-    "questions": "Вопросы",
+    "questions": "Вопросы и опросы",
+    "questionsOnly": "Вопросы",
+    "together": "Вместе",
     "polls": "Выбираем вместе"
   },
   "localeSwitcher": {

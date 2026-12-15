@@ -67,7 +67,7 @@ test('the language switch keeps the chosen colors in both directions', async ({ 
       .locator(`${mobile ? '.mobile-menu__sheet' : '.desktop-locale'} a[lang="${target}"]`)
       .click();
     await expect(root).toHaveAttribute('lang', target);
-    await expect(page).toHaveURL(new RegExp('/' + target + '/polls$', 'u'));
+    await expect(page).toHaveURL(new RegExp('/' + target + '/questions#polls$', 'u'));
   };
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/ru/polls');

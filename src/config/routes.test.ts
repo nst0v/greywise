@@ -5,6 +5,7 @@ import { locales } from '@/i18n/config';
 import * as featureFlags from './features';
 import {
   isRouteEnabled,
+  navigationFor,
   navigationGroups,
   publicRoutePaths,
   resolveRoute,
@@ -29,7 +30,13 @@ describe('portal route registry', () => {
     expect(new Set(paths).size).toBe(routeIds.length);
     expect(publicRoutePaths(locale)).toEqual(
       routeIds
-        .filter((id) => isRouteEnabled(id) && id !== 'account' && !routes[id].pattern.includes('['))
+        .filter(
+          (id) =>
+            isRouteEnabled(id) &&
+            id !== 'account' &&
+            id !== 'polls' &&
+            !routes[id].pattern.includes('['),
+        )
         .map((id) => routePath(id, locale)),
     );
     for (const path of publicRoutePaths(locale)) {
@@ -95,9 +102,9 @@ describe('portal route registry', () => {
 
   it('links directly to the fan club and keeps the shop in the mobile menu', () => {
     const { desktop, more, mobile, sheet } = navigationGroups;
-    expect(mobile).toEqual(['home', 'community', 'polls', 'fans']);
-    expect(desktop).toEqual(['home', 'community', 'polls', 'questions', 'shop', 'fans']);
-    expect(sheet.slice(0, 2)).toEqual(['questions', 'shop']);
+    expect(mobile).toEqual(['home', 'community', 'questions', 'fans']);
+    expect(desktop).toEqual(['home', 'community', 'questions', 'shop', 'fans']);
+    expect(sheet[0]).toBe('shop');
     expect(more).not.toContain('fans');
     expect(more).toEqual(expect.arrayContaining(['vip', 'watch', 'courses', 'music', 'journal']));
     const wide = [...desktop, ...more];
@@ -105,6 +112,26 @@ describe('portal route registry', () => {
     expect(new Set(wide).size).toBe(wide.length);
     expect(new Set(compact).size).toBe(compact.length);
     expect(new Set(wide)).toEqual(new Set(compact));
+  });
+
+  it.each([
+    [true, true, ['questions']],
+    [true, false, ['questions']],
+    [false, true, ['polls']],
+    [false, false, []],
+  ] as const)('uses one entry for questions=%s, polls=%s', (questions, polls, expected) => {
+    const groups = navigationFor({ questions, polls });
+    for (const links of [groups.desktop, groups.mobile, groups.club]) {
+      expect(links.filter((id) => id === 'questions' || id === 'polls')).toEqual(expected);
+    }
+    vi.spyOn(featureFlags, 'isEnabled').mockImplementation((id) =>
+      id === 'questions' ? questions : id === 'polls' ? polls : true,
+    );
+    for (const locale of locales) {
+      expect(
+        publicRoutePaths(locale).filter((path) => path === '/questions' || path === '/polls'),
+      ).toEqual(expected.map((id) => '/' + id));
+    }
   });
 
   it('uses only declared route IDs in every navigation group', () => {
