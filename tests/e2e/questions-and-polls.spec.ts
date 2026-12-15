@@ -75,12 +75,30 @@ for (const [locale, questions, polls] of [
     await expect(latest).toHaveAttribute('href', target + '?tab=new&page=2');
     await latest.click();
     await expect(latest).toHaveAttribute('aria-current', 'page');
-    const previous = main.getByRole('link', { name: polls.prev });
-    await expect(previous).toHaveAttribute('href', target + '?tab=new#polls');
-    await previous.click();
-    await expect(page).toHaveURL(target + '?tab=new#polls');
-    await expect(latest).toHaveAttribute('aria-current', 'page');
-    await expect(main.locator('#poll-title')).toBeInViewport();
+    const archive = main.locator('#poll-archive');
+    if (await archive.count()) {
+      await expect(archive).toHaveAttribute('open', '');
+      const active = main.locator('#polls > div article h3 a');
+      const current = await active.getAttribute('href');
+      await expect(active).toHaveCount(1);
+      expect(await archive.getByRole('article').count()).toBeLessThanOrEqual(2);
+      const previous = archive.getByRole('link', { name: polls.prev });
+      if (await previous.count()) {
+        const first = target + '?tab=new&page=1#poll-archive';
+        await expect(previous).toHaveAttribute('href', first);
+        await previous.click();
+        await expect(page).toHaveURL(first);
+        await expect(archive.locator('summary')).toBeInViewport();
+        await expect(archive.getByRole('article')).toHaveCount(2);
+        await archive.getByRole('link', { name: polls.next }).click();
+        await expect(page).toHaveURL(target + '?tab=new&page=2#poll-archive');
+        await expect(latest).toHaveAttribute('aria-current', 'page');
+        await expect(archive).toHaveAttribute('open', '');
+        await expect(active).toHaveAttribute('href', current ?? '');
+      } else {
+        await expect(archive.getByRole('navigation')).toHaveCount(0);
+      }
+    }
     await page.goto(`/${locale}/polls?page=-1`);
     await expect(page).toHaveURL(target + '#polls');
     await expect(main.locator('#poll-title')).toBeInViewport();

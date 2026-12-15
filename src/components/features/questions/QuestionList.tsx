@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 
 import { useScrollRestoration } from '@/components/features/forum/hooks';
 import { PillButton } from '@/components/ui/primitives';
+import { quotaRefreshDelay } from '@/modules/questions/countdown';
 import { questionsHref } from '@/modules/questions/paths';
 
 import { fetchQuestions } from './api';
@@ -17,7 +18,7 @@ import styles from './questions.module.css';
 import type { Locale } from '@/i18n/config';
 import type { QuestionTab } from '@/modules/questions/policy';
 import type { QuestionPage } from '@/modules/questions/read';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 
 export function QuestionDetail({
   locale,
@@ -47,17 +48,31 @@ export function QuestionDetail({
   return <QuestionCard key={id} item={item} locale={locale} viewer={detail.data.viewer} detail />;
 }
 
+function jumpToQuestions(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    return;
+  const feed = document.getElementById('questions');
+  if (!feed) return;
+  event.preventDefault();
+  if (window.location.hash !== '#questions') window.history.pushState(null, '', '#questions');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  feed.querySelector<HTMLElement>('[aria-current="page"]')?.focus({ preventScroll: true });
+  feed.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' });
+}
+
 export function QuestionList({
   locale,
   initial,
   tab,
   page,
+  live,
   children,
 }: {
   locale: Locale;
   initial: QuestionPage;
   tab: QuestionTab;
   page: number;
+  live: number;
   children: ReactNode;
 }) {
   const t = useTranslations('questions');
@@ -78,10 +93,16 @@ export function QuestionList({
     refetchOnWindowFocus: true,
     refetchInterval: (query) => {
       const next = query.state.data?.pages[0]?.viewer.quota?.next;
-      return next ? Math.max(5000, Date.parse(next) - Date.now() + 1000) : false;
+      return quotaRefreshDelay(next, Date.now());
     },
   });
   const viewer = list.data.pages[0]?.viewer ?? initial.viewer;
+  const jump = children ? (
+    <a className={styles.jump} href="#questions" onClick={jumpToQuestions}>
+      {t('jump')} <ArrowDown size={16} aria-hidden />
+    </a>
+  ) : null;
+  const showField = viewer.id && viewer.quota && viewer.canPost;
   const visible: QuestionTab[] = ['popular', 'new', 'answered'];
   if (viewer.id) visible.push('mine');
   if (viewer.editor) visible.push('saved');
@@ -94,15 +115,14 @@ export function QuestionList({
     <>
       <div className={styles.opening}>
         <header className={styles.heading}>
-          <h1>{t('title')}</h1>
+          <div className={styles.controls}>
+            <h1>{t('title')}</h1>
+            {showField ? jump : null}
+          </div>
           <p>{t('intro')}</p>
         </header>
         <Composer locale={locale} viewer={viewer}>
-          {children ? (
-            <a className={styles.jump} href="#questions">
-              {t('jump')} <ArrowDown size={16} aria-hidden />
-            </a>
-          ) : null}
+          {showField ? null : jump}
         </Composer>
       </div>
       {children}
@@ -110,7 +130,7 @@ export function QuestionList({
         <nav className={`segmented-control ${styles.tabs}`} aria-label={t('tabs')}>
           {visible.map((name) => (
             <Link
-              href={questionsHref(locale, { tab: name, page })}
+              href={questionsHref(locale, { tab: name, page, live })}
               key={name}
               aria-current={tab === name ? 'page' : undefined}
               prefetch={false}

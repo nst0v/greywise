@@ -396,7 +396,39 @@ label.row:hover {
   border-top: 1px solid var(--color-border);
   padding-block-start: var(--space-6);
 }
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  width: fit-content;
+  margin-inline: auto;
+  border-radius: var(--radius-pill);
+  background: var(--color-ghost);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.pagination a,
+.pagination span[aria-hidden] {
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  color: inherit;
+  border-radius: var(--radius-circle);
+}
+.pagination span[aria-hidden] {
+  opacity: 0.4;
+}
+.pagination a:is(:hover, :focus-visible) {
+  background: var(--color-action-background);
+  color: var(--color-action-text);
+}
+.archive .pagination {
+  margin-block-end: var(--space-5);
+}
 .archive {
+  scroll-margin-block-start: var(--space-24);
   margin-top: var(--space-2);
   border-bottom: 1px solid var(--color-line);
 }

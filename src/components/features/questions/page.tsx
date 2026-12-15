@@ -62,6 +62,7 @@ export async function QuestionsPage({ params, searchParams }: Props) {
   if (id && !entry) notFound();
   const shared = !id && features.polls;
   const page = shared ? pageSchema.parse(query?.page) : 1;
+  const live = shared ? pageSchema.parse(query?.live) : 1;
   return (
     <NextIntlClientProvider messages={{ questions, safety, forum: { close: forum.close } }}>
       <main
@@ -83,8 +84,16 @@ export async function QuestionsPage({ params, searchParams }: Props) {
             </PillButton>
           </>
         ) : (
-          <QuestionList initial={initial} locale={locale} tab={tab} page={page}>
-            {shared ? <PollPanel locale={locale} page={page} tab={tab} /> : null}
+          <QuestionList initial={initial} locale={locale} tab={tab} page={page} live={live}>
+            {shared ? (
+              <PollPanel
+                locale={locale}
+                page={page}
+                live={live}
+                tab={tab}
+                expanded={query?.page !== undefined}
+              />
+            ) : null}
           </QuestionList>
         )}
       </main>

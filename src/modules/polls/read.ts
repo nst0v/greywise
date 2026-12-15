@@ -7,13 +7,14 @@ import { relationId } from '@/modules/public-content/sanitize';
 import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { isAvailable, isOpen, summarize } from './model';
+import { panelPolls } from './panel';
 import { pollTally } from './tally';
 
 import type { Locale } from '@/i18n/config';
 import type { ContentViewer } from '@/modules/access/viewer';
 import type { Where } from 'payload';
 
-type PollScope = { page?: number; id?: number; featured?: boolean };
+type PollScope = { page?: number; id?: number; featured?: boolean; live?: number };
 
 function publication(now: string): Where[] {
   return [
@@ -26,7 +27,7 @@ function publication(now: string): Where[] {
 export async function listPolls(
   { payload, req, user }: ContentViewer,
   locale: Locale,
-  { page = 1, id, featured }: PollScope = {},
+  { page = 1, id, featured, live }: PollScope = {},
 ) {
   const { features } = await getSitePolicy();
   if (!features.polls) throw new AuthError('forbidden', 404);
@@ -35,19 +36,30 @@ export async function listPolls(
   const where: Where[] = publication(iso);
   if (id) where.push({ id: { equals: id } });
   if (featured) where.push({ endsAt: { greater_than: iso } });
-  const result = await payload.find({
+  const source = {
     collection: 'polls',
     req,
     locale,
     overrideAccess: false,
     fallbackLocale: false,
     depth: 0,
-    where: { and: where },
-    limit: featured || id ? 1 : 8,
-    page,
-    // Keep active ballots ahead of past results across archive pages.
-    sort: featured ? ['-createdAt', '-id'] : ['-endsAt', '-id'],
-  });
+  } as const;
+  const result =
+    live !== undefined
+      ? await panelPolls(
+          (query) => payload.find({ ...source, ...query, where: { and: [...where, query.where] } }),
+          iso,
+          page,
+          live,
+        )
+      : await payload.find({
+          ...source,
+          where: { and: where },
+          limit: featured || id ? 1 : 8,
+          page,
+          // Keep active ballots ahead of past results across archive pages.
+          sort: featured ? ['-createdAt', '-id'] : ['-endsAt', '-id'],
+        });
   const visible = result.docs.filter((poll) => isAvailable(poll, now));
   const links = visible.flatMap((poll) => {
     const post = relationId(poll.resultPost);
@@ -94,7 +106,10 @@ export async function listPolls(
         ),
       };
     }),
-    page,
+    page: result.page ?? page,
+    totalPages: result.totalPages,
+    live: 'live' in result ? result.live : 1,
+    totalLive: 'totalLive' in result ? result.totalLive : 0,
     hasNext: result.hasNextPage,
     editor: isEditor(user),
   };

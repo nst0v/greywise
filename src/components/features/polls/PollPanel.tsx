@@ -1,4 +1,4 @@
-import { ChevronDown, History, Plus } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, History, Plus } from 'lucide-react';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
 
 import { PageLink } from '@/components/ui/page-link';
@@ -6,7 +6,7 @@ import { loadNamespace } from '@/i18n/messages';
 import { logger } from '@/lib/logger';
 import { listPolls } from '@/modules/polls/read';
 import { contentViewer } from '@/modules/public-content/service';
-import { pollsHref } from '@/modules/questions/paths';
+import { questionsHref } from '@/modules/questions/paths';
 
 import { PollCard } from './PollCard';
 import styles from './polls.module.css';
@@ -15,13 +15,13 @@ import { RetryPolls } from './RetryPolls';
 import type { Locale } from '@/i18n/config';
 import type { QuestionTab } from '@/modules/questions/policy';
 
-type Props = { locale: Locale; page: number; tab: QuestionTab };
+type Props = { locale: Locale; page: number; tab: QuestionTab; live?: number; expanded?: boolean };
 
-export async function PollPanel({ locale, page, tab }: Props) {
+export async function PollPanel({ locale, page, tab, live = 1, expanded = false }: Props) {
   const [polls, data] = await Promise.all([
     loadNamespace(locale, 'polls'),
     contentViewer()
-      .then((viewer) => listPolls(viewer, locale, { page }))
+      .then((viewer) => listPolls(viewer, locale, { page, live }))
       .catch((err: unknown) => {
         logger.error({ err }, 'Unable to load polls on the questions page');
         return null;
@@ -29,8 +29,43 @@ export async function PollPanel({ locale, page, tab }: Props) {
   ]);
   const t = createTranslator({ locale, messages: { polls }, namespace: 'polls' });
   const items = data?.items ?? [];
-  const current = items.filter((poll, index) => poll.open || index === 0);
-  const past = items.filter((poll, index) => !poll.open && index > 0);
+  const [current, ...past] = items;
+  const pagination = (section: 'polls' | 'poll-archive', position: number, total: number) => {
+    if (total <= 1) return null;
+    const active = section === 'polls';
+    const href = (value: number) =>
+      questionsHref(locale, {
+        page: active ? data?.page : value,
+        live: active ? value : data?.live,
+        tab,
+        section,
+      });
+    return (
+      <nav className={styles.pagination} aria-label={active ? t('voting') : t('past')}>
+        {position > 1 ? (
+          <PageLink href={href(position - 1)} aria-label={t('prev')}>
+            <ChevronLeft size={18} aria-hidden />
+          </PageLink>
+        ) : (
+          <span aria-hidden>
+            <ChevronLeft size={18} />
+          </span>
+        )}
+        <span aria-live="polite">{t('counter', { position, total })}</span>
+        {position < total ? (
+          <PageLink href={href(position + 1)} aria-label={t('next')}>
+            <ChevronRight size={18} aria-hidden />
+          </PageLink>
+        ) : (
+          <span aria-hidden>
+            <ChevronRight size={18} />
+          </span>
+        )}
+      </nav>
+    );
+  };
+  const livePages = data && pagination('polls', data.live, data.totalLive);
+  const pastPages = data && pagination('poll-archive', data.page, data.totalPages);
   return (
     <NextIntlClientProvider messages={{ polls }}>
       <section id="polls" className={styles.panel} aria-labelledby="poll-title">
@@ -52,9 +87,8 @@ export async function PollPanel({ locale, page, tab }: Props) {
               <path d="M48 14 87 3 70 33l-7-11-15-8Zm15 8L87 3M63 22l-5 9 9-4" strokeWidth="1.5" />
             </svg>
           </header>
-          {current.map((poll) => (
-            <PollCard key={poll.id} poll={poll} locale={locale} compact />
-          ))}
+          {current && <PollCard key={current.id} poll={current} locale={locale} compact />}
+          {livePages}
           {!data ? <RetryPolls /> : !items.length ? <p>{t('empty')}</p> : null}
           {data?.editor && (
             <PageLink className={styles.more} href="/admin/collections/polls/create">
@@ -63,8 +97,13 @@ export async function PollPanel({ locale, page, tab }: Props) {
             </PageLink>
           )}
         </div>
-        {past.length > 0 && (
-          <details className={styles.archive} open={page > 1} key={page}>
+        {data && past.length > 0 && (
+          <details
+            id="poll-archive"
+            className={styles.archive}
+            open={expanded || page > 1}
+            key={page}
+          >
             <summary>
               <History size={19} aria-hidden />
               {t('past')}
@@ -73,21 +112,8 @@ export async function PollPanel({ locale, page, tab }: Props) {
             {past.map((poll) => (
               <PollCard key={poll.id} poll={poll} locale={locale} compact />
             ))}
+            {pastPages}
           </details>
-        )}
-        {data && (page > 1 || data.hasNext) && (
-          <nav className={styles.controls} aria-label={t('archive')}>
-            {page > 1 && (
-              <PageLink className={styles.more} href={pollsHref(locale, true, page - 1, tab)}>
-                {t('prev')}
-              </PageLink>
-            )}
-            {data.hasNext && (
-              <PageLink className={styles.more} href={pollsHref(locale, true, page + 1, tab)}>
-                {t('next')}
-              </PageLink>
-            )}
-          </nav>
         )}
       </section>
     </NextIntlClientProvider>

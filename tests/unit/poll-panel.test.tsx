@@ -14,8 +14,8 @@ vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 vi.mock('@/modules/public-content/service', () => ({ contentViewer: async () => ({}) }));
 vi.mock('@/modules/polls/read', () => ({ listPolls: vi.fn() }));
 
-async function panel() {
-  const section = await PollPanel({ locale: 'uk', page: 1, tab: 'answered' });
+async function panel(page = 1, live = 1) {
+  const section = await PollPanel({ locale: 'uk', page, live, tab: 'answered' });
   const localized = cloneElement(section, { locale: 'uk' });
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="uk" timeZone="UTC" messages={{}}>
@@ -24,7 +24,15 @@ async function panel() {
   );
 }
 
-const empty = { page: 1, items: [], hasNext: false, editor: false };
+const empty = {
+  page: 1,
+  items: [],
+  hasNext: false,
+  editor: false,
+  totalPages: 1,
+  totalLive: 0,
+  live: 1,
+};
 it.each([true, false])('keeps the empty state and respects editor access %s', async (editor) => {
   vi.mocked(listPolls).mockResolvedValueOnce({ ...empty, editor });
   const html = await panel();
@@ -71,4 +79,37 @@ it('shows the latest result when all votes are closed and keeps older polls in t
   expect(archive).toContain('/uk/polls/1');
   expect(html).not.toContain('type="radio"');
   expect(html).not.toContain(polls.winner);
+});
+
+const open: PollDisplay = { ...closed, id: 8, open: true, endsAt: '2099-01-02T18:00:00Z' };
+const items = [open, closed, { ...closed, id: 1 }];
+
+it('shows only the current ballot until the two previous results are expanded', async () => {
+  vi.mocked(listPolls).mockResolvedValueOnce({ ...empty, items, totalLive: 1 });
+  const html = await panel();
+  const [ballot, archive] = html.split('<details');
+  expect(ballot?.match(/<article/g)).toHaveLength(1);
+  expect(archive?.match(/<article/g)).toHaveLength(2);
+  expect(html).not.toContain('open=""');
+  expect(html).not.toContain('<nav');
+});
+
+it('puts the pager after the last result and keeps the selected live ballot and tab', async () => {
+  vi.mocked(listPolls).mockResolvedValueOnce({
+    ...empty,
+    items,
+    page: 2,
+    totalLive: 2,
+    live: 2,
+    totalPages: 3,
+    hasNext: true,
+  });
+  const html = await panel(2, 2);
+  const [ballot, archive] = html.split('<details');
+  expect(ballot).toContain('/uk/questions?tab=answered&amp;page=2#polls');
+  expect(archive).toContain('open=""');
+  expect(archive).toContain('2 / 3');
+  expect(archive).toContain('/uk/questions?tab=answered&amp;page=1&amp;live=2#poll-archive');
+  expect(archive).toContain('/uk/questions?tab=answered&amp;page=3&amp;live=2#poll-archive');
+  expect(archive).toMatch(/<\/article><nav.*<\/nav><\/details>/u);
 });
