@@ -114,7 +114,12 @@ export function LocaleSwitcher({
         {locales.map((targetLocale) => {
           const path = getPathname({
             locale: targetLocale,
-            href: localeDestination({ pathname, alternates, locale: targetLocale }).path,
+            href: localeDestination({
+              pathname,
+              alternates,
+              currentLocale: locale,
+              locale: targetLocale,
+            }).path,
           });
           const href = path + suffix;
           const preload = () => {

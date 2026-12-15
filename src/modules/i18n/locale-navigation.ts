@@ -23,17 +23,30 @@ export function parseScrollRestoration(value: unknown): ScrollRestoration | null
 export function localeDestination({
   pathname,
   alternates,
+  currentLocale,
   locale,
   search = '',
   hash = '',
 }: {
   pathname: string;
   alternates: Partial<Record<Locale, string>>;
+  currentLocale: Locale;
   locale: Locale;
   search?: string;
   hash?: string;
 }) {
-  const alternate = alternates[locale];
-  const path = alternate?.startsWith('/') && !alternate.startsWith('//') ? alternate : pathname;
+  const path = translatedPath(pathname, alternates[currentLocale], alternates[locale]);
   return { path, href: path + search + hash };
+}
+
+function translatedPath(pathname: string, source?: string, target?: string): string {
+  if (!target?.startsWith('/') || target.startsWith('//')) return pathname;
+  // The shared template can still hold the first page's links after a client navigation.
+  if (source === pathname) return target;
+
+  // Lessons share the course's translated slugs, but have their own route.
+  const lesson = /^\/learn\/([^/]+)\/(\d+)$/u.exec(pathname);
+  if (lesson && source === `/courses/${lesson[1]}` && /^\/courses\/[^/]+$/u.test(target))
+    return `/learn/${target.slice('/courses/'.length)}/${lesson[2]}`;
+  return pathname;
 }
