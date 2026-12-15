@@ -662,9 +662,6 @@
     margin-block: var(--space-4) var(--space-3);
     flex-wrap: wrap;
   }
-  :global(body:has([data-chat='window'])) .list .bar {
-    justify-content: flex-start;
-  }
   .list .bar a,
   .browse a {
     color: var(--color-navigation-active);
@@ -802,5 +799,30 @@
   }
   .lead p {
     -webkit-line-clamp: 2;
+  }
+}
+
+/* A reader who keeps the chat preview open still needs the archive above it. */
+@media (max-width: 47.99rem) and (max-height: 52.5rem),
+  (max-width: 47.99rem) and (min-aspect-ratio: 1/2) {
+  :global(body:has([data-chat='window'])) .lead[data-photo] {
+    grid-template-columns: clamp(6rem, 32vw, 10rem) minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block: var(--space-4);
+  }
+  :global(body:has([data-chat='window'])) .lead[data-photo] .intro {
+    display: contents;
+  }
+  :global(body:has([data-chat='window'])) .lead[data-photo] .cover {
+    grid-area: 2 / 1;
+    width: 100%;
+  }
+  :global(body:has([data-chat='window'])) .lead[data-photo] h1 {
+    grid-area: 2 / 2;
+    font-size: clamp(1.75rem, 8vw, 2.25rem);
+  }
+  :global(body:has([data-chat='window'])) .lead[data-photo] :is(.byline, p, .actions) {
+    grid-column: 1 / -1;
+    margin-block: 0;
   }
 }
