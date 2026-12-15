@@ -89,6 +89,7 @@ try {
     const ids = users.map((row) => row.id);
     await removeQuestionJobs(payload, ids);
     for (const [collection, field] of [
+      ['pollVotes', 'user'],
       ['questionLikes', 'user'],
       ['questionFollows', 'user'],
       ['questionBookmarks', 'user'],

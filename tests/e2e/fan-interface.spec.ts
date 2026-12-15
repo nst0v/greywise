@@ -67,21 +67,24 @@ test('fan frames keep moving on hover, pass the seam, pause and respect reduced 
 test('opening chat does not resize or move the poll or its archive', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/ru/polls');
-  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
-  const winner = page.locator('main [data-winner]').first();
-  test.skip(!(await winner.count()), 'No closed polls');
-  const poll = winner.locator('xpath=ancestor::article');
+  await expect(page).toHaveURL('/ru/questions#polls');
+  const archive = page.locator('main #polls details');
+  await expect(page.locator('main #polls')).toBeVisible();
+  test.skip(!(await archive.count()), 'No previous polls');
+  await archive.locator('summary').press('Enter');
+  const poll = archive.getByRole('article', { includeHidden: true }).first();
+  await expect(poll).toBeVisible();
   await poll.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const before = await poll.boundingBox();
   const dock = page.locator('[data-chat]');
-  await dock.getByRole('button', { name: chat.close }).click();
-  await expect(dock).toHaveAttribute('data-chat', 'closed');
-  expect(await poll.boundingBox()).toEqual(before);
-  await dock.getByRole('button', { name: chat.open }).click();
-  await expect(dock).toHaveAttribute('data-chat', 'window');
-  expect(await poll.boundingBox()).toEqual(before);
-  await dock.getByRole('button', { name: chat.expand }).click();
+  const launcher = dock.getByRole('button', { name: chat.expand });
+  await expect(launcher).toHaveCSS('width', '44px');
+  await launcher.click();
   await expect(dock).toHaveAttribute('data-chat', 'expanded');
+  expect(await poll.boundingBox()).toEqual(before);
+  await page.getByRole('button', { name: chat.close, exact: true }).click();
+  await expect(dock).toHaveAttribute('data-chat', 'closed');
+  await expect(launcher).toBeVisible();
   expect(await poll.boundingBox()).toEqual(before);
 });
 

@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { env } from '@/lib/env';
 
+import polls from '../../messages/ru/polls.json' with { type: 'json' };
 import ru from '../../messages/ru/questions.json' with { type: 'json' };
 import uk from '../../messages/uk/questions.json' with { type: 'json' };
 import { expectAccessible } from '../helpers/axe';
@@ -56,6 +57,54 @@ test.afterAll(async () => {
   } finally {
     await rm(file, { force: true });
   }
+});
+
+test('a fan keeps a question draft and a poll choice while filtering, then changes the vote', async ({
+  page,
+}) => {
+  await signIn(page.context(), 1);
+  await page.goto('/ru/questions');
+  const main = page.getByRole('main');
+  const panel = main.locator('#polls');
+  await expect(panel).toBeVisible();
+  const poll = panel.getByRole('article').filter({ hasNotText: polls.closed }).first();
+  test.skip(!(await poll.count()), 'No open poll in the verification database');
+
+  const field = main.locator('#ask').getByRole('textbox', { name: ru.write });
+  const draft = 'Как ты выбираешь музыку для влога?';
+  const options = poll.getByRole('radio');
+  const vote = poll.getByRole('button', { name: polls.vote, exact: true });
+  const latest = main
+    .getByRole('navigation', { name: ru.tabs })
+    .getByRole('link', { name: ru.new });
+  await expect(vote).toBeDisabled();
+  await expect(panel.getByRole('link', { name: polls.new })).toHaveCount(0);
+  await field.fill(draft);
+  await options.first().check();
+  await latest.click();
+  await expect(latest).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveURL(
+    (url) => url.pathname === '/ru/questions' && url.searchParams.get('tab') === 'new',
+  );
+  await expect(field).toHaveValue(draft);
+  await expect(options.first()).toBeChecked();
+  await vote.click();
+  await expect(poll.getByRole('status')).toHaveText(polls.voted);
+  await expect(field).toHaveValue(draft);
+
+  await page.reload();
+  await expect(options.first()).toBeChecked();
+  const change = poll.getByRole('button', { name: polls.change, exact: true });
+  await expect(change).toBeDisabled();
+  await options.nth(1).check();
+  await change.click();
+  await expect(poll.getByRole('status')).toHaveText(polls.voted);
+  await page.reload();
+  await expect(options.nth(1)).toBeChecked();
+  await expect(options.first()).not.toBeChecked();
+  await expect(poll.getByText(polls.chosen, { exact: true })).toHaveCount(1);
+  await expect(latest).toHaveAttribute('aria-current', 'page');
+  await expect(field).toBeVisible();
 });
 
 test('one question across languages, fan likes and the official answer on a phone', async ({
