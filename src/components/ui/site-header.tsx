@@ -27,7 +27,7 @@ export async function SiteHeader({
   const locale = requestedLocale ?? (await getLocale());
   const requestHeaders = await headers();
   const t = await getTranslations({ locale });
-  const [{ labels, groups, enabled: routeEnabled, combined }, settings] = await Promise.all([
+  const [{ labels, groups, enabled: routeEnabled }, settings] = await Promise.all([
     getSiteNavigation(locale, preview),
     preview
       ? Promise.resolve({ announcement: undefined, siteTitle: undefined })
@@ -41,7 +41,6 @@ export async function SiteHeader({
     id,
     href: routePath(id, locale),
     label: labels[id],
-    shortLabel: id === 'questions' && combined ? t('navigation.questionsOnly') : undefined,
     hint: id === 'fans' ? fansHint : undefined,
   }));
   const menuItem = (id: (typeof groups.sheet)[number]): MenuItem => {

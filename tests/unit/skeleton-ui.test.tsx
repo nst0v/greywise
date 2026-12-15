@@ -192,7 +192,7 @@ describe('current-page navigation semantics', () => {
 describe('header visibility', () => {
   it.each([
     [[], 'questions', ru.navigation.questions],
-    [['polls'], 'questions', ru.navigation.questionsOnly],
+    [['polls'], 'questions', ru.navigation.questions],
     [['questions'], 'polls', ru.navigation.polls],
     [['questions', 'polls'], null, null],
   ] as const)('respects disabled participation sections %j', async (disabled, section, label) => {
@@ -203,7 +203,7 @@ describe('header visibility', () => {
       expect(links).toEqual(section ? [`href="/${section}"`] : []);
       if (label) expect(layout).toContain(label);
     }
-    if (disabled.length) expect(mobile).not.toContain(ru.navigation.questions);
+    if (section !== 'questions') expect(mobile).not.toContain(ru.navigation.questions);
   });
 
   it('keeps account access separate from the public club and subscription', async () => {

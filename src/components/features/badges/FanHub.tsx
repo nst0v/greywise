@@ -16,7 +16,7 @@ import { FloatingReelCard, ViewfinderCTA } from '@/components/brand';
 import { FanMap } from '@/components/features/fan-map/FanMap';
 import { HomeFanPicks } from '@/components/features/polls/HomePanels';
 import { PageLink as NextLink } from '@/components/ui/page-link';
-import { participationLink } from '@/config/routes';
+import { participationRoute } from '@/config/routes';
 import { getCatalog } from '@/i18n/messages';
 import { logger } from '@/lib/logger';
 import { AuthError } from '@/modules/auth/guards';
@@ -71,12 +71,7 @@ export async function FanHub({ locale }: { locale: Locale }) {
       />
     ));
   const monthlyFan = month?.items[0];
-  const participation = participationLink(features);
-  const participationLabels = {
-    questions: t('questions'),
-    polls: t('polls'),
-    questionsAndPolls: t('questionsAndPolls'),
-  };
+  const participation = participationRoute(features);
   const links = [
     { href: 'fans/leaderboard', icon: ChartNoAxesColumn, label: t('rating') },
     ...(features.contests && uploadsEnabled
@@ -85,9 +80,9 @@ export async function FanHub({ locale }: { locale: Locale }) {
     ...(participation
       ? [
           {
-            href: participation.id,
-            icon: participation.id === 'questions' ? MessageCircleQuestion : Vote,
-            label: participationLabels[participation.label],
+            href: participation,
+            icon: participation === 'questions' ? MessageCircleQuestion : Vote,
+            label: participation === 'questions' ? t('questions') : t('polls'),
           },
         ]
       : []),

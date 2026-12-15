@@ -21,7 +21,6 @@ import type { navigationGroups } from '@/config/routes';
 const menuSheetId = 'mobile-menu-sheet';
 type Tab = Pick<MenuItem, 'href' | 'label' | 'hint'> & {
   id: (typeof navigationGroups.mobile)[number];
-  shortLabel?: string;
 };
 const tabIcons = {
   home: BookOpenText,
@@ -53,17 +52,12 @@ export function MobileMenu({ tabs, items }: { tabs: Tab[]; items: MenuItem[] }) 
   // A modal makes its siblings inert. Keep the same tabs inside it while it is open.
   const bar = (
     <nav aria-label={t('navigation.mobile')} className="mobile-tabs">
-      {tabs.map(({ id, href, label, shortLabel, hint }) => {
+      {tabs.map(({ id, href, label, hint }) => {
         const Icon = tabIcons[id];
         return (
           <NavigationLink href={href} hint={hint} key={id} section>
             <Icon size={21} strokeWidth={1.7} aria-hidden />
-            {shortLabel && (
-              <span aria-hidden className="min-[24rem]:hidden">
-                {shortLabel}
-              </span>
-            )}
-            <span className={shortLabel ? 'max-[24rem]:sr-only' : undefined}>{label}</span>
+            <span>{label}</span>
           </NavigationLink>
         );
       })}

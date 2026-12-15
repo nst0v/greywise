@@ -9,9 +9,10 @@ for (const locale of ['ru', 'uk']) {
     await expect(picks.filter({ hasText: 'Тихо у окна' })).toContainText('@filmbyivy');
     await expect(picks.filter({ hasText: 'Круг в тетради' })).toContainText('@luna.sketch');
     await page.goto('/' + locale + '/questions');
-    const title = locale === 'ru' ? 'Вопросы для Сережи' : 'Запитання до Серьожі';
+    const title = locale === 'ru' ? 'Вопросы' : 'Запитання';
     await expect(main.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect(page).toHaveTitle(title);
+    await expect(page.locator('.footer-navigation a[href$="/questions"]')).toHaveText(title);
     for (const [nickname, body] of [
       ['rainonfilm', 'Покажешь, что обычно остаётся за кадром?'],
       ['sunday.elli', 'Какой день из старых влогов хочется прожить ещё раз?'],

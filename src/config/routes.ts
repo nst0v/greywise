@@ -188,15 +188,17 @@ const moreLinks = [
 
 type Participation = { questions: boolean; polls: boolean };
 
-export function participationLink({ questions, polls }: Participation) {
-  if (questions)
-    return { id: 'questions', label: polls ? 'questionsAndPolls' : 'questions' } as const;
-  return polls ? ({ id: 'polls', label: 'polls' } as const) : undefined;
+export function participationRoute({
+  questions,
+  polls,
+}: Participation): 'questions' | 'polls' | undefined {
+  if (questions) return 'questions';
+  return polls ? 'polls' : undefined;
 }
 
 export function navigationFor(features: Participation) {
-  const link = participationLink(features);
-  const participation = link ? [link.id] : [];
+  const link = participationRoute(features);
+  const participation = link ? [link] : [];
   const communityLinks = ['home', 'community', ...participation] as const;
   return {
     desktop: [...communityLinks, 'shop', 'fans'],
