@@ -118,6 +118,7 @@
   }
 }
 .launch {
+  position: relative;
   display: grid;
   place-items: center;
   border-radius: var(--radius-circle);

@@ -137,7 +137,7 @@ export function RoomChat(props: RoomProps) {
       );
     }
     if (next !== 'expanded') focusReply.current = false;
-    if (focus && (home || next === 'closed')) saveMode(next);
+    if (focus && home) saveMode(next);
     restoreFocus.current = focus;
     setMode(next);
   }
