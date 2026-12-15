@@ -146,6 +146,8 @@ test('server errors focus the relevant field and edits retain the registration d
   await expect(nickname).toHaveAccessibleDescription(ru.errors.nicknameTaken);
   await nickname.fill('user_2345');
   await send.click();
+  await expect(form).toHaveAttribute('aria-busy', 'false');
+  await expect(password).toBeEnabled();
   await expect(password).toBeFocused();
   await expect(password).toHaveAccessibleDescription(ru.errors.breachedPassword);
   await password.fill('updated long test value');
@@ -162,6 +164,7 @@ test('server errors focus the relevant field and edits retain the registration d
   await code.fill('012345');
   await verify.click();
   await expect(code).toHaveAccessibleDescription(ru.errors.invalidCode);
+  await expect(code).toBeFocused();
   expect(confirmations).toHaveLength(1);
   await form.getByRole('button', { name: ru.editEmail }).click();
   await expect(nickname).toHaveValue('user_2345');

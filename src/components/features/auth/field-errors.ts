@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+
 import type { NamespacedTranslator } from '@/i18n/messages';
 import type { RegistrationMessage } from '@/modules/auth/registration-validation';
 
@@ -28,10 +30,18 @@ export function fieldError(t: NamespacedTranslator<'auth'>, key?: RegistrationMe
   }
 }
 
-export function focusInvalidField(form: HTMLFormElement | null) {
-  requestAnimationFrame(() => {
-    const field = form?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)');
+export function useInvalidFieldFocus() {
+  const pending = useRef<HTMLFormElement | null>(null);
+  // An API error can render before the mutation re-enables the fieldset.
+  useLayoutEffect(() => {
+    const form = pending.current;
+    if (!form || form.getAttribute('aria-busy') === 'true') return;
+    pending.current = null;
+    const field = form.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)');
     field?.focus({ preventScroll: true });
     field?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
+  return (form: HTMLFormElement | null) => {
+    pending.current = form;
+  };
 }

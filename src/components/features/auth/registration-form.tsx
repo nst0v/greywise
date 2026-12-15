@@ -15,7 +15,7 @@ import {
 import { accountRequest, AccountRequestError } from './api';
 import styles from './auth.module.css';
 import { RequestFeedback } from './feedback';
-import { fieldError, focusInvalidField } from './field-errors';
+import { fieldError, useInvalidFieldFocus } from './field-errors';
 import { RegistrationCode } from './registration-code';
 import { RegistrationFields } from './registration-fields';
 
@@ -63,6 +63,7 @@ export function RegistrationForm({
 }) {
   const t = useTranslations('auth');
   const formRef = useRef<HTMLFormElement>(null);
+  const focusInvalidField = useInvalidFieldFocus();
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const email = useRef<HTMLInputElement>(null);
   const [delivery, setDelivery] = useState<{ details: Details; attempt: number }>();

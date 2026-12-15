@@ -13,7 +13,7 @@ import { postLoginDestination } from '@/modules/auth/post-return';
 import { accountRequest, AccountRequestError } from './api';
 import styles from './auth.module.css';
 import { RequestFeedback } from './feedback';
-import { fieldError, focusInvalidField } from './field-errors';
+import { fieldError, useInvalidFieldFocus } from './field-errors';
 import { RegistrationForm } from './registration-form';
 import { TelegramLogin } from './telegram';
 
@@ -55,6 +55,7 @@ export function AuthForm({
   registrationTerms?: RegistrationTerms;
 }) {
   const t = useTranslations('auth');
+  const focusInvalidField = useInvalidFieldFocus();
   // A native POST before hydration would reload the page and discard the form.
   const ready = useSyncExternalStore(
     subscribe,
