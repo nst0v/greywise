@@ -36,6 +36,7 @@ import { series, formatSchema, seriesSchema } from '@/modules/feed/series';
 import { contentCopy } from '@/modules/public-content/copy';
 import { eventGoogleUrl, tableOfContents } from '@/modules/public-content/editorial';
 import { contentSectionLabel, musicPlatformLabel } from '@/modules/public-content/labels';
+import { musicCatalog } from '@/modules/public-content/music';
 import { publicImage, record, text } from '@/modules/public-content/sanitize';
 import {
   contentViewer,
@@ -59,6 +60,7 @@ import { CoursePlans } from './CoursePlans';
 import { EventsCalendar } from './EventsCalendar';
 import { FaqSection } from './FaqSection';
 import { Gallery } from './Gallery';
+import { MusicList } from './MusicList';
 import { MutationButton } from './MutationButton';
 import { PageBlocks } from './PageBlocks';
 import { PostActions } from './PostActions';
@@ -155,10 +157,6 @@ export async function ContentRoutePage({
           '/auth/login?returnTo=' +
           encodeURIComponent('/' + locale + '/journal?saved=1'),
       );
-    const [list, categories] = await Promise.all([
-      saved ? savedPosts(locale, filters.page) : getContentList(route.collection, locale, filters),
-      route.collection === 'posts' && !saved ? getCategories(locale) : [],
-    ]);
     const base =
       route.collection === 'albums'
         ? '/music'
@@ -187,6 +185,20 @@ export async function ContentRoutePage({
       description: collectionTitle,
       schema: 'CollectionPage',
     });
+    if (route.collection === 'albums') {
+      const list = await musicCatalog(locale, filters);
+      return (
+        <main id="main-content" className="public-content">
+          <StructuredData json={json} />
+          <MusicList locale={locale} list={list} copy={copy} />
+          <Pagination list={list} locale={locale} pathname={listPath} params={query} copy={copy} />
+        </main>
+      );
+    }
+    const [list, categories] = await Promise.all([
+      saved ? savedPosts(locale, filters.page) : getContentList(route.collection, locale, filters),
+      route.collection === 'posts' && !saved ? getCategories(locale) : [],
+    ]);
     if (route.collection === 'courses') {
       const course = await getBlogComparison(list, locale);
       if (course) {
