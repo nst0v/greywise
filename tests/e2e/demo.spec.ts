@@ -40,14 +40,22 @@ for (const locale of ['ru', 'uk']) {
     await expect
       .poll(() => lead.locator('img').evaluate((node: HTMLImageElement) => node.naturalWidth))
       .toBeGreaterThan(0);
-    if (isMobile) {
-      const archive = page.locator(`main section a[href="${base}/journal"]`);
+    const archive = page.locator(`main section a[href="${base}/journal"]`);
+    const chat = page.locator('[data-chat="window"]');
+    await expect(chat).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    if (await page.getByTestId('demo-notice').isVisible()) {
+      // The local notice adds a variable number of lines above the story.
       await archive.evaluate((node) =>
         node.scrollIntoView({ block: 'center', behavior: 'instant' }),
       );
-      await expect(page.locator('[data-chat="window"]')).toBeVisible();
-      await archive.tap({ trial: true });
     }
+    const panel = await chat.boundingBox();
+    const link = await archive.boundingBox();
+    if (!panel || !link) throw new Error('Missing chat or archive link');
+    expect(link.y + link.height <= panel.y || link.x + link.width <= panel.x).toBe(true);
+    if (isMobile) await archive.tap({ trial: true });
+    else await archive.click({ trial: true });
     await lead.locator('h1 a').click();
     await expect(
       page.locator('main a[href="https://www.youtube.com/watch?v=vQrJolfitRY"]'),
