@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
+import ruChat from '../../messages/ru/chat.json' with { type: 'json' };
 import ru from '../../messages/ru/common.json' with { type: 'json' };
+import ukChat from '../../messages/uk/chat.json' with { type: 'json' };
 import uk from '../../messages/uk/common.json' with { type: 'json' };
 
 import type { Page } from '@playwright/test';
@@ -141,9 +143,86 @@ test('a query change keeps the archive available, anchors and history do not fla
   await expect(page.locator('.route-update, .route-pending')).toHaveCount(0);
 });
 
-test('navigation feedback preserves missing-page responses and guest redirects', async ({
+test('chat shrinks once on sign-in and stays a button across sections and history', async ({
   page,
+  isMobile,
 }) => {
+  await page.goto('/ru');
+  const dock = page.locator('#chat');
+  await expect(dock.getByRole('button', { name: ruChat.close })).toBeVisible();
+  await expect(page.locator('main h1')).toBeVisible();
+  const login = page.locator('.header-login');
+  await expect(login).toHaveAttribute('href', '/ru/auth/login');
+
+  // Checking only the destination misses a single painted frame of the room.
+  const recording = await page.evaluateHandle(() => {
+    const sizes: string[] = [];
+    let frame = 0;
+    function sample() {
+      const box = document.getElementById('chat')?.getBoundingClientRect();
+      const size = box ? `${box.width}x${box.height}` : 'missing';
+      if (sizes.at(-1) !== size) sizes.push(size);
+      frame = requestAnimationFrame(sample);
+    }
+    sample();
+    return () => {
+      cancelAnimationFrame(frame);
+      return sizes;
+    };
+  });
+  const release = await holdNavigation(page, '/ru/auth/login');
+  try {
+    await login.click();
+    await expect(page.locator('.route-pending [data-skeleton="form"]')).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.locator('main[data-auth="login"]')).toBeVisible();
+  await expect(dock).toHaveAttribute('data-chat', 'closed');
+  await page.locator('.wordmark').click();
+  await expect(page).toHaveURL('/ru');
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(dock.getByRole('button', { name: ruChat.open })).toBeVisible();
+  const nav = page.locator(isMobile ? '.mobile-tabs' : '.desktop-navigation');
+  for (const section of ['questions', 'community']) {
+    await nav.locator(`a[href="/ru/${section}"]`).click();
+    await expect(page).toHaveURL('/ru/' + section);
+    await expect(dock).toHaveAttribute('data-chat', 'closed');
+  }
+  await page.goBack();
+  await expect(page).toHaveURL('/ru/questions');
+  await page.goBack();
+  await expect(page).toHaveURL('/ru');
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(dock).toHaveCSS('width', '44px');
+  expect(await recording.evaluate((stop) => stop())).toEqual([expect.any(String), '44x44']);
+  expect(await page.evaluate(() => localStorage.getItem('greywiese:chat-mode'))).toBeNull();
+});
+
+test('chat opens on request in a section and keeps the home preference separate', async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'window'));
+  await page.goto('/uk/journal');
+  const dock = page.locator('#chat');
+  const launcher = dock.getByRole('button', { name: ukChat.expand });
+  await expect(launcher).toHaveCSS('width', '44px');
+  await launcher.click();
+  await expect(page.getByRole('button', { name: ukChat.restore })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(launcher).toBeFocused();
+  await page.locator(isMobile ? '.mobile-tabs a[href="/uk"]' : '.wordmark').click();
+  await expect(page).toHaveURL('/uk');
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(dock).toHaveAttribute('data-chat', 'closed');
+  expect(await page.evaluate(() => localStorage.getItem('greywiese:chat-mode'))).toBe('window');
+  await dock.getByRole('button', { name: ukChat.open }).click();
+  await expect(dock.getByRole('button', { name: ukChat.close })).toBeVisible();
+});
+
+test('navigation feedback preserves missing-page responses and guest sign-in', async ({ page }) => {
   const missing = await page.request.get('/ru/journal/absent-navigation-test-404', {
     headers: { Accept: 'text/html' },
   });

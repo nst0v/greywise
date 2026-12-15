@@ -137,6 +137,8 @@ test.describe('phone installation', () => {
     await signalInstall(page, 3);
     const heading = page.getByRole('heading', { name: ru.installTitle });
     await expect(heading).toBeVisible();
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(heading).toBeHidden();
     await page.setViewportSize(startPortrait ? landscape : portrait);
     await expect(heading).toBeVisible();
     await page.getByRole('button', { name: ru.install, exact: true }).tap();
