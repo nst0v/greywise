@@ -268,12 +268,16 @@ test('audio element and queue persist through client navigation, with Media Sess
 test('VIP gallery favorites survive a page reload', async ({ page, context }) => {
   await identity(context, fixture.vipCookie);
   await page.goto(`/ru/fans/gallery/${fixture.gallerySlug}`);
+  // The thumbnail becomes interactive once the gallery's click handlers have hydrated.
+  const thumbnail = page.locator('.content-gallery__item > button');
+  await expect(thumbnail).toBeEnabled();
   const favorite = page.locator('.content-gallery__item .content-mutation button');
   await expect(favorite).toHaveText(content.favorite);
   await expect(favorite).toHaveAttribute('aria-pressed', 'false');
   await favorite.click();
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
+  await expect(thumbnail).toBeEnabled();
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
   await favorite.click();
   await expect(favorite).toHaveAttribute('aria-pressed', 'false');
