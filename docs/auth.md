@@ -19,8 +19,8 @@ Local mail uses `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, with an empty SMTP user
 ## Registration by email
 
 1. Open [Russian registration](http://localhost:3000/ru/auth/register) or [Ukrainian registration](http://localhost:3000/uk/auth/register). Use a fresh `.invalid` address, a unique nickname (3–24 letters, numbers, dots or underscores) and a valid birth date for someone aged 16 or older. Enter the same password twice (10–128 characters). Instagram and gender are optional.
-2. Read and accept each notice separately. Request a code and keep the tab open. Enter the six digits from [Mailpit](http://127.0.0.1:8025), including any leading zeroes. A wrong code must leave the browser signed out. A valid code opens `/{locale}/account` with a one-hour session.
-3. Check the saved fields at `/{locale}/account?tab=profile`. A new profile is private. In a separate signed-out browser, `/{locale}/fans/{nickname}` should return 404. Sign out in the original tab, revisit the account URL and verify it redirects to login. Sign back in and check the same profile.
+2. Check that empty fields and incomplete dates show inline messages when submitted. Select day, month and year. February 29 is available in 2000 and disabled in 2001. Read and accept each notice separately. Request a code and keep the tab open. Enter the six digits from [Mailpit](http://127.0.0.1:8025), including any leading zeroes. A wrong code must leave the browser signed out. A valid code opens `/{locale}/account` with a one-hour session.
+3. Check the saved fields at `/{locale}/account?tab=profile`. If you entered an Instagram handle, look for the active Instagram icon and the earned medal beside the saved handle. Without a handle both should be inactive or absent. A new profile is private. In a separate signed-out browser, `/{locale}/fans/{nickname}` should return 404. Sign out in the original tab, revisit the account URL and verify it redirects to login. Sign back in and check the same profile.
 
 `POST /api/auth/register` checks the nickname, age, terms and password before emailing a code. The response is the same for new and existing addresses. `POST /api/auth/confirm-registration` takes the same fields plus a six-digit string `code`. Redis keeps a keyed digest binding the code to the credentials, locale, profile and both notice versions. Editing the form requires a fresh code. A resend is available once per address every 60 seconds and replaces the previous code only after SMTP accepts the message.
 
@@ -30,12 +30,15 @@ Use the [REG.RU deployment and mail guide](reg-ru-registration.md) when deployin
 
 For a schema change, generate and review a migration with `pnpm payload migrate:create auth_schema_change`, then run `pnpm db:migrate` and regenerate types. Do not use schema push on deployed databases.
 
+For the onboarding tests, use a disposable, seeded local `greywiese_demo_verify` database with test payments and the fake provider. Run `pnpm test:prepare` there to create the synthetic consent documents. Registration also supports the short notices when a document is still in draft.
+
 ```sh
 pnpm test:auth --maxWorkers=1
 pnpm exec vitest run src/modules/identity/private-profile.test.ts --maxWorkers=1
 pnpm typecheck
 pnpm lint
 pnpm build
+pnpm exec playwright test auth-labels.spec.ts auth-validation.spec.ts registration-select.spec.ts social-badges.spec.ts
 pnpm exec playwright test tests/e2e/auth.spec.ts --project=mobile-chromium
 pnpm exec playwright test tests/e2e/auth.spec.ts --project=desktop-chromium
 ```
