@@ -351,12 +351,12 @@ for (const locale of ['ru', 'uk'])
       ) {
         await page.evaluate(async () => {
           for (let y = 0; y < document.body.scrollHeight; y += innerHeight) {
-            window.scrollTo(0, y);
+            window.scrollTo({ top: y, behavior: 'instant' });
             await new Promise<void>((resolve) =>
               requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
             );
           }
-          window.scrollTo(0, 0);
+          window.scrollTo({ top: 0, behavior: 'instant' });
         });
         await page.screenshot({
           path: testInfo.outputPath(`${locale}-${path.replaceAll('/', '-') || 'home'}.png`),

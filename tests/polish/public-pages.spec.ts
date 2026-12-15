@@ -170,10 +170,10 @@ for (const locale of ['ru', 'uk'] as const) {
       }
       await page.evaluate(async () => {
         for (let y = 0; y < document.body.scrollHeight; y += innerHeight) {
-          scrollTo(0, y);
+          scrollTo({ top: y, behavior: 'instant' });
           await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         }
-        scrollTo(0, 0);
+        scrollTo({ top: 0, behavior: 'instant' });
         await Promise.all(
           [...document.images]
             .filter((img) => img.loading !== 'lazy' || img.complete)

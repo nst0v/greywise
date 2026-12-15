@@ -147,7 +147,7 @@ test('reading further down the forum keeps the menu pinned and restores the sele
   const menu = main.getByRole('navigation', { name: ru.categories });
   const topic = topics.nth(7);
   await page.evaluate(() => document.fonts.ready);
-  await topic.evaluate((link) => link.scrollIntoView({ block: 'center' }));
+  await topic.evaluate((link) => link.scrollIntoView({ block: 'center', behavior: 'instant' }));
   const scroll = await page.evaluate(() => window.scrollY);
   const position = await menu.boundingBox();
   if (!position) throw new Error('Missing forum sections');
