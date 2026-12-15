@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { RulesAcceptance } from '@/components/features/safety/tools';
 import { LocalDate } from '@/components/ui/local-date';
 import { PillButton } from '@/components/ui/primitives';
+import { questionsHref } from '@/modules/questions/paths';
 
 import { useQuestionMutation } from './api';
 import styles from './questions.module.css';
@@ -24,7 +25,10 @@ export function Composer({ locale, viewer }: { locale: Locale; viewer: QuestionP
   const { quota } = viewer;
   if (!viewer.id || !quota)
     return (
-      <PillButton id="ask" href={`/${locale}/auth/login`}>
+      <PillButton
+        id="ask"
+        href={`/${locale}/auth/login?returnTo=${encodeURIComponent(questionsHref(locale, { section: 'ask' }))}`}
+      >
         {t('signIn')}
       </PillButton>
     );

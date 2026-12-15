@@ -78,3 +78,22 @@ it('keeps the profile as the default after password login and resumes a local ac
   expect(postLoginDestination('/ru/account', 'ru', query('/ru/fans?pin=1'))).toBe('/ru/fans?pin=1');
   expect(postLoginDestination('/ru/account', 'ru', query('/ru/admin'))).toBe('/ru/account');
 });
+
+it.each(['/ru/questions#ask', '/ru/polls/31'])(
+  'resumes a question or a vote at %s only after login',
+  (path) => {
+    expect(postLoginDestination('/ru/account', 'ru', query(path))).toBe(path);
+    expect(postLoginDestination('/ru/onboarding', 'ru', query(path))).toBe('/ru/onboarding');
+    expect(postLoginDestination('/uk/account', 'uk', query(path))).toBe('/uk/account');
+  },
+);
+
+it.each([
+  '/ru/questions?tab=saved#ask',
+  '/ru/questions#ask&next=/admin',
+  '/ru/polls/0',
+  '/ru/polls/2147483648',
+  '/ru/polls/1/../../admin',
+])('rejects invalid community return targets %s', (path) => {
+  expect(postLoginDestination('/ru/account', 'ru', query(path))).toBe('/ru/account');
+});

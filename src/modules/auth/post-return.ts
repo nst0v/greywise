@@ -1,3 +1,6 @@
+import { pollIdSchema } from '@/modules/polls/model';
+import { questionsHref } from '@/modules/questions/paths';
+
 import type { Locale } from '@/i18n/config';
 
 const courseCheckout =
@@ -13,6 +16,13 @@ export function postLoginDestination(next: string, locale: Locale, search: strin
   )
     return next;
   if (destination === '/' + locale + '/fans?pin=1') return destination;
+  if (destination === questionsHref(locale, { section: 'ask' })) return destination;
+  const poll = '/' + locale + '/polls/';
+  if (
+    destination.startsWith(poll) &&
+    pollIdSchema.safeParse(destination.slice(poll.length)).success
+  )
+    return destination;
   const checkout = courseCheckout.exec(destination);
   if (checkout && Number.isSafeInteger(Number(checkout[1]))) return destination;
   if (
