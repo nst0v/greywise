@@ -155,6 +155,8 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
         </div>
         <SocialFields
           values={handles}
+          saved={saved}
+          awards={fans ? settings.badges : []}
           onChange={(name, value) => setHandles((current) => ({ ...current, [name]: value }))}
         />
         <div className={ui.group}>

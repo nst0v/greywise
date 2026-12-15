@@ -13,7 +13,7 @@ import { nicknameSchema, nicknameSuggestions } from './policies';
 import { blocksUser } from './safety-policy';
 
 import type { Locale } from '@/i18n/config';
-import type { Media, User, UserBadge } from '@/payload-types';
+import type { Media, User } from '@/payload-types';
 
 export const relationId = (value: number | { id: number } | null | undefined) =>
   typeof value === 'number' ? value : value?.id;
@@ -30,8 +30,6 @@ const imageUrl = (value: number | Media | null | undefined) => {
     return null;
   }
 };
-const badgeTitle = (value: Pick<UserBadge, 'badge'>) =>
-  typeof value.badge === 'object' ? value.badge.title : '';
 
 export async function checkNickname(value: string, headers = new Headers()) {
   const parsed = nicknameSchema.safeParse(value);
@@ -124,7 +122,11 @@ export async function getAccountSettings(headers: Headers, locale?: Locale) {
       },
     },
     providers: loginMethods(profile),
-    badges: badges.docs.map((badge) => ({ id: badge.id, title: badgeTitle(badge) })),
+    badges: badges.docs.map(({ id, badge }) => ({
+      id,
+      code: typeof badge === 'object' ? badge.code : null,
+      title: typeof badge === 'object' ? badge.title : '',
+    })),
     sessions: await listActiveSessions(user, headers),
   };
 }

@@ -44,6 +44,7 @@ import {
   pollTelegramChallenge,
   startTelegramChallenge,
 } from '@/modules/auth/telegram-deeplink';
+import { getBadgeState } from '@/modules/badges/read';
 
 import { deleteFixtureAccounts } from '../helpers/account-fixtures';
 import { issueFixtureSession as issueSession } from '../helpers/auth-session';
@@ -589,6 +590,22 @@ describe('registration at the HTTP boundary', () => {
         gender: locale === 'ru' ? 'female' : 'unspecified',
         instagram: locale === 'ru' ? 'photo_' + suffix : '',
       });
+      // Check the first account view before a profile edit or a background job can grant anything.
+      const state = await getBadgeState(signedIn, locale);
+      const instagram = state.badges.find(({ code }) => code === 'linked-instagram');
+      expect(instagram).toMatchObject({
+        locked: !data.instagram,
+        awardId: data.instagram ? expect.any(Number) : null,
+      });
+      expect(state.pendingUnlocks.filter(({ code }) => code === 'linked-instagram')).toHaveLength(
+        data.instagram ? 1 : 0,
+      );
+      expect(settings.badges.filter(({ code }) => code === 'linked-instagram')).toEqual(
+        data.instagram
+          ? [{ id: instagram?.awardId, code: 'linked-instagram', title: instagram?.title }]
+          : [],
+      );
+      if (data.instagram) expect(JSON.stringify(state)).not.toContain(settings.user.instagram);
       await updateProfile(signedIn, { privacy: { ...settings.user.privacy, publicProfile: true } });
       const visible = await getPublicProfile(nickname, locale);
       expect(visible?.nickname).toBe(nickname);
@@ -597,6 +614,8 @@ describe('registration at the HTTP boundary', () => {
       const replay = await post('confirm-registration', { code });
       expect(replay.headers.has('set-cookie')).toBe(false);
       expect(await replay.json()).toEqual({ ok: false, error: 'invalidCode' });
+      const refreshed = await getBadgeState(signedIn, locale);
+      expect(refreshed.badges.find(({ code }) => code === 'linked-instagram')).toEqual(instagram);
     },
     30_000,
   );

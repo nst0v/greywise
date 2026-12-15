@@ -244,7 +244,7 @@ describe('account projection privacy and image boundaries', () => {
     mocks.profile.locale = 'uk';
     mocks.profile.pinnedBadges = [21, { id: 22 }, null];
     mocks.awards = [
-      { id: 21, badge: { title: 'Пісня' } },
+      { id: 21, badge: { title: 'Пісня', code: 'song' } },
       { id: 22, badge: 5 },
     ];
     mocks.preferences = [
@@ -262,8 +262,8 @@ describe('account projection privacy and image boundaries', () => {
       privacy: { showCity: false },
     });
     expect(result.badges).toEqual([
-      { id: 21, title: 'Пісня' },
-      { id: 22, title: '' },
+      { id: 21, title: 'Пісня', code: 'song' },
+      { id: 22, title: '', code: null },
     ]);
     expect(result.sessions).toEqual([{ id: 'own-session' }]);
     expect(JSON.stringify(result.user)).not.toContain('private');
