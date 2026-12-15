@@ -18,6 +18,8 @@ Local mail uses `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, with an empty SMTP user
 
 ## Registration by email
 
+The sign-in, registration and password forms keep submit buttons disabled until the browser has attached local validation. They also use POST so credentials stay out of URLs.
+
 1. Open [Russian registration](http://localhost:3000/ru/auth/register) or [Ukrainian registration](http://localhost:3000/uk/auth/register). Use a fresh `.invalid` address, a unique nickname (3–24 letters, numbers, dots or underscores) and a valid birth date for someone aged 16 or older. Enter the same password twice (10–128 characters). Instagram and gender are optional.
 2. Check that empty fields and incomplete dates show inline messages when submitted. Select day, month and year. February 29 is available in 2000 and disabled in 2001. Read and accept each notice separately. Request a code and keep the tab open. Enter the six digits from [Mailpit](http://127.0.0.1:8025), including any leading zeroes. A wrong code must leave the browser signed out. A valid code opens `/{locale}/account` with a one-hour session.
 3. Check the saved fields at `/{locale}/account?tab=profile`. If you entered an Instagram handle, look for the active Instagram icon and the earned medal beside the saved handle. Without a handle both should be inactive or absent. A new profile is private. In a separate signed-out browser, `/{locale}/fans/{nickname}` should return 404. Sign out in the original tab, revisit the account URL and verify it redirects to login. Sign back in and check the same profile.

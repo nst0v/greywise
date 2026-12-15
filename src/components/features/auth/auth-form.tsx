@@ -2,7 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 import { Checkbox, Input } from '@/components/ui/overlays';
 import { PageLink as NextLink } from '@/components/ui/page-link';
@@ -23,6 +23,8 @@ import type { NamespacedTranslator } from '@/i18n/messages';
 import type { FormEvent } from 'react';
 
 export type AuthMode = 'login' | 'register' | 'forgot' | 'reset' | 'verify';
+
+const subscribe = () => () => undefined;
 
 function authHeading(t: NamespacedTranslator<'auth'>, mode: Exclude<AuthMode, 'register'>) {
   switch (mode) {
@@ -53,6 +55,12 @@ export function AuthForm({
   registrationTerms?: RegistrationTerms;
 }) {
   const t = useTranslations('auth');
+  // A native POST before hydration would reload the page and discard the form.
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [errors, setErrors] = useState<ReturnType<typeof validateCredentials>>({});
   const mutation = useMutation({
     gcTime: 0,
@@ -100,7 +108,7 @@ export function AuthForm({
   return (
     <>
       {mode === 'register' ? (
-        <RegistrationForm locale={locale} terms={registrationTerms} />
+        <RegistrationForm locale={locale} terms={registrationTerms} ready={ready} />
       ) : (
         <>
           <h1>{authHeading(t, mode)}</h1>
@@ -186,7 +194,11 @@ export function AuthForm({
               <RequestFeedback error={mutation.error} />
               <PillButton
                 type="submit"
-                disabled={mutation.isPending || ((mode === 'verify' || mode === 'reset') && !token)}
+                disabled={
+                  !ready ||
+                  mutation.isPending ||
+                  ((mode === 'verify' || mode === 'reset') && !token)
+                }
               >
                 {mutation.isPending ? t('pending') : submitLabel}
               </PillButton>

@@ -135,7 +135,7 @@ for (const [locale, copy] of [
   ['ru', ru],
   ['uk', uk],
 ] as const) {
-  test(`${locale} credential forms never put secrets in the URL before hydration`, async ({
+  test(`${locale} credential forms prevent early submissions and keep secrets out of the URL`, async ({
     browser,
     baseURL,
   }) => {
@@ -143,7 +143,9 @@ for (const [locale, copy] of [
     try {
       for (const mode of ['login', 'register', 'forgot', 'reset']) {
         await page.goto(`/${locale}/auth/${mode}`);
-        await expect(page.locator('main form')).toHaveAttribute('method', 'post');
+        const form = page.locator('main form');
+        await expect(form).toHaveAttribute('method', 'post');
+        await expect(form.locator('button[type="submit"]')).toBeDisabled();
       }
     } finally {
       await page.close();

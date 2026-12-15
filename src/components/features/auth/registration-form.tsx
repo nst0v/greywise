@@ -52,7 +52,15 @@ type Submission =
   | { action: 'register'; details: Details }
   | { action: 'confirm-registration'; details: Details; code: string };
 
-export function RegistrationForm({ locale, terms }: { locale: Locale; terms?: RegistrationTerms }) {
+export function RegistrationForm({
+  locale,
+  terms,
+  ready,
+}: {
+  locale: Locale;
+  terms?: RegistrationTerms;
+  ready: boolean;
+}) {
   const t = useTranslations('auth');
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<RegistrationErrors>({});
@@ -218,7 +226,7 @@ export function RegistrationForm({ locale, terms }: { locale: Locale; terms?: Re
             <PillButton onClick={() => window.location.reload()}>{t('refreshTerms')}</PillButton>
           ) : (
             !delivery && (
-              <PillButton type="submit" disabled={mutation.isPending}>
+              <PillButton type="submit" disabled={!ready || mutation.isPending}>
                 {mutation.isPending ? t('pending') : t('sendCode')}
               </PillButton>
             )
