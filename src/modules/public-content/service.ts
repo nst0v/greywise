@@ -13,6 +13,7 @@ import { demoEpisode } from '@/modules/demo/channel';
 import { formatSchema, seriesSchema } from '@/modules/feed/series';
 
 import { contentCopy } from './copy';
+import { eventCity, eventCover } from './events';
 import { contentPath, resolveContentRoute } from './paths';
 import {
   contentFaqs,
@@ -95,6 +96,30 @@ const summaries = {
 } as const;
 export const contentViewer = cache(async () => getContentViewer(await headers()));
 
+export async function getEventCities(locale: Locale) {
+  const { payload, req } = await contentViewer();
+  const cities = new Set<string>();
+  let page = 1;
+  while (true) {
+    const result = await payload.findDistinct({
+      collection: 'events',
+      field: 'city',
+      req,
+      sort: 'city',
+      depth: 0,
+      locale,
+      overrideAccess: false,
+      where: { and: [publicWhere(), { title: { exists: true } }, { slug: { exists: true } }] },
+      limit: 100,
+      page,
+    });
+    for (const { city } of result.values) if (city) cities.add(eventCity(city)?.[locale] ?? city);
+    if (!result.hasNextPage) break;
+    page++;
+  }
+  return [...cities].sort((a, b) => a.localeCompare(b, locale));
+}
+
 export async function getCategories(locale: Locale) {
   const viewer = await contentViewer();
   const result = await viewer.payload.find({
@@ -176,7 +201,9 @@ export function toPublicContent(
     cover:
       collection === 'posts'
         ? postCover(doc, slug)
-        : publicImage(doc.cover) || publicImage(doc.poster),
+        : publicImage(doc.cover) ||
+          publicImage(doc.poster) ||
+          (collection === 'events' ? eventCover(text(doc.city)) : undefined),
     publishedAt: text(doc.publishedAt) || undefined,
     minLevel,
     blurhash: text(doc.blurhash) || undefined,
@@ -325,7 +352,10 @@ export async function getContentList(
       if (collection === 'posts' && query.format)
         filters.push({ format: { equals: query.format } });
       if (query.tag) filters.push({ 'tags.text': { equals: query.tag } });
-      if (query.city) filters.push({ city: { equals: query.city } });
+      if (query.city) {
+        const city = collection === 'events' ? eventCity(query.city) : undefined;
+        filters.push({ city: city ? { in: [city.id, city.ru, city.uk] } : { equals: query.city } });
+      }
       if (query.album) filters.push({ album: { equals: query.album } });
       if (collection === 'events')
         filters.push({
