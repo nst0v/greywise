@@ -378,6 +378,10 @@ export interface User {
     showBadges?: boolean | null;
     showUploads?: boolean | null;
     showCity?: boolean | null;
+    showInstagram?: boolean | null;
+    showTelegramHandle?: boolean | null;
+    showBirthDate?: boolean | null;
+    showGender?: boolean | null;
     leaderboardOptOut?: boolean | null;
   };
   city?: string | null;
@@ -3651,6 +3655,10 @@ export interface UsersSelect<T extends boolean = true> {
         showBadges?: T;
         showUploads?: T;
         showCity?: T;
+        showInstagram?: T;
+        showTelegramHandle?: T;
+        showBirthDate?: T;
+        showGender?: T;
         leaderboardOptOut?: T;
       };
   city?: T;

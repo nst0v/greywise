@@ -274,6 +274,24 @@ export const Users: CollectionConfig = defineCollection({
         f.checkbox('showBadges', ['Показывать значки', 'Показувати відзнаки']),
         f.checkbox('showUploads', ['Показывать работы', 'Показувати роботи']),
         f.checkbox('showCity', ['Показывать город', 'Показувати місто']),
+        f.checkbox('showInstagram', ['Показывать ник в Instagram', 'Показувати нік в Instagram'], {
+          access: privateProfileAccess,
+        }),
+        f.checkbox(
+          'showTelegramHandle',
+          ['Показывать ник в Telegram', 'Показувати нік у Telegram'],
+          {
+            access: privateProfileAccess,
+          },
+        ),
+        f.checkbox(
+          'showBirthDate',
+          ['Показывать день и месяц рождения', 'Показувати день і місяць народження'],
+          { access: privateProfileAccess },
+        ),
+        f.checkbox('showGender', ['Показывать пол', 'Показувати стать'], {
+          access: privateProfileAccess,
+        }),
         f.checkbox('leaderboardOptOut', ['Скрыть из рейтинга', 'Приховати з рейтингу'], {
           defaultValue: false,
         }),

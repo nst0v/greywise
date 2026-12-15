@@ -13,6 +13,21 @@ const request = (user: unknown, authInternal = false) =>
   }) as unknown as Parameters<FieldAccess>[0];
 
 describe('private profile fields in Payload', () => {
+  it.each(['showInstagram', 'showTelegramHandle', 'showBirthDate', 'showGender'])(
+    'keeps %s off until the owner opts in through the profile form',
+    async (name) => {
+      const privacy = Users.fields.find((item) => 'name' in item && item.name === 'privacy');
+      if (privacy?.type !== 'group') throw new Error('privacy');
+      const field = privacy.fields.find((item) => 'name' in item && item.name === name);
+      if (field?.type !== 'checkbox' || !field.access) throw new Error(name);
+      expect(field.defaultValue).toBe(false);
+      expect(await field.access.create?.(request(owner))).toBe(false);
+      expect(await field.access.read?.(request(another))).toBe(false);
+      expect(await field.access.update?.(request(owner))).toBe(false);
+      expect(await field.access.update?.(request(another, true))).toBe(false);
+      expect(await field.access.update?.(request(owner, true))).toBe(true);
+    },
+  );
   it.each(['birthDate', 'birthYear', 'instagram', 'telegramHandle', 'gender'])(
     'restricts %s to its owner or staff, and writes to the trusted account flow',
     async (name) => {
