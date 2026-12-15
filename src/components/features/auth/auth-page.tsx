@@ -30,7 +30,7 @@ export async function AuthPage({
     mode === 'register' ? await getRegistrationTerms(await getPayloadClient(), locale) : undefined;
   return (
     <NextIntlClientProvider messages={{ auth }}>
-      <main className={styles.page} id="main-content">
+      <main className={styles.page} id="main-content" data-auth={mode}>
         <AuthForm
           locale={locale}
           mode={mode}

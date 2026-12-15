@@ -9,9 +9,13 @@ export function hasReachedAge(birthDate: string, minimum: number, today = new Da
   return birthDate <= cutoff;
 }
 
+export const earliestBirthYear = 1900;
 export const birthDateSchema = z.iso
   .date()
-  .refine((value) => value >= '1900-01-01' && hasReachedAge(value, 0), 'invalidBirthDate')
+  .refine(
+    (value) => value >= `${earliestBirthYear}-01-01` && hasReachedAge(value, 0),
+    'invalidBirthDate',
+  )
   .refine((value) => hasReachedAge(value, portal.minAge), 'tooYoung');
 export const genderSchema = z.enum(['unspecified', 'male', 'female']);
 

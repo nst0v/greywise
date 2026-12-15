@@ -12,11 +12,13 @@ export function RegistrationCode({
   email,
   resent,
   pending,
+  error,
   resend,
 }: {
   email: string;
   resent: boolean;
   pending: boolean;
+  error?: string;
   resend: () => void;
 }) {
   const t = useTranslations('auth');
@@ -39,6 +41,7 @@ export function RegistrationCode({
         name="code"
         label={t('registrationCode')}
         hint={t('codeHint')}
+        error={error}
         autoComplete="one-time-code"
         inputMode="numeric"
         pattern="[0-9]{6}"

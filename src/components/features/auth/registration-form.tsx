@@ -5,10 +5,17 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
 import { PillButton } from '@/components/ui/primitives';
+import {
+  registrationServerError,
+  validateRegistration,
+  validateRegistrationCode,
+  type RegistrationErrors,
+} from '@/modules/auth/registration-validation';
 
 import { accountRequest, AccountRequestError } from './api';
 import styles from './auth.module.css';
 import { RequestFeedback } from './feedback';
+import { fieldError, focusInvalidField } from './field-errors';
 import { RegistrationCode } from './registration-code';
 import { RegistrationFields } from './registration-fields';
 
@@ -47,6 +54,8 @@ type Submission =
 
 export function RegistrationForm({ locale, terms }: { locale: Locale; terms?: RegistrationTerms }) {
   const t = useTranslations('auth');
+  const formRef = useRef<HTMLFormElement>(null);
+  const [errors, setErrors] = useState<RegistrationErrors>({});
   const email = useRef<HTMLInputElement>(null);
   const [delivery, setDelivery] = useState<{ details: Details; attempt: number }>();
   const mutation = useMutation({
@@ -57,7 +66,15 @@ export function RegistrationForm({ locale, terms }: { locale: Locale; terms?: Re
         ...submission.details,
         ...(submission.action === 'confirm-registration' ? { code: submission.code } : {}),
       }),
+    onError: (error) => {
+      const fields = error instanceof AccountRequestError && registrationServerError(error.code);
+      if (!fields) return;
+      if (!fields.code) setDelivery(undefined);
+      setErrors(fields);
+      focusInvalidField(formRef.current);
+    },
     onSuccess: (result, submission) => {
+      setErrors({});
       if (submission.action === 'register') {
         setDelivery((previous) => ({
           details: submission.details,
@@ -70,17 +87,57 @@ export function RegistrationForm({ locale, terms }: { locale: Locale; terms?: Re
   const changedTerms = failure === 'rulesRequired';
   const registered = failure === 'alreadyRegistered';
 
+  function checkTextField(target: EventTarget, blur: boolean) {
+    if (!terms || !formRef.current || !(target instanceof HTMLInputElement) || mutation.isPending)
+      return;
+    const { name, value } = target;
+    if (
+      name !== 'email' &&
+      name !== 'nickname' &&
+      name !== 'password' &&
+      name !== 'passwordConfirm' &&
+      name !== 'instagram' &&
+      name !== 'code'
+    )
+      return;
+    if (blur && (!value || errors[name])) return;
+    if (!blur && !errors[name] && name !== 'password') return;
+    if (name === 'code') {
+      setErrors(validateRegistrationCode(value));
+      return;
+    }
+    const details = registrationData(new FormData(formRef.current), terms);
+    const next = validateRegistration(details);
+    setErrors((previous) => ({
+      ...previous,
+      ...(blur || previous[name] ? { [name]: next[name] } : {}),
+      ...(name === 'password' && details.passwordConfirm
+        ? { passwordConfirm: next.passwordConfirm }
+        : {}),
+    }));
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!terms || mutation.isPending || changedTerms || registered) return;
     const form = new FormData(event.currentTarget);
-    if (delivery) {
-      mutation.mutate({
-        action: 'confirm-registration',
-        details: delivery.details,
-        code: String(form.get('code') ?? ''),
-      });
-    } else mutation.mutate({ action: 'register', details: registrationData(form, terms) });
+    const submission: Submission = delivery
+      ? {
+          action: 'confirm-registration',
+          details: delivery.details,
+          code: String(form.get('code') ?? ''),
+        }
+      : { action: 'register', details: registrationData(form, terms) };
+    const next =
+      submission.action === 'register'
+        ? validateRegistration(submission.details)
+        : validateRegistrationCode(submission.code);
+    setErrors(next);
+    if (Object.keys(next).length) {
+      focusInvalidField(formRef.current);
+      return;
+    }
+    mutation.mutate(submission);
   }
 
   function resend() {
@@ -90,6 +147,7 @@ export function RegistrationForm({ locale, terms }: { locale: Locale; terms?: Re
 
   function edit() {
     setDelivery(undefined);
+    setErrors({});
     mutation.reset();
     requestAnimationFrame(() => email.current?.focus());
   }
@@ -103,30 +161,59 @@ export function RegistrationForm({ locale, terms }: { locale: Locale; terms?: Re
         <p role="status">{t('registrationUnavailable')}</p>
       ) : (
         <form
+          ref={formRef}
+          noValidate
           method="post"
+          onBlurCapture={(event) => {
+            if (!(
+              event.relatedTarget instanceof HTMLButtonElement &&
+              event.relatedTarget.type === 'submit'
+            ))
+              checkTextField(event.target, true);
+          }}
+          onInput={(event) => checkTextField(event.target, false)}
           className={styles.registration}
           onSubmit={submit}
           aria-busy={mutation.isPending}
         >
-          {!delivery && <p>{t('registerIntro')}</p>}
           {/* Keep the original controls mounted for edits without persisting passwords. */}
           <fieldset
             className={styles.details}
             hidden={Boolean(delivery)}
             disabled={Boolean(delivery) || mutation.isPending}
           >
-            <RegistrationFields terms={terms} emailRef={email} />
+            <RegistrationFields
+              terms={terms}
+              emailRef={email}
+              locale={locale}
+              errors={errors}
+              onBirthDate={(birthDate) => {
+                if (!formRef.current || (!birthDate && !errors.birthDate)) return;
+                const details = registrationData(new FormData(formRef.current), terms);
+                const next = validateRegistration({ ...details, birthDate });
+                setErrors((previous) => ({ ...previous, birthDate: next.birthDate }));
+              }}
+              onConsent={(name, checked) => {
+                if (!formRef.current) return;
+                const details = registrationData(new FormData(formRef.current), terms);
+                const next = validateRegistration({ ...details, [name]: checked });
+                setErrors((previous) => ({ ...previous, [name]: next[name] }));
+              }}
+            />
           </fieldset>
           {delivery && !registered && !changedTerms && (
             <RegistrationCode
               key={delivery.attempt}
+              error={fieldError(t, errors.code)}
               email={delivery.details.email}
               resent={delivery.attempt > 1}
               pending={mutation.isPending}
               resend={resend}
             />
           )}
-          <RequestFeedback error={mutation.error} />
+          {(!failure || !registrationServerError(failure)) && (
+            <RequestFeedback error={mutation.error} />
+          )}
           {changedTerms ? (
             <PillButton onClick={() => window.location.reload()}>{t('refreshTerms')}</PillButton>
           ) : (

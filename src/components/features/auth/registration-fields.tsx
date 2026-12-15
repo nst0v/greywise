@@ -1,80 +1,97 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, CircleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { Checkbox, Input, Select } from '@/components/ui/overlays';
 
 import styles from './auth.module.css';
+import { fieldError } from './field-errors';
+import { RegistrationBirthday } from './registration-birthday';
 
 import type { RegistrationTerms } from './registration-form';
+import type { Locale } from '@/i18n/config';
+import type { RegistrationErrors } from '@/modules/auth/registration-validation';
 import type { Ref } from 'react';
 
 export function RegistrationFields({
   terms,
   emailRef,
+  locale,
+  errors,
+  onBirthDate,
+  onConsent,
 }: {
   terms: RegistrationTerms;
   emailRef: Ref<HTMLInputElement>;
+  locale: Locale;
+  errors: RegistrationErrors;
+  onBirthDate: (date: string) => void;
+  onConsent: (name: 'consentPd' | 'consentRules', checked: boolean) => void;
 }) {
   const t = useTranslations('auth');
+  const consentId = useId();
   const defaultGender = 'unspecified';
   const options = [
     { value: defaultGender, label: t('genderUnspecified') },
     { value: 'male', label: t('genderMale') },
     { value: 'female', label: t('genderFemale') },
   ];
+  const consents = [
+    { name: 'consentPd', label: t('consentPd'), link: terms.personalData, read: t('readPrivacy') },
+    { name: 'consentRules', label: t('consentRules'), link: terms.rules, read: t('readRules') },
+  ] as const;
   return (
     <>
-      <Input
-        ref={emailRef}
-        label={t('email')}
-        name="email"
-        autoComplete="email"
-        inputMode="email"
-        type="email"
-        required
-        maxLength={254}
-        autoCapitalize="none"
-      />
-      <div className={styles.pair}>
+      <div className={styles.identity}>
+        <Input
+          ref={emailRef}
+          label={t('email')}
+          name="email"
+          error={fieldError(t, errors.email)}
+          autoComplete="email"
+          inputMode="email"
+          type="email"
+          required
+          maxLength={254}
+          autoCapitalize="none"
+        />
         <Input
           label={t('registerNickname')}
           name="nickname"
+          error={fieldError(t, errors.nickname)}
           autoComplete="nickname"
           autoCapitalize="none"
           spellCheck={false}
           required
           minLength={3}
           maxLength={24}
-          aria-describedby="registration-nickname-hint"
         />
-        <Input label={t('birthDate')} name="birthDate" type="date" autoComplete="bday" required />
-        <p id="registration-nickname-hint" className={styles.hint}>
-          {t('nicknameHint')}
-        </p>
       </div>
+      <RegistrationBirthday
+        locale={locale}
+        error={fieldError(t, errors.birthDate)}
+        onChange={onBirthDate}
+      />
       <div className={styles.pair}>
         <Input
           label={t('password')}
           name="password"
+          error={fieldError(t, errors.password)}
           autoComplete="new-password"
           type="password"
           required
           minLength={10}
           maxLength={128}
-          aria-describedby="registration-password-hint"
         />
         <Input
           label={t('passwordConfirm')}
           name="passwordConfirm"
+          error={fieldError(t, errors.passwordConfirm)}
           autoComplete="new-password"
           type="password"
           required
           maxLength={128}
-          aria-describedby="registration-password-hint"
         />
-        <p id="registration-password-hint" className={styles.hint}>
-          {t('passwordHint')}
-        </p>
       </div>
       <fieldset className={styles.optional}>
         <legend>{t('optionalFields')}</legend>
@@ -82,6 +99,7 @@ export function RegistrationFields({
           <Input
             label={t('instagram')}
             name="instagram"
+            error={fieldError(t, errors.instagram)}
             placeholder={t('instagramHint')}
             autoCapitalize="none"
             autoComplete="off"
@@ -95,30 +113,37 @@ export function RegistrationFields({
         className={styles.consents}
         key={JSON.stringify([terms.consentPdVersion, terms.consentRulesVersion])}
       >
-        <div className={styles.consent}>
-          <Checkbox name="consentPd" required label={t('consentPd')} />
-          <a
-            href={terms.personalData}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('readPrivacy')}
-            title={t('readPrivacy')}
-          >
-            <ArrowUpRight aria-hidden="true" size={20} />
-          </a>
-        </div>
-        <div className={styles.consent}>
-          <Checkbox name="consentRules" required label={t('consentRules')} />
-          <a
-            href={terms.rules}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('readRules')}
-            title={t('readRules')}
-          >
-            <ArrowUpRight aria-hidden="true" size={20} />
-          </a>
-        </div>
+        {consents.map(({ name, label, link, read }) => {
+          const message = fieldError(t, errors[name]);
+          const errorId = consentId + name;
+          return (
+            <div className={styles.consent} key={name}>
+              <Checkbox
+                name={name}
+                required
+                label={label}
+                aria-invalid={Boolean(message)}
+                aria-describedby={message ? errorId : undefined}
+                onCheckedChange={(checked) => onConsent(name, checked === true)}
+              />
+              <a
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={read}
+                title={read}
+              >
+                <ArrowUpRight aria-hidden="true" size={20} />
+              </a>
+              {message && (
+                <span id={errorId} className="brand-field__hint" role="alert">
+                  <CircleAlert aria-hidden size={15} />
+                  {message}
+                </span>
+              )}
+            </div>
+          );
+        })}
       </div>
     </>
   );

@@ -621,6 +621,7 @@
       .watch-layout,
       [data-fan-map],
       [data-questions],
+      [data-auth],
       .watch-catalog
     )
   )
@@ -647,5 +648,21 @@
     background-color: var(--color-cream);
     border: 1px solid var(--color-olive);
     box-shadow: var(--shadow-floating);
+  }
+}
+
+/* Leave the full form width available for the date, consents and links. */
+@media (max-width: 46rem) {
+  :global(body:has([data-auth])) .dock:is([data-chat='window'], [data-chat='closed']) {
+    position: static;
+    margin: 0 var(--page-gutter) calc(var(--mobile-tabs-height) + var(--space-4)) auto;
+  }
+  @supports (anchor-name: --auth-page) {
+    :global(body:has([data-auth])) .dock:is([data-chat='window'], [data-chat='closed']) {
+      position: absolute;
+      position-anchor: --auth-page;
+      inset: calc(anchor(bottom) - var(--space-16)) var(--page-gutter) auto auto;
+      margin: 0;
+    }
   }
 }

@@ -2,15 +2,18 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 
 import { Checkbox, Input } from '@/components/ui/overlays';
 import { PageLink as NextLink } from '@/components/ui/page-link';
 import { PillButton } from '@/components/ui/primitives';
+import { validateCredentials } from '@/modules/auth/credential-validation';
 import { postLoginDestination } from '@/modules/auth/post-return';
 
 import { accountRequest, AccountRequestError } from './api';
 import styles from './auth.module.css';
 import { RequestFeedback } from './feedback';
+import { fieldError, focusInvalidField } from './field-errors';
 import { RegistrationForm } from './registration-form';
 import { TelegramLogin } from './telegram';
 
@@ -50,6 +53,7 @@ export function AuthForm({
   registrationTerms?: RegistrationTerms;
 }) {
   const t = useTranslations('auth');
+  const [errors, setErrors] = useState<ReturnType<typeof validateCredentials>>({});
   const mutation = useMutation({
     gcTime: 0,
     mutationFn: (data: { email?: string; password?: string; token?: string; remember?: boolean }) =>
@@ -76,11 +80,19 @@ export function AuthForm({
           : t('verifyEmail');
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mutation.isPending || mode === 'register') return;
     const form = new FormData(event.currentTarget);
-    if (mutation.isPending) return;
+    const email = String(form.get('email') ?? '').trim();
+    const password = String(form.get('password') ?? '');
+    const next = validateCredentials(mode, email, password);
+    setErrors(next);
+    if (next.email || next.password) {
+      focusInvalidField(event.currentTarget);
+      return;
+    }
     mutation.mutate({
-      ...(hasEmail ? { email: String(form.get('email') ?? '') } : {}),
-      ...(hasPassword ? { password: String(form.get('password') ?? '') } : {}),
+      ...(hasEmail ? { email } : {}),
+      ...(hasPassword ? { password } : {}),
       ...(mode === 'login' ? { remember: form.get('remember') === 'on' } : {}),
       ...(token ? { token } : {}),
     });
@@ -93,15 +105,15 @@ export function AuthForm({
         <>
           <h1>{authHeading(t, mode)}</h1>
           {mutation.isIdle && error && <RequestFeedback error={new AccountRequestError(error)} />}
-          <p>
-            {mode === 'forgot'
-              ? t('forgotIntro')
-              : mode === 'verify'
-                ? t('verifyIntro')
+          {!credentials && (
+            <p>
+              {mode === 'forgot'
+                ? t('forgotIntro')
                 : mode === 'reset'
                   ? t('resetIntro')
-                  : t('loginIntro')}
-          </p>
+                  : t('verifyIntro')}
+            </p>
+          )}
           {mutation.isSuccess && !mutation.data.next ? (
             <p className={styles.feedback} role="status">
               {t('checkInbox')}
@@ -109,6 +121,23 @@ export function AuthForm({
           ) : (
             <form
               method="post"
+              noValidate
+              onInput={(event) => {
+                if (mutation.isError) mutation.reset();
+                const target = event.target;
+                if (!(target instanceof HTMLInputElement)) return;
+                const name = target.name;
+                if ((name === 'email' || name === 'password') && errors[name]) {
+                  const form = new FormData(event.currentTarget);
+                  setErrors(
+                    validateCredentials(
+                      mode,
+                      String(form.get('email') ?? '').trim(),
+                      String(form.get('password') ?? ''),
+                    ),
+                  );
+                }
+              }}
               className={styles.form}
               onSubmit={submit}
               aria-busy={mutation.isPending}
@@ -118,6 +147,7 @@ export function AuthForm({
                   label={t('email')}
                   labelAsPlaceholder={credentials}
                   name="email"
+                  error={fieldError(t, errors.email)}
                   autoComplete="email"
                   inputMode="email"
                   type="email"
@@ -131,6 +161,7 @@ export function AuthForm({
                   label={t('password')}
                   labelAsPlaceholder={credentials}
                   name="password"
+                  error={fieldError(t, errors.password)}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   type="password"
                   required
@@ -139,7 +170,14 @@ export function AuthForm({
                   hint={mode === 'login' ? undefined : t('passwordHint')}
                 />
               )}
-              {mode === 'login' && <Checkbox name="remember" label={t('remember')} />}
+              {credentials && (
+                <div className={styles.loginOptions}>
+                  <Checkbox name="remember" label={t('remember')} />
+                  <NextLink className={styles.recovery} href={`/${locale}/auth/forgot`}>
+                    {t('forgotPassword')}
+                  </NextLink>
+                </div>
+              )}
               {mode === 'verify' && !token && (
                 <p className={styles.feedback} role="status">
                   {t('checkInbox')}
@@ -156,24 +194,18 @@ export function AuthForm({
           )}
         </>
       )}
-      {mode === 'login' && <TelegramLogin locale={locale} initialChallenge={challenge} />}
       <nav className={styles.actions} aria-label={t('authNavigation')}>
-        {mode !== 'login' && (
+        {credentials ? (
+          <PillButton variant="outline" href={`/${locale}/auth/register`}>
+            {t('register')}
+          </PillButton>
+        ) : (
           <NextLink className={styles.link} href={`/${locale}/auth/login`}>
             {t('backToLogin')}
           </NextLink>
         )}
-        {mode === 'login' && (
-          <>
-            <NextLink className={styles.link} href={`/${locale}/auth/register`}>
-              {t('register')}
-            </NextLink>
-            <NextLink className={styles.link} href={`/${locale}/auth/forgot`}>
-              {t('forgotPassword')}
-            </NextLink>
-          </>
-        )}
       </nav>
+      {credentials && <TelegramLogin locale={locale} initialChallenge={challenge} />}
     </>
   );
 }

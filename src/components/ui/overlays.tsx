@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, CircleAlert, X } from 'lucide-react';
 import {
   Dialog as RadixDialog,
   Select as RadixSelect,
@@ -149,7 +149,8 @@ export function Input({
         aria-describedby={describedBy}
       />
       {(error || hint) && (
-        <span id={descriptionId} className="brand-field__hint">
+        <span id={descriptionId} className="brand-field__hint" role={error ? 'alert' : undefined}>
+          {error && <CircleAlert aria-hidden size={15} />}
           {error ?? hint}
         </span>
       )}
@@ -187,20 +188,33 @@ export function Textarea({ label, hint, error, id, ...props }: Field & Component
 export function Select({
   label,
   placeholder,
+  labelAsPlaceholder,
+  invalid,
+  describedBy,
   items,
   ...props
 }: Omit<ComponentProps<typeof RadixSelect.Root>, 'children'> & {
   label: string;
   placeholder?: string;
+  labelAsPlaceholder?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
   items: readonly { value: string; label: string; disabled?: boolean }[];
 }) {
   const id = useId();
   return (
     <div className="brand-field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id} className={labelAsPlaceholder ? 'sr-only' : undefined}>
+        {label}
+      </label>
       <RadixSelect.Root {...props}>
-        <RadixSelect.Trigger className="brand-input brand-select" id={id}>
-          <RadixSelect.Value placeholder={placeholder} />
+        <RadixSelect.Trigger
+          className="brand-input brand-select"
+          id={id}
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
+        >
+          <RadixSelect.Value placeholder={labelAsPlaceholder ? label : placeholder} />
           <RadixSelect.Icon>
             <ChevronDown strokeWidth={1.5} aria-hidden="true" />
           </RadixSelect.Icon>
@@ -209,8 +223,12 @@ export function Select({
           <RadixSelect.Content
             className="brand-select-content"
             position={selectPosition}
+            collisionPadding={8}
             sideOffset={8}
           >
+            <RadixSelect.ScrollUpButton className="brand-select-scroll">
+              <ChevronUp aria-hidden size={16} />
+            </RadixSelect.ScrollUpButton>
             <RadixSelect.Viewport>
               {items.map((item) => (
                 <RadixSelect.Item
@@ -226,6 +244,9 @@ export function Select({
                 </RadixSelect.Item>
               ))}
             </RadixSelect.Viewport>
+            <RadixSelect.ScrollDownButton className="brand-select-scroll">
+              <ChevronDown aria-hidden size={16} />
+            </RadixSelect.ScrollDownButton>
           </RadixSelect.Content>
         </RadixSelect.Portal>
       </RadixSelect.Root>

@@ -1,5 +1,6 @@
 'use client';
 
+import { CircleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { AccountRequestError } from './api';
@@ -97,6 +98,7 @@ export function RequestFeedback({ error, success }: { error?: Error | null; succ
   if (error)
     return (
       <p className={styles.feedback} role="alert">
+        <CircleAlert aria-hidden size={18} />
         {text}
       </p>
     );

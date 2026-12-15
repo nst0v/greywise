@@ -139,6 +139,7 @@
 }
 .page .registrationTitle {
   margin-block: 0 var(--space-3);
+  font-size: min(var(--text-h2), 3.5rem);
 }
 .registration,
 .details:not([hidden]),
@@ -169,10 +170,6 @@
   .pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-.pair .hint {
-  grid-column: 1 / -1;
-  line-height: var(--leading-small);
 }
 .registration :global(.brand-field) {
   gap: var(--space-1);
@@ -224,4 +221,172 @@
   justify-self: start;
   text-decoration: underline;
   text-underline-offset: var(--space-1);
+}
+
+.page[data-auth='login'] {
+  max-width: 35rem;
+  padding-block-start: var(--space-8);
+}
+.page[data-auth='login'] h1 {
+  font-size: clamp(var(--text-h3), 9vw, 3.5rem);
+}
+.page[data-auth='login'] .form {
+  gap: var(--space-4);
+}
+.page[data-auth='login'] .actions {
+  margin-block-start: var(--space-3);
+}
+.page[data-auth='login'] :global(.pill-button),
+.registration :global(.pill-button) {
+  width: 100%;
+  min-height: var(--space-12);
+  font-size: var(--text-body);
+}
+.page[data-auth='login'] .actions :global(.pill-button) {
+  color: var(--color-navigation-active);
+}
+.loginOptions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  font-size: var(--text-small);
+  margin-block: calc(-1 * var(--space-1));
+}
+.recovery {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--color-navigation-active);
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-underline-offset: var(--space-1);
+}
+.recovery:hover {
+  text-decoration-color: currentColor;
+}
+.feedback[role='alert'] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: none;
+  padding: var(--space-3);
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.feedback[role='alert'] svg {
+  color: var(--color-navigation-active);
+  flex-shrink: 0;
+}
+.identity {
+  display: grid;
+  align-items: start;
+  gap: var(--space-3);
+}
+@media (min-width: 32rem) {
+  .identity {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.birthday {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.birthday legend {
+  margin-block-end: var(--space-1);
+  font-size: var(--text-small);
+}
+.birthday legend span {
+  color: var(--color-navigation-active);
+}
+.dateParts {
+  display: grid;
+  grid-template-columns: 1fr 1.55fr 1.1fr;
+  align-items: center;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-text-1);
+  background: var(--color-surface);
+}
+.dateParts :global(.brand-select) {
+  padding-inline: clamp(var(--space-2), 3vw, var(--space-4));
+  justify-content: space-between;
+  background: transparent;
+  border: 0;
+  min-height: calc(var(--space-12) - 2px);
+  font-variant-numeric: tabular-nums;
+}
+.dateParts :global(.brand-select) svg {
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--color-navigation-active);
+}
+.dateParts :global(.brand-field) {
+  position: relative;
+}
+.dateParts :global(.brand-field) + :global(.brand-field)::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-3);
+  inset-inline-start: 0;
+  border-inline-start: 1px solid var(--color-line);
+}
+.dateParts :global(.brand-select):is(:hover, [data-state='open']) {
+  background: var(--color-peach);
+}
+.dateParts :global(.brand-select):focus-visible {
+  outline-offset: -2px;
+}
+.dateParts :global(.brand-select)[data-placeholder] {
+  color: var(--color-text-1);
+}
+.birthday [role='alert'] {
+  margin-block-start: var(--space-1);
+}
+.consent [role='alert'] {
+  grid-column: 1 / -1;
+}
+.page[data-auth] {
+  anchor-name: --auth-page;
+}
+.page[data-auth] :is(input, button) {
+  scroll-margin-block: var(--space-24);
+}
+.page[data-auth] input[aria-invalid='true'],
+.dateParts:has([aria-invalid='true']) {
+  border: 1px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-peach) 55%, var(--color-paper));
+}
+
+/* Keep the tap area at 44px while aligning the visible mark with the input edge. */
+.page[data-auth] :global(.brand-toggle) {
+  gap: 0;
+  margin-inline-start: calc((var(--space-6) - var(--touch-target)) / 2);
+}
+.page[data-auth] :global(.brand-checkbox) {
+  position: relative;
+  background: transparent;
+  border: none;
+  isolation: isolate;
+  color: var(--color-paper);
+}
+.page[data-auth] :global(.brand-checkbox)::before {
+  content: '';
+  position: absolute;
+  width: var(--space-6);
+  height: var(--space-6);
+  border: 1px solid var(--color-text-1);
+  border-radius: var(--radius-film);
+  z-index: -1;
+}
+.page[data-auth] :global(.brand-checkbox)[data-state='checked']::before {
+  border-color: var(--color-navigation-active);
+  background: var(--color-navigation-active);
+}
+.page[data-auth] :global(.brand-checkbox)[aria-invalid='true']::before {
+  border-color: var(--color-accent);
+  background: var(--color-peach);
 }
