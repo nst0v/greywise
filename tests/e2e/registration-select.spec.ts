@@ -8,6 +8,8 @@ for (const [locale, copy] of Object.entries({ ru, uk })) {
     await page.emulateMedia({ colorScheme: locale === 'ru' ? 'light' : 'dark' });
     await page.goto(`/${locale}/auth/register`);
     const gender = page.getByRole('combobox', { name: copy.gender });
+    // Radix populates the selected label when the keyboard handlers are ready.
+    await expect(gender).toHaveText(copy.genderUnspecified);
     await gender.press('Enter');
     const first = page.getByRole('option', { name: copy.genderUnspecified });
     await expect(first).toBeFocused();
