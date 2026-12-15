@@ -14,7 +14,7 @@ import { ActiveTopics, BehindScenes } from './More';
 import styles from './panels.module.css';
 
 import type { Locale } from '@/i18n/config';
-import type { Catalog } from '@/i18n/messages';
+import type { NamespacedTranslator } from '@/i18n/messages';
 import type { blogOpening } from '@/modules/feed/home';
 
 const questionAnchor = 'questions';
@@ -22,16 +22,16 @@ const questionAnchor = 'questions';
 type Props = {
   locale: Locale;
   features: Awaited<ReturnType<typeof blogOpening>>['features'];
-  labels: Catalog['feed']['panels'];
+  t: NamespacedTranslator<'feed'>;
 };
 
-export function Community({ locale, features, labels }: Props) {
+export function Community({ locale, features, t }: Props) {
   return (
     <div className={styles.group}>
-      <h2 className={styles.heading}>{labels.title}</h2>
+      <h2 className={styles.heading}>{t('panels.title')}</h2>
       {features.questions && (
         <FeedPanel
-          label={labels.questions}
+          label={t('panels.questions')}
           icon={<MessageCircleQuestion aria-hidden />}
           anchor={questionAnchor}
         >
@@ -39,22 +39,22 @@ export function Community({ locale, features, labels }: Props) {
         </FeedPanel>
       )}
       {features.watch && (
-        <FeedPanel label={labels.video} icon={<Play aria-hidden />}>
+        <FeedPanel label={t('panels.video')} icon={<Play aria-hidden />}>
           <BehindScenes locale={locale} />
         </FeedPanel>
       )}
       {features.forum && (
-        <FeedPanel label={labels.forum} icon={<MessagesSquare aria-hidden />}>
+        <FeedPanel label={t('panels.forum')} icon={<MessagesSquare aria-hidden />}>
           <ActiveTopics locale={locale} />
         </FeedPanel>
       )}
       {features.fans && features.fanUploads && (
-        <FeedPanel label={labels.gallery} icon={<Images aria-hidden />}>
+        <FeedPanel label={t('panels.gallery')} icon={<Images aria-hidden />}>
           <HomeFanPicks locale={locale} />
         </FeedPanel>
       )}
       {features.polls && (
-        <FeedPanel label={labels.poll} icon={<ChartNoAxesColumn aria-hidden />}>
+        <FeedPanel label={t('panels.poll')} icon={<ChartNoAxesColumn aria-hidden />}>
           <HomePoll locale={locale} />
         </FeedPanel>
       )}

@@ -122,7 +122,7 @@ export async function BlogHome({ locale }: { locale: Locale }) {
         )}
       </div>
       <Suspense fallback={null}>
-        <Community features={features} locale={locale} labels={copy.panels} />
+        <Community features={features} locale={locale} t={t} />
         <Projects locale={locale} vip={vip} />
       </Suspense>
     </>
