@@ -15,6 +15,8 @@ for (const locale of locales) {
     await expect(
       page.getByRole('heading', { name: copy[locale].project, exact: true }),
     ).toBeVisible();
+    const videos = page.getByRole('button', { name: copy[locale].panels.video, exact: true });
+    if (await videos.isVisible()) await videos.click();
     const section = page.locator('main section').filter({
       has: page.getByRole('heading', { name: copy[locale].watch, exact: true }),
     });

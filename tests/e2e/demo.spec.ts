@@ -7,7 +7,9 @@ import { env } from '@/lib/env';
 import { tripNote, tripPoll } from '@/modules/demo/trip';
 
 import ruChat from '../../messages/ru/chat.json' with { type: 'json' };
+import ruFeed from '../../messages/ru/feed.json' with { type: 'json' };
 import ukChat from '../../messages/uk/chat.json' with { type: 'json' };
+import ukFeed from '../../messages/uk/feed.json' with { type: 'json' };
 import { expectAlignedCards } from '../helpers/card-layout';
 
 import type { Page } from '@playwright/test';
@@ -174,6 +176,9 @@ for (const locale of ['ru', 'uk'] as const) {
     await page.goto('/' + locale);
     await expectPublicDemoNotice(page);
     await expect(page.locator('.cookie-notice, #cookie-settings')).toHaveCount(0);
+    const feed = locale === 'ru' ? ruFeed : ukFeed;
+    const toggle = page.getByRole('button', { name: feed.panels.poll, exact: true });
+    if (isMobile) await toggle.click();
     const panel = page
       .getByRole('article')
       .filter({ has: page.getByRole('heading', { name: sample.title }) });
@@ -185,6 +190,7 @@ for (const locale of ['ru', 'uk'] as const) {
     }
     for (const width of [390, 1024, 1440]) {
       await page.setViewportSize({ width, height: 844 });
+      if (width === 390 && !isMobile) await toggle.click();
       await panel.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
       const chat = locale === 'ru' ? ruChat : ukChat;
       const before = await panel.boundingBox();
