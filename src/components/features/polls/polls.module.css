@@ -425,6 +425,18 @@ label.row:hover {
 .archive .poll {
   padding: var(--space-5) var(--space-2) var(--space-6);
 }
+@media (max-width: 55.99rem) {
+  /* Keep the percentage column clear of the floating chat button. */
+  .archive .poll {
+    padding-inline: var(--space-5);
+  }
+  .panel .percent {
+    margin-inline-end: var(--space-2);
+  }
+  .panel div.row:not([data-winner], [data-saved]) .percent {
+    margin-inline-end: var(--space-5);
+  }
+}
 .archive .poll + .poll {
   margin-block-start: 0;
   border-color: var(--color-line);
