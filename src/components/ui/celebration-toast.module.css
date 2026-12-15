@@ -166,3 +166,18 @@
     transform: translateY(10rem) rotate(var(--turn)) rotateY(550deg);
   }
 }
+.toast[data-compact] {
+  align-items: center;
+  max-width: 20rem;
+  padding: var(--space-3);
+}
+.toast[data-compact] .close {
+  align-self: center;
+}
+.toast[data-compact] .content strong {
+  margin: 0;
+}
+:global(body):has(.toast:not([data-compact])) .toast[data-compact] {
+  top: max(var(--space-4), env(safe-area-inset-top));
+  bottom: auto;
+}

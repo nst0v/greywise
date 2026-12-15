@@ -59,6 +59,64 @@ test.afterAll(async () => {
   }
 });
 
+test('the jump to questions follows the reader’s motion preference', async ({ page }) => {
+  for (const [reducedMotion, behavior] of [
+    ['no-preference', 'smooth'],
+    ['reduce', 'instant'],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await Promise.all([
+      page.waitForResponse('**/api/questions/list?*'),
+      page.goto('/ru/questions'),
+    ]);
+    const feed = page.getByRole('region', { name: ru.all, exact: true });
+    await feed.evaluate((element) => {
+      const scroll = element.scrollIntoView.bind(element);
+      element.scrollIntoView = (options) => {
+        if (typeof options === 'object') element.dataset.behavior = options.behavior;
+        scroll(options);
+      };
+    });
+    await page.getByRole('link', { name: ru.jump, exact: true }).click();
+    await expect(feed).toHaveAttribute('data-behavior', behavior);
+    await expect(feed.getByRole('navigation')).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('the quota countdown unlocks the composer when the server restores a slot', async ({
+  page,
+}) => {
+  await signIn(page.context(), 1);
+  await page.clock.install();
+  await page.route(
+    '**/api/questions/list?*',
+    async (route) => {
+      const response = await route.fetch();
+      const data = z.looseObject({ viewer: z.looseObject({}) }).parse(await response.json());
+      const quota = { remaining: 0, next: new Date(Date.now() + 60_000).toISOString() };
+      await route.fulfill({ response, json: { ...data, viewer: { ...data.viewer, quota } } });
+    },
+    { times: 1 },
+  );
+  await page.goto('/ru/questions');
+  const form = page.getByRole('region', { name: ru.ask });
+  const timer = form.getByRole('timer');
+  const field = form.getByRole('textbox', { name: ru.write });
+  await expect(timer).toHaveText(/\d+:\d{2}:\d{2}/u);
+  await expect(form.locator('textarea')).toBeDisabled();
+  const initial = await timer.innerText();
+  await page.clock.fastForward(2500);
+  await expect(timer).not.toHaveText(initial);
+  await Promise.all([
+    page.waitForResponse('**/api/questions/list?*'),
+    page.clock.fastForward(65000),
+  ]);
+  await expect(timer).toBeHidden();
+  await expect(field).toBeEnabled();
+  await field.fill('А что было после?');
+  await expect(form.getByRole('button', { name: ru.publish, exact: true })).toBeEnabled();
+});
+
 test('a fan keeps a question draft and a poll choice while filtering, then changes the vote', async ({
   page,
 }) => {
@@ -133,7 +191,8 @@ test('one question across languages, fan likes and the official answer on a phon
   await expectAccessible(page);
   await ukForm.getByRole('textbox', { name: uk.write }).fill(ukPrompt);
   await ukForm.getByRole('button', { name: uk.publish, exact: true }).click();
-  await expect(ukForm.getByText(uk.sent)).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: uk.sent })).toBeInViewport();
+  await expect(ukForm.locator('form').getByText(uk.sent)).toHaveCount(0);
   await expect(ukForm.getByText(uk.quota)).toContainText('1/2');
 
   await page.goto('/ru/questions');
@@ -145,12 +204,25 @@ test('one question across languages, fan likes and the official answer on a phon
   await expect(ruForm.getByRole('combobox')).toHaveCount(0);
   await expectAccessible(page);
   await field.fill(prompt);
+  const box = await field.boundingBox();
+  const action = await publish.boundingBox();
+  if (!box || !action) throw new Error('Missing question controls');
+  expect(action.width).toBeGreaterThanOrEqual(44);
+  expect(action.height).toBeGreaterThanOrEqual(44);
+  expect(action.x).toBeGreaterThanOrEqual(box.x);
+  expect(action.y).toBeGreaterThanOrEqual(box.y);
+  expect(action.x + action.width).toBeLessThanOrEqual(box.x + box.width);
+  expect(action.y + action.height).toBeLessThanOrEqual(box.y + box.height);
   await publish.click();
-  await expect(main.getByText(ru.sent)).toBeVisible();
+  const toast = page.getByRole('status').filter({ hasText: ru.sent });
+  await expect(toast).toBeInViewport();
+  await expect(ruForm.locator('form').getByText(ru.sent)).toHaveCount(0);
   await expect(quota).toContainText('0/2');
-  await expect(main.getByText(ru.reset)).toBeVisible();
-  await field.fill('А что было после?');
-  await expect(publish).toBeDisabled();
+  await expect(ruForm.getByText(ru.reset)).toBeVisible();
+  await expect(ruForm.getByRole('timer')).toHaveText(/\d+:\d{2}:\d{2}/u);
+  await expect(ruForm.locator('textarea')).toBeDisabled();
+  await expect(ruForm.locator('button[type="submit"]')).toBeDisabled();
+  await expect(toast).toBeHidden({ timeout: 8000 });
   await main.getByRole('link', { name: ru.mine, exact: true }).click();
   await expect(main.getByRole('heading', { name: prompt })).toHaveAttribute('lang', 'ru');
   await expect(main.getByRole('heading', { name: ukPrompt })).toHaveAttribute('lang', 'uk');
