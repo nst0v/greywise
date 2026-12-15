@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { readBoundedBody } from '@/modules/security/request-body';
 
-const channelId = 'UC1cyGje-DRza7ei9M_oYHNA';
+export const channelId = 'UC1cyGje-DRza7ei9M_oYHNA';
 export const channelUrl = `https://www.youtube.com/channel/${channelId}`;
 const feedUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`;
 const entrySchema = z.object({
