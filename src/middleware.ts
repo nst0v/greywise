@@ -168,6 +168,6 @@ async function routeRequest(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|icons/|fonts/|demo-frames/|sw\\.js$|manifest\\.webmanifest$|offline/).*)',
+    '/((?!_next/static|_next/image|favicon.ico|icons/|fonts/|demo-frames/|music/OLAK5uy_[a-zA-Z0-9_-]{33}\\.webp$|sw\\.js$|manifest\\.webmanifest$|offline/).*)',
   ],
 };

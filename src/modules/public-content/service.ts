@@ -329,7 +329,8 @@ export async function getContentList(
           { 'album.isPublished': { equals: true } },
           parentPublished(),
         );
-      if (collection === 'albums') filters.push({ isPublished: { equals: true } });
+      if (collection === 'albums')
+        filters.push({ isPublished: { equals: true } }, { demo: { not_equals: true } });
       const homePosts = collection === 'posts' ? query.homePosts : undefined;
       if (homePosts) {
         filters.push(

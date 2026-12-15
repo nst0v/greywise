@@ -437,8 +437,12 @@ describe('public list caches and publication boundaries', () => {
       expect(where).toContain('album._status');
       expect(where).toContain('album.publishedAt');
       expect(where).toContain('album.isPublished');
-    } else if (collection === 'albums') expect(where).toContain('isPublished');
-    else expect(where).toContain(past ? 'less_than' : 'greater_than_equal');
+    } else if (collection === 'albums') {
+      expect(where).toContain('isPublished');
+      expect(query?.where).toMatchObject({
+        and: expect.arrayContaining([{ demo: { not_equals: true } }]),
+      });
+    } else expect(where).toContain(past ? 'less_than' : 'greater_than_equal');
   });
   it('omits empty translated summaries but retains caption-only gallery rows', async () => {
     io.find.mockResolvedValue(
