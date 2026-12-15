@@ -37,6 +37,18 @@ for (const locale of ['ru', 'uk'] as const) {
     expect(new Set(links).size).toBe(links.length);
     expect(links.length).toBeLessThanOrEqual(15);
     const first = cards.first();
+    const gap = await first.locator('.watch-thumbnail').evaluate((thumbnail) => {
+      const bounds = thumbnail.getBoundingClientRect();
+      const play = thumbnail.querySelector('.watch-play')?.getBoundingClientRect();
+      if (!play) throw new Error('Missing play icon');
+      // The inner edges of the frame sit 4% across and 5% down the original artwork.
+      return {
+        left: play.left - bounds.left - bounds.width * 0.04,
+        top: play.top - bounds.top - bounds.height * 0.05,
+      };
+    });
+    expect(gap.left).toBeGreaterThanOrEqual(3);
+    expect(gap.top).toBeGreaterThanOrEqual(3);
     const href = await first.locator('a').getAttribute('href');
     if (!href) throw new Error('Missing video URL');
     const title = await first.locator('h2').innerText();

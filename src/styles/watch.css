@@ -69,8 +69,9 @@
 }
 .watch-thumbnail .watch-play {
   position: absolute;
-  top: var(--space-3);
-  left: var(--space-3);
+  /* The white frame is part of the artwork and scales with the thumbnail. */
+  top: max(var(--space-4), 7%);
+  left: max(var(--space-5), 5%);
 }
 .watch-card h2,
 .watch-next h2,
