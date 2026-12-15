@@ -70,7 +70,10 @@ export function RoomChat(props: RoomProps) {
       previousPath.current = pathname;
       restoreFocus.current = false;
       focusReply.current = false;
-      setMode(firstVisit && home ? readMode() : 'closed');
+      if (firstVisit && home) {
+        // The layout snapshot still uses the server default during hydration.
+        setMode(readMode(window.matchMedia('(min-width: 48rem)').matches ? 'window' : 'closed'));
+      } else setMode('closed');
     }
     const followHash = () => {
       if (window.location.hash === '#chat') setMode('expanded');
@@ -272,7 +275,7 @@ export function RoomChat(props: RoomProps) {
       ref={dock}
       hidden={mode === null}
       className={styles.dock}
-      data-chat={mode ?? (home ? 'window' : 'closed')}
+      data-chat={mode ?? 'closed'}
       aria-label={t('title')}
     >
       {closed || mode === null ? (

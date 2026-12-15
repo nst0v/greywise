@@ -57,7 +57,7 @@ describe('chat session privacy', () => {
 });
 
 describe('chat display preference', () => {
-  it('starts in a window and remembers explicit changes separately from drafts', () => {
+  it('uses the viewport default until an explicit choice is saved', () => {
     let value: string | null = null;
     vi.stubGlobal('localStorage', {
       getItem: () => value,
@@ -66,13 +66,16 @@ describe('chat display preference', () => {
       },
     });
     expect(readMode()).toBe('window');
+    expect(readMode('closed')).toBe('closed');
     for (const mode of ['closed', 'expanded', 'window'] as const) {
       saveMode(mode);
       expect(readMode()).toBe(mode);
+      expect(readMode('closed')).toBe(mode);
       expect(value).toBe(mode);
     }
     value = 'unknown';
     expect(readMode()).toBe('window');
+    expect(readMode('closed')).toBe('closed');
   });
   it('works in an embedded browser that denies local storage', () => {
     vi.stubGlobal('localStorage', {
@@ -84,6 +87,7 @@ describe('chat display preference', () => {
       },
     });
     expect(readMode()).toBe('window');
+    expect(readMode('closed')).toBe('closed');
     expect(() => saveMode('closed')).not.toThrow();
   });
 });

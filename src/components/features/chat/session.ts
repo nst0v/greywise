@@ -49,11 +49,11 @@ const mode = z.enum(['window', 'expanded', 'closed']);
 export type ChatMode = z.infer<typeof mode>;
 
 // Appearance is device-wide. Drafts and scroll positions stay private to the tab.
-export function readMode(): ChatMode {
+export function readMode(fallback: 'closed' | 'window' = 'window'): ChatMode {
   try {
-    return mode.safeParse(localStorage.getItem(modeKey)).data ?? 'window';
+    return mode.safeParse(localStorage.getItem(modeKey)).data ?? fallback;
   } catch {
-    return 'window';
+    return fallback;
   }
 }
 export function saveMode(value: ChatMode) {
