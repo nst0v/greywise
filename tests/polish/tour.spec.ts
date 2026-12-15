@@ -5,6 +5,8 @@ import ru from '../../messages/ru/presentation.json' with { type: 'json' };
 import uk from '../../messages/uk/presentation.json' with { type: 'json' };
 import { presentationStorageKey, tourRoutes } from '../../src/modules/presentation/visits';
 
+import type { Page } from '@playwright/test';
+
 for (const locale of ['ru', 'uk'] as const) {
   const copy = locale === 'ru' ? ru : uk;
   test(`${locale} five-stop phone tour is skippable and finishes within two minutes`, async ({
@@ -75,64 +77,80 @@ for (const locale of ['ru', 'uk'] as const) {
   });
 }
 
-test('install nudge waits for the third visit and invokes the browser prompt', async ({ page }) => {
-  test.skip(test.info().project.name !== 'light-390', 'One controlled browser capability check');
-  await page.addInitScript((key) => {
-    localStorage.setItem(
-      key,
-      JSON.stringify({
-        welcomed: true,
-        visits: sessionStorage.getItem('polish:third-visit') === 'true' ? 2 : 1,
-        lastVisit: Date.now() - 31 * 60 * 1000,
-      }),
-    );
-  }, presentationStorageKey);
-  await page.goto('/ru');
-  await expect(page.getByRole('heading').first()).toBeVisible();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        (key) => JSON.parse(localStorage.getItem(key) ?? '{}').visits,
-        presentationStorageKey,
-      ),
-    )
-    .toBe(2);
-  async function signalInstall() {
-    await page.evaluate(() => {
-      const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
-        prompt: async () => {
-          sessionStorage.setItem('polish:install-requested', 'true');
-        },
-        userChoice: Promise.resolve({ outcome: 'accepted' }),
-      });
-      dispatchEvent(event);
-    });
-  }
-  await signalInstall();
-  await expect(page.getByRole('heading', { name: ru.installTitle })).not.toBeVisible();
-  await page.evaluate(() => sessionStorage.setItem('polish:third-visit', 'true'));
-  await page.reload();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        (key) => JSON.parse(localStorage.getItem(key) ?? '{}').visits,
-        presentationStorageKey,
-      ),
-    )
-    .toBe(3);
-  await signalInstall();
-  await expect(page.getByRole('heading', { name: ru.installTitle })).toBeVisible();
-  await page.getByRole('button', { name: ru.install, exact: true }).click();
-  await expect(page.getByRole('heading', { name: ru.installTitle })).not.toBeVisible();
-  expect(await page.evaluate(() => sessionStorage.getItem('polish:install-requested'))).toBe(
-    'true',
+async function prepareVisits(page: Page, visits: number) {
+  await page.addInitScript(
+    ({ key, visits }) => {
+      const state = JSON.parse(localStorage.getItem(key) ?? '{}');
+      const lastVisit = Date.now() - 31 * 60 * 1000;
+      localStorage.setItem(key, JSON.stringify({ welcomed: true, visits, ...state, lastVisit }));
+    },
+    { key: presentationStorageKey, visits },
   );
-  expect(
-    await page.evaluate(
-      (key) => JSON.parse(localStorage.getItem(key) ?? '{}').installDismissed,
-      presentationStorageKey,
-    ),
-  ).toBe(true);
+}
+
+async function signalInstall(page: Page, visit: number) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (key) => JSON.parse(localStorage.getItem(key) ?? '{}').visits,
+        presentationStorageKey,
+      ),
+    )
+    .toBe(visit);
+  const handled = await page.evaluate(async () => {
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: async () => {
+        sessionStorage.setItem('polish:install-requested', 'true');
+      },
+      userChoice: Promise.resolve({ outcome: 'accepted' }),
+    });
+    dispatchEvent(event);
+    // The runtime wrapper mounts before the lazy panels can finish loading.
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return event.defaultPrevented;
+  });
+  expect(handled).toBe(true);
+}
+
+test('install nudge stays off desktop even in a narrow window', async ({ page }) => {
+  await prepareVisits(page, 2);
+  await page.goto('/uk');
+  await signalInstall(page, 3);
+  await expect(page.locator('[data-presentation-runtime]')).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem('polish:install-requested'))).toBeNull();
+});
+
+test.describe('phone installation', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test('install nudge survives rotation on the third visit', async ({ page, viewport }) => {
+    const portrait = { width: 390, height: 844 };
+    const landscape = { width: 844, height: 390 };
+    const startPortrait = viewport?.width === portrait.width;
+    await page.setViewportSize(startPortrait ? portrait : landscape);
+    await prepareVisits(page, 1);
+    await page.goto('/ru');
+    await signalInstall(page, 2);
+    await expect(page.locator('[data-presentation-runtime]')).toHaveCount(0);
+    await page.reload();
+    await signalInstall(page, 3);
+    const heading = page.getByRole('heading', { name: ru.installTitle });
+    await expect(heading).toBeVisible();
+    await page.setViewportSize(startPortrait ? landscape : portrait);
+    await expect(heading).toBeVisible();
+    await page.getByRole('button', { name: ru.install, exact: true }).tap();
+    await expect(heading).not.toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem('polish:install-requested'))).toBe(
+      'true',
+    );
+    expect(
+      await page.evaluate(
+        (key) => JSON.parse(localStorage.getItem(key) ?? '{}').installDismissed,
+        presentationStorageKey,
+      ),
+    ).toBe(true);
+  });
 });
 
 test('first-post prompt sends a guest through sign-in', async ({ page }) => {

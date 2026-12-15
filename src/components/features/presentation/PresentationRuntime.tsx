@@ -18,6 +18,10 @@ const Panels = dynamic(() =>
   import('./PresentationPanels').then((module) => module.PresentationPanels),
 );
 
+// Check the short side in either orientation and exclude narrow desktop windows.
+const phoneScreen =
+  '(pointer: coarse) and (hover: none) and (width < 64rem) and ((width < 37.5rem) or (height < 37.5rem))';
+
 export type InstallPrompt = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -31,6 +35,7 @@ export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demo
   const [step, setStep] = useState<number | null>(null);
   const [install, setInstall] = useState<InstallPrompt | null>(null);
   const [installEligible, setInstallEligible] = useState(false);
+  const [phone, setPhone] = useState(false);
 
   useEffect(() => {
     if (!counted.current) {
@@ -54,6 +59,10 @@ export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demo
   }, [demoTour, locale, pathname, router]);
 
   useEffect(() => {
+    const screen = window.matchMedia(phoneScreen);
+    const updatePhone = () => setPhone(screen.matches);
+    updatePhone();
+    screen.addEventListener('change', updatePhone);
     const restoreTour = () =>
       setStep(demoTour ? tourStep(new URLSearchParams(location.search).get('tour')) : null);
     const beforeInstall = (event: Event) => {
@@ -62,6 +71,7 @@ export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demo
       setInstall(event as InstallPrompt);
     };
     const installed = () => {
+      setInstallEligible(false);
       setInstall(null);
       saveVisitState({ ...browserVisitState(), installDismissed: true });
     };
@@ -69,6 +79,7 @@ export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demo
     window.addEventListener('beforeinstallprompt', beforeInstall);
     window.addEventListener('appinstalled', installed);
     return () => {
+      screen.removeEventListener('change', updatePhone);
       window.removeEventListener('popstate', restoreTour);
       window.removeEventListener('beforeinstallprompt', beforeInstall);
       window.removeEventListener('appinstalled', installed);
@@ -86,7 +97,8 @@ export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demo
     router.push(`/${locale}${tourRoutes[next] ?? ''}?tour=${next + 1}`);
   }
 
-  if (!welcome && step === null && !(install && installEligible)) return null;
+  const offer = !welcome && step === null && phone && installEligible ? install : null;
+  if (!welcome && step === null && !offer) return null;
   return (
     <div data-presentation-runtime>
       <Panels
@@ -98,9 +110,10 @@ export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demo
         }}
         step={step}
         onTourMove={moveTour}
-        install={!welcome && step === null && installEligible ? install : null}
+        install={offer}
         onInstallClose={() => {
           saveVisitState({ ...browserVisitState(), installDismissed: true });
+          setInstallEligible(false);
           setInstall(null);
         }}
       />
