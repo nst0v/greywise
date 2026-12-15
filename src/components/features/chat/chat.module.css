@@ -1,3 +1,15 @@
+.dock,
+.modal {
+  --chat-start: max(var(--chat-visible-top, 0px), env(safe-area-inset-top));
+  --chat-end: calc(100dvh - var(--chat-keyboard-height, 0px));
+  /* Keep space for the conversation and controls on a short screen. */
+  --chat-clearance: clamp(
+    var(--space-4),
+    var(--chat-end) - var(--chat-start) - var(--mobile-tabs-height) - var(--chat-gap) - 14rem,
+    var(--space-20)
+  );
+  --chat-top: calc(var(--chat-start) + var(--chat-clearance));
+}
 .dock {
   position: fixed;
   inset-inline-end: var(--chat-gap);
@@ -10,11 +22,8 @@
 }
 .dock[data-chat='window'] {
   --below: var(--mobile-tabs-height);
-  --offset: calc(max(var(--below), var(--keyboard-height, 0px)) + var(--chat-gap));
-  --available-height: calc(
-    100dvh - var(--offset) - var(--visible-top, 0px) -
-      max(var(--chat-gap), env(safe-area-inset-top))
-  );
+  --offset: calc(max(var(--below), var(--chat-keyboard-height, 0px)) + var(--chat-gap));
+  --available-height: max(0px, 100dvh - var(--offset) - var(--chat-top));
   --available-width: min(var(--reading-width), 100% - 2 * var(--chat-gap));
   bottom: var(--offset);
   width: clamp(
@@ -162,8 +171,10 @@
   position: fixed;
   z-index: 111;
   inset-inline: 0;
-  top: var(--chat-offset, 0);
-  height: var(--chat-viewport, 100dvh);
+  top: var(--chat-top);
+  height: calc(var(--chat-end) - var(--chat-top));
+  border-radius: var(--radius-frame) var(--radius-frame) 0 0;
+  overflow: hidden;
   background: var(--color-background);
 }
 .pane {
@@ -180,7 +191,6 @@
 }
 .modal .pane {
   padding-bottom: env(safe-area-inset-bottom);
-  padding-top: env(safe-area-inset-top);
 }
 .pane button {
   min-width: var(--touch-target);
@@ -525,18 +535,15 @@
 @media (min-width: 77rem) {
   .dock[data-chat='expanded'] {
     z-index: 35;
-    inset: 0 0 0 auto;
-    width: 21rem;
-    height: 100dvh;
+    inset: var(--chat-top) 0 auto auto;
+    width: clamp(21rem, var(--chat-width, 21rem), var(--reading-width));
+    height: calc(var(--chat-end) - var(--chat-top));
   }
   .dock[data-chat='expanded'] .frame {
     border: 0;
     border-left: 1px solid var(--color-line);
-    border-radius: var(--radius-none);
+    border-radius: var(--radius-frame) 0 0 0;
     box-shadow: var(--shadow-floating);
-  }
-  .dock[data-chat='expanded'] .heading {
-    padding-top: var(--space-6);
   }
 }
 @media (max-height: 30rem) {

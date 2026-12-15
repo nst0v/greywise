@@ -38,29 +38,13 @@ export function useWindowResize(
     // can measure the exact floating destination before it is restored.
     apply(node, size);
     if (!mobile || mode !== 'window') return;
-    const visual = window.visualViewport;
     const update = () => {
       if (!node.querySelector('textarea:focus, input:focus')) setPreview(node.clientHeight < 224);
     };
-    const fitKeyboard = () => {
-      if (!visual) return;
-      const hidden = Math.max(0, window.innerHeight - visual.height - visual.offsetTop);
-      node.style.setProperty('--keyboard-height', `${hidden}px`);
-      node.style.setProperty('--visible-top', `${visual.offsetTop}px`);
-    };
-    fitKeyboard();
     update();
     const observer = new ResizeObserver(update);
     observer.observe(node);
-    visual?.addEventListener('resize', fitKeyboard);
-    visual?.addEventListener('scroll', fitKeyboard);
-    return () => {
-      observer.disconnect();
-      visual?.removeEventListener('resize', fitKeyboard);
-      visual?.removeEventListener('scroll', fitKeyboard);
-      node.style.removeProperty('--keyboard-height');
-      node.style.removeProperty('--visible-top');
-    };
+    return () => observer.disconnect();
   }, [dock, mobile, mode, size]);
 
   function commit(value?: WindowSize) {

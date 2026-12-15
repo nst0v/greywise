@@ -12,6 +12,14 @@ function bounds(dock: Locator) {
   });
 }
 
+function headerGap(panel: Locator) {
+  return panel.evaluate((node) => {
+    const header = document.querySelector('.site-header');
+    if (!header) throw new Error('Missing site header');
+    return node.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+  });
+}
+
 async function drag(page: Page, edge: string, dx: number, dy: number, touch = false) {
   const grip = page.locator(`[data-chat-resize="${edge}"]`);
   const { x, y } = await grip.evaluate((node) => {
@@ -77,6 +85,47 @@ test('the chat stays anchored when dragging edges and restores its own size afte
   expect(await bounds(dock)).toEqual(initial);
 });
 
+test('dragging, keyboard resizing and saved sizes stop below the live header', async ({
+  page,
+}, testInfo) => {
+  const mobile = testInfo.project.name.startsWith('mobile');
+  const width = mobile ? 390 : 1440;
+  await page.setViewportSize({ width, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/ru/journal');
+  const dock = page.locator('[data-chat]');
+  const grip = dock.getByRole('button', { name: ru.resize });
+  await expect(grip).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const initial = await bounds(dock);
+  await drag(page, 'top', 0, initial.height - initial.bottom + 5, mobile);
+  await expect.poll(() => headerGap(dock)).toBeCloseTo(80, 1);
+  const largest = await bounds(dock);
+  expect(largest.bottom).toBe(initial.bottom);
+  await grip.press('Shift+ArrowUp');
+  expect(await bounds(dock)).toEqual(largest);
+
+  await page.setViewportSize({ width, height: 660 });
+  await page.reload();
+  await expect(grip).toBeVisible();
+  await expect.poll(() => headerGap(dock)).toBeCloseTo(80, 1);
+  await page.locator('.site-header').evaluate((header) => {
+    header.style.paddingBottom = '36px';
+  });
+  await expect.poll(() => headerGap(dock)).toBeCloseTo(80, 1);
+  await page.evaluate(() => window.scrollTo({ top: 240, behavior: 'instant' }));
+  await expect.poll(() => headerGap(dock)).toBeCloseTo(80, 1);
+  const resized = await bounds(dock);
+  await dock.getByRole('button', { name: ru.expand }).click();
+  const panel = mobile ? page.getByRole('dialog', { name: ru.title }) : dock;
+  await expect(panel.getByRole('button', { name: ru.restore })).toBeVisible();
+  expect(await headerGap(panel)).toBeCloseTo(80, 1);
+  expect(await panel.evaluate((node) => node.getAnimations().length)).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(grip).toBeVisible();
+  expect(await bounds(dock)).toEqual(resized);
+});
+
 test('keyboard control and short screens keep the close button and window in view', async ({
   page,
 }) => {
@@ -99,6 +148,7 @@ test('keyboard control and short screens keep the close button and window in vie
   await page.setViewportSize({ width: 320, height: 390 });
   await expect(dock).toBeInViewport({ ratio: 0.99 });
   await expect(dock.getByRole('button', { name: ru.close })).toBeInViewport({ ratio: 0.99 });
+  await expect.poll(() => headerGap(dock)).toBeGreaterThanOrEqual(16);
   if (size) await page.setViewportSize(size);
   await expect.poll(async () => (await bounds(dock)).height).toBeGreaterThan(original.height);
   await grip.press('Home');

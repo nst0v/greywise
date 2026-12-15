@@ -19,6 +19,7 @@ import {
 } from './session';
 import { useChat } from './use-chat';
 import { useChatMotion } from './use-chat-motion';
+import { useChatViewport } from './use-chat-viewport';
 import { useScene } from './use-scene';
 import { useUnread } from './use-unread';
 import { useWindowResize } from './use-window-resize';
@@ -51,6 +52,7 @@ export function RoomChat(props: RoomProps) {
   const layout = useSyncExternalStore(subscribe, viewport, () => 'mobile');
   const expanded = mode === 'expanded';
   const modal = expanded && layout !== 'wide';
+  useChatViewport();
   const { handles, compact } = useWindowResize(dock, mode, layout === 'mobile');
   const panel = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);
@@ -65,22 +67,6 @@ export function RoomChat(props: RoomProps) {
     window.addEventListener('hashchange', followHash);
     return () => window.removeEventListener('hashchange', followHash);
   }, []);
-
-  useEffect(() => {
-    const visual = window.visualViewport;
-    if (!modal || !visual) return;
-    const resize = () => {
-      panel.current?.style.setProperty('--chat-viewport', `${visual.height}px`);
-      panel.current?.style.setProperty('--chat-offset', `${visual.offsetTop}px`);
-    };
-    resize();
-    visual.addEventListener('resize', resize);
-    visual.addEventListener('scroll', resize);
-    return () => {
-      visual.removeEventListener('resize', resize);
-      visual.removeEventListener('scroll', resize);
-    };
-  }, [modal]);
 
   useEffect(() => {
     if (expanded) return;
