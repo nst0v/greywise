@@ -96,6 +96,9 @@ test('social badges follow each private handle across edits, reloads and locales
   const main = page.getByRole('main');
   const edit = (name: string) => main.locator(`button[data-social-edit="${name}"]`);
   const preview = (name: string) => main.locator(`form img[data-social="${name}"]`);
+  const profileMedals = main.locator(
+    'section[aria-labelledby="profile-socials"] img[src*="/icons/awards/"]',
+  );
   const instagramInput = main.locator('input[name="instagram"]');
   const telegramInput = main.locator('input[name="telegramHandle"]');
   async function save(copy: Pick<typeof ru, 'save' | 'saved'>) {
@@ -141,6 +144,7 @@ test('social badges follow each private handle across edits, reloads and locales
     await instagramInput.fill('@' + instagram);
     await expectBadge(preview('instagram'), true);
     await expectBadge(preview('telegramHandle'), false);
+    await expect(profileMedals).toHaveCount(0);
     await telegramInput.fill(telegram);
     await expectBadge(preview('telegramHandle'), true);
     await save(ru);
@@ -202,7 +206,14 @@ test('social badges follow each private handle across edits, reloads and locales
     await edit('telegramHandle').click();
     await expect(page).toHaveURL('/uk/account?tab=profile');
     await expect(telegramInput).toBeFocused();
+    if (isEnabled('fans')) {
+      for (const { title } of socialBadges)
+        await expect(
+          main.getByRole('region', { name: uk.mySocials }).getByText(title[1], { exact: true }),
+        ).toBeVisible();
+    }
     await telegramInput.clear();
+    if (isEnabled('fans')) await expect(profileMedals).toHaveCount(1);
     await expectBadge(preview('telegramHandle'), false);
     await expectBadge(preview('instagram'), true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -213,6 +224,7 @@ test('social badges follow each private handle across edits, reloads and locales
     await expect(telegramInput).toHaveValue('');
     await expect(instagramInput).toHaveValue(instagram);
     await instagramInput.clear();
+    await expect(profileMedals).toHaveCount(0);
     await expectBadge(preview('instagram'), false);
     await save(uk);
     await page.goto('/uk/account');

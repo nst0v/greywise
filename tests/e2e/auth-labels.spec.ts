@@ -2,13 +2,26 @@ import { expect, test } from '@playwright/test';
 
 import ru from '../../messages/ru/auth.json' with { type: 'json' };
 import uk from '../../messages/uk/auth.json' with { type: 'json' };
+import { chooseBirthday } from '../helpers/registration';
 
-for (const [locale, copy] of Object.entries({ ru, uk })) {
+for (const [locale, copy] of [
+  ['ru', ru],
+  ['uk', uk],
+] as const) {
   test(`${locale} login puts the labels inside empty fields and keeps their accessible names`, async ({
     page,
   }) => {
     await page.goto(`/${locale}/auth/login`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.loginTitle);
+    const main = page.getByRole('main');
+    await expect(main.locator(':scope > p')).toHaveCount(0);
+    await expect(main.getByRole('link', { name: copy.register, exact: true })).toHaveAttribute(
+      'href',
+      `/${locale}/auth/register`,
+    );
+    await expect(
+      main.locator('form').getByRole('link', { name: copy.forgotPassword, exact: true }),
+    ).toHaveAttribute('href', `/${locale}/auth/forgot`);
     const email = page.getByLabel(copy.email, { exact: true });
     const password = page.getByLabel(copy.password, { exact: true });
     await expect(email).toHaveAttribute('autocomplete', 'email');
@@ -39,16 +52,15 @@ for (const [locale, copy] of Object.entries({ ru, uk })) {
     await page.goto(`/${locale}/auth/register`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.registerTitle);
     const form = page.locator('main form');
-    const intro = form.locator(':scope > p').first();
-    await expect(intro).toHaveText(copy.registerIntro);
-    await expect(intro).not.toContainText('16');
+    await expect(form.locator(':scope > p')).toHaveCount(0);
+    await expect(form).not.toContainText(copy.nicknameHint);
+    await expect(form).not.toContainText(copy.passwordHint);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
     for (const [label, value, purpose] of [
       [copy.email, 'reader@example.invalid', 'email'],
       [copy.registerNickname, 'reader_abc', 'nickname'],
-      [copy.birthDate, '2000-02-29', 'bday'],
       [copy.password, 'test input', 'new-password'],
       [copy.passwordConfirm, 'test input', 'new-password'],
       [copy.instagram, '@reader_abc', 'off'],
@@ -59,8 +71,7 @@ for (const [locale, copy] of Object.entries({ ru, uk })) {
       await expect(field).toHaveAccessibleName(label);
       if (label === copy.instagram) await expect(field).not.toHaveAttribute('required');
       else await expect(field).toHaveAttribute('required', '');
-      if (purpose === 'new-password')
-        await expect(field).toHaveAccessibleDescription(copy.passwordHint);
+      await expect(field).toHaveAccessibleDescription('');
       await expect(caption).toBeVisible();
       await field.fill(value);
       await expect(caption).toBeVisible();
@@ -70,6 +81,7 @@ for (const [locale, copy] of Object.entries({ ru, uk })) {
     await expect(form.getByRole('combobox', { name: copy.gender })).toHaveText(
       copy.genderUnspecified,
     );
-    await expect(form.getByText(copy.passwordHint, { exact: true })).toBeVisible();
+    await chooseBirthday(page, locale);
+    await expect(form.getByRole('group', { name: copy.birthDate })).toBeVisible();
   });
 }

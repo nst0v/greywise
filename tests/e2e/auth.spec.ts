@@ -12,6 +12,7 @@ import ru from '../../messages/ru/auth.json' with { type: 'json' };
 import uk from '../../messages/uk/auth.json' with { type: 'json' };
 import { adminCredentialsFile, loginAdminRequest } from '../helpers/admin-login';
 import { expectAccessible } from '../helpers/axe';
+import { chooseBirthday } from '../helpers/registration';
 
 import type { APIRequestContext, Page } from '@playwright/test';
 
@@ -95,7 +96,7 @@ async function fillRegistration(page: Page, locale: 'ru' | 'uk') {
   const form = page.locator('main form');
   await form.locator('input[name="email"]').fill(email);
   await form.locator('input[name="nickname"]').fill(nickname);
-  await form.locator('input[name="birthDate"]').fill('2000-02-29');
+  await chooseBirthday(page, locale);
   await form.locator('input[name="password"]').fill(password);
   await form.locator('input[name="passwordConfirm"]').fill(password);
   for (const name of [copy.consentPd, copy.consentRules]) {
@@ -249,6 +250,10 @@ test('Ukrainian registration rejects mismatched passwords and a wrong code befor
   await confirm.click();
   await expect(page).toHaveURL('/uk/account', { timeout: 15_000 });
   await checkSession(page, nickname);
+  await expect(page.locator('[data-social-edit="instagram"] img')).toHaveAttribute(
+    'data-filled',
+    'false',
+  );
   await page.locator('main').getByRole('button', { name: uk.logout, exact: true }).click();
   await expect(page).toHaveURL('/uk');
   await page.goto('/uk/account');
@@ -283,6 +288,10 @@ test('Russian registration opens a private account, with avatar, export, deletio
   await page.getByRole('button', { name: ru.verifyEmail, exact: true }).click();
   await expect(page).toHaveURL('/ru/account', { timeout: 15_000 });
   await checkSession(page, nickname);
+  await expect(page.locator('[data-social-edit="instagram"] img')).toHaveAttribute(
+    'data-filled',
+    'true',
+  );
   const registrationMs = Date.now() - started;
   await test.info().attach('email-registration-timing', {
     body: JSON.stringify({ project: test.info().project.name, registrationMs }),
@@ -296,6 +305,11 @@ test('Russian registration opens a private account, with avatar, export, deletio
   await expect(birthDate).toHaveValue('2000-02-29');
   await expect(birthDate).not.toBeEditable();
   await expect(page.getByLabel(ru.instagram, { exact: true })).toHaveValue(instagram);
+  const medal = page
+    .getByRole('region', { name: ru.mySocials })
+    .getByText('Привязан Instagram', { exact: true });
+  await expect(medal).toBeVisible();
+  await expect(medal.locator('img')).toHaveAttribute('src', '/icons/awards/linked-instagram.webp');
   await expect(page.getByRole('combobox', { name: ru.gender })).toHaveText(ru.genderFemale);
   await page.getByLabel(ru.bio, { exact: true }).fill('Слушаю музыку и рисую.');
   await page.getByRole('button', { name: ru.save, exact: true }).click();
