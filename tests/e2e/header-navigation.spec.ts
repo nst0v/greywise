@@ -42,6 +42,7 @@ for (const locale of ['ru', 'uk']) {
       await page.goto(base + '?from=instagram');
       const started = await page.evaluate(() => performance.timeOrigin);
       const check = async (path: string) => {
+        if (path) await expect(page).toHaveURL(base + path);
         const current = nav.locator(':scope > a[aria-current]');
         await expect(current).toHaveCount(1);
         await expect(current).toHaveAttribute('aria-current', 'page');
@@ -54,25 +55,21 @@ for (const locale of ['ru', 'uk']) {
         expect(await page.evaluate(() => performance.timeOrigin)).toBe(started);
       };
       await check('');
-      const lastPath = mobile ? '/fans' : '/shop';
-      const paths = ['/community', '/questions', lastPath];
-      if (!mobile) {
-        await expect(nav.locator(`a[href="${base}/fans"] + .more-navigation`)).toBeVisible();
-        await expect(nav.locator(`.more-navigation a[href="${base}/fans"]`)).toHaveCount(0);
-        paths.unshift('/fans');
-      }
+      const paths = ['/community', '/questions', '/fans', '/watch'];
+      if (!mobile) paths.push('/shop');
+      const links = nav.locator(':scope > a');
+      expect(
+        await links.evaluateAll((items) => items.map((item) => item.getAttribute('href'))),
+      ).toEqual([base, ...paths.map((path) => base + path)]);
       for (const path of paths) {
         await nav.locator(`:scope > a[href="${base}${path}"]`).click();
-        await expect(page).toHaveURL(base + path);
         if (!mobile) await page.mouse.move(10, 350);
         await check(path);
       }
       await page.goBack();
-      await expect(page).toHaveURL(base + '/questions');
-      await check('/questions');
+      await check(mobile ? '/fans' : '/watch');
       await page.goForward();
-      await expect(page).toHaveURL(base + lastPath);
-      await check(lastPath);
+      await check(mobile ? '/watch' : '/shop');
       await brand.click();
       await expect(page).toHaveURL(base);
       await check('');
@@ -106,7 +103,7 @@ for (const locale of ['ru', 'uk']) {
       ),
     ).toHaveCount(0);
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(tabs.getByRole('link')).toHaveCount(4);
+    await expect(tabs.getByRole('link')).toHaveCount(5);
     const last = sheet.locator('.mobile-menu__links a').last();
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 1 });
@@ -155,7 +152,7 @@ for (const locale of ['ru', 'uk']) {
     await page.goto(`/${locale}/questions`);
     for (const width of mobile ? [320, 375, 384, 390, 768] : [1024, 1200, 1440]) {
       await page.setViewportSize({ width, height: 844 });
-      await expect(controls).toHaveCount(mobile ? 5 : 6);
+      await expect(controls).toHaveCount(mobile ? 6 : 7);
       await page.evaluate(() => document.fonts.ready);
       const bounds = await controls.evaluateAll((elements) =>
         elements.map((element) => {

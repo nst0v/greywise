@@ -15,7 +15,7 @@ const messages = { ru, uk };
 for (const locale of locales) {
   const copy = messages[locale];
 
-  test(`${locale} navigation exposes the desktop links or the five mobile tabs`, async ({
+  test(`${locale} navigation exposes the desktop links or the six mobile tabs`, async ({
     page,
   }, testInfo) => {
     await page.goto(`/${locale}`);
@@ -56,7 +56,7 @@ for (const locale of locales) {
 
     if (mobile) {
       const tabs = page.getByRole('navigation', { name: copy.navigation.mobile, exact: true });
-      await expect(tabs.getByRole('link')).toHaveCount(4);
+      await expect(tabs.getByRole('link')).toHaveCount(5);
       for (const id of navigationGroups.mobile) {
         await expect(
           tabs.getByRole('link', { name: copy.navigation[id], exact: true }),

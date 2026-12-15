@@ -163,7 +163,7 @@ describe('current-page navigation semantics', () => {
     expect(currentLinks(render())).toEqual([]);
   });
 
-  it.each(['/community', '/questions', '/shop', '/fans', '/vip'])(
+  it.each(['/community', '/questions', '/fans', '/watch', '/shop', '/vip'])(
     'marks %s once per layout',
     async (path) => {
       state.pathname = path;
@@ -177,6 +177,7 @@ describe('current-page navigation semantics', () => {
     '/community/t/12-example',
     '/polls/42',
     '/questions/42',
+    '/watch/za-kadrom',
     '/shop/p/example',
     '/fans/videos',
   ])('marks the section of %s without claiming it is the current page', async (path) => {
@@ -232,11 +233,11 @@ describe('header visibility', () => {
   });
 
   it('honors CMS flags for the main links, the forum search and dependent links', async () => {
-    for (const feature of ['forum', 'polls', 'shop', 'account', 'contests']) {
+    for (const feature of ['forum', 'polls', 'watch', 'shop', 'account', 'contests']) {
       state.disabled.add(feature);
     }
     const header = await renderHeader();
-    for (const path of ['community', 'polls', 'shop', 'account', 'vip']) {
+    for (const path of ['community', 'polls', 'watch', 'shop', 'account', 'vip']) {
       expect(header).not.toContain(`href="/${path}"`);
     }
     expect(header).not.toContain(ru.navigation.search);

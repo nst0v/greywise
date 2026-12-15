@@ -3,6 +3,7 @@
 import {
   BookOpenText,
   ChartNoAxesColumn,
+  CirclePlay,
   Menu,
   MessageCircleQuestion,
   MessagesSquare,
@@ -28,6 +29,7 @@ const tabIcons = {
   questions: MessageCircleQuestion,
   polls: ChartNoAxesColumn,
   fans: UsersRound,
+  watch: CirclePlay,
 };
 
 export function MobileMenu({ tabs, items }: { tabs: Tab[]; items: MenuItem[] }) {

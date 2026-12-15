@@ -51,7 +51,7 @@ test('menu rows highlight as a whole and footer text links keep their underline'
   test.skip(info.project.name.startsWith('mobile'), 'Mouse hover');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'dark' });
-  await page.goto('/ru/watch');
+  await page.goto('/ru/music');
   const more = page.locator('.more-navigation');
   const summary = more.locator('summary');
   await summary.click();
@@ -60,7 +60,7 @@ test('menu rows highlight as a whole and footer text links keep their underline'
     await Promise.allSettled(panel.getAnimations().map((effect) => effect.finished));
   });
   const current = more.locator('a[aria-current=page]');
-  await expect(current).toHaveAttribute('href', '/ru/watch');
+  await expect(current).toHaveAttribute('href', '/ru/music');
   const journal = more.locator('a[href="/ru/journal"]');
   await expect(journal).toBeInViewport();
   const idle = await journal.evaluate((node) => getComputedStyle(node).backgroundColor);

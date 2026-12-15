@@ -100,13 +100,12 @@ describe('portal route registry', () => {
     }
   });
 
-  it('links directly to the fan club and keeps the shop in the mobile menu', () => {
+  it('places videos between the club and shop without repeating any links', () => {
     const { desktop, more, mobile, sheet } = navigationGroups;
-    expect(mobile).toEqual(['home', 'community', 'questions', 'fans']);
-    expect(desktop).toEqual(['home', 'community', 'questions', 'shop', 'fans']);
+    expect(mobile).toEqual(['home', 'community', 'questions', 'fans', 'watch']);
+    expect(desktop).toEqual([...mobile, 'shop']);
     expect(sheet[0]).toBe('shop');
-    expect(more).not.toContain('fans');
-    expect(more).toEqual(expect.arrayContaining(['vip', 'watch', 'courses', 'music', 'journal']));
+    expect(more).toEqual(expect.arrayContaining(['vip', 'courses', 'music', 'journal']));
     const wide = [...desktop, ...more];
     const compact = [...mobile, ...sheet];
     expect(new Set(wide).size).toBe(wide.length);

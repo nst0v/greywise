@@ -175,7 +175,6 @@ const definitions: Record<RouteId, RouteDefinition> = routes;
 
 const moreLinks = [
   'journal',
-  'watch',
   'music',
   'events',
   'courses',
@@ -199,11 +198,11 @@ export function participationRoute({
 export function navigationFor(features: Participation) {
   const link = participationRoute(features);
   const participation = link ? [link] : [];
-  const communityLinks = ['home', 'community', ...participation] as const;
+  const primary = ['home', 'community', ...participation, 'fans', 'watch'] as const;
   return {
-    desktop: [...communityLinks, 'shop', 'fans'],
+    desktop: [...primary, 'shop'],
     more: moreLinks,
-    mobile: [...communityLinks, 'fans'],
+    mobile: primary,
     sheet: ['shop', ...moreLinks],
     club: ['journal', ...participation, 'community'],
     footer: ['about', 'press', 'faq', 'rules', 'privacy', 'terms', 'cookies', 'copyright'],
