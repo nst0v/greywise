@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 
-import { scrollStep, wheelTarget } from '@/modules/presentation/scroll';
+import { scrollStep, wheelTarget, type ScrollMotion } from '@/modules/presentation/scroll';
 
 const desktopMotion =
   '(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)';
 
 function isPageScroll(event: WheelEvent) {
-  // Keep precision gestures, browser shortcuts and device-specific line/page units native.
+  // Keep browser shortcuts and device-specific line/page units native.
   if (
     event.defaultPrevented ||
     !event.cancelable ||
@@ -15,9 +15,7 @@ function isPageScroll(event: WheelEvent) {
     event.altKey ||
     event.shiftKey ||
     event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL ||
-    event.deltaX !== 0 ||
-    Math.abs(event.deltaY) < 50 ||
-    !Number.isInteger(event.deltaY)
+    !event.deltaY
   )
     return false;
 
@@ -47,31 +45,45 @@ export function useSmoothScroll(pathname: string) {
   useEffect(() => {
     const media = window.matchMedia(desktopMotion);
     let frame: number | undefined;
-    let position = 0;
+    let motion: ScrollMotion = { position: 0, velocity: 0 };
+    let nativeUntil = 0;
     let target = 0;
     let last = 0;
 
     function stop() {
       if (frame !== undefined) cancelAnimationFrame(frame);
       frame = undefined;
+      nativeUntil = 0;
     }
 
     function advance(now: number) {
       // Yield to focus changes, route restoration or any other external scroll.
-      if (Math.abs(window.scrollY - position) > 1) return stop();
-      position = scrollStep(position, target, now - last);
+      if (Math.abs(window.scrollY - motion.position) > 1) return stop();
+      motion = scrollStep(motion, target, now - last);
       last = now;
-      window.scrollTo({ top: position, behavior: 'instant' });
-      frame = position === target ? undefined : requestAnimationFrame(advance);
+      window.scrollTo({ top: motion.position, behavior: 'instant' });
+      frame = motion.position === target ? undefined : requestAnimationFrame(advance);
     }
 
     function wheel(event: WheelEvent) {
+      // A precision gesture can cross the wheel threshold in both directions.
+      // Keep its entire burst native, and let smaller wheel ticks finish a running glide.
+      const now = performance.now();
+      if (
+        event.deltaX !== 0 ||
+        (frame === undefined && (now < nativeUntil || Math.abs(event.deltaY) < 24))
+      ) {
+        stop();
+        nativeUntil = now + 180;
+        return;
+      }
       if (!isPageScroll(event)) return stop();
       const current = window.scrollY;
       const limit = document.documentElement.scrollHeight - window.innerHeight;
-      if (frame === undefined) {
-        position = target = current;
-        last = performance.now();
+      if (frame === undefined || Math.abs(current - motion.position) > 1) {
+        motion = { position: current, velocity: 0 };
+        target = current;
+        last = now;
       }
       target = wheelTarget(current, target, event.deltaY, limit);
       if (target === current) return stop();

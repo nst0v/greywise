@@ -15,12 +15,44 @@ describe('wheel scrolling', () => {
     expect(wheelTarget(0, 0, 120, 0)).toBe(0);
   });
 
-  it('gives the same position for the same elapsed time across frame rates', () => {
-    expect(scrollStep(0, 100, -1)).toBe(0);
-    const halfway = scrollStep(0, 100, 60);
-    expect(scrollStep(halfway, 100, 60)).toBeCloseTo(scrollStep(0, 100, 120));
-    expect(scrollStep(0, 100, 120)).toBeCloseTo(95, 1);
-    expect(scrollStep(100, 0, 200)).toBe(0);
-    expect(scrollStep(0, 120, 200)).toBe(120);
+  const start = { position: 0, velocity: 0 };
+
+  it('preserves motion across frame rates and settles at the exact target', () => {
+    expect(scrollStep(start, 100, -1)).toEqual(start);
+    const halfway = scrollStep(start, 100, 60);
+    const split = scrollStep(halfway, 100, 60);
+    const single = scrollStep(start, 100, 120);
+    expect(split.position).toBeCloseTo(single.position, 8);
+    expect(split.velocity).toBeCloseTo(single.velocity, 8);
+    expect(scrollStep(start, 120, 500)).toEqual({ position: 120, velocity: 0 });
+  });
+
+  it.each([60, 120])('keeps evenly spaced wheel ticks moving steadily at %i Hz', (hz) => {
+    let motion = start;
+    let target = 0;
+    const steps: number[] = [];
+    for (let tick = 0; tick < 9; tick++) {
+      target = wheelTarget(motion.position, target, 120, 2000);
+      for (let frame = 0; frame < hz / 10; frame++) {
+        const next = scrollStep(motion, target, 1000 / hz);
+        if (tick >= 3) steps.push(next.position - motion.position);
+        motion = next;
+      }
+    }
+    expect(Math.min(...steps)).toBeGreaterThan(0);
+    expect(Math.max(...steps) / Math.min(...steps)).toBeLessThan(1.6);
+    expect(scrollStep(motion, target, 600).position).toBe(1080);
+  });
+
+  it('turns immediately without overshooting or bouncing back', () => {
+    const down = scrollStep(start, 120, 60);
+    const up = scrollStep(down, 0, 16);
+    expect(up.position).toBeLessThan(down.position);
+    expect(up.velocity).toBeLessThan(0);
+    expect(scrollStep(up, 0, 600)).toEqual(start);
+    expect(scrollStep(down, down.position + 1, 16)).toEqual({
+      position: down.position + 1,
+      velocity: 0,
+    });
   });
 });

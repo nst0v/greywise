@@ -2,6 +2,31 @@ import { expect, test } from '@playwright/test';
 
 import { presentationStorageKey } from '@/modules/presentation/visits';
 
+test('a desktop gesture keeps its initial handling and the full wheel distance', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Desktop wheel input');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/ru');
+  await page.waitForFunction((key) => localStorage.getItem(key), presentationStorageKey);
+  const gestures = await page.getByRole('main').evaluate((node) => {
+    function gesture(deltas: number[]) {
+      return deltas.map((deltaY) =>
+        node.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY })),
+      );
+    }
+    // Synthetic events expose cancellation without adding a browser scroll of their own.
+    const trackpad = gesture([3, 20, 80, 40, 3]);
+    node.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    const wheel = gesture([120, 80, 40, 20, 10]);
+    return { trackpad, wheel };
+  });
+  expect(gestures.trackpad).toEqual([true, true, true, true, true]);
+  expect(gestures.wheel).toEqual([false, false, false, false, false]);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(270);
+});
+
 for (const locale of ['ru', 'uk']) {
   test(`${locale} eases desktop wheel steps and respects native scrolling and motion settings`, async ({
     page,
@@ -40,6 +65,7 @@ for (const locale of ['ru', 'uk']) {
     }
 
     const native = await main.evaluate((node) => {
+      node.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       function wheel(target: Element, options: WheelEventInit) {
         return target.dispatchEvent(
           new WheelEvent('wheel', { bubbles: true, cancelable: true, ...options }),
