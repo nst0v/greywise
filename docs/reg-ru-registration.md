@@ -24,6 +24,7 @@
 
 ```dotenv
 NEXT_PUBLIC_SITE_URL=https://greywiese.site
+SHOW_PUBLIC_DEMO_NOTICE=false
 DATABASE_POOL_MAX=4
 SMTP_HOST=mail.hosting.reg.ru
 SMTP_PORT=465
@@ -31,6 +32,8 @@ SMTP_USER=contact@greywiese.site
 SMTP_FROM_ADDRESS=contact@greywiese.site
 SMTP_FROM_NAME=greywiese
 ```
+
+На greywiese.site параметр `SHOW_PUBLIC_DEMO_NOTICE=false` отключает плашку на публичных страницах обоих языков. В пульте и аналитике предупреждение остаётся, пока есть демонстрационные участники. Чтобы вернуть плашку на сайт, задайте `true` в `portal.env` и перезапустите текущий выпуск.
 
 На общем хостинге ограничьте пул PostgreSQL четырьмя соединениями, чтобы у FastCGI оставались свободные процессы для обработки запросов, в том числе при выходе из кабинета. По умолчанию портал открывает до 10 соединений.
 

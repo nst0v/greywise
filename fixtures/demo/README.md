@@ -6,7 +6,7 @@ The WebP images in `photos/` are original AI-generated illustrations for this fi
 - Five original AI-generated portraits in `public/demo-frames/` illustrate the latest fan videos. The public view pairs them with captions and Russian/Ukrainian image descriptions only for recognized, approved demo entries. Their videos remain the original signed samples. No database or object store refresh is needed.
 - Each of the 13 shop items has its own image. The filename number matches the suffix of its demo slug.
 - `placeholder.mp4` is a silent eight-second vertical contact sheet of four stills, encoded as H.264. The audio fixtures remain silent.
-- Keep the demo notice visible. Before launch, replace the samples with cleared editorial material and approved product photography.
+- Keep the demo notice visible in local previews and the admin panel. The [public site setting](../../docs/reg-ru-registration.md#переменные-и-перезапуск) only affects the banner. Replace the samples with cleared editorial material and approved product photography before launch.
 
 Back up both the local database and the object store before running `pnpm demo:placeholders`. This guarded local update recognizes original examples by their file keys, content or original fields. It preserves existing record identifiers and adds the demo hoodie once. The seed uses the same source assets.
 
