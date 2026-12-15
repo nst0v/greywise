@@ -6,6 +6,15 @@ import uk from '../../messages/uk/chat.json' with { type: 'json' };
 import type { ChatHistory } from '@/modules/chat/model';
 import type { Locator } from '@playwright/test';
 
+test.beforeEach(async ({ page, isMobile }) => {
+  if (!isMobile) return;
+  await page.addInitScript(() => {
+    // Keep the user's choice on subsequent reloads and language switches.
+    const key = 'greywiese:chat-mode';
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, 'window');
+  });
+});
+
 function messageGap(message: Locator) {
   return message.evaluate((row) => {
     const name = row.querySelector('strong bdi');

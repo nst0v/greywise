@@ -5,6 +5,11 @@ import uk from '../../messages/uk/chat.json' with { type: 'json' };
 
 import type { Locator, Page } from '@playwright/test';
 
+test.beforeEach(async ({ page, isMobile }) => {
+  if (isMobile)
+    await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'window'));
+});
+
 function bounds(dock: Locator) {
   return dock.evaluate((node) => {
     const { width, height, bottom, right } = node.getBoundingClientRect();

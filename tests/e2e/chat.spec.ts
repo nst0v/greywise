@@ -57,6 +57,7 @@ test.afterAll(async () => {
 });
 
 test('read-only chat opens for guests and fits the mobile tab bar', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'window'));
   await page.goto('/ru');
   const preview = page.locator('[data-chat]');
   await expect(preview).toContainText('Спасибо за тёплые слова');

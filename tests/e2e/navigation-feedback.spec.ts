@@ -143,10 +143,44 @@ test('a query change keeps the archive available, anchors and history do not fla
   await expect(page.locator('.route-update, .route-pending')).toHaveCount(0);
 });
 
+test('home starts with only the chat launcher below 48rem unless explicitly opened', async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const dock = page.locator('#chat');
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/chat/events' || (url.pathname === '/api/chat' && !url.search))
+      requests.push(url.pathname);
+  });
+  await page.setViewportSize({ width: isMobile ? 390 : 767, height: 844 });
+  for (const [locale, copy] of Object.entries({ ru: ruChat, uk: ukChat })) {
+    await page.goto('/' + locale);
+    const launcher = dock.getByRole('button', { name: copy.open });
+    await expect(launcher).toBeInViewport({ ratio: 1 });
+    await expect(launcher).toHaveCSS('width', '44px');
+    await expect(launcher).toHaveCSS('height', '44px');
+    await expect(dock).toHaveAttribute('data-chat', 'closed');
+    await expect(page.getByRole('dialog', { name: copy.title })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('greywiese:chat-mode'))).toBeNull();
+  }
+  expect(requests).toEqual([]);
+  await page.goto('/ru#chat');
+  await expect(page.getByRole('dialog', { name: ruChat.title })).toBeVisible();
+  await page.setViewportSize({ width: 768, height: 844 });
+  await page.goto('/uk');
+  await expect(dock.getByRole('button', { name: ukChat.close })).toBeVisible();
+  await expect(dock).toHaveAttribute('data-chat', 'window');
+});
+
 test('chat shrinks once on sign-in and stays a button across sections and history', async ({
   page,
   isMobile,
 }) => {
+  if (isMobile)
+    await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'window'));
   await page.goto('/ru');
   const dock = page.locator('#chat');
   await expect(dock.getByRole('button', { name: ruChat.close })).toBeVisible();
@@ -196,7 +230,9 @@ test('chat shrinks once on sign-in and stays a button across sections and histor
   await expect(page.locator('main h1')).toBeVisible();
   await expect(dock).toHaveCSS('width', '44px');
   expect(await recording.evaluate((stop) => stop())).toEqual([expect.any(String), '44x44']);
-  expect(await page.evaluate(() => localStorage.getItem('greywiese:chat-mode'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('greywiese:chat-mode'))).toBe(
+    isMobile ? 'window' : null,
+  );
 });
 
 test('chat opens on request in a section and keeps the home preference separate', async ({
