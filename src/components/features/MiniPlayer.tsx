@@ -132,7 +132,7 @@ export function MiniPlayer({
       const box = target.getBoundingClientRect();
       const player = panel.getBoundingClientRect();
       if (box.bottom > player.top && box.left < player.right && box.right > player.left) {
-        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
       }
     };
     panel.addEventListener('keydown', dismissOnEscape);

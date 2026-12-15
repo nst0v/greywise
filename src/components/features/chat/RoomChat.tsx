@@ -101,7 +101,7 @@ export function RoomChat(props: RoomProps) {
         box.right > windowBox.left &&
         box.top < windowBox.bottom
       ) {
-        target.scrollIntoView({ block: 'start', inline: 'nearest' });
+        target.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
       }
     };
     document.addEventListener('focusin', reveal);

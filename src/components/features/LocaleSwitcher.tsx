@@ -27,7 +27,8 @@ function LanguageStatus() {
     const saved = takePosition();
     if (!saved) return;
     setChanged(true);
-    window.scrollTo(saved.x, saved.y);
+    const restore = () => window.scrollTo({ left: saved.x, top: saved.y, behavior: 'instant' });
+    restore();
     // A translated article may still be streaming below the header.
     if (window.scrollY >= saved.y - 1) return;
     const stop = () => {
@@ -38,7 +39,7 @@ function LanguageStatus() {
       window.removeEventListener('keydown', stop);
     };
     const observer = new ResizeObserver(() => {
-      window.scrollTo(saved.x, saved.y);
+      restore();
       if (window.scrollY >= saved.y - 1) stop();
     });
     const timeout = window.setTimeout(stop, 1800);

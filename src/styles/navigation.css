@@ -29,6 +29,9 @@
   background: var(--color-navigation-active);
 }
 @media (prefers-reduced-motion: no-preference) {
+  html[data-scroll-behavior='smooth'] {
+    scroll-behavior: smooth;
+  }
   .site-shell main:not(.route-loading) {
     transition: opacity var(--duration-fast) var(--ease-response);
   }

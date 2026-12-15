@@ -54,7 +54,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   const messages = await getMessages();
 
   return (
-    <html className={portalFonts} lang={locale} suppressHydrationWarning>
+    <html
+      className={portalFonts}
+      lang={locale}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
       <head>
         <script nonce={nonce}>{themeBootstrap}</script>
       </head>

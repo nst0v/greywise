@@ -40,7 +40,9 @@ export function useScrollRestoration(key: string, ready: boolean) {
     try {
       const stored = sessionStorage.getItem(key);
       if (stored) {
-        const frame = requestAnimationFrame(() => window.scrollTo(0, Number(stored)));
+        const frame = requestAnimationFrame(() =>
+          window.scrollTo({ top: Number(stored), left: 0, behavior: 'instant' }),
+        );
         return () => cancelAnimationFrame(frame);
       }
     } catch {

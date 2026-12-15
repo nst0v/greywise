@@ -12,6 +12,8 @@ import {
   tourStep,
 } from '@/modules/presentation/visits';
 
+import { useSmoothScroll } from './use-smooth-scroll';
+
 import type { Locale } from '@/i18n/config';
 
 const Panels = dynamic(() =>
@@ -29,6 +31,7 @@ export type InstallPrompt = Event & {
 
 export function PresentationRuntime({ locale, demoTour }: { locale: Locale; demoTour: boolean }) {
   const pathname = usePathname();
+  useSmoothScroll(pathname);
   const router = useRouter();
   const counted = useRef(false);
   const [welcome, setWelcome] = useState(false);
