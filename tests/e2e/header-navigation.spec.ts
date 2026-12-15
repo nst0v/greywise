@@ -91,7 +91,7 @@ for (const locale of ['ru', 'uk']) {
       name: copy.navigation.questions,
       exact: true,
     });
-    await expect(link.getByText(copy.navigation.together, { exact: true })).toBeVisible();
+    await expect(link.getByText(copy.navigation.questions, { exact: true })).toBeVisible();
     await expect(link).toHaveAttribute('href', `/${locale}/questions`);
     await page.evaluate(() => document.fonts.ready);
     const tabs = page.locator('.mobile-tabs');
@@ -153,7 +153,7 @@ for (const locale of ['ru', 'uk']) {
         : '.desktop-navigation > a, .more-navigation summary',
     );
     await page.goto(`/${locale}/questions`);
-    for (const width of mobile ? [320, 390, 768] : [1024, 1200, 1440]) {
+    for (const width of mobile ? [320, 375, 384, 390, 768] : [1024, 1200, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       await expect(controls).toHaveCount(mobile ? 5 : 6);
       await page.evaluate(() => document.fonts.ready);

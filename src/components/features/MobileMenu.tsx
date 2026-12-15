@@ -59,11 +59,11 @@ export function MobileMenu({ tabs, items }: { tabs: Tab[]; items: MenuItem[] }) 
           <NavigationLink href={href} hint={hint} key={id} section>
             <Icon size={21} strokeWidth={1.7} aria-hidden />
             {shortLabel && (
-              <span aria-hidden className="sm:hidden">
+              <span aria-hidden className="min-[24rem]:hidden">
                 {shortLabel}
               </span>
             )}
-            <span className={shortLabel ? 'max-sm:sr-only' : undefined}>{label}</span>
+            <span className={shortLabel ? 'max-[24rem]:sr-only' : undefined}>{label}</span>
           </NavigationLink>
         );
       })}

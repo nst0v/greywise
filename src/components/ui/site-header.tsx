@@ -41,7 +41,7 @@ export async function SiteHeader({
     id,
     href: routePath(id, locale),
     label: labels[id],
-    shortLabel: id === 'questions' && combined ? t('navigation.together') : undefined,
+    shortLabel: id === 'questions' && combined ? t('navigation.questionsOnly') : undefined,
     hint: id === 'fans' ? fansHint : undefined,
   }));
   const menuItem = (id: (typeof groups.sheet)[number]): MenuItem => {

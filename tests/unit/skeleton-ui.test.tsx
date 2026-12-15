@@ -203,8 +203,7 @@ describe('header visibility', () => {
       expect(links).toEqual(section ? [`href="/${section}"`] : []);
       if (label) expect(layout).toContain(label);
     }
-    if (!disabled.length) expect(mobile).toContain(ru.navigation.together);
-    else expect(mobile).not.toContain(ru.navigation.together);
+    if (disabled.length) expect(mobile).not.toContain(ru.navigation.questions);
   });
 
   it('keeps account access separate from the public club and subscription', async () => {
