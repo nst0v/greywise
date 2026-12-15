@@ -323,7 +323,24 @@ describe('bilingual editorial and commerce demo graph', () => {
       expect(photo.relationTo === 'privateMedia').toBe(Number(item.data.minLevel) > 0);
     }
     const events = graph.collection('events');
-    expect(events.filter((row) => row.data.status === 'scheduled')).toHaveLength(3);
+    const upcoming = events.filter((row) => row.data.status === 'scheduled');
+    expect(upcoming.map((row) => row.data.city)).toEqual(['Киев', 'Варшава', 'Прага', 'Берлин']);
+    expect(upcoming.map((row) => row.locales.uk?.city)).toEqual([
+      'Київ',
+      'Варшава',
+      'Прага',
+      'Берлін',
+    ]);
+    expect(upcoming[3]?.data).toMatchObject({
+      slug: 'demo-evening-7',
+      countryCode: 'DE',
+      timezone: 'Europe/Berlin',
+    });
+    expect(events.slice(3, 6).map((row) => row.data.slug)).toEqual([
+      'demo-evening-4',
+      'demo-evening-5',
+      'demo-evening-6',
+    ]);
     expect(events.filter((row) => row.data.status === 'completed')).toHaveLength(3);
     for (const event of events)
       expect(Date.parse(String(event.data.startsAt)) > now).toBe(event.data.status === 'scheduled');

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { env } from '../src/lib/env';
 import { backfillMapMedals } from '../src/modules/badges/map-backfill';
 import { seedFanBlog } from '../src/modules/demo/blog';
+import { addBerlinMeeting } from '../src/modules/demo/events';
 import { seedFanMap } from '../src/modules/demo/fan-map';
 import { assertDemoDatabase } from '../src/modules/demo/guard';
 import { seedPollHistory } from '../src/modules/demo/poll-history';
@@ -20,6 +21,7 @@ const [action] = z
     z.tuple([
       z.enum([
         'trip',
+        'berlin',
         'poll-history',
         'poll-activity',
         'community',
@@ -45,6 +47,7 @@ try {
     if (action === 'trip') console.info(await refreshTripSample(payload));
     else if (action === 'poll-history') console.info(await seedPollHistory(payload));
     else if (action === 'poll-activity') console.info(await seedPollHistory(payload, 'groom'));
+    else if (action === 'berlin') console.info(await addBerlinMeeting(payload));
     else if (action === 'channel') console.info(await refreshChannel(payload));
     else if (action === 'community') console.info(await refreshCommunity(payload));
     else if (action === 'post-comments') console.info(await seedPostConversations(payload));

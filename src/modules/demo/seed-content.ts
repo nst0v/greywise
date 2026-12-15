@@ -4,6 +4,7 @@ import { plainBody } from '@/modules/forum/content-threads';
 
 import { readDemoPhoto, silentAudio, uploadFile } from './assets';
 import { channelPost, notebook } from './channel-posts';
+import { createDemoMeeting, demoMeetings } from './events';
 import { seedMerchandise } from './merchandise';
 import { demoPhoto, photoAlt } from './photos';
 import { demoTexts } from './seed-accounts';
@@ -113,26 +114,9 @@ export async function seedContent(
     }
   }
   const events: number[] = [];
-  for (let index = 0; index < 6; index++) {
-    const cities = [
-      { ru: 'Киев', uk: 'Київ', countryCode: 'UA', timezone: 'Europe/Kyiv' },
-      { ru: 'Варшава', uk: 'Варшава', countryCode: 'PL', timezone: 'Europe/Warsaw' },
-      { ru: 'Прага', uk: 'Прага', countryCode: 'CZ', timezone: 'Europe/Prague' },
-    ];
-    const city = at(cities, index);
-    const upcoming = index < 3;
-    const event = await writer.bilingual('events', (locale) => ({
-      title: demoTexts[locale].eventTitle,
-      slug: `demo-evening-${index + 1}`,
-      city: city[locale],
-      countryCode: city.countryCode,
-      timezone: city.timezone,
-      venue: demoTexts[locale].venue,
-      description: plainBody(at(demoTexts[locale].eventNotes, index)),
-      startsAt: demoDate(now, upcoming ? -10 - index * 12 : 5 + index * 7),
-      status: upcoming ? 'scheduled' : 'completed',
-      publishedAt: demoDate(now, 50),
-    }));
+  for (const [index, meeting] of demoMeetings.entries()) {
+    const upcoming = meeting.daysAfter > 0;
+    const event = await createDemoMeeting(writer, index, now);
     events.push(event.id);
     for (let attendee = 0; attendee < 12 + index * 3; attendee++)
       await writer.create('eventAttendance', {
