@@ -254,12 +254,15 @@ for (const locale of ['ru', 'uk'])
       const body = await page.locator('main').innerText();
       expect(body).not.toContain('undefined');
       const expected: Record<string, string> = {
-        music: locale === 'ru' ? 'Письма из тихой комнаты' : 'Листи з тихої кімнати',
         journal:
           locale === 'ru' ? 'Когда комнате нужен тихий звук' : 'Кімната, яку варто послухати',
         courses: locale === 'ru' ? 'Голос в своей комнате' : 'Голос у своїй кімнаті',
       };
       if (expected[path]) expect(body).toContain(expected[path]);
+      if (path === 'music') {
+        await expect(page.locator('main .music-grid button').first()).toBeVisible();
+        await expect(page.locator('main a[href*="/music/demo-album-"]')).toHaveCount(0);
+      }
       if (path === 'community')
         expect(await page.locator('main a[href*="/community/t/"]').count()).toBeGreaterThan(0);
       await page.locator('main img').evaluateAll(async (images) => {

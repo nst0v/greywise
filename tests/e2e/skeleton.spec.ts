@@ -158,40 +158,6 @@ test('only a saved track exposes the player, with keyboard access across routes'
   await expect(player).not.toBeVisible();
 });
 
-test('a published track switches to its localized sibling and back', async ({ page }) => {
-  // Album and track slugs are owned by the CMS. The original skeleton uses fictional paths.
-  await page.goto('/ru/music');
-  const album = await page.locator('main a[href^="/ru/music/"]').first().getAttribute('href');
-  if (!album) throw new Error('Expected a published album');
-  await page.goto(album);
-  const track = await page.locator(`main a[href^="${album}/"]`).first().getAttribute('href');
-  if (!track) throw new Error('Expected a published track');
-  const suffix = '?from=instagram#main-content';
-  await page.goto(track + suffix);
-  const heading = page.getByRole('main').getByRole('heading', { level: 1 });
-  await expect(heading).toBeVisible();
-  const original = await heading.textContent();
-  if (!original) throw new Error('Missing track title');
-  const alternate = page.locator('link[rel="alternate"][hreflang="uk"]');
-  const target = await alternate.getAttribute('href');
-  if (!target) throw new Error('Expected the Ukrainian edition');
-  const translation = new URL(target).pathname;
-  expect(translation).toMatch(/^\/uk\/music\/[^/]+\/[^/]+$/u);
-  const footer = page.getByRole('contentinfo');
-  await footer.getByRole('link', { name: ownLanguageLabels.uk.label, exact: true }).click();
-  await expect(page).toHaveURL(translation + suffix);
-  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
-  await expect(heading).toBeVisible();
-  await expect(heading).not.toHaveText(original);
-  await expect(page.locator('link[rel="alternate"][hreflang="ru"]')).toHaveAttribute(
-    'href',
-    new URL(track, page.url()).href,
-  );
-  await footer.getByRole('link', { name: ownLanguageLabels.ru.label, exact: true }).click();
-  await expect(page).toHaveURL(track + suffix);
-  await expect(heading).toHaveText(original);
-});
-
 test('legacy privacy redirects directly to the new legal page and developer styleguide stays private', async ({
   request,
 }) => {

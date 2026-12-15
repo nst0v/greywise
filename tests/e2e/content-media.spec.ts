@@ -6,6 +6,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { z } from 'zod';
 
+import { ownLanguageLabels } from '@/i18n/messages';
 import { env } from '@/lib/env';
 
 import ru from '../../messages/ru/access.json' with { type: 'json' };
@@ -128,6 +129,35 @@ for (const [locale, copy] of [
     });
   }
 }
+
+test('a published track switches to its localized sibling and back', async ({ page }) => {
+  const album = `/ru/music/${fixture.albumSlug}`;
+  const track = `${album}/${fixture.trackSlug}`;
+  const translation = `/uk/music/${fixture.ukAlbumSlug}/${fixture.ukTrackSlug}`;
+  const suffix = '?from=instagram#main-content';
+  await page.goto(album);
+  await expect(page.locator(`.content-tracklist a[href="${track}"]`)).toBeVisible();
+  await page.goto(track + suffix);
+  const heading = page.getByRole('main').getByRole('heading', { level: 1 });
+  await expect(heading).toHaveText('Проверка песни');
+  await expect(page.locator('link[rel="alternate"][hreflang="uk"]')).toHaveAttribute(
+    'href',
+    new URL(translation, page.url()).href,
+  );
+  const footer = page.getByRole('contentinfo');
+  await footer.getByRole('link', { name: ownLanguageLabels.uk.label, exact: true }).click();
+  await expect(page).toHaveURL(translation + suffix);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await expect(heading).toHaveText('Перевірка пісні');
+  await expect(page.locator('link[rel="alternate"][hreflang="ru"]')).toHaveAttribute(
+    'href',
+    new URL(track, page.url()).href,
+  );
+  await footer.getByRole('link', { name: ownLanguageLabels.ru.label, exact: true }).click();
+  await expect(page).toHaveURL(track + suffix);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await expect(heading).toHaveText('Проверка песни');
+});
 
 test('audio element and queue persist through client navigation, with Media Session controls and keyboard seek', async ({
   page,
