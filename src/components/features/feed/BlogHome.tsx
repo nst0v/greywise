@@ -9,16 +9,15 @@ import {
 import { createTranslator } from 'next-intl';
 import { Suspense } from 'react';
 
-import { HomePoll, HomeFanPicks } from '@/components/features/polls/HomePanels';
-import { QuestionsTeaser } from '@/components/features/questions/QuestionsTeaser';
 import { ArtistImage } from '@/components/ui/media';
 import { PageLink as Link } from '@/components/ui/page-link';
 import { loadNamespace } from '@/i18n/messages';
 import { blogOpening } from '@/modules/feed/home';
 
 import { isWideCover, PostLabel, PostRows } from './Archive';
+import { Community } from './Community';
 import styles from './feed.module.css';
-import { Projects, ActiveTopics, BehindScenes } from './More';
+import { Projects } from './More';
 
 import type { Locale } from '@/i18n/config';
 
@@ -64,7 +63,15 @@ export async function BlogHome({ locale }: { locale: Locale }) {
               />
             ) : null}
             <div className={styles.intro}>
-              <PostLabel post={lead} locale={locale} />
+              <div className={styles.byline}>
+                {lead.pinned && (
+                  <span className={styles.mark}>
+                    <Pin size={15} aria-hidden />
+                    <span className="sr-only">{t('pinned')}</span>
+                  </span>
+                )}
+                <PostLabel post={lead} locale={locale} />
+              </div>
               <h1>
                 <Link href={base + lead.pathname}>{lead.title}</Link>
               </h1>
@@ -99,19 +106,23 @@ export async function BlogHome({ locale }: { locale: Locale }) {
               </Link>
             </div>
             {posts.length > 0 && <PostRows posts={posts} locale={locale} />}
-            <Link className={styles.indexLink} href={base + '/journal?rubrics=1#series'}>
-              {t('series')}
-              <ArrowDownRight size={18} aria-hidden="true" />
-            </Link>
+            <div className={styles.browse}>
+              <Link className={styles.indexLink} href={base + '/journal?rubrics=1#series'}>
+                {t('series')}
+                <ArrowDownRight size={18} aria-hidden="true" />
+              </Link>
+              {features.questions && (
+                <Link className={styles.ask} href={base + '/questions#ask'}>
+                  {t('ask')}
+                  <ArrowUpRight size={17} aria-hidden />
+                </Link>
+              )}
+            </div>
           </section>
         )}
       </div>
       <Suspense fallback={null}>
-        {features.questions && <QuestionsTeaser locale={locale} />}
-        {features.watch && <BehindScenes locale={locale} />}
-        {features.forum && <ActiveTopics locale={locale} />}
-        {features.fans && features.fanUploads && <HomeFanPicks locale={locale} />}
-        {features.polls && <HomePoll locale={locale} />}
+        <Community features={features} locale={locale} labels={copy.panels} />
         <Projects locale={locale} vip={vip} />
       </Suspense>
     </>

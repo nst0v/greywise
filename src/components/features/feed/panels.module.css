@@ -1,0 +1,85 @@
+.toggle,
+.heading {
+  display: none;
+}
+
+/* A server section with no published items returns null. Never offer an empty control. */
+.panel:not(:has(.content > section)),
+.group:not(:has(.content > section)) {
+  display: none;
+}
+
+/* Keep the adjacent video and forum sections on their shared desktop spacing. */
+@media (min-width: 48rem) {
+  .panel:has(.content > section:not(:global(.section-shell)))
+    + .panel
+    .content
+    > section:not(:global(.section-shell)) {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 47.99rem) and (scripting: enabled) {
+  .group {
+    background: var(--color-olive);
+    color: var(--color-on-olive);
+    padding-block: var(--space-8) var(--space-5);
+  }
+  .heading {
+    display: block;
+    font: 500 2rem/var(--leading-heading) var(--font-display);
+    letter-spacing: -0.02em;
+    margin: 0 var(--page-gutter) var(--space-4);
+  }
+  .toggle {
+    --color-focus: var(--color-on-olive);
+    width: calc(100% - 2 * var(--page-gutter));
+    min-height: 3.75rem;
+    margin-inline: var(--page-gutter);
+    padding-block: var(--space-3);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--space-4);
+    text-align: start;
+    color: inherit;
+    border-top: 1px solid var(--color-ghost-on-dark);
+    font: 500 var(--text-body)/var(--leading-small) var(--font-ui);
+    scroll-margin-top: var(--space-20);
+  }
+  .toggle svg {
+    width: var(--space-5);
+    height: var(--space-5);
+    stroke-width: var(--stroke-icon);
+  }
+  .toggle[aria-expanded='true'] svg:last-child {
+    transform: rotate(180deg);
+  }
+  .toggle[aria-expanded='false'] + .content {
+    display: none;
+  }
+  .content {
+    color: var(--color-text);
+    background-color: var(--color-paper);
+  }
+  .content > section {
+    padding-block: var(--space-6);
+  }
+  /* The disclosure already names the section. Keep its heading for heading navigation. */
+  .content :global(.section-heading),
+  .content > section:not(:global(.section-shell)) > div:first-child > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .content > section:not(:global(.section-shell)) {
+    padding-block: var(--space-3);
+  }
+  .content > section:not(:global(.section-shell)) > div:first-child {
+    justify-content: flex-end;
+    margin-bottom: var(--space-2);
+  }
+}
