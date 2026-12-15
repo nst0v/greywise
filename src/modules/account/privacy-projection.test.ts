@@ -30,15 +30,25 @@ describe('private account details', () => {
     telegramHandle: 'test_chat',
     gender: 'female',
   };
+  const visibility = {
+    showInstagram: true,
+    showTelegramHandle: true,
+    showBirthDate: true,
+    showGender: true,
+  };
+  const open = { ...user, privacy: { publicProfile: true, hideActivity: true, ...visibility } };
   it('only reads the active account and preserves its calendar date verbatim', async () => {
     mocks.auth.mockResolvedValue({ user });
     mocks.find.mockResolvedValue({ docs: [] });
-    mocks.findByID.mockResolvedValue({ ...user, ...details });
+    mocks.findByID.mockResolvedValue({ ...user, ...details, privacy: visibility });
     const settings = await getAccountSettings(new Headers());
     expect(mocks.findByID).toHaveBeenCalledWith(
       expect.objectContaining({ collection: 'users', id: user.id, user, overrideAccess: false }),
     );
     expect(settings.user).toMatchObject(details);
+    expect(settings.user.visibility).toEqual(visibility);
+    for (const key of Object.keys(visibility))
+      expect(settings.user.privacy).not.toHaveProperty(key);
     expect(settings.providers.telegram).toBe(false);
   });
   it('keeps older accounts usable without inventing a day or month of birth', async () => {
@@ -56,6 +66,12 @@ describe('private account details', () => {
       instagram: '',
       telegramHandle: '',
       gender: 'unspecified',
+      visibility: {
+        showInstagram: false,
+        showTelegramHandle: false,
+        showBirthDate: false,
+        showGender: false,
+      },
     });
     expect(settings.providers.telegram).toBe(true);
   });
@@ -66,10 +82,85 @@ describe('private account details', () => {
     });
     const profile = await getPublicProfile(user.nickname, 'uk');
     expect(profile?.nickname).toBe(user.nickname);
+    expect(mocks.find).toHaveBeenCalledTimes(1);
+    expect(profile).not.toHaveProperty('birthday');
     for (const field of ['birthYear', 'telegramId', 'telegramUsername', ...Object.keys(details)]) {
       expect(mocks.find.mock.calls[0]?.[0].select).not.toHaveProperty(field);
       expect(profile).not.toHaveProperty(field);
     }
+  });
+  it('shares only selected details and never the login identity or the birth year', async () => {
+    mocks.find.mockResolvedValueOnce({ docs: [open] }).mockResolvedValueOnce({
+      docs: [
+        {
+          ...open,
+          ...details,
+          birthYear: 2000,
+          telegramUsername: 'verified_name',
+          telegramId: '123',
+        },
+      ],
+    });
+    const profile = await getPublicProfile(user.nickname, 'ru');
+    expect(profile).toMatchObject({
+      instagram: details.instagram,
+      telegramHandle: details.telegramHandle,
+      birthday: '02-29',
+      gender: 'female',
+    });
+    expect(mocks.find).toHaveBeenCalledTimes(2);
+    for (const key of ['birthYear', 'birthDate', 'telegramId', 'telegramUsername', 'privacy']) {
+      expect(profile).not.toHaveProperty(key);
+    }
+    expect(JSON.stringify(profile)).not.toContain('2000');
+  });
+  it('loads one opted-in field and rechecks consent before sharing it', async () => {
+    const privacy = { publicProfile: true, hideActivity: true, showTelegramHandle: true };
+    const read = async (consent: boolean) => {
+      mocks.find.mockResolvedValueOnce({ docs: [{ ...user, privacy }] }).mockResolvedValueOnce({
+        docs: [{ ...user, ...details, privacy: { ...open.privacy, showTelegramHandle: consent } }],
+      });
+      return getPublicProfile(user.nickname, 'uk');
+    };
+    const profile = await read(true);
+    expect(mocks.find.mock.calls[1]?.[0].select).toEqual({ privacy: true, telegramHandle: true });
+    expect(profile?.telegramHandle).toBe(details.telegramHandle);
+    for (const key of ['instagram', 'birthday', 'gender']) expect(profile).not.toHaveProperty(key);
+    const revoked = await read(false);
+    expect(revoked?.nickname).toBe(user.nickname);
+    expect(revoked).not.toHaveProperty('telegramHandle');
+  });
+  it('keeps malformed legacy data and unspecified gender private', async () => {
+    mocks.find.mockResolvedValueOnce({ docs: [open] }).mockResolvedValueOnce({
+      docs: [
+        {
+          ...open,
+          instagram: 'bad..handle',
+          telegramHandle: 'https://t.me/quiet_chat',
+          telegramUsername: 'verified_name',
+          gender: 'unspecified',
+          birthDate: '2001-02-29',
+        },
+      ],
+    });
+    const profile = await getPublicProfile(user.nickname, 'uk');
+    expect(profile?.nickname).toBe(user.nickname);
+    for (const key of ['instagram', 'telegramHandle', 'birthday', 'gender'])
+      expect(profile).not.toHaveProperty(key);
+  });
+  it('stops before reading details of a private or blocked profile', async () => {
+    mocks.find.mockResolvedValueOnce({
+      docs: [{ ...open, privacy: { ...open.privacy, publicProfile: false } }],
+    });
+    expect(await getPublicProfile(user.nickname, 'uk')).toBeNull();
+    mocks.auth.mockResolvedValueOnce({ user: { id: 1, blockedUsers: [user.id] } });
+    mocks.find.mockResolvedValueOnce({ docs: [open] });
+    expect(await getPublicProfile(user.nickname, 'uk')).toBeNull();
+    expect(mocks.find).toHaveBeenCalledTimes(2);
+  });
+  it('stops if the profile was closed between the two reads', async () => {
+    mocks.find.mockResolvedValueOnce({ docs: [open] }).mockResolvedValueOnce({ docs: [] });
+    expect(await getPublicProfile(user.nickname, 'uk')).toBeNull();
   });
 });
 describe('hidden activity projections', () => {

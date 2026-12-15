@@ -16,6 +16,7 @@ import { hasReachedAge } from './personal-data';
 import { canDisconnect } from './policies';
 import { loginMethods } from './profile';
 import { unsafeProfileText } from './profile-safety';
+import { mergeProfilePrivacy } from './profile-visibility';
 import { onboardingSchema, profileSchema, providerSchema } from './schemas';
 
 import type { Locale } from '@/i18n/config';
@@ -220,7 +221,8 @@ export async function updateProfile(headers: Headers, input: unknown) {
     throw new AccountError('invalid_input');
   }
   return lockAccount(headers, async ({ payload, user, req }) => {
-    const { notificationPreferences, pinnedBadges, adultConfirmed, ...data } = parsed.data;
+    const { notificationPreferences, pinnedBadges, adultConfirmed, privacy, visibility, ...data } =
+      parsed.data;
     if (data.birthDate && user.birthDate && data.birthDate !== user.birthDate)
       throw new AccountError('invalidBirthDate');
     const birthDate = user.birthDate || data.birthDate;
@@ -230,6 +232,8 @@ export async function updateProfile(headers: Headers, input: unknown) {
       !hasReachedAge(birthDate, portal.adultAge)
     )
       throw new AccountError('forbidden', 403);
+    const privacyPatch = mergeProfilePrivacy(user, { ...data, privacy, visibility });
+    if (!privacyPatch) throw new AccountError('invalid_input');
     await ensureNickname(payload, user, req, data.nickname);
     if (await unsafeProfileText(payload, req, data, user)) throw new AccountError('unsafe_profile');
     if (pinnedBadges?.length) {
@@ -257,6 +261,7 @@ export async function updateProfile(headers: Headers, input: unknown) {
       user,
       data: {
         ...data,
+        ...privacyPatch,
         ...(data.birthDate ? { birthYear: Number(data.birthDate.slice(0, 4)) } : {}),
         ...(data.instagram === '' ? { instagram: null } : {}),
         ...(data.telegramHandle === '' ? { telegramHandle: null } : {}),

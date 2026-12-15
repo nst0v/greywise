@@ -10,10 +10,12 @@ import { getLevel } from '@/modules/badges/levels';
 import { fanMediaUrl } from '@/modules/fan-uploads/token';
 
 import { nicknameSchema, nicknameSuggestions } from './policies';
+import { profileVisibility, readPublicDetails } from './profile-visibility';
 import { blocksUser } from './safety-policy';
 
 import type { Locale } from '@/i18n/config';
 import type { Media, User } from '@/payload-types';
+import type { Where } from 'payload';
 
 export const relationId = (value: number | { id: number } | null | undefined) =>
   typeof value === 'number' ? value : value?.id;
@@ -103,6 +105,7 @@ export async function getAccountSettings(headers: Headers, locale?: Locale) {
       currency: profile.currency ?? (profile.locale === 'uk' ? 'UAH' : 'RUB'),
       timezone: profile.timezone,
       avatarUrl: imageUrl(profile.avatar),
+      visibility: profileVisibility(profile),
       privacy: {
         publicProfile: profile.privacy?.publicProfile ?? false,
         hideActivity: profile.privacy?.hideActivity ?? false,
@@ -151,6 +154,15 @@ export async function getPublicProfile(
   const { user: viewer } = await payload.auth({ headers });
   const req = await createLocalReq({ user: viewer ?? undefined, locale }, payload);
   // Users are private in Payload; this explicit public projection is the only fan directory read.
+  const publicProfile: Where = {
+    and: [
+      { nickname: { equals: parsed.data } },
+      { 'privacy.publicProfile': { equals: true } },
+      { deletedAt: { exists: false } },
+      { anonymizedAt: { exists: false } },
+      { bannedAt: { exists: false } },
+    ],
+  };
   const result = await payload.find({
     collection: 'users',
     overrideAccess: true,
@@ -169,20 +181,13 @@ export async function getPublicProfile(
       memberNumber: true,
       createdAt: true,
     },
-    where: {
-      and: [
-        { nickname: { equals: parsed.data } },
-        { 'privacy.publicProfile': { equals: true } },
-        { deletedAt: { exists: false } },
-        { anonymizedAt: { exists: false } },
-        { bannedAt: { exists: false } },
-      ],
-    },
+    where: publicProfile,
   });
   const user = result.docs[0];
-  if (!user || (viewer && blocksUser(viewer, user.id))) return null;
+  if (!user || user.privacy?.publicProfile !== true || (viewer && blocksUser(viewer, user.id)))
+    return null;
   const hideActivity = Boolean(user.privacy?.hideActivity);
-  const [posts, reactions, uploads, badges] = await Promise.all([
+  const [posts, reactions, uploads, badges, details] = await Promise.all([
     hideActivity
       ? Promise.resolve({ totalDocs: 0 })
       : payload.count({
@@ -240,7 +245,9 @@ export async function getPublicProfile(
           },
         })
       : null,
+    readPublicDetails(payload, user, publicProfile),
   ]);
+  if (!details) return null;
   return {
     id: user.id,
     hideActivity,
@@ -250,6 +257,7 @@ export async function getPublicProfile(
     bio: user.bio ?? '',
     avatarUrl: imageUrl(user.avatar),
     city: user.privacy?.showCity ? (user.city ?? null) : null,
+    ...details,
     stats: {
       posts: posts.totalDocs,
       reactions: reactions.totalDocs,

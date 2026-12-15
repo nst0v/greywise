@@ -20,6 +20,14 @@ const privacySchema = z
     leaderboardOptOut: z.boolean().optional(),
   })
   .strict();
+const visibilitySchema = z
+  .strictObject({
+    showInstagram: z.boolean(),
+    showTelegramHandle: z.boolean(),
+    showBirthDate: z.boolean(),
+    showGender: z.boolean(),
+  })
+  .partial();
 const preferencesSchema = z.object({ email: z.boolean(), telegram: z.boolean() }).strict();
 export const onboardingSchema = z
   .object({
@@ -51,6 +59,7 @@ export const profileSchema = z
     city: z.string().trim().max(100).optional(),
     timezone: timezoneSchema.optional(),
     privacy: privacySchema.optional(),
+    visibility: visibilitySchema.optional(),
     interests: z.array(z.enum(interests)).max(interests.length).optional(),
     pinnedBadges: z
       .array(z.number().int().positive())

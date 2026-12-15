@@ -174,6 +174,71 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
     await expect(getAccountSettings(headers)).rejects.toMatchObject({ status: 401 });
   }, 30_000);
 
+  it('keeps individual sharing choices across simultaneous profile and privacy saves', async () => {
+    const user = await createFan();
+    const session = await issueSession(payload, user, false, new Headers());
+    const headers = new Headers({
+      cookie: session.cookie.split(';')[0] ?? '',
+      origin: env.NEXT_PUBLIC_SITE_URL,
+    });
+    const visibility = {
+      showInstagram: true,
+      showTelegramHandle: true,
+      showBirthDate: true,
+      showGender: true,
+    };
+    const privacy = { publicProfile: true, showBadges: false, showUploads: false, showCity: true };
+    await expect(updateProfile(new Headers(), { visibility })).rejects.toMatchObject({
+      status: 401,
+    });
+    await expect(updateProfile(headers, { visibility })).rejects.toMatchObject({
+      code: 'invalid_input',
+    });
+    await updateProfile(headers, {
+      instagram: '@Test_Photo',
+      telegramHandle: '@Test_Chat',
+      gender: 'female',
+      birthDate: '2000-02-29',
+      visibility: { showBirthDate: true },
+    });
+    expect(await getPublicProfile(user.nickname, 'ru')).toBeNull();
+    await Promise.all([
+      updateProfile(headers, { privacy }),
+      updateProfile(headers, {
+        visibility: { showInstagram: true, showTelegramHandle: true, showGender: true },
+      }),
+    ]);
+    expect((await getAccountSettings(headers)).user).toMatchObject({ privacy, visibility });
+    const shared = await getPublicProfile(user.nickname, 'uk');
+    expect(shared).toMatchObject({
+      instagram: 'test_photo',
+      telegramHandle: 'test_chat',
+      gender: 'female',
+      birthday: '02-29',
+    });
+    for (const key of ['birthDate', 'birthYear', 'telegramId', 'telegramUsername'])
+      expect(shared).not.toHaveProperty(key);
+
+    await updateProfile(headers, {
+      telegramHandle: '',
+      gender: 'unspecified',
+      visibility: { showBirthDate: false },
+    });
+    const reduced = await getPublicProfile(user.nickname, 'ru');
+    expect(reduced?.instagram).toBe('test_photo');
+    for (const key of ['birthday', 'telegramHandle', 'gender'])
+      expect(reduced).not.toHaveProperty(key);
+    await updateProfile(headers, { telegramHandle: '@Next_Chat', gender: 'male' });
+    expect((await getAccountSettings(headers)).user.visibility).toEqual({
+      showInstagram: true,
+      showTelegramHandle: false,
+      showBirthDate: false,
+      showGender: false,
+    });
+    await updateProfile(headers, { privacy: { ...privacy, publicProfile: false } });
+    expect(await getPublicProfile(user.nickname, 'uk')).toBeNull();
+  }, 30_000);
+
   it('requires a valid session and current legal consents, then stores notification defaults and respects public privacy', async () => {
     const user = await createFan();
     const session = await issueSession(payload, user, true, new Headers());
@@ -391,6 +456,12 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
         instagram: `photo_${user.id}`,
         telegramHandle: `chat_${user.id}`,
         gender: 'male',
+        privacy: {
+          showInstagram: true,
+          showTelegramHandle: true,
+          showGender: true,
+          showBirthDate: true,
+        },
         city: 'Тестове місто',
         telegramId: `test_${user.id}`,
       },
@@ -410,6 +481,12 @@ describe('fan account PostgreSQL and S3 lifecycle', () => {
       instagram: null,
       telegramHandle: null,
       gender: null,
+      privacy: {
+        showInstagram: false,
+        showTelegramHandle: false,
+        showGender: false,
+        showBirthDate: false,
+      },
       telegramId: null,
       avatar: null,
       city: null,
