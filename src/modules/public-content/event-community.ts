@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isStaff } from '@/access';
 import { blockedAuthorConstraints } from '@/modules/account/safety-policy';
 import { fanMediaUrl } from '@/modules/fan-uploads/token';
 
@@ -52,7 +53,8 @@ export async function eventWorks(viewer: ContentViewer, event: number) {
         { status: { equals: 'approved' } },
         { processingStatus: { equals: 'ready' } },
         { isAdult: { not_equals: true } },
-        { deletedAt: { exists: false } },
+        // readFanUploads already filters deletions for visitors. Only staff can query this field.
+        ...(isStaff(viewer.user) ? [{ deletedAt: { exists: false } }] : []),
         { kind: { in: ['image', 'video'] } },
         { externalUrl: { exists: false } },
       ],

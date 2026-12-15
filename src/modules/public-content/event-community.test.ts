@@ -68,10 +68,21 @@ describe('event community previews', () => {
             { linkedEvent: { equals: 7 } },
             { status: { equals: 'approved' } },
             { processingStatus: { equals: 'ready' } },
-            { deletedAt: { exists: false } },
             { isAdult: { not_equals: true } },
           ]),
         },
+      }),
+    );
+    expect(JSON.stringify(find.mock.calls)).not.toContain('deletedAt');
+  });
+  it('excludes deleted work even when a staff member has broad read access', async () => {
+    const { viewer, find } = viewerWith([]);
+    const user = { id: 8, roles: ['moderator'] };
+    await eventWorks({ ...viewer, user, req: { user } } as unknown as ContentViewer, 7);
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        overrideAccess: false,
+        where: { and: expect.arrayContaining([{ deletedAt: { exists: false } }]) },
       }),
     );
   });
