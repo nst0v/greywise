@@ -56,7 +56,7 @@ export function RoomChat(props: RoomProps) {
   const layout = useSyncExternalStore(subscribe, viewport, () => 'mobile');
   const expanded = mode === 'expanded';
   const modal = expanded && layout !== 'wide';
-  useChatViewport(pathname);
+  useChatViewport(pathname, home);
   const { handles, compact } = useWindowResize(dock, mode, layout === 'mobile');
   const panel = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef(false);

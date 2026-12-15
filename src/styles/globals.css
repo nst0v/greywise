@@ -862,6 +862,9 @@ body:has(dialog[open]) {
   --chat-floating-height: var(--touch-target);
   --chat-height: calc(var(--touch-target) + 2 * var(--chat-gap));
 }
+:root[data-home-chat]:has([data-chat='closed']) {
+  --chat-height: 0px;
+}
 @media (max-width: 63.99rem) and (max-height: 37.5rem) {
   :root:has([data-chat='window']) {
     --chat-floating-height: var(--space-12);

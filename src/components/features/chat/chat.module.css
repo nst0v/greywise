@@ -630,3 +630,26 @@
     }
   }
 }
+
+/* Keep the reading column clear when the home header has room for a shortcut. */
+:global(html[data-home-chat]) .dock[data-chat='closed'] {
+  inset: calc(var(--home-chat-top) - var(--touch-target) / 2) var(--home-chat-right) auto auto;
+  z-index: 21;
+}
+:global(html[data-home-chat]) .launch {
+  color: var(--color-link);
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+:global(html[data-home-chat]) .launch:is(:active, :focus-visible) {
+  background: var(--color-ghost);
+}
+:global(html[data-home-chat]) .launch svg {
+  width: 1.3125rem;
+  height: 1.3125rem;
+}
+:global(html[data-home-chat]) .unread {
+  inset-block-start: calc(-1 * var(--space-1));
+  inset-inline-end: 0;
+}
