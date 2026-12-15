@@ -33,6 +33,8 @@ for (const locale of ['ru', 'uk']) {
 
   test(`channel stories link the blog and forum in ${locale}`, async ({ page, isMobile }) => {
     const base = '/' + locale;
+    if (isMobile)
+      await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'window'));
     await page.goto(base);
     const lead = page.locator('main article').filter({ has: page.locator('h1') });
     await expect(lead.locator('h1')).toContainText(locale === 'ru' ? 'чемодан' : 'валізу');
@@ -160,7 +162,10 @@ for (const locale of ['ru', 'uk']) {
 for (const locale of ['ru', 'uk'] as const) {
   test(`travel poll stays in place under chat and leads to the right archive in ${locale}`, async ({
     page,
+    isMobile,
   }) => {
+    if (isMobile)
+      await page.addInitScript(() => localStorage.setItem('greywiese:chat-mode', 'window'));
     const sample = tripPoll(locale);
     const analytics: string[] = [];
     page.on('request', (request) => {
