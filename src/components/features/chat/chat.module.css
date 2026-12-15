@@ -629,6 +629,7 @@
       .music-catalog,
       [data-fan-map],
       [data-questions],
+      [data-events],
       [data-auth],
       .watch-catalog
     )

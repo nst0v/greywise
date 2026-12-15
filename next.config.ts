@@ -28,6 +28,7 @@ const nextConfig: NextConfig = {
     localPatterns: [
       { pathname: '/api/media/file/**' },
       { pathname: '/demo-frames/*.webp', search: '' },
+      { pathname: '/events/*.webp', search: '' },
       { pathname: '/music/OLAK5uy_*.webp', search: '' },
     ],
     remotePatterns: [

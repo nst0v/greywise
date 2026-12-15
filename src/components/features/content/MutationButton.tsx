@@ -1,5 +1,6 @@
 'use client';
 
+import { Check, MessageCircle, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -16,6 +17,7 @@ export function MutationButton({
   copy,
   initialActive = false,
   initialCount,
+  countLabel,
 }: {
   kind: 'discuss' | 'reaction' | 'favorite' | 'attendance';
   collection: string;
@@ -25,6 +27,7 @@ export function MutationButton({
   copy: Pick<ContentCopy, 'error' | 'pending' | 'saved'>;
   initialActive?: boolean;
   initialCount?: number;
+  countLabel?: string;
 }) {
   const router = useRouter();
   const [active, setActive] = useState(initialActive);
@@ -69,6 +72,11 @@ export function MutationButton({
   }
   return (
     <span className="content-mutation">
+      {countLabel && count !== undefined && (
+        <span className="event-count" aria-live="polite">
+          {countLabel} <strong>{count}</strong>
+        </span>
+      )}
       <button
         className="pill-button pill-button--outline"
         type="button"
@@ -78,9 +86,12 @@ export function MutationButton({
           void mutate();
         }}
       >
+        {action === 'attendance' &&
+          (active ? <Check size={18} aria-hidden /> : <Plus size={18} aria-hidden />)}
+        {action === 'discuss' && collection === 'events' && <MessageCircle size={18} aria-hidden />}
         {action === 'reaction' && <LikeHeart size={22} liked={active} />}
         {pending ? copy.pending : action === 'favorite' && active ? copy.saved : label}
-        {count !== undefined ? <span>{count}</span> : null}
+        {count !== undefined && !countLabel ? <span>{count}</span> : null}
       </button>
       {error ? <span role="alert">{copy.error}</span> : null}
     </span>

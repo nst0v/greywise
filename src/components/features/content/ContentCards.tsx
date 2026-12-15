@@ -1,4 +1,4 @@
-import { CourseCard, EventCard, PostCard } from '@/components/brand/cards';
+import { CourseCard, PostCard } from '@/components/brand/cards';
 import { ArtistImage } from '@/components/ui/media';
 import { PageLink as NextLink } from '@/components/ui/page-link';
 
@@ -42,13 +42,6 @@ export function ContentCards({
             {...common}
             meta={doc.status ? courseStatusLabel(copy, doc.status) : undefined}
           />
-        ) : doc.collection === 'events' ? (
-          <EventCard
-            key={doc.id}
-            {...common}
-            dateTime={doc.startsAt}
-            date={doc.startsAt ? formatContentDate(doc.startsAt, locale, doc.timezone) : undefined}
-          />
         ) : (
           <article key={doc.pathname} className="content-grid__item">
             {doc.cover ? (
@@ -78,10 +71,9 @@ export function ContentCards({
     </div>
   );
 }
-export function formatContentDate(value: string, locale: Locale, timezone = 'UTC') {
+export function formatContentDate(value: string, locale: Locale) {
   return new Intl.DateTimeFormat(locale, {
     dateStyle: 'long',
-    ...(timezone === 'UTC' ? {} : { timeStyle: 'short' }),
-    timeZone: timezone,
+    timeZone: 'UTC',
   }).format(new Date(value));
 }

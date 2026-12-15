@@ -1,5 +1,6 @@
 'use client';
 
+import { Share2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { interestStorageKey, storedInterestIds } from '@/modules/public-content/interests';
@@ -69,16 +70,40 @@ export function StoredInterests({
 export function EventLocalTime({
   startsAt,
   timezone,
+  compact = false,
   locale,
   copy,
 }: {
   startsAt: string;
   timezone: string;
+  compact?: boolean;
   locale: string;
   copy: ContentCopy;
 }) {
   const [viewerZone, setViewerZone] = useState<string>();
   useEffect(() => setViewerZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
+  if (compact) {
+    if (!viewerZone) return null;
+    const instant = new Date(startsAt);
+    const day = (zone: string) =>
+      new Intl.DateTimeFormat(locale, { timeZone: zone }).format(instant);
+    const clock = (zone: string) =>
+      new Intl.DateTimeFormat(locale, {
+        timeZone: zone,
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(instant);
+    const sameDay = day(viewerZone) === day(timezone);
+    if (sameDay && clock(viewerZone) === clock(timezone)) return null;
+    return (
+      <span className="event-viewer-time">
+        {copy.yourTime + ' '}
+        <time dateTime={startsAt}>
+          {sameDay ? clock(viewerZone) : localTime(startsAt, locale, viewerZone)}
+        </time>
+      </span>
+    );
+  }
   return (
     <p className="content-local-time">
       {viewerZone && viewerZone !== timezone ? (
@@ -98,25 +123,32 @@ export function EventLocalTime({
 
 export function ShareButton({ title, copy }: { title: string; copy: ContentCopy }) {
   const [status, setStatus] = useState<'idle' | 'done' | 'error'>('idle');
+  useEffect(() => {
+    if (status === 'idle') return;
+    const timer = setTimeout(() => setStatus('idle'), 3000);
+    return () => clearTimeout(timer);
+  }, [status]);
   return (
-    <span>
+    <span className="event-share">
       <button
-        className="pill-button pill-button--outline"
         type="button"
         onClick={() => {
           void (async () => {
             try {
+              setStatus('idle');
               if (navigator.share) await navigator.share({ title, url: window.location.href });
               else {
                 await navigator.clipboard.writeText(window.location.href);
                 setStatus('done');
               }
-            } catch {
+            } catch (error) {
+              if (error instanceof DOMException && error.name === 'AbortError') return;
               setStatus('error');
             }
           })();
         }}
       >
+        <Share2 size={17} aria-hidden />
         {copy.share}
       </button>
       {status !== 'idle' ? (

@@ -1,4 +1,3 @@
-import Form from 'next/form';
 import { notFound, redirect } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
@@ -26,18 +25,13 @@ import { PageLink as NextLink } from '@/components/ui/page-link';
 import { isEnabled } from '@/config/features';
 import { loadNamespace } from '@/i18n/messages';
 import { readPostComments } from '@/modules/content-actions/post-comments';
-import {
-  getFavoriteIds,
-  hasHeartReaction,
-  isGoing,
-  postHearts,
-} from '@/modules/content-actions/state';
+import { getFavoriteIds, hasHeartReaction, postHearts } from '@/modules/content-actions/state';
 import { series, formatSchema, seriesSchema } from '@/modules/feed/series';
 import { contentCopy } from '@/modules/public-content/copy';
-import { eventGoogleUrl, tableOfContents } from '@/modules/public-content/editorial';
+import { tableOfContents } from '@/modules/public-content/editorial';
 import { contentSectionLabel, musicPlatformLabel } from '@/modules/public-content/labels';
 import { musicCatalog } from '@/modules/public-content/music';
-import { publicImage, record, text } from '@/modules/public-content/sanitize';
+import { record } from '@/modules/public-content/sanitize';
 import {
   contentViewer,
   getBlogComparison,
@@ -55,9 +49,10 @@ import { getSitePolicy } from '@/modules/settings/runtime';
 
 import { BlogCourseTitle } from './BlogTariffs';
 import { ContentCards, formatContentDate as formatDate } from './ContentCards';
-import { EventLocalTime, ShareButton, StoredInterests } from './ContentInteractions';
+import { StoredInterests } from './ContentInteractions';
 import { CoursePlans } from './CoursePlans';
-import { EventsCalendar } from './EventsCalendar';
+import { EventDetail } from './EventDetail';
+import { EventsList } from './EventsList';
 import { FaqSection } from './FaqSection';
 import { Gallery } from './Gallery';
 import { MusicList } from './MusicList';
@@ -78,6 +73,7 @@ import type {
 } from '@/modules/public-content/types';
 import type { CSSProperties, ReactNode } from 'react';
 import '@/styles/content.css';
+import '@/styles/events.css';
 
 export type ContentSearchParams = Record<string, string | string[] | undefined>;
 const lockedState = (gate: string) => (gate === 'teaser' ? 'teaser' : 'upsell');
@@ -93,7 +89,7 @@ export function contentQuery(params: ContentSearchParams): ContentQuery {
     tag: scalar(params.tag),
     format: formatSchema.safeParse(params.format).data,
     series: seriesSchema.safeParse(params.series).data,
-    city: scalar(params.city),
+    city: scalar(params.city)?.trim().slice(0, 120),
     past: scalar(params.tab) === 'past',
   };
 }
@@ -148,6 +144,13 @@ export async function ContentRoutePage({
 }) {
   const copy = contentCopy(locale);
   const filters = { ...contentQuery(query), ...route.query };
+  const eventView = {
+    past: filters.past,
+    page: filters.page,
+    city: filters.city,
+    calendar: scalar(query.view) === 'calendar',
+    date: scalar(query.date)?.match(/^\d{4}-\d{2}-\d{2}$/u)?.[0],
+  };
   if (!route.slug) {
     const saved = route.collection === 'posts' && query.saved === '1';
     if (saved && !(await contentViewer()).user)
@@ -177,7 +180,6 @@ export async function ContentRoutePage({
         ? `${base}/tag/${encodeURIComponent(route.query.tag)}`
         : base;
     const collectionTitle = contentSectionLabel(copy, route.collection);
-    const calendar = scalar(query.view) === 'calendar';
     const json = pageJsonLd({
       locale,
       pathname: listPath,
@@ -225,6 +227,15 @@ export async function ContentRoutePage({
         );
       }
     }
+    if (route.collection === 'events') {
+      return (
+        <main id="main-content" className="public-content" data-events>
+          <StructuredData json={json} />
+          <EventsList locale={locale} list={list} view={eventView} copy={copy} />
+          <Pagination list={list} locale={locale} pathname={listPath} params={query} copy={copy} />
+        </main>
+      );
+    }
     if (route.collection === 'videos') {
       return (
         <main id="main-content" className="public-content">
@@ -251,53 +262,9 @@ export async function ContentRoutePage({
               listPath={listPath}
             />
           ) : null}
-          {route.collection === 'events' ? (
-            <div className="content-event-filters">
-              <nav className="content-chips" aria-label={copy.sections.events}>
-                <NextLink
-                  href={`/${locale}/events?tab=upcoming`}
-                  className="pill-button pill-button--outline"
-                  aria-current={!filters.past ? 'page' : undefined}
-                >
-                  {copy.upcoming}
-                </NextLink>
-                <NextLink
-                  href={`/${locale}/events?tab=past`}
-                  className="pill-button pill-button--outline"
-                  aria-current={filters.past ? 'page' : undefined}
-                >
-                  {copy.past}
-                </NextLink>
-                <NextLink
-                  className="pill-button pill-button--outline"
-                  href={`/${locale}/events?tab=${filters.past ? 'past' : 'upcoming'}&view=${calendar ? 'list' : 'calendar'}`}
-                >
-                  {calendar ? copy.list : copy.calendar}
-                </NextLink>
-              </nav>
-              <Form action={`/${locale}/events`} prefetch={false}>
-                {calendar && <input type="hidden" name="view" value="calendar" />}
-                <input type="hidden" name="tab" value={filters.past ? 'past' : 'upcoming'} />
-                <label>
-                  {copy.city}
-                  <input
-                    key={filters.city}
-                    name="city"
-                    defaultValue={filters.city}
-                    maxLength={120}
-                  />
-                </label>
-                <button type="submit" className="pill-button pill-button--outline">
-                  {copy.searchButton}
-                </button>
-              </Form>
-            </div>
-          ) : null}
           {list.docs.length ? (
             route.collection === 'posts' ? (
               <PostRows posts={list.docs} locale={locale} headingLevel={2} />
-            ) : calendar && route.collection === 'events' ? (
-              <EventsCalendar events={list.docs} locale={locale} />
             ) : (
               <ContentCards docs={list.docs} locale={locale} copy={copy} headingLevel={2} />
             )
@@ -347,6 +314,13 @@ export async function ContentRoutePage({
       <main id="main-content" className="public-content">
         <JsonLd doc={doc} />
         <CoursePage doc={doc} locale={locale} copy={copy} />
+      </main>
+    );
+  if (doc.collection === 'events')
+    return (
+      <main id="main-content" className="public-content" data-events>
+        <JsonLd doc={doc} />
+        <EventDetail doc={doc} copy={copy} view={eventView} />
       </main>
     );
   const unlocked = doc.gate === 'open' || doc.gate === 'granted';
@@ -461,9 +435,7 @@ export async function ContentRoutePage({
         />
       </>
     );
-  } else if (doc.collection === 'events')
-    content = unlocked ? <EventPage doc={doc} locale={locale} copy={copy} /> : null;
-  else content = unlocked ? <EditorialPage doc={doc} locale={locale} copy={copy} /> : null;
+  } else content = unlocked ? <EditorialPage doc={doc} locale={locale} copy={copy} /> : null;
   const details = (
     <>
       {!unlocked && doc.collection !== 'galleryAlbums' ? (
@@ -677,150 +649,6 @@ async function EditorialPage({
             docs={related.docs.filter((item) => item.id !== doc.id).slice(0, 3)}
             locale={locale}
             copy={copy}
-          />
-        </section>
-      ) : null}
-    </>
-  );
-}
-async function EventPage({
-  doc,
-  locale,
-  copy,
-}: {
-  doc: PublicContent;
-  locale: Locale;
-  copy: ContentCopy;
-}) {
-  const viewer = await contentViewer();
-  const going = await isGoing(viewer, doc.id);
-  const reports = await viewer.payload.find({
-    collection: 'fanUploads',
-    locale,
-    overrideAccess: false,
-    user: viewer.user,
-    depth: 1,
-    limit: 12,
-    where: { and: [{ linkedEvent: { equals: doc.id } }, { status: { equals: 'approved' } }] },
-    select: { caption: true, media: true, poster: true },
-  });
-  const attendees = await viewer.payload.find({
-    collection: 'eventAttendance',
-    overrideAccess: true,
-    depth: 2,
-    limit: 8,
-    where: {
-      and: [
-        { event: { equals: doc.id } },
-        { type: { equals: 'going' } },
-        { 'user.privacy.publicProfile': { equals: true } },
-        { 'user.deletedAt': { exists: false } },
-        { 'user.bannedAt': { exists: false } },
-      ],
-    },
-    select: { user: true },
-  });
-  const google = eventGoogleUrl(doc);
-  return (
-    <>
-      {doc.startsAt ? (
-        <>
-          <p>{copy.eventTime}</p>
-          <time dateTime={doc.startsAt}>{formatDate(doc.startsAt, locale, doc.timezone)}</time>
-          <p>{doc.timezone}</p>
-          <EventLocalTime
-            startsAt={doc.startsAt}
-            timezone={doc.timezone ?? 'UTC'}
-            locale={locale}
-            copy={copy}
-          />
-        </>
-      ) : null}
-      <p>{[doc.venue, doc.city].filter(Boolean).join(', ')}</p>
-      <div className="content-chips">
-        {doc.mapUrl ? (
-          <a
-            className="pill-button pill-button--outline"
-            href={doc.mapUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {copy.map}
-          </a>
-        ) : null}
-        {doc.ticketUrl && doc.status !== 'canceled' ? (
-          <a
-            className="pill-button pill-button--ink"
-            href={doc.ticketUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {copy.tickets}
-          </a>
-        ) : null}
-        <a
-          className="pill-button pill-button--outline"
-          href={`/api/content/calendar/${doc.id}?locale=${locale}`}
-        >
-          {copy.ics}
-        </a>
-        {google ? (
-          <a
-            className="pill-button pill-button--outline"
-            href={google}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {copy.google}
-          </a>
-        ) : null}
-        <ShareButton title={doc.title} copy={copy} />
-      </div>
-      <div className="content-attendees">
-        {attendees.docs.map((attendance) => {
-          const user = record(attendance.user);
-          const image = publicImage(user.avatar);
-          return image ? (
-            <NextLink
-              key={attendance.id}
-              href={`/${locale}/fans/${encodeURIComponent(text(user.nickname))}`}
-            >
-              <ArtistImage {...image} placeholderLabel={text(user.nickname)} aspect="1:1" />
-            </NextLink>
-          ) : null;
-        })}
-        <p>{`${doc.goingCount ?? 0} ${copy.goingCount}`}</p>
-      </div>
-      <MutationButton
-        kind="attendance"
-        initialActive={going}
-        collection={doc.collection}
-        id={doc.id}
-        locale={locale}
-        label={copy.going}
-        copy={copy}
-        initialCount={doc.goingCount}
-      />
-      <MutationButton
-        kind="discuss"
-        collection={doc.collection}
-        id={doc.id}
-        locale={locale}
-        label={copy.discuss}
-        copy={copy}
-      />
-      <RichText value={doc.body} locale={locale} copy={copy} />
-      {reports.docs.length ? (
-        <section>
-          <h2>{copy.reports}</h2>
-          <FilmStrip
-            label={copy.reports}
-            items={reports.docs.flatMap((report) => {
-              const image = publicImage(report.poster ?? report.media);
-              return image
-                ? [{ image, caption: report.caption ?? '', placeholder: image.alt }]
-                : [];
-            })}
           />
         </section>
       ) : null}
