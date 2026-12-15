@@ -161,7 +161,7 @@ test('message taps and keyboard replies keep the draft and leave actions indepen
     await expect(field).toHaveValue(draft);
   }
 
-  if (await page.getByTestId('demo-notice').count()) {
+  if (await page.locator('[data-demo-site]').count()) {
     await page.clock.fastForward(6000);
     const demo = panel.locator('[data-chat-demo]').first();
     expect(Math.abs(gap - (await messageGap(demo)))).toBeLessThan(1);
@@ -313,7 +313,7 @@ for (const [locale, copy] of Object.entries({ ru, uk })) {
     const dock = page.locator('[data-chat]');
     const lines = page.locator('[data-chat-demo]');
     await expect(dock.getByText(copy.empty)).toBeVisible();
-    if (!(await page.getByTestId('demo-notice').count())) {
+    if (!(await page.locator('[data-demo-site]').count())) {
       await dock.getByRole('button', { name: copy.expand }).click();
       await page.clock.fastForward(200000);
       await expect(page.getByText(copy.empty)).toBeVisible();

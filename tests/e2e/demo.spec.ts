@@ -10,7 +10,27 @@ import ruChat from '../../messages/ru/chat.json' with { type: 'json' };
 import ukChat from '../../messages/uk/chat.json' with { type: 'json' };
 import { expectAlignedCards } from '../helpers/card-layout';
 
+import type { Page } from '@playwright/test';
+
+async function expectPublicDemoNotice(page: Page) {
+  await expect(page.locator('footer[data-demo-site]')).toBeAttached();
+  const notice = page.getByTestId('demo-notice');
+  if (env.SHOW_PUBLIC_DEMO_NOTICE) await expect(notice).toBeVisible();
+  else await expect(notice).toHaveCount(0);
+}
+
 for (const locale of ['ru', 'uk']) {
+  test(`public demo notice follows the server setting in ${locale}`, async ({ page }) => {
+    for (const path of ['/' + locale, '/' + locale + '/journal']) {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('.site-header')).toBeVisible();
+      await expectPublicDemoNotice(page);
+      await expect(page.locator('[data-chat]')).toBeVisible();
+      await expect(page.locator('.cookie-notice, #cookie-settings')).toHaveCount(0);
+    }
+  });
+
   test(`channel stories link the blog and forum in ${locale}`, async ({ page, isMobile }) => {
     const base = '/' + locale;
     await page.goto(base);
@@ -141,7 +161,7 @@ for (const locale of ['ru', 'uk'] as const) {
       if (new URL(request.url()).pathname === '/api/analytics/visit') analytics.push(request.url());
     });
     await page.goto('/' + locale);
-    await expect(page.getByTestId('demo-notice')).toBeVisible();
+    await expectPublicDemoNotice(page);
     await expect(page.locator('.cookie-notice, #cookie-settings')).toHaveCount(0);
     const panel = page
       .getByRole('article')
@@ -251,7 +271,7 @@ for (const locale of ['ru', 'uk'])
       process.stdout.write(`Checking /${locale}/${path} at 390 px\n`);
       const response = await page.goto(`/${locale}/${path}`, { waitUntil: 'domcontentloaded' });
       expect(response?.status(), path).toBe(200);
-      await expect(page.getByTestId('demo-notice')).toBeVisible();
+      await expectPublicDemoNotice(page);
       await expect(page.locator('main h1').first()).toBeVisible();
       const body = await page.locator('main').innerText();
       expect(body).not.toContain('undefined');

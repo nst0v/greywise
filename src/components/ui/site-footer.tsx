@@ -48,7 +48,7 @@ export async function SiteFooter({
   const profiles = settings.socialLinks?.filter((link) => link.label?.trim());
 
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" data-demo-site={demo || undefined}>
       <div className="site-footer__inner">
         <div className="site-footer__intro">
           <Link className="site-footer__brand" href="/">

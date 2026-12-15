@@ -13,6 +13,7 @@ import { isEnabled } from '@/config/features';
 import { isLocale } from '@/i18n/config';
 import { commonMessages } from '@/i18n/generated-catalogs';
 import { loadNamespace } from '@/i18n/messages';
+import { env } from '@/lib/env';
 import { isDemoSite } from '@/modules/demo/status';
 import { contentViewer } from '@/modules/public-content/service';
 import { getSitePolicy } from '@/modules/settings/runtime';
@@ -53,7 +54,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   return (
     <>
       {isLocale(locale) && <SupportBanner locale={locale} />}
-      {isLocale(locale) && <DemoNotice locale={locale} />}
+      {env.SHOW_PUBLIC_DEMO_NOTICE && isLocale(locale) && <DemoNotice locale={locale} />}
       {children}
       {isLocale(locale) && policy.features.chat && !policy.maintenanceMode && (
         <NextIntlClientProvider

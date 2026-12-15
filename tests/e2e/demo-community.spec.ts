@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 for (const locale of ['ru', 'uk']) {
   test('demo fans keep their handles and Russian posts / ' + locale, async ({ page }) => {
     await page.goto('/' + locale);
-    test.skip(!(await page.getByTestId('demo-notice').count()), 'Demo content only');
+    test.skip(!(await page.locator('[data-demo-site]').count()), 'Demo content only');
     const main = page.getByRole('main');
     const picks = main.locator('figure');
     await expect(picks.filter({ hasText: 'Тихо у окна' })).toContainText('@filmbyivy');

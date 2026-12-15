@@ -21,6 +21,16 @@ const valid = {
 };
 
 describe('environment configuration', () => {
+  it('keeps the public demo notice enabled unless explicitly disabled', () => {
+    expect(parseEnvironment(valid).SHOW_PUBLIC_DEMO_NOTICE).toBe(true);
+    expect(
+      parseEnvironment({ ...valid, NODE_ENV: 'production', SHOW_PUBLIC_DEMO_NOTICE: 'false' }),
+    ).toMatchObject({ SHOW_PUBLIC_DEMO_NOTICE: false, PAYMENTS_MODE: 'test' });
+    expect(() => parseEnvironment({ ...valid, SHOW_PUBLIC_DEMO_NOTICE: 'off' })).toThrow(
+      'SHOW_PUBLIC_DEMO_NOTICE',
+    );
+  });
+
   it('requires an explicit deployed release when server error monitoring is configured', () => {
     expect(() =>
       parseEnvironment({ ...valid, SENTRY_DSN: 'https://key@sentry.invalid/1' }),

@@ -61,7 +61,7 @@ for (const [locale, copy] of Object.entries({ ru, uk })) {
       for (const group of [copy.footer.portal, copy.navigation.fans]) {
         await expect(footer.getByRole('heading', { name: group, exact: true })).toBeVisible();
       }
-      if (await page.getByTestId('demo-notice').isVisible()) {
+      if (await footer.getAttribute('data-demo-site')) {
         await expect(footer.locator('.cookie-notice')).toHaveCount(0);
         await expect(footer.getByRole('button', { name: copy.cookies.settings })).toHaveCount(0);
       } else {

@@ -18,6 +18,10 @@ export const environmentSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     NEXT_PUBLIC_SITE_URL: endpoint,
+    SHOW_PUBLIC_DEMO_NOTICE: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
     TRUST_PROXY_HEADERS: z
       .enum(['true', 'false'])
       .default('false')

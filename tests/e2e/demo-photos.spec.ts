@@ -45,7 +45,7 @@ for (const locale of ['ru', 'uk'] as const) {
     test.setTimeout(90000);
     await page.goto('/' + locale);
     await expect(page.locator('main h1').first()).toBeVisible();
-    test.skip(!(await page.getByTestId('demo-notice').count()), 'Demo content only');
+    test.skip(!(await page.locator('[data-demo-site]').count()), 'Demo content only');
 
     // Fan captions stay in the author's language in both locales.
     const picks = page.locator(`main a[href^="/${locale}/fans/videos/"] figure`);

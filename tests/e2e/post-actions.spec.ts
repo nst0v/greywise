@@ -152,7 +152,7 @@ for (const locale of locales) {
         localStorage.setItem('greywiese:chat-mode', 'closed');
       });
       await page.goto(path + '?from=instagram#discussion');
-      test.skip(!(await page.getByTestId('demo-notice').count()), 'Demo content only');
+      test.skip(!(await page.locator('[data-demo-site]').count()), 'Demo content only');
       const panel = page.getByRole('region', { name: t.postActions });
       const buttons = panel.getByRole('button');
       await expect(buttons).toHaveCount(3);
