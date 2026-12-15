@@ -1,0 +1,76 @@
+.choice {
+  display: grid;
+  grid-template-columns: var(--space-5) minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--touch-target);
+  width: fit-content;
+  max-width: 100%;
+  color: var(--color-text);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  cursor: pointer;
+}
+.choice input,
+.choice svg {
+  grid-area: 1 / 1;
+  place-self: center;
+}
+.choice input {
+  appearance: none;
+  width: var(--space-5);
+  height: var(--space-5);
+  margin: 0;
+  background: var(--color-paper);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-film);
+  cursor: inherit;
+  scroll-margin-block: var(--space-24);
+}
+.choice svg {
+  position: relative;
+  color: var(--color-poll-on-choice);
+  pointer-events: none;
+  opacity: 0;
+}
+.choice input:checked {
+  background: var(--color-poll-choice);
+  border-color: var(--color-poll-choice);
+}
+.choice input:checked + svg {
+  opacity: 1;
+}
+.choice:has(input:checked) {
+  color: var(--color-navigation-active);
+  font-weight: 500;
+}
+.choice:has(input:disabled) {
+  cursor: default;
+  color: var(--color-muted);
+}
+.choice input:disabled {
+  background: var(--color-ghost);
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
+}
+@media (hover: hover) {
+  .choice:hover input:enabled {
+    border-color: var(--color-navigation-active);
+    box-shadow: 0 0 0 var(--space-1) var(--color-ghost);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choice input,
+  .choice svg {
+    transition:
+      background-color var(--duration-fast) var(--ease-response),
+      opacity var(--duration-fast) var(--ease-response);
+  }
+}
+@media (forced-colors: active) {
+  .choice input {
+    appearance: auto;
+  }
+  .choice svg {
+    display: none;
+  }
+}

@@ -183,6 +183,24 @@
 .group {
   gap: var(--space-3);
 }
+.group:has(.detailsGrid) {
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--hairline);
+}
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-2) var(--space-5);
+}
+.detailsGrid > div {
+  min-width: 0;
+}
+.detailsGrid :global(.brand-field) label {
+  display: flex;
+  align-items: center;
+  min-height: var(--space-6);
+  font-weight: 500;
+}
 .group h2 {
   font-family: var(--font-ui);
   font-size: 1.125rem;

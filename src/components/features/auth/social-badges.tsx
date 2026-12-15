@@ -7,12 +7,14 @@ import { instagramSchema, telegramHandleSchema } from '@/modules/account/persona
 
 import ui from './account.module.css';
 import styles from './social-badges.module.css';
+import { VisibilityCheck, type ChangeVisibility, type Visibility } from './visibility-check';
 
 import type { AccountProps } from './account-settings';
 
 const networks = [
   {
     name: 'instagram',
+    visibility: 'showInstagram',
     provider: 'instagram',
     label: 'instagram',
     schema: instagramSchema,
@@ -20,6 +22,7 @@ const networks = [
   },
   {
     name: 'telegramHandle',
+    visibility: 'showTelegramHandle',
     provider: 'telegram',
     label: 'providerTelegram',
     schema: telegramHandleSchema,
@@ -81,8 +84,12 @@ export function SocialFields({
   values,
   saved,
   awards,
+  visibility,
+  onVisibilityChange,
   onChange,
 }: {
+  visibility: Visibility;
+  onVisibilityChange: ChangeVisibility;
   values: Handles;
   saved: Handles;
   awards: AccountProps['settings']['badges'];
@@ -92,7 +99,7 @@ export function SocialFields({
   return (
     <section className={ui.group} aria-labelledby="profile-socials">
       <h2 id="profile-socials">{t('mySocials')}</h2>
-      <div className={styles.fields}>
+      <div className={ui.detailsGrid}>
         {networks.map((network) => {
           const value = values[network.name];
           const parsed = network.schema.safeParse(value);
@@ -102,29 +109,40 @@ export function SocialFields({
             filled && saved[network.name] === value && awards.find((item) => item.code === code);
           return (
             <div className={styles.field} key={network.name}>
-              <SocialIcon network={network} filled={filled} />
-              <Input
-                name={network.name}
-                label={t(network.label)}
-                value={value}
-                autoCapitalize="none"
-                spellCheck={false}
-                autoComplete="off"
-                maxLength={network.limit}
-                placeholder={t('instagramHint')}
-                onChange={(event) => onChange(network.name, event.target.value)}
-              />
+              <div className={styles.handle}>
+                <SocialIcon network={network} filled={filled} />
+                <Input
+                  name={network.name}
+                  label={t(network.label)}
+                  value={value}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoComplete="off"
+                  maxLength={network.limit}
+                  placeholder={t('instagramHint')}
+                  onChange={(event) => {
+                    onChange(network.name, event.target.value);
+                    onVisibilityChange(network.visibility, false);
+                  }}
+                />
+              </div>
               {award && award.title && (
                 <span className={styles.award}>
                   <BadgeArt code={code} />
                   {award.title}
                 </span>
               )}
+              <VisibilityCheck
+                field={t(network.label)}
+                name={network.visibility}
+                enabled={filled}
+                visibility={visibility}
+                onChange={onVisibilityChange}
+              />
             </div>
           );
         })}
       </div>
-      <p className={ui.hint}>{t('socialPrivacy')}</p>
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 
 import styles from '@/components/features/auth/auth.module.css';
+import { PublicProfileDetails } from '@/components/features/auth/public-profile-details';
 import { BadgeArt } from '@/components/features/badges/BadgeArt';
 import { LevelAvatar, LevelProgress } from '@/components/features/badges/Level';
 import { FansPage } from '@/components/features/fans/FansPage';
@@ -127,6 +128,7 @@ export default async function FanProfilePage({
       </a>
       <p>{profile.bio || t('emptyBio')}</p>
       {profile.city && <p>{profile.city}</p>}
+      <PublicProfileDetails profile={profile} locale={locale} t={t} />
       <div className={styles.actions}>
         {profile.badges.map((badge) => (
           <BadgeChip key={badge.id}>

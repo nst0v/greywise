@@ -28,27 +28,31 @@
   width: 2.125rem;
   height: 2.125rem;
 }
-.fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: var(--space-4);
+.field,
+.handle {
+  position: relative;
+  min-width: 0;
 }
-.field {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: end;
-  align-content: start;
-  gap: var(--space-1) var(--space-3);
+.handle .icon {
+  position: absolute;
+  pointer-events: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  inset-inline-start: var(--space-3);
+  bottom: calc(var(--space-2) + 1px);
 }
-.field input {
+.handle input {
+  padding-inline-start: calc(var(--space-12) + var(--space-1));
   scroll-margin-block: var(--space-24);
 }
 .award {
-  --award-size: var(--space-8);
-  grid-column: 2;
+  --award-size: var(--space-6);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   color: var(--color-navigation-active);
   font-size: var(--text-small);
   line-height: var(--leading-small);

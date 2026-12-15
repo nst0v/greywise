@@ -9,7 +9,7 @@ import { Input, Select, Switch, Textarea } from '@/components/ui/overlays';
 import { PillButton } from '@/components/ui/primitives';
 import { isEnabled } from '@/config/features';
 import { portal } from '@/config/portal';
-import { hasReachedAge } from '@/modules/account/personal-data';
+import { birthDateSchema, hasReachedAge } from '@/modules/account/personal-data';
 
 import { AccountAwards } from './account-awards';
 import ui from './account.module.css';
@@ -19,6 +19,7 @@ import { Interests } from './interests';
 import { NicknameField } from './nickname-field';
 import { LocalePreferences } from './preferences';
 import { SocialFields } from './social-badges';
+import { VisibilityCheck, type ChangeVisibility } from './visibility-check';
 
 import type { AccountProps } from './account-settings';
 import type { Currency, Locale } from '@/i18n/config';
@@ -88,8 +89,36 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
     telegramHandle: user.telegramHandle,
   });
   const [gender, setGender] = useState<string>(user.gender);
+  const [visibility, setVisibility] = useState(user.visibility);
+  const changeVisibility: ChangeVisibility = (field, checked) => {
+    setVisibility((current) => ({ ...current, [field]: checked }));
+  };
+  function editBirthDate(value: string) {
+    setBirthDate(value);
+    changeVisibility('showBirthDate', false);
+  }
+  function editGender(value: string) {
+    setGender(value);
+    changeVisibility('showGender', false);
+  }
   // A second save can happen before the refreshed server props arrive.
-  const [saved, setSaved] = useState({ ...handles, gender });
+  const [saved, setSaved] = useState({ ...handles, gender, visibility });
+  const visibilityChanges = {
+    ...(visibility.showInstagram !== saved.visibility.showInstagram ||
+    handles.instagram !== saved.instagram
+      ? { showInstagram: visibility.showInstagram }
+      : {}),
+    ...(visibility.showTelegramHandle !== saved.visibility.showTelegramHandle ||
+    handles.telegramHandle !== saved.telegramHandle
+      ? { showTelegramHandle: visibility.showTelegramHandle }
+      : {}),
+    ...(visibility.showBirthDate !== saved.visibility.showBirthDate
+      ? { showBirthDate: visibility.showBirthDate }
+      : {}),
+    ...(visibility.showGender !== saved.visibility.showGender
+      ? { showGender: visibility.showGender }
+      : {}),
+  };
   const fans = isEnabled('fans');
   const [bio, setBio] = useState(user.bio);
   const [language, setLanguage] = useState<Locale>(user.locale);
@@ -118,9 +147,10 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
     <>
       <SaveForm
         hidden={active !== 'profile'}
-        onSaved={() => setSaved({ ...handles, gender })}
+        onSaved={() => setSaved({ ...handles, gender, visibility })}
         values={() => ({
           nickname,
+          ...(Object.keys(visibilityChanges).length ? { visibility: visibilityChanges } : {}),
           bio,
           city,
           ...(handles.instagram !== saved.instagram ? { instagram: handles.instagram } : {}),
@@ -157,28 +187,55 @@ export function ProfileForms({ locale, settings, active }: AccountProps & { acti
           values={handles}
           saved={saved}
           awards={fans ? settings.badges : []}
+          visibility={visibility}
+          onVisibilityChange={changeVisibility}
           onChange={(name, value) => setHandles((current) => ({ ...current, [name]: value }))}
         />
-        <div className={ui.group}>
-          <p className={ui.hint}>{t('profileDetailsPrivate')}</p>
-          <Input
-            name="birthDate"
-            type="date"
-            autoComplete="bday"
-            label={t('birthDate')}
-            value={user.birthDate || birthDate}
-            readOnly={Boolean(user.birthDate)}
-            hint={user.birthDate ? t('profileBirthFixed') : undefined}
-            onChange={(event) => setBirthDate(event.target.value)}
-          />
-          <Select
-            name="gender"
-            label={t('gender')}
-            value={gender}
-            onValueChange={setGender}
-            items={genderItems}
-          />
-        </div>
+        <section className={ui.group} aria-labelledby="profile-details">
+          <h2 id="profile-details">{t('personalDetails')}</h2>
+          <div className={ui.detailsGrid}>
+            <div>
+              <Input
+                name="birthDate"
+                type="date"
+                autoComplete="bday"
+                label={t('birthDate')}
+                value={user.birthDate || birthDate}
+                readOnly={Boolean(user.birthDate)}
+                aria-describedby={user.birthDate ? 'birth-correction' : undefined}
+                onChange={(event) => editBirthDate(event.target.value)}
+              />
+              <VisibilityCheck
+                field={t('birthDate')}
+                name="showBirthDate"
+                enabled={birthDateSchema.safeParse(birthDate).success}
+                visibility={visibility}
+                onChange={changeVisibility}
+              />
+            </div>
+            <div>
+              <Select
+                name="gender"
+                label={t('gender')}
+                value={gender}
+                onValueChange={editGender}
+                items={genderItems}
+              />
+              <VisibilityCheck
+                field={t('gender')}
+                name="showGender"
+                enabled={gender !== 'unspecified'}
+                visibility={visibility}
+                onChange={changeVisibility}
+              />
+            </div>
+          </div>
+          {user.birthDate && (
+            <p id="birth-correction" className={ui.hint}>
+              {t('profileBirthFixed')}
+            </p>
+          )}
+        </section>
       </SaveForm>
       <SaveForm hidden={active !== 'privacy'} values={() => ({ privacy, adultConfirmed: adult })}>
         <div className={ui.switches}>
